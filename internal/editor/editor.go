@@ -283,3 +283,5 @@ func (m *Model) View(focused bool) string {
 	}
 	return strings.TrimSuffix(out.String(), "\n")
 }
+
+func (m *Model) Dragging() bool { return m.dragging }
