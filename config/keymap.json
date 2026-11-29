@@ -10,8 +10,8 @@
     "ctrl+x": "cut",
     "ctrl+v": "paste",
     "ctrl+k": "hover",
-    "f12": "goToDefinition",
-    "f2": "settings",
+    "ctrl+d": "goToDefinition",
+    "ctrl+o": "settings",
     "ctrl+g": "showDiff"
   },
   "editor": {
@@ -33,7 +33,12 @@
     "pgup": "pageUp", "pgdown": "pageDown",
     "enter": "toggleOrOpen", "right": "expandOrOpen", "l": "expandOrOpen",
     "left": "collapseOrParent", "h": "collapseOrParent",
-    "r": "refresh",
+    "ctrl+r": "refresh",
+    "n": "newFile",
+    "N": "newFolder",
+    "r": "rename",
+    "backspace": "delete",
+    "delete": "delete",
     "esc": "focusEditor"
   }
 }

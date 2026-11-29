@@ -105,7 +105,7 @@ func TestPagingAndRefresh(t *testing.T) {
 	if m.Cursor != 0 {
 		t.Fatalf("pgup cursor %d", m.Cursor)
 	}
-	m.Key("r")
+	m.Key("ctrl+r")
 	if names(m) != "src,a.md,b.go" {
 		t.Fatal("refresh changed listing")
 	}

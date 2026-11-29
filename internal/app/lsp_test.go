@@ -77,7 +77,7 @@ func TestLSPWithGopls(t *testing.T) {
 	}
 
 	m.activeEditor().GoTo(m.hover.pos)
-	_, cmd = m.Update(key(tea.KeyF12))
+	_, cmd = m.Update(key(tea.KeyCtrlD))
 	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(defMsg); return ok })
 	if !strings.HasSuffix(m.activeEditor().Path, filepath.Join("fmt", "print.go")) {
 		t.Fatalf("definition opened %s", m.activeEditor().Path)

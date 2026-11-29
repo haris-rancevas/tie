@@ -177,7 +177,7 @@ func TestUndoThenRedoReappliesTheEdit(t *testing.T) {
 }
 
 func TestUnknownKeysChangeNothing(t *testing.T) {
-	m := editorAfterKeys("ab", tea.KeyF5)
+	m := editorAfterKeys("ab", tea.KeyCtrlT)
 	expectText(t, m, "ab")
 	expectCursor(t, m, 0, 0)
 }

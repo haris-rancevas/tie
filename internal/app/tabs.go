@@ -42,7 +42,7 @@ func (m *Model) tabLabel(i int) string {
 	t := m.tabs[i]
 	style, bg := m.tabStyle(i)
 	icon := icons.For(t.Path, false, false).Render(bg)
-	name := style.Render(" " + filepath.Base(t.Path) + "  ")
+	name := style.Render(" " + filepath.Base(t.Path) + unsavedMark(t.Buf.Dirty) + "  ")
 	return style.Render("  ") + icon + name + m.closeMark(i, style) + style.Render("  ")
 }
 
@@ -61,8 +61,6 @@ func (m *Model) closeMark(i int, style lipgloss.Style) string {
 	switch {
 	case i == m.tabHover:
 		return style.Foreground(theme.ErrorFg).Bold(true).Render("✕")
-	case m.tabs[i].Buf.Dirty:
-		return style.Render("●")
 	default:
 		return style.Render("×")
 	}
@@ -116,4 +114,11 @@ func (m *Model) moveTab(from, to int) {
 	tab := m.tabs[from]
 	m.tabs = slices.Insert(slices.Delete(m.tabs, from, from+1), to, tab)
 	m.active, m.draggedTab = to, to
+}
+
+func unsavedMark(dirty bool) string {
+	if dirty {
+		return "*"
+	}
+	return ""
 }

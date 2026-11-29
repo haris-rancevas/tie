@@ -82,14 +82,7 @@ func (m *Model) fileInfo() string {
 		return ""
 	}
 	c := e.Buf.Cursor
-	return fmt.Sprintf("%s%s  Ln %d, Col %d", m.rel(e.Path), dirtyDot(e.Buf.Dirty), c.Row+1, c.Col+1)
-}
-
-func dirtyDot(dirty bool) string {
-	if dirty {
-		return " ●"
-	}
-	return ""
+	return fmt.Sprintf("%s%s  Ln %d, Col %d", m.rel(e.Path), unsavedMark(e.Buf.Dirty), c.Row+1, c.Col+1)
 }
 
 func (m *Model) statusMessage() string {

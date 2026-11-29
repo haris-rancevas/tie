@@ -11,6 +11,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 )
 
 type fakeClip struct{ s string }
@@ -235,9 +236,9 @@ func TestStatusBarShowsLanguageServerState(t *testing.T) {
 	}
 }
 
-func TestF2OpensSettingsAndEscClosesIt(t *testing.T) {
+func TestCtrlOOpensSettingsAndEscClosesIt(t *testing.T) {
 	m := openA(t)
-	m.Update(key(tea.KeyF2))
+	m.Update(key(tea.KeyCtrlO))
 	if !strings.Contains(m.View(), "Settings") {
 		t.Fatal("settings dialog not shown")
 	}
@@ -273,11 +274,11 @@ func TestApplyingSettingsUpdatesUIAndSavesFile(t *testing.T) {
 
 func TestGlobalShortcutsComeFromKeymap(t *testing.T) {
 	m := openA(t)
-	m.cfg.Keymap.Global = map[string]string{"f5": "save"}
+	m.cfg.Keymap.Global = map[string]string{"ctrl+t": "save"}
 	m.Update(key(tea.KeyRunes, 'Z'))
-	m.Update(key(tea.KeyF5))
+	m.Update(key(tea.KeyCtrlT))
 	if m.activeEditor().Buf.Dirty {
-		t.Fatal("f5 mapped to save should have saved")
+		t.Fatal("ctrl+t mapped to save should have saved")
 	}
 }
 
@@ -332,5 +333,17 @@ func TestMiddleClickClosesTab(t *testing.T) {
 	m.Update(mouseAt(tabCenter(m, 0), 0, tea.MouseActionPress, tea.MouseButtonMiddle))
 	if tabNames(m) != "b.txt" {
 		t.Fatalf("tabs %s", tabNames(m))
+	}
+}
+
+func TestUnsavedTabShowsStarAndKeepsCloseButton(t *testing.T) {
+	m := openA(t)
+	m.Update(key(tea.KeyRunes, 'x'))
+	label := ansi.Strip(m.tabLabel(0))
+	if !strings.Contains(label, "a.txt*") || !strings.Contains(label, "×") {
+		t.Fatalf("label %q", label)
+	}
+	if !strings.Contains(ansi.Strip(m.View()), "a.txt*") {
+		t.Fatal("status bar should mark the unsaved file too")
 	}
 }
