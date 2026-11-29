@@ -3,6 +3,7 @@ package filetree
 import (
 	"github.com/charmbracelet/x/ansi"
 	"ide/internal/git"
+	"regexp"
 
 	"ide/config"
 
@@ -180,4 +181,46 @@ func TestIgnoredPathsAreHiddenUnlessShown(t *testing.T) {
 	if names(m) != "src,a.md,b.go" {
 		t.Fatalf("show ignored: %s", names(m))
 	}
+}
+
+func TestHiddenAndIgnoredRowsAreDimmed(t *testing.T) {
+	dir := fixture(t)
+	m := New(dir, true, config.Default().Keymap.Tree)
+	m.SetSize(30, 10)
+	m.SetIgnored(map[string]bool{filepath.Join(dir, "b.go"): true})
+	m.ShowIgnored = true
+	m.Refresh()
+	row := func(name string) string {
+		for i, n := range m.Nodes {
+			if filepath.Base(n.Path) == name {
+				return m.row(i, false)
+			}
+		}
+		t.Fatalf("%s not listed", name)
+		return ""
+	}
+	if !hasItalic(row(".env")) || !hasItalic(row("b.go")) {
+		t.Fatal("hidden and ignored files should be italic")
+	}
+	if hasItalic(row("a.md")) {
+		t.Fatal("normal files are not dimmed")
+	}
+}
+
+var sgr = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
+
+func hasItalic(s string) bool {
+	for _, match := range sgr.FindAllStringSubmatch(s, -1) {
+		params := strings.Split(match[1], ";")
+		for i := 0; i < len(params); i++ {
+			if params[i] == "38" || params[i] == "48" {
+				i += 4
+				continue
+			}
+			if params[i] == "3" {
+				return true
+			}
+		}
+	}
+	return false
 }

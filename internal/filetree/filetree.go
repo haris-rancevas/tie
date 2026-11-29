@@ -209,13 +209,20 @@ func (m *Model) View(focused bool) string {
 func (m *Model) row(i int, focused bool) string {
 	n := m.Nodes[i]
 	style, bg := m.rowStyle(i, focused)
-	nameStyle, badge := m.gitStyle(n, style)
+	nameStyle, badge := m.gitStyle(n, m.dimmed(n, style))
 	prefix := strings.Repeat("  ", n.Depth) + " " + m.chevron(n)
 	icon := icons.For(n.Path, n.Dir, m.expanded[n.Path])
 	nameWidth := m.w - lipgloss.Width(prefix) - 3 - lipgloss.Width(badge) - 1
 	name := truncate(filepath.Base(n.Path), nameWidth)
 	gap := strings.Repeat(" ", max(1, nameWidth-lipgloss.Width(name)+1))
 	return style.Render(prefix) + icon.Render(bg) + nameStyle.Render(" "+name) + style.Render(gap) + nameStyle.Render(badge) + style.Render(" ")
+}
+
+func (m *Model) dimmed(n Node, style lipgloss.Style) lipgloss.Style {
+	if strings.HasPrefix(filepath.Base(n.Path), ".") || m.ignored[n.Path] {
+		return style.Foreground(theme.Muted).Italic(true)
+	}
+	return style
 }
 
 func (m *Model) gitStyle(n Node, row lipgloss.Style) (lipgloss.Style, string) {
