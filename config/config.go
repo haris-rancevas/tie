@@ -74,6 +74,7 @@ type Keymap struct {
 }
 
 type Config struct {
+	Dir       string
 	Settings  Settings
 	Theme     Theme
 	Icons     Icons
@@ -92,7 +93,7 @@ func (c *Config) files() map[string]any {
 }
 
 func Load(userDir string) (*Config, error) {
-	c := &Config{}
+	c := &Config{Dir: userDir}
 	for name, target := range c.files() {
 		if err := loadDefault(name, target); err != nil {
 			return nil, err

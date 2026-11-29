@@ -12,7 +12,7 @@ import (
 	"ide/internal/theme"
 )
 
-const help = "^F find  ^S save  ^B tree  ^] tab  ^W close  ^Q quit"
+const help = "F2 settings  ^F find  ^S save  ^B tree  ^] tab  ^W close  ^Q quit"
 
 func (m *Model) View() string {
 	if m.w == 0 {
@@ -26,6 +26,9 @@ func (m *Model) View() string {
 	main := lipgloss.NewStyle().Width(m.w - m.editorX()).Height(bodyH).MaxWidth(m.w - m.editorX()).MaxHeight(bodyH).
 		Render(m.mainView(bodyH))
 	screen := lipgloss.JoinVertical(lipgloss.Left, lipgloss.JoinHorizontal(lipgloss.Top, sidebar, main), m.statusView())
+	if m.settings != nil {
+		return m.placeSettings(screen)
+	}
 	if m.hover.popup != "" {
 		return m.placePopup(screen)
 	}
@@ -90,7 +93,7 @@ func (m *Model) statusView() string {
 	if m.focus == focusFind {
 		return m.findPromptView()
 	}
-	left := theme.Status.Render(" IDE ") + m.statusSegment(m.fileInfo()) + m.statusSegment(m.serverState()) + m.statusSegment(m.statusMessage())
+	left := theme.Status.Render(settingsBadge) + m.statusSegment(m.fileInfo()) + m.statusSegment(m.serverState()) + m.statusSegment(m.statusMessage())
 	right := theme.StatusMuted.Render(help + " ")
 	gap := theme.StatusMuted.Render(strings.Repeat(" ", max(0, m.w-lipgloss.Width(left)-lipgloss.Width(right))))
 	return lipgloss.NewStyle().MaxWidth(m.w).Render(left + gap + right)

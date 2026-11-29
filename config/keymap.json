@@ -10,7 +10,8 @@
     "ctrl+x": "cut",
     "ctrl+v": "paste",
     "ctrl+k": "hover",
-    "f12": "goToDefinition"
+    "f12": "goToDefinition",
+    "f2": "settings"
   },
   "editor": {
     "up": "cursorUp", "shift+up": "selectUp",

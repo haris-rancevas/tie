@@ -232,3 +232,49 @@ func TestStatusBarShowsLanguageServerState(t *testing.T) {
 		}
 	}
 }
+
+func TestF2OpensSettingsAndEscClosesIt(t *testing.T) {
+	m := openA(t)
+	m.Update(key(tea.KeyF2))
+	if !strings.Contains(m.View(), "Settings") {
+		t.Fatal("settings dialog not shown")
+	}
+	m.Update(key(tea.KeyEsc))
+	if m.settings != nil || strings.Contains(m.View(), "Sidebar width") {
+		t.Fatal("esc should close settings")
+	}
+}
+
+func TestClickingGearOpensSettings(t *testing.T) {
+	m := openA(t)
+	m.Update(mouseAt(1, 19, tea.MouseActionPress, tea.MouseButtonLeft))
+	if m.settings == nil {
+		t.Fatal("gear click should open settings")
+	}
+}
+
+func TestApplyingSettingsUpdatesUIAndSavesFile(t *testing.T) {
+	m := openA(t)
+	m.cfg.Dir = t.TempDir()
+	changed := m.cfg.Settings
+	changed.SidebarWidth = 20
+	changed.ShowHiddenFiles = true
+	m.applySettings(changed)
+	if m.editorX() != 21 || !m.tree.ShowHidden {
+		t.Fatal("settings not applied to the UI")
+	}
+	saved, err := config.Load(m.cfg.Dir)
+	if err != nil || saved.Settings.SidebarWidth != 20 {
+		t.Fatalf("settings not saved: %v", err)
+	}
+}
+
+func TestGlobalShortcutsComeFromKeymap(t *testing.T) {
+	m := openA(t)
+	m.cfg.Keymap.Global = map[string]string{"f5": "save"}
+	m.Update(key(tea.KeyRunes, 'Z'))
+	m.Update(key(tea.KeyF5))
+	if m.activeEditor().Buf.Dirty {
+		t.Fatal("f5 mapped to save should have saved")
+	}
+}

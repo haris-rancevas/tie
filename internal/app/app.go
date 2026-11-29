@@ -12,6 +12,7 @@ import (
 	"ide/config"
 	"ide/internal/editor"
 	"ide/internal/filetree"
+	"ide/internal/settings"
 )
 
 const ()
@@ -44,6 +45,7 @@ type Model struct {
 	tabAreas             []tabArea
 	cfg                  *config.Config
 	startup              tea.Cmd
+	settings             *settings.Dialog
 	lsp                  lspState
 	hover                hoverState
 	md                   *glamour.TermRenderer
@@ -182,6 +184,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
+	if m.settings != nil && !isBackgroundMsg(msg) {
+		return m.updateSettings(msg)
+	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height

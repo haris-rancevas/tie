@@ -439,6 +439,11 @@ func (m *Model) GoTo(p buffer.Pos) {
 	m.follow()
 }
 
+func (m *Model) ApplySettings(s config.Settings) {
+	m.settings = s
+	m.highlighter = newHighlighter(m.Path, s.SyntaxTheme)
+}
+
 func (m *Model) Dragging() bool { return m.dragging }
 
 type clickCounter struct {

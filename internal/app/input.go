@@ -19,31 +19,32 @@ func withEditor(f func(m *Model, e *editor.Model) tea.Cmd) command {
 }
 
 var commands = map[string]command{
-	"ctrl+q": func(m *Model, _ *editor.Model, pending string) tea.Cmd {
+	"quit": func(m *Model, _ *editor.Model, pending string) tea.Cmd {
 		if m.guard(m.anyDirty(), "quit", pending, "unsaved changes — press ctrl+q again to quit") {
 			return tea.Quit
 		}
 		return nil
 	},
-	"ctrl+w": func(m *Model, e *editor.Model, pending string) tea.Cmd {
+	"closeTab": func(m *Model, e *editor.Model, pending string) tea.Cmd {
 		if e != nil {
 			m.closeTab(m.active, pending)
 		}
 		return nil
 	},
-	"ctrl+s": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.save(); return nil }),
-	"ctrl+b": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.toggleTreeFocus(); return nil }),
-	"ctrl+]": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.active = (m.active + 1) % len(m.tabs); return nil }),
-	"ctrl+f": withEditor(func(m *Model, e *editor.Model) tea.Cmd {
+	"save":       withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.save(); return nil }),
+	"toggleTree": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.toggleTreeFocus(); return nil }),
+	"nextTab":    withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.active = (m.active + 1) % len(m.tabs); return nil }),
+	"find": withEditor(func(m *Model, e *editor.Model) tea.Cmd {
 		m.focus, m.find = focusFind, e.Buf.SelectedText()
 		e.Query = m.find
 		return nil
 	}),
-	"ctrl+c": withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.copy(e, false); return nil }),
-	"ctrl+x": withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.copy(e, true); return nil }),
-	"ctrl+v": withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.paste(e); return nil }),
-	"ctrl+k": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.hoverCursor() }),
-	"f12":    withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
+	"copy":           withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.copy(e, false); return nil }),
+	"cut":            withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.copy(e, true); return nil }),
+	"paste":          withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.paste(e); return nil }),
+	"hover":          withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.hoverCursor() }),
+	"settings":       func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openSettings() },
+	"goToDefinition": withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
 }
 
 func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
@@ -54,7 +55,7 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 		m.findKey(msg)
 		return nil
 	}
-	if cmd, ok := commands[msg.String()]; ok {
+	if cmd, ok := commands[m.cfg.Keymap.Global[msg.String()]]; ok {
 		return cmd(m, m.activeEditor(), pending)
 	}
 	if m.focus == focusTree {
@@ -176,6 +177,10 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		m.clearHover()
 	}
 	switch where {
+	case regionStatusBar:
+		if m.isGearClick(msg) {
+			return m.openSettings()
+		}
 	case regionTree:
 		return m.treeMouse(msg)
 	case regionTabBar:
