@@ -65,3 +65,14 @@ func TestShowDiffOpensReadOnlyDiffTab(t *testing.T) {
 		t.Fatal("saving a diff tab must not create a file")
 	}
 }
+
+func TestStatusBarShowsGitBranch(t *testing.T) {
+	dir, path := repoWithModifiedFile(t)
+	m := New(dir, &fakeClip{}, config.Default())
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
+	m.OpenOnStart(path)
+	drive(t, m, m.Init(), func(msg tea.Msg) bool { _, ok := msg.(gitStatusMsg); return ok })
+	if m.gitBranch == "" || !strings.Contains(statusLine(m), m.gitBranch) {
+		t.Fatalf("branch %q missing from %q", m.gitBranch, statusLine(m))
+	}
+}

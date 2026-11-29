@@ -141,3 +141,11 @@ func (s FileStatus) String() string { return statusNames[s] }
 var changeNames = [...]string{Unchanged: "", LineAdded: "added", LineModified: "modified", LinesDeletedBelow: "deletedBelow"}
 
 func (c LineChange) String() string { return changeNames[c] }
+
+func Branch(root string) string {
+	out, err := run(root, "rev-parse", "--abbrev-ref", "HEAD")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(out)
+}

@@ -7,7 +7,6 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/internal/lsp"
 	"ide/internal/theme"
 )
 
@@ -55,10 +54,7 @@ func (m *Model) statusView() string {
 	if m.focus == focusFind {
 		return m.findPromptView()
 	}
-	left := theme.Status.Render(settingsBadge) + m.statusSegment(m.fileInfo()) + m.statusSegment(m.serverState()) + m.statusSegment(m.statusMessage())
-	right := ""
-	gap := theme.StatusMuted.Render(strings.Repeat(" ", max(0, m.w-lipgloss.Width(left)-lipgloss.Width(right))))
-	return lipgloss.NewStyle().MaxWidth(m.w).Render(left + gap + right)
+	return m.statusBarView()
 }
 
 func (m *Model) findPromptView() string {
@@ -72,57 +68,6 @@ func plural(n int, one, many string) string {
 		return one
 	}
 	return many
-}
-
-func (m *Model) statusSegment(text string) string {
-	if text == "" {
-		return ""
-	}
-	return theme.StatusMuted.Render(" " + text + " ")
-}
-
-func (m *Model) fileInfo() string {
-	e := m.activeEditor()
-	if e == nil {
-		return ""
-	}
-	c := e.Buf.Cursor
-	return fmt.Sprintf("%s%s  Ln %d, Col %d", m.rel(e.Path), unsavedMark(e.Buf.Dirty), c.Row+1, c.Col+1)
-}
-
-func (m *Model) statusMessage() string {
-	if m.status != "" {
-		return m.status
-	}
-	return m.cursorDiagnostic()
-}
-
-func (m *Model) cursorDiagnostic() string {
-	e := m.activeEditor()
-	if e == nil {
-		return ""
-	}
-	d, _ := e.DiagAt(e.Buf.Cursor.Row)
-	return d.Message
-}
-
-var serverStateLabels = map[serverStatus]string{
-	serverStarting:    "starting…",
-	serverRunning:     "✓",
-	serverUnavailable: "unavailable",
-}
-
-func (m *Model) serverState() string {
-	e := m.activeEditor()
-	if e == nil {
-		return ""
-	}
-	srv, ok := lsp.ForPath(e.Path)
-	label, known := serverStateLabels[m.lsp.servers[srv.ID].status]
-	if !ok || !known {
-		return ""
-	}
-	return srv.Cmd[0] + " " + label
 }
 
 //go:embed art/desert.txt

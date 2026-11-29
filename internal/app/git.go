@@ -12,6 +12,7 @@ import (
 type (
 	gitStatusMsg struct {
 		statuses map[string]git.FileStatus
+		branch   string
 		err      error
 	}
 	gitLinesMsg struct {
@@ -29,7 +30,7 @@ func (m *Model) refreshGitStatus() tea.Cmd {
 	root := m.tree.Root
 	return func() tea.Msg {
 		statuses, err := git.Statuses(root)
-		return gitStatusMsg{statuses, err}
+		return gitStatusMsg{statuses, git.Branch(root), err}
 	}
 }
 
@@ -53,6 +54,7 @@ func (m *Model) refreshGit() tea.Cmd {
 }
 
 func (m *Model) gotGitStatus(msg gitStatusMsg) {
+	m.gitBranch = msg.branch
 	if msg.err == nil {
 		m.tree.SetGitStatuses(msg.statuses)
 	}

@@ -359,3 +359,34 @@ func TestWrapBreaksAtSpacesWhenPossible(t *testing.T) {
 		t.Fatalf("word split across rows: %q", rows[0])
 	}
 }
+
+func TestLanguageName(t *testing.T) {
+	if got := newEd("package a").Language(); got != "Go" {
+		t.Fatalf("go file: %q", got)
+	}
+	if got := New("notes.unknownext", "", config.Default().Settings, nil).Language(); got != "plaintext" {
+		t.Fatalf("unknown file: %q", got)
+	}
+}
+
+func TestNextDiagnosticWrapsAround(t *testing.T) {
+	m := newEd("a\nb\nc")
+	m.Diags = []Diag{{Row: 2, Start: 0, Severity: SevError}, {Row: 0, Start: 0, Severity: SevWarning}}
+	m.GoTo(buffer.Pos{Row: 1})
+	m.NextDiagnostic()
+	if m.Buf.Cursor.Row != 2 {
+		t.Fatalf("next: %v", m.Buf.Cursor)
+	}
+	m.NextDiagnostic()
+	if m.Buf.Cursor.Row != 0 {
+		t.Fatalf("wrap: %v", m.Buf.Cursor)
+	}
+}
+
+func TestProblemCountsIgnoreInfoAndHints(t *testing.T) {
+	m := newEd("a")
+	m.Diags = []Diag{{Severity: SevError}, {Severity: SevError}, {Severity: SevWarning}, {Severity: SevInfo}, {Severity: SevHint}}
+	if errors, warnings := m.ProblemCounts(); errors != 2 || warnings != 1 {
+		t.Fatalf("errors %d warnings %d", errors, warnings)
+	}
+}

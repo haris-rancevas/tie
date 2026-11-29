@@ -24,7 +24,7 @@ type Buffer struct {
 	Dirty    bool
 	ReadOnly bool
 
-	undo, redo []op
+	undo, redo [][]op
 }
 
 func New(s string) *Buffer {
@@ -182,15 +182,25 @@ func (b *Buffer) touch() { b.Version++; b.Dirty = true }
 
 func (b *Buffer) record(o op) {
 	b.redo = nil
-
-	if n := len(b.undo); n > 0 && o.insert && b.undo[n-1].insert && !strings.Contains(o.text, "\n") {
-		last := &b.undo[n-1]
-		if b.endOf(last.at, last.text) == o.at && !strings.ContainsAny(last.text, "\n") {
-			last.text += o.text
-			return
-		}
+	if b.extendsLastTyping(o) {
+		last := &b.undo[len(b.undo)-1][0]
+		last.text += o.text
+		return
 	}
-	b.undo = append(b.undo, o)
+	b.undo = append(b.undo, []op{o})
+}
+
+func (b *Buffer) extendsLastTyping(o op) bool {
+	if len(b.undo) == 0 || !o.insert || strings.Contains(o.text, "\n") {
+		return false
+	}
+	last := b.undo[len(b.undo)-1]
+	return len(last) == 1 && last[0].insert && !strings.Contains(last[0].text, "\n") && b.endOf(last[0].at, last[0].text) == o.at
+}
+
+func (b *Buffer) recordGroup(ops ...op) {
+	b.redo = nil
+	b.undo = append(b.undo, ops)
 }
 
 func (b *Buffer) endOf(p Pos, s string) Pos {
@@ -212,24 +222,28 @@ func (b *Buffer) apply(o op, invert bool) {
 }
 
 func (b *Buffer) Undo() bool {
-	if len(b.undo) == 0 {
+	if b.ReadOnly || len(b.undo) == 0 {
 		return false
 	}
-	o := b.undo[len(b.undo)-1]
+	group := b.undo[len(b.undo)-1]
 	b.undo = b.undo[:len(b.undo)-1]
-	b.apply(o, true)
-	b.redo = append(b.redo, o)
+	for i := len(group) - 1; i >= 0; i-- {
+		b.apply(group[i], true)
+	}
+	b.redo = append(b.redo, group)
 	return true
 }
 
 func (b *Buffer) Redo() bool {
-	if len(b.redo) == 0 {
+	if b.ReadOnly || len(b.redo) == 0 {
 		return false
 	}
-	o := b.redo[len(b.redo)-1]
+	group := b.redo[len(b.redo)-1]
 	b.redo = b.redo[:len(b.redo)-1]
-	b.apply(o, false)
-	b.undo = append(b.undo, o)
+	for _, o := range group {
+		b.apply(o, false)
+	}
+	b.undo = append(b.undo, group)
 	return true
 }
 
@@ -351,4 +365,34 @@ func (b *Buffer) CountMatches(q string) int {
 		n += len(b.MatchesInLine(row, q))
 	}
 	return n
+}
+
+func (b *Buffer) UsesCRLF() bool {
+	crlf := 0
+	for _, line := range b.Lines[:len(b.Lines)-1] {
+		if len(line) > 0 && line[len(line)-1] == '\r' {
+			crlf++
+		}
+	}
+	return crlf > 0 && crlf*2 >= len(b.Lines)-1
+}
+
+func (b *Buffer) SetCRLF(crlf bool) {
+	text := strings.ReplaceAll(b.String(), "\r\n", "\n")
+	if crlf {
+		text = strings.ReplaceAll(text, "\n", "\r\n")
+	}
+	b.replaceAll(text)
+}
+
+func (b *Buffer) replaceAll(text string) {
+	if b.ReadOnly || text == b.String() {
+		return
+	}
+	removed := op{false, Pos{}, b.String()}
+	b.removeRange(Pos{}, b.End())
+	b.insertAt(Pos{}, text)
+	b.recordGroup(removed, op{true, Pos{}, text})
+	b.Cursor = b.Clamp(b.Cursor)
+	b.HasSel = false
 }

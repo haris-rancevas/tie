@@ -39,13 +39,15 @@ var commands = map[string]command{
 		e.Query = m.find
 		return nil
 	}),
-	"copy":           withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.copy(e, false); return nil }),
-	"cut":            withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.copy(e, true); return nil }),
-	"paste":          withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.paste(e); return nil }),
-	"hover":          withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.hoverCursor() }),
-	"settings":       func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openSettings() },
-	"showDiff":       withEditor((*Model).showDiff),
-	"goToDefinition": withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
+	"copy":             withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.copy(e, false); return nil }),
+	"cut":              withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.copy(e, true); return nil }),
+	"paste":            withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.paste(e); return nil }),
+	"hover":            withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.hoverCursor() }),
+	"settings":         func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openSettings() },
+	"showDiff":         withEditor((*Model).showDiff),
+	"nextDiagnostic":   withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextDiagnostic(); return nil }),
+	"toggleLineEnding": withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.Buf.SetCRLF(!e.Buf.UsesCRLF()); return nil }),
+	"goToDefinition":   withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
 }
 
 func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
@@ -260,13 +262,6 @@ func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.C
 		m.tabMouse(msg, pending)
 	case regionEditor:
 		return m.editorMouse(m.activeEditor(), msg)
-	}
-	return nil
-}
-
-func (m *Model) statusBarMouse(msg tea.MouseMsg) tea.Cmd {
-	if m.isGearClick(msg) {
-		return m.openSettings()
 	}
 	return nil
 }

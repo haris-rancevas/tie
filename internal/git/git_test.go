@@ -89,6 +89,9 @@ func TestAgainstRealRepository(t *testing.T) {
 	if err != nil || !strings.Contains(diff, "-two") || !strings.Contains(diff, "+TWO") {
 		t.Fatalf("diff %q err %v", diff, err)
 	}
+	if branch := Branch(dir); branch == "" {
+		t.Fatal("branch name missing")
+	}
 	if _, err := Statuses(t.TempDir()); err == nil {
 		t.Fatal("non-repository should report an error")
 	}

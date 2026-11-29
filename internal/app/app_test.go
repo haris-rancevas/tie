@@ -256,6 +256,7 @@ func TestCtrlOOpensSettingsAndEscClosesIt(t *testing.T) {
 
 func TestClickingGearOpensSettings(t *testing.T) {
 	m := openA(t)
+	m.View()
 	m.Update(mouseAt(1, 19, tea.MouseActionPress, tea.MouseButtonLeft))
 	if m.settings == nil {
 		t.Fatal("gear click should open settings")

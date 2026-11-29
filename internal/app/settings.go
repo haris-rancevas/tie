@@ -9,8 +9,6 @@ import (
 	"ide/internal/settings"
 )
 
-const settingsBadge = " ⚙ IDE "
-
 func (m *Model) openSettings() tea.Cmd {
 	m.clearHover()
 	m.settings = settings.New(m.cfg.Settings, styles.Names())
@@ -66,8 +64,4 @@ func (m *Model) placeSettings(screen string) string {
 	x := max(0, (m.w-lipgloss.Width(box))/2)
 	y := max(0, (m.h-lipgloss.Height(box))/2)
 	return overlay(screen, box, x, y)
-}
-
-func (m *Model) isGearClick(msg tea.MouseMsg) bool {
-	return isLeftClick(msg) && msg.X < lipgloss.Width(settingsBadge)
 }

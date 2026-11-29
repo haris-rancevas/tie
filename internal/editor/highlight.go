@@ -68,3 +68,10 @@ func (h *highlighter) color(row, col int) lipgloss.Color {
 	}
 	return ""
 }
+
+func (h *highlighter) language() string {
+	if h.lexer == nil {
+		return "plaintext"
+	}
+	return h.lexer.Config().Name
+}

@@ -1,7 +1,9 @@
 package editor
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -415,6 +417,34 @@ func (m *Model) GoTo(p buffer.Pos) {
 func (m *Model) ApplySettings(s config.Settings) {
 	m.settings = s
 	m.highlighter = newHighlighter(m.Path, s.SyntaxTheme)
+}
+
+func (m *Model) Language() string { return m.highlighter.language() }
+
+func (m *Model) ProblemCounts() (errors, warnings int) {
+	for _, d := range m.Diags {
+		switch d.Severity {
+		case SevError:
+			errors++
+		case SevWarning:
+			warnings++
+		}
+	}
+	return errors, warnings
+}
+
+func (m *Model) NextDiagnostic() {
+	diags := slices.Clone(m.Diags)
+	slices.SortFunc(diags, func(a, b Diag) int { return cmp.Or(cmp.Compare(a.Row, b.Row), cmp.Compare(a.Start, b.Start)) })
+	for _, d := range diags {
+		if p := (buffer.Pos{Row: d.Row, Col: d.Start}); m.Buf.Cursor.Less(p) {
+			m.GoTo(p)
+			return
+		}
+	}
+	if len(diags) > 0 {
+		m.GoTo(buffer.Pos{Row: diags[0].Row, Col: diags[0].Start})
+	}
 }
 
 func (m *Model) Dragging() bool { return m.dragging }

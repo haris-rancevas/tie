@@ -6,5 +6,23 @@
   "multiClickMs": 400,
   "maxFileBytes": 4194304,
   "showHiddenFiles": false,
-  "gitRefreshMs": 3000
+  "gitRefreshMs": 3000,
+  "statusBar": {
+    "left": [
+      "settings",
+      "file",
+      "cursor",
+      "diagnostics",
+      "message"
+    ],
+    "right": [
+      "gitBranch",
+      "lsp",
+      "language",
+      "lineEnding",
+      "encoding",
+      "palette",
+      "clock"
+    ]
+  }
 }

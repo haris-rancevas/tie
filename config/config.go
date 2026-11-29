@@ -15,14 +15,20 @@ import (
 var defaults embed.FS
 
 type Settings struct {
-	TabWidth        int    `json:"tabWidth"`
-	SidebarWidth    int    `json:"sidebarWidth"`
-	SyntaxTheme     string `json:"syntaxTheme"`
-	HoverDelayMs    int    `json:"hoverDelayMs"`
-	MultiClickMs    int    `json:"multiClickMs"`
-	MaxFileBytes    int64  `json:"maxFileBytes"`
-	ShowHiddenFiles bool   `json:"showHiddenFiles"`
-	GitRefreshMs    int    `json:"gitRefreshMs"`
+	TabWidth        int       `json:"tabWidth"`
+	SidebarWidth    int       `json:"sidebarWidth"`
+	SyntaxTheme     string    `json:"syntaxTheme"`
+	HoverDelayMs    int       `json:"hoverDelayMs"`
+	MultiClickMs    int       `json:"multiClickMs"`
+	MaxFileBytes    int64     `json:"maxFileBytes"`
+	ShowHiddenFiles bool      `json:"showHiddenFiles"`
+	GitRefreshMs    int       `json:"gitRefreshMs"`
+	StatusBar       StatusBar `json:"statusBar"`
+}
+
+type StatusBar struct {
+	Left  []string `json:"left"`
+	Right []string `json:"right"`
 }
 
 func (s Settings) GitRefresh() time.Duration { return time.Duration(s.GitRefreshMs) * time.Millisecond }

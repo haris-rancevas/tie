@@ -1,0 +1,73 @@
+package app
+
+import (
+	"strings"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+
+	"ide/internal/editor"
+)
+
+func statusLine(m *Model) string {
+	lines := strings.Split(ansi.Strip(m.View()), "\n")
+	return lines[len(lines)-1]
+}
+
+func clickStatus(t *testing.T, m *Model, text string) {
+	t.Helper()
+	line := statusLine(m)
+	x := strings.Index(line, text)
+	if x < 0 {
+		t.Fatalf("status bar %q lacks %q", line, text)
+	}
+	m.Update(mouseAt(len([]rune(line[:x]))+1, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
+}
+
+func TestStatusBarShowsFileFacts(t *testing.T) {
+	m := openA(t)
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
+	line := statusLine(m)
+	for _, want := range []string{"a.txt", "Ln 1, Col 1", "UTF-8", "LF", "plaintext"} {
+		if !strings.Contains(line, want) {
+			t.Errorf("status bar %q lacks %q", line, want)
+		}
+	}
+}
+
+func TestClickingLineEndingConvertsToCRLF(t *testing.T) {
+	m := openA(t)
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
+	clickStatus(t, m, " LF ")
+	if got := m.activeEditor().Buf.String(); got != "hello foo\r\n" {
+		t.Fatalf("buffer %q", got)
+	}
+	if !strings.Contains(statusLine(m), "CRLF") || !m.activeEditor().Buf.Dirty {
+		t.Fatal("status should show CRLF and the file is unsaved")
+	}
+	m.Update(key(tea.KeyCtrlZ))
+	if m.activeEditor().Buf.String() != "hello foo\n" {
+		t.Fatal("line ending change should be undoable")
+	}
+}
+
+func TestClickingDiagnosticCountJumpsToNextProblem(t *testing.T) {
+	m := openA(t)
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
+	m.activeEditor().Diags = []editor.Diag{{Row: 0, Start: 6, End: 9, Severity: editor.SevError, Message: "bad foo"}}
+	clickStatus(t, m, "✖ 1")
+	if m.activeEditor().Buf.Cursor.Col != 6 {
+		t.Fatalf("cursor %v", m.activeEditor().Buf.Cursor)
+	}
+}
+
+func TestStatusBarLayoutComesFromSettings(t *testing.T) {
+	m := openA(t)
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
+	m.cfg.Settings.StatusBar.Right = []string{"encoding"}
+	line := statusLine(m)
+	if !strings.Contains(line, "UTF-8") || strings.Contains(line, "plaintext") {
+		t.Fatalf("status bar %q", line)
+	}
+}

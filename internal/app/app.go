@@ -44,6 +44,8 @@ type Model struct {
 	tabAreas             []tabArea
 	tabHover             int
 	menuTitleAreas       []tabArea
+	statusAreas          []statusArea
+	gitBranch            string
 	openMenuTitle        int
 	draggedTab           int
 	cfg                  *config.Config

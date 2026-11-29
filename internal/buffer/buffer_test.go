@@ -177,3 +177,22 @@ func TestReadOnlyBufferIgnoresEdits(t *testing.T) {
 		t.Fatalf("read-only buffer changed: %q", b.String())
 	}
 }
+
+func TestLineEndingConversionIsOneUndoStep(t *testing.T) {
+	b := New("a\nb\n")
+	if b.UsesCRLF() {
+		t.Fatal("LF file detected as CRLF")
+	}
+	b.SetCRLF(true)
+	if b.String() != "a\r\nb\r\n" || !b.UsesCRLF() {
+		t.Fatalf("to CRLF: %q", b.String())
+	}
+	b.SetCRLF(false)
+	if b.String() != "a\nb\n" {
+		t.Fatalf("back to LF: %q", b.String())
+	}
+	b.Undo()
+	if b.String() != "a\r\nb\r\n" {
+		t.Fatalf("one undo should restore CRLF: %q", b.String())
+	}
+}
