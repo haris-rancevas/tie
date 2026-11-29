@@ -1,0 +1,185 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"ide/config"
+	"ide/internal/files"
+	"ide/internal/menu"
+	"ide/internal/prompt"
+)
+
+type explorerAction func(m *Model, target string) tea.Cmd
+
+var explorerActions = map[string]explorerAction{
+	"newFile":          (*Model).askNewFile,
+	"newFolder":        (*Model).askNewFolder,
+	"rename":           (*Model).askRename,
+	"delete":           (*Model).askDelete,
+	"confirmDelete":    (*Model).moveToTrash,
+	"copyPath":         func(m *Model, target string) tea.Cmd { m.copyText(target); return nil },
+	"copyRelativePath": func(m *Model, target string) tea.Cmd { m.copyText(m.rel(target)); return nil },
+	"refresh":          func(m *Model, _ string) tea.Cmd { m.tree.Refresh(); return m.refreshGit() },
+	"toggleHidden":     func(m *Model, _ string) tea.Cmd { m.toggleHiddenFiles(); return nil },
+}
+
+func folderOf(path string) string {
+	if info, err := os.Stat(path); err == nil && info.IsDir() {
+		return path
+	}
+	return filepath.Dir(path)
+}
+
+func (m *Model) openMenu(items []config.MenuItem, target string, x, y int) {
+	m.explorerTarget = target
+	m.menu = menu.New(items, x, y)
+	m.menu.X = max(0, min(x, m.w-m.menu.Width()))
+	m.menu.Y = max(0, min(y, m.h-1-m.menu.Height()))
+}
+
+func (m *Model) openExplorerMenu(msg tea.MouseMsg) {
+	i := m.tree.NodeAt(msg.Y)
+	if i < 0 {
+		m.openMenu(m.cfg.Menus.ExplorerEmpty, m.tree.Root, msg.X, msg.Y)
+		return
+	}
+	m.tree.Cursor = i
+	m.openMenu(m.cfg.Menus.ExplorerItem, m.tree.Nodes[i].Path, msg.X, msg.Y)
+}
+
+func (m *Model) menuKey(msg tea.KeyMsg) tea.Cmd {
+	return m.closeMenuIfDone(m.menu.Key(msg))
+}
+
+func (m *Model) menuMouse(msg tea.MouseMsg) tea.Cmd {
+	return m.closeMenuIfDone(m.menu.Mouse(msg))
+}
+
+func (m *Model) closeMenuIfDone(action string, done bool) tea.Cmd {
+	if !done {
+		return nil
+	}
+	m.menu = nil
+	return m.runAction(action)
+}
+
+func (m *Model) runAction(action string) tea.Cmd {
+	if run, ok := explorerActions[action]; ok {
+		return run(m, m.explorerTarget)
+	}
+	if command, ok := commands[action]; ok {
+		return command(m, m.activeEditor(), "")
+	}
+	return m.runEditorAction(action)
+}
+
+func (m *Model) runEditorAction(action string) tea.Cmd {
+	if e := m.activeEditor(); e != nil {
+		e.Run(action)
+	}
+	return nil
+}
+
+func (m *Model) ask(title, initial string, apply func(value string) tea.Cmd) {
+	m.prompt, m.applyPrompt = prompt.New(title, initial), apply
+}
+
+func (m *Model) promptKey(msg tea.KeyMsg) tea.Cmd {
+	value, submitted := m.prompt.Update(msg)
+	if !m.prompt.Done() {
+		return nil
+	}
+	apply := m.applyPrompt
+	m.prompt, m.applyPrompt = nil, nil
+	if !submitted {
+		return nil
+	}
+	return apply(value)
+}
+
+func (m *Model) askNewFile(target string) tea.Cmd {
+	m.ask("New file", "", func(name string) tea.Cmd { return m.createFile(folderOf(target), name) })
+	return nil
+}
+
+func (m *Model) askNewFolder(target string) tea.Cmd {
+	m.ask("New folder", "", func(name string) tea.Cmd { return m.createFolder(folderOf(target), name) })
+	return nil
+}
+
+func (m *Model) askRename(target string) tea.Cmd {
+	m.ask("Rename", filepath.Base(target), func(name string) tea.Cmd { return m.rename(target, name) })
+	return nil
+}
+
+func (m *Model) askDelete(target string) tea.Cmd {
+	x, y := m.sidebarWidth()/2, m.tree.CursorRow()
+	m.openMenu(m.cfg.Menus.ConfirmDelete, target, x, y)
+	return nil
+}
+
+func (m *Model) createFile(dir, name string) tea.Cmd {
+	path, err := files.CreateFile(dir, name)
+	if err != nil {
+		m.status = err.Error()
+		return nil
+	}
+	m.tree.Reveal(path)
+	return tea.Batch(m.Open(path), m.refreshGit())
+}
+
+func (m *Model) createFolder(dir, name string) tea.Cmd {
+	path, err := files.CreateFolder(dir, name)
+	if err != nil {
+		m.status = err.Error()
+		return nil
+	}
+	m.tree.Reveal(path)
+	return nil
+}
+
+func (m *Model) rename(target, name string) tea.Cmd {
+	renamed, err := files.Rename(target, name)
+	if err != nil {
+		m.status = err.Error()
+		return nil
+	}
+	m.retargetTabs(target, renamed)
+	m.tree.Reveal(renamed)
+	return m.refreshGit()
+}
+
+func (m *Model) retargetTabs(from, to string) {
+	for _, e := range m.tabs {
+		if rest, ok := strings.CutPrefix(e.Path, from); ok && (rest == "" || strings.HasPrefix(rest, string(filepath.Separator))) {
+			m.forget(e)
+			e.Path = to + rest
+		}
+	}
+}
+
+func (m *Model) moveToTrash(target string) tea.Cmd {
+	if err := files.MoveToTrash(target, m.trashDir); err != nil {
+		m.status = err.Error()
+		return nil
+	}
+	m.tree.Refresh()
+	m.status = "moved " + filepath.Base(target) + " to the trash"
+	return m.refreshGit()
+}
+
+func (m *Model) copyText(text string) {
+	if err := m.clip.WriteAll(text); err != nil {
+		m.status = "copy failed: " + err.Error()
+	}
+}
+
+func (m *Model) toggleHiddenFiles() {
+	s := m.cfg.Settings
+	s.ShowHiddenFiles = !s.ShowHiddenFiles
+	m.applySettings(s)
+}

@@ -11,7 +11,10 @@ import (
 
 	"ide/config"
 	"ide/internal/editor"
+	"ide/internal/files"
 	"ide/internal/filetree"
+	"ide/internal/menu"
+	"ide/internal/prompt"
 	"ide/internal/settings"
 )
 
@@ -44,13 +47,18 @@ type Model struct {
 	cfg                  *config.Config
 	startup              tea.Cmd
 	settings             *settings.Dialog
+	menu                 *menu.Model
+	prompt               *prompt.Model
+	applyPrompt          func(value string) tea.Cmd
+	explorerTarget       string
+	trashDir             string
 	lsp                  lspState
 	hover                hoverState
 	md                   *glamour.TermRenderer
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	return &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, draggedTab: -1}
+	return &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, draggedTab: -1, trashDir: files.TrashDir()}
 }
 
 func (m *Model) sidebarWidth() int { return m.cfg.Settings.SidebarWidth }

@@ -100,6 +100,7 @@ type Menus struct {
 	MenuBar       []Menu     `json:"menuBar"`
 	ExplorerItem  []MenuItem `json:"explorerItem"`
 	ExplorerEmpty []MenuItem `json:"explorerEmpty"`
+	ConfirmDelete []MenuItem `json:"confirmDelete"`
 }
 
 type Config struct {

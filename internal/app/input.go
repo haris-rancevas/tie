@@ -49,16 +49,29 @@ var commands = map[string]command{
 }
 
 func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
+	if cmd, handled := m.modalKey(msg); handled {
+		return cmd
+	}
 	pending := m.takeConfirmation()
 	m.clearHover()
-	if m.focus == focusFind {
-		m.findKey(msg)
-		return nil
-	}
 	if command, bound := commands[m.cfg.Keymap.Global[msg.String()]]; bound {
 		return command(m, m.activeEditor(), pending)
 	}
 	return m.focusedKey(msg)
+}
+
+func (m *Model) modalKey(msg tea.KeyMsg) (tea.Cmd, bool) {
+	switch {
+	case m.menu != nil:
+		return m.menuKey(msg), true
+	case m.prompt != nil:
+		return m.promptKey(msg), true
+	case m.focus == focusFind:
+		m.findKey(msg)
+		return nil, true
+	default:
+		return nil, false
+	}
 }
 
 func (m *Model) focusedKey(msg tea.KeyMsg) tea.Cmd {
@@ -83,9 +96,13 @@ func (m *Model) openIfFile(path string) tea.Cmd {
 }
 
 func (m *Model) treeKey(msg tea.KeyMsg) tea.Cmd {
-	if m.cfg.Keymap.Tree[msg.String()] == "focusEditor" {
+	action := m.cfg.Keymap.Tree[msg.String()]
+	if action == "focusEditor" {
 		m.setFocus(focusEditor)
 		return nil
+	}
+	if run, ok := explorerActions[action]; ok {
+		return run(m, m.tree.CurrentPath())
 	}
 	return m.openIfFile(m.tree.Key(msg.String()))
 }
@@ -178,6 +195,9 @@ func isPointerMove(msg tea.MouseMsg) bool {
 }
 
 func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
+	if m.menu != nil {
+		return m.menuMouse(msg)
+	}
 	if m.continueDrag(msg) {
 		return nil
 	}
@@ -240,6 +260,8 @@ func (m *Model) treeMouse(msg tea.MouseMsg) tea.Cmd {
 	switch {
 	case isWheel(msg):
 		m.tree.Scroll(wheelDelta(msg))
+	case isClick(msg) && msg.Button == tea.MouseButtonRight:
+		m.openExplorerMenu(msg)
 	case isLeftClick(msg):
 		m.setFocus(focusTree)
 		return m.openIfFile(m.tree.Activate(m.tree.NodeAt(msg.Y)))

@@ -29,6 +29,8 @@ func (m *Model) withOverlay(screen string) string {
 	switch {
 	case m.settings != nil:
 		return m.placeSettings(screen)
+	case m.menu != nil:
+		return overlay(screen, m.menu.View(), m.menu.X, m.menu.Y)
 	case m.hover.popup != "":
 		return m.placePopup(screen)
 	default:
@@ -47,6 +49,9 @@ func (m *Model) mainView(bodyH int) string {
 }
 
 func (m *Model) statusView() string {
+	if m.prompt != nil {
+		return m.prompt.View(m.w)
+	}
 	if m.focus == focusFind {
 		return m.findPromptView()
 	}

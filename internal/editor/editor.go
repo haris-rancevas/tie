@@ -161,6 +161,13 @@ var actions = map[string]func(m *Model){
 
 func (m *Model) page() int { return max(1, m.h-1) }
 
+func (m *Model) Run(action string) {
+	if run, ok := actions[action]; ok {
+		run(m)
+		m.follow()
+	}
+}
+
 func (m *Model) Key(msg tea.KeyMsg) {
 	if action, bound := actions[m.keymap[msg.String()]]; bound {
 		action(m)

@@ -3,6 +3,7 @@ package filetree
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -114,6 +115,26 @@ func (m *Model) Key(k string) (open string) {
 }
 
 func (m *Model) current() Node { return m.Nodes[m.Cursor] }
+
+func (m *Model) CurrentPath() string {
+	if len(m.Nodes) == 0 {
+		return m.Root
+	}
+	return m.current().Path
+}
+
+func (m *Model) CursorRow() int { return m.Cursor - m.FirstVisible + 1 }
+
+func (m *Model) Reveal(path string) {
+	for dir := filepath.Dir(path); strings.HasPrefix(dir, m.Root) && dir != m.Root; dir = filepath.Dir(dir) {
+		m.expanded[dir] = true
+	}
+	m.Refresh()
+	if i := slices.IndexFunc(m.Nodes, func(n Node) bool { return n.Path == path }); i >= 0 {
+		m.Cursor = i
+	}
+	m.follow()
+}
 
 func (m *Model) moveCursor(delta int) string {
 	m.Cursor = max(0, min(m.Cursor+delta, len(m.Nodes)-1))

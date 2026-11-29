@@ -55,5 +55,9 @@
     { "label": "New File", "action": "newFile" },
     { "label": "New Folder", "action": "newFolder" },
     { "label": "Refresh", "action": "refresh" }
+  ],
+  "confirmDelete": [
+    { "label": "Move to Trash", "action": "confirmDelete" },
+    { "label": "Cancel", "action": "" }
   ]
 }

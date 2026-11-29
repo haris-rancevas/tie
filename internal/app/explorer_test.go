@@ -1,0 +1,111 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"ide/config"
+)
+
+func rightClick(m *Model, x, y int) {
+	m.Update(mouseAt(x, y, tea.MouseActionPress, tea.MouseButtonRight))
+}
+
+func chooseMenuItem(t *testing.T, m *Model, items []config.MenuItem, label string) {
+	t.Helper()
+	if m.menu == nil {
+		t.Fatal("no menu open")
+	}
+	i := slices.IndexFunc(items, func(item config.MenuItem) bool { return item.Label == label })
+	x, y := m.menu.ItemPosition(i)
+	m.Update(mouseAt(x, y, tea.MouseActionPress, tea.MouseButtonLeft))
+}
+
+func answerPrompt(t *testing.T, m *Model, text string) {
+	t.Helper()
+	if m.prompt == nil {
+		t.Fatal("no prompt open")
+	}
+	m.Update(key(tea.KeyCtrlU))
+	for _, r := range text {
+		m.Update(key(tea.KeyRunes, r))
+	}
+	m.Update(key(tea.KeyEnter))
+}
+
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func TestRightClickRenameFile(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.Update(click(3, 1))
+	rightClick(m, 3, 1)
+	chooseMenuItem(t, m, m.cfg.Menus.ExplorerItem, "Rename")
+	answerPrompt(t, m, "c.txt")
+	if exists(filepath.Join(dir, "a.txt")) || !exists(filepath.Join(dir, "c.txt")) {
+		t.Fatal("file not renamed on disk")
+	}
+	if m.activeEditor().Path != filepath.Join(dir, "c.txt") {
+		t.Fatalf("open tab not retargeted: %s", m.activeEditor().Path)
+	}
+}
+
+func TestRightClickEmptySpaceCreatesFolderAndFile(t *testing.T) {
+	m, dir, _ := setup(t)
+	rightClick(m, 3, 15)
+	chooseMenuItem(t, m, m.cfg.Menus.ExplorerEmpty, "New Folder")
+	answerPrompt(t, m, "lib")
+	if !exists(filepath.Join(dir, "lib")) {
+		t.Fatal("folder not created")
+	}
+	rightClick(m, 3, 15)
+	chooseMenuItem(t, m, m.cfg.Menus.ExplorerEmpty, "New File")
+	answerPrompt(t, m, "lib/x.go")
+	created := filepath.Join(dir, "lib", "x.go")
+	if !exists(created) || m.activeEditor().Path != created {
+		t.Fatal("new file should be created and opened")
+	}
+}
+
+func TestDeleteAsksThenMovesToTrash(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.trashDir = t.TempDir()
+	m.Update(key(tea.KeyDown))
+	m.Update(key(tea.KeyBackspace))
+	if !exists(filepath.Join(dir, "b.txt")) {
+		t.Fatal("delete must ask first")
+	}
+	chooseMenuItem(t, m, m.cfg.Menus.ConfirmDelete, "Move to Trash")
+	if exists(filepath.Join(dir, "b.txt")) || !exists(filepath.Join(m.trashDir, "b.txt")) {
+		t.Fatal("file should move to the trash")
+	}
+}
+
+func TestCopyPathFromContextMenu(t *testing.T) {
+	m, dir, clip := setup(t)
+	rightClick(m, 3, 2)
+	chooseMenuItem(t, m, m.cfg.Menus.ExplorerItem, "Copy Relative Path")
+	if clip.s != "b.txt" {
+		t.Fatalf("clipboard %q", clip.s)
+	}
+	rightClick(m, 3, 2)
+	chooseMenuItem(t, m, m.cfg.Menus.ExplorerItem, "Copy Full Path")
+	if clip.s != filepath.Join(dir, "b.txt") {
+		t.Fatalf("clipboard %q", clip.s)
+	}
+}
+
+func TestEscClosesContextMenu(t *testing.T) {
+	m, _, _ := setup(t)
+	rightClick(m, 3, 1)
+	m.Update(key(tea.KeyEsc))
+	if m.menu != nil {
+		t.Fatal("esc should close the menu")
+	}
+}
