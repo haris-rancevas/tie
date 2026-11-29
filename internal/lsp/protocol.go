@@ -1,5 +1,3 @@
-// Package lsp is a minimal Language Server Protocol client: document sync,
-// hover, go-to-definition and diagnostics over JSON-RPC on stdio.
 package lsp
 
 import (
@@ -14,7 +12,7 @@ import (
 
 type Position struct {
 	Line      int `json:"line"`
-	Character int `json:"character"` // UTF-16 code units
+	Character int `json:"character"`
 }
 
 type Range struct {
@@ -31,18 +29,16 @@ func (l Location) Path() string { return uriToPath(l.URI) }
 
 type Diagnostic struct {
 	Range    Range  `json:"range"`
-	Severity int    `json:"severity"` // 1 error, 2 warning, 3 info, 4 hint
+	Severity int    `json:"severity"`
 	Message  string `json:"message"`
 	Source   string `json:"source"`
 }
 
-// Diagnostics is a publishDiagnostics notification: the full set for one file.
 type Diagnostics struct {
 	Path  string
 	Items []Diagnostic
 }
 
-// rawMsg is any JSON-RPC message: request, response or notification.
 type rawMsg struct {
 	ID     json.RawMessage `json:"id,omitempty"`
 	Method string          `json:"method,omitempty"`
@@ -66,8 +62,6 @@ func uriToPath(u string) string {
 	}
 	return u
 }
-
-// --- framing: "Content-Length: N\r\n\r\n" + body ---
 
 func writeMessage(w io.Writer, v any) error {
 	body, err := json.Marshal(v)
@@ -103,9 +97,6 @@ func readMessage(r *bufio.Reader) ([]byte, error) {
 	return body, err
 }
 
-// --- result shapes that vary between servers ---
-
-// hoverText flattens MarkupContent | MarkedString | []MarkedString.
 func hoverText(raw json.RawMessage) string {
 	var h struct {
 		Contents json.RawMessage `json:"contents"`
@@ -130,7 +121,6 @@ func hoverText(raw json.RawMessage) string {
 	return strings.TrimSpace(strings.Join(parts, "\n\n"))
 }
 
-// locations parses Location | []Location | []LocationLink.
 func locations(raw json.RawMessage) []Location {
 	var items []json.RawMessage
 	if json.Unmarshal(raw, &items) != nil {

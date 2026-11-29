@@ -1,4 +1,3 @@
-// Package editor renders a buffer and turns keys and mouse events into edits.
 package editor
 
 import (
@@ -15,7 +14,6 @@ import (
 
 const tabWidth = 4
 
-// Severity follows LSP: lower is worse.
 type Severity int
 
 const (
@@ -25,9 +23,8 @@ const (
 	SevHint
 )
 
-// Diag is a diagnostic in buffer coordinates, clipped to one line.
 type Diag struct {
-	Row, Start, End int // rune columns, End exclusive
+	Row, Start, End int
 	Severity        Severity
 	Message         string
 }
@@ -35,25 +32,25 @@ type Diag struct {
 type Model struct {
 	Buf   *buffer.Buffer
 	Path  string
-	Query string // search term to highlight
+	Query string
 	Diags []Diag
 
-	hl        *highlighter
-	top, left int // first visible row / display column
-	w, h      int
-	dragging  bool
+	highlighter          *highlighter
+	scrollRow, scrollCol int
+	w, h                 int
+	dragging             bool
 }
 
 func New(path, content string) *Model {
-	return &Model{Buf: buffer.New(content), Path: path, hl: newHighlighter(path)}
+	return &Model{Buf: buffer.New(content), Path: path, highlighter: newHighlighter(path)}
 }
 
 func (m *Model) SetSize(w, h int) { m.w, m.h = w, h }
 
-func (m *Model) gutterW() int { return len(fmt.Sprint(len(m.Buf.Lines))) + 2 }
-func (m *Model) textW() int   { return max(1, m.w-m.gutterW()) }
+func (m *Model) gutterWidth() int { return len(fmt.Sprint(len(m.Buf.Lines))) + 2 }
+func (m *Model) textWidth() int   { return max(1, m.w-m.gutterWidth()) }
 
-func cellW(r rune, x int) int {
+func cellWidth(r rune, x int) int {
 	switch r {
 	case '\t':
 		return tabWidth - x%tabWidth
@@ -66,37 +63,35 @@ func cellW(r rune, x int) int {
 func displayCol(line []rune, col int) int {
 	x := 0
 	for _, r := range line[:col] {
-		x += cellW(r, x)
+		x += cellWidth(r, x)
 	}
 	return x
 }
 
-// follow scrolls so the cursor is visible.
 func (m *Model) follow() {
 	c := m.Buf.Cursor
-	if c.Row < m.top {
-		m.top = c.Row
-	} else if c.Row >= m.top+m.h {
-		m.top = c.Row - m.h + 1
+	if c.Row < m.scrollRow {
+		m.scrollRow = c.Row
+	} else if c.Row >= m.scrollRow+m.h {
+		m.scrollRow = c.Row - m.h + 1
 	}
 	x := displayCol(m.Buf.Lines[c.Row], c.Col)
-	if x < m.left {
-		m.left = x
-	} else if x >= m.left+m.textW() {
-		m.left = x - m.textW() + 1
+	if x < m.scrollCol {
+		m.scrollCol = x
+	} else if x >= m.scrollCol+m.textWidth() {
+		m.scrollCol = x - m.textWidth() + 1
 	}
 }
 
-func (m *Model) Scroll(d int) { m.top = max(0, min(m.top+d, len(m.Buf.Lines)-1)) }
+func (m *Model) Scroll(d int) { m.scrollRow = max(0, min(m.scrollRow+d, len(m.Buf.Lines)-1)) }
 
-// posAt maps a point inside the editor to a buffer position.
-func (m *Model) posAt(x, y int) buffer.Pos {
-	row := max(0, min(m.top+y, len(m.Buf.Lines)-1))
-	target := m.left + x - m.gutterW()
+func (m *Model) posAtPoint(x, y int) buffer.Pos {
+	row := max(0, min(m.scrollRow+y, len(m.Buf.Lines)-1))
+	target := m.scrollCol + x - m.gutterWidth()
 	line := m.Buf.Lines[row]
 	col, dx := 0, 0
-	for col < len(line) && dx+cellW(line[col], dx) <= target {
-		dx += cellW(line[col], dx)
+	for col < len(line) && dx+cellWidth(line[col], dx) <= target {
+		dx += cellWidth(line[col], dx)
 		col++
 	}
 	return buffer.Pos{Row: row, Col: col}
@@ -112,7 +107,7 @@ func leadingSpace(l []rune) string {
 
 type motion struct {
 	to     func(m *Model, c buffer.Pos) buffer.Pos
-	extend bool // shift variant: grow the selection
+	extend bool
 }
 
 func up(m *Model, c buffer.Pos) buffer.Pos    { return buffer.Pos{Row: c.Row - 1, Col: c.Col} }
@@ -164,7 +159,6 @@ var edits = map[tea.KeyType]func(m *Model, msg tea.KeyMsg){
 	tea.KeyCtrlA:     func(m *Model, _ tea.KeyMsg) { m.Buf.Select(buffer.Pos{}, m.Buf.End()) },
 }
 
-// edit applies an editing key; false if the key is not an edit.
 func (m *Model) edit(msg tea.KeyMsg) bool {
 	f, ok := edits[msg.Type]
 	if ok {
@@ -173,13 +167,11 @@ func (m *Model) edit(msg tea.KeyMsg) bool {
 	return ok
 }
 
-// indent is the leading whitespace of the cursor's line, up to the cursor.
 func (m *Model) indent() string {
 	c := m.Buf.Cursor
 	return leadingSpace(m.Buf.Lines[c.Row][:c.Col])
 }
 
-// Mouse handles an event whose X/Y are relative to the editor's top-left corner.
 func (m *Model) Mouse(msg tea.MouseMsg) {
 	switch {
 	case msg.Button == tea.MouseButtonWheelUp:
@@ -187,21 +179,20 @@ func (m *Model) Mouse(msg tea.MouseMsg) {
 	case msg.Button == tea.MouseButtonWheelDown:
 		m.Scroll(3)
 	case msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft:
-		p := m.posAt(msg.X, msg.Y)
+		p := m.posAtPoint(msg.X, msg.Y)
 		m.Buf.MoveTo(p, msg.Shift)
 		if !msg.Shift {
 			m.Buf.Select(p, p)
 		}
 		m.dragging = true
 	case msg.Action == tea.MouseActionMotion && m.dragging:
-		m.Buf.MoveTo(m.posAt(msg.X, msg.Y), true)
-		m.follow() // dragging past an edge scrolls
+		m.Buf.MoveTo(m.posAtPoint(msg.X, msg.Y), true)
+		m.follow()
 	case msg.Action == tea.MouseActionRelease:
 		m.dragging = false
 	}
 }
 
-// FindNext selects the next (or previous) match of q from the cursor.
 func (m *Model) FindNext(q string, back bool) bool {
 	from := m.Buf.Cursor
 	if a, _, ok := m.Buf.Selection(); ok {
@@ -214,8 +205,6 @@ func (m *Model) FindNext(q string, back bool) bool {
 	}
 	return ok
 }
-
-// --- rendering ---
 
 type cell struct {
 	fg                    lipgloss.Color
@@ -253,19 +242,19 @@ func (c cell) style() lipgloss.Style {
 
 func (m *Model) View(focused bool) string {
 	b := m.Buf
-	m.hl.update(b.Lines, b.String(), b.Version)
+	m.highlighter.update(b.Lines, b.String(), b.Version)
 	lines := make([]string, m.h)
 	for y := range lines {
-		row := m.top + y
+		row := m.scrollRow + y
 		if row >= len(b.Lines) {
-			lines[y] = theme.Gutter.Render(fmt.Sprintf("%*s ", m.gutterW()-1, "~"))
+			lines[y] = theme.Gutter.Render(fmt.Sprintf("%*s ", m.gutterWidth()-1, "~"))
 			continue
 		}
 		gs := theme.Gutter
 		if row == b.Cursor.Row {
 			gs = theme.GutterActive
 		}
-		lines[y] = m.marker(row) + gs.Render(fmt.Sprintf("%*d ", m.gutterW()-2, row+1)) + m.renderLine(row, focused)
+		lines[y] = m.marker(row) + gs.Render(fmt.Sprintf("%*d ", m.gutterWidth()-2, row+1)) + m.renderLine(row, focused)
 	}
 	return strings.Join(lines, "\n")
 }
@@ -284,7 +273,6 @@ func (m *Model) marker(row int) string {
 	return " "
 }
 
-// DiagAt returns the most severe diagnostic on row.
 func (m *Model) DiagAt(row int) (Diag, bool) {
 	var best Diag
 	for _, d := range m.Diags {
@@ -295,7 +283,6 @@ func (m *Model) DiagAt(row int) (Diag, bool) {
 	return best, best.Severity != 0
 }
 
-// diagMask maps rune columns on row to the worst severity covering them.
 func (m *Model) diagMask(row int) map[int]Severity {
 	mask := map[int]Severity{}
 	for _, d := range m.Diags {
@@ -311,7 +298,6 @@ func (m *Model) diagMask(row int) map[int]Severity {
 	return mask
 }
 
-// matchMask marks rune columns inside search matches on row.
 func (m *Model) matchMask(row int) map[int]bool {
 	mask := map[int]bool{}
 	n := len([]rune(m.Query))
@@ -323,7 +309,6 @@ func (m *Model) matchMask(row int) map[int]bool {
 	return mask
 }
 
-// lineCtx is everything needed to style the cells of one line.
 type lineCtx struct {
 	m               *Model
 	row             int
@@ -342,7 +327,7 @@ func (m *Model) lineCtx(row int, focused bool) lineCtx {
 func (l lineCtx) cellAt(col int) cell {
 	p := buffer.Pos{Row: l.row, Col: col}
 	return cell{
-		fg:    l.m.hl.color(l.row, col),
+		fg:    l.m.highlighter.color(l.row, col),
 		sel:   l.hasSel && !p.Less(l.selA) && p.Less(l.selZ),
 		match: l.matches[col],
 		cur:   l.focused && p == l.m.Buf.Cursor,
@@ -351,11 +336,10 @@ func (l lineCtx) cellAt(col int) cell {
 	}
 }
 
-// renderLine draws the visible slice of one line, grouping equal-styled cells into runs.
 func (m *Model) renderLine(row int, focused bool) string {
 	b := m.Buf
 	ctx := m.lineCtx(row, focused)
-	tw := m.textW()
+	tw := m.textWidth()
 
 	var out, seg strings.Builder
 	var segCell cell
@@ -364,12 +348,12 @@ func (m *Model) renderLine(row int, focused bool) string {
 		seg.Reset()
 	}
 	src := b.Lines[row]
-	line := append(src[:len(src):len(src)], ' ') // extra cell for the EOL cursor
+	line := append(src[:len(src):len(src)], ' ')
 	x, used := 0, 0
 	for col, r := range line {
-		w := cellW(r, x)
+		w := cellWidth(r, x)
 		x += w
-		if x-w < m.left || x > m.left+tw {
+		if x-w < m.scrollCol || x > m.scrollCol+tw {
 			continue
 		}
 		c := ctx.cellAt(col)
@@ -379,7 +363,7 @@ func (m *Model) renderLine(row int, focused bool) string {
 		}
 		g := glyph(r, w)
 		if c.cur && g == "" {
-			g = " " // keep the cursor visible on a hidden CR
+			g = " "
 		}
 		seg.WriteString(g)
 		used += w
@@ -391,7 +375,6 @@ func (m *Model) renderLine(row int, focused bool) string {
 	return out.String()
 }
 
-// glyph is what a rune looks like on screen: tabs expand, CR is invisible.
 func glyph(r rune, w int) string {
 	switch r {
 	case '\t':
@@ -402,22 +385,19 @@ func glyph(r rune, w int) string {
 	return string(r)
 }
 
-// TextPosAt is like posAt but reports false unless (x, y) is over a character.
 func (m *Model) TextPosAt(x, y int) (buffer.Pos, bool) {
-	if m.top+y >= len(m.Buf.Lines) || x < m.gutterW() {
+	if m.scrollRow+y >= len(m.Buf.Lines) || x < m.gutterWidth() {
 		return buffer.Pos{}, false
 	}
-	p := m.posAt(x, y)
+	p := m.posAtPoint(x, y)
 	return p, p.Col < len(m.Buf.Lines[p.Row])
 }
 
-// CursorScreen is the cursor's position relative to the editor's top-left.
 func (m *Model) CursorScreen() (x, y int) {
 	c := m.Buf.Cursor
-	return m.gutterW() + displayCol(m.Buf.Lines[c.Row], c.Col) - m.left, c.Row - m.top
+	return m.gutterWidth() + displayCol(m.Buf.Lines[c.Row], c.Col) - m.scrollCol, c.Row - m.scrollRow
 }
 
-// GoTo moves the cursor to p and scrolls it into view.
 func (m *Model) GoTo(p buffer.Pos) {
 	m.Buf.MoveTo(p, false)
 	m.follow()

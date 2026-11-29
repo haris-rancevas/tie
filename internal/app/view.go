@@ -32,16 +32,15 @@ func (m *Model) View() string {
 }
 
 func (m *Model) mainView(bodyH int) string {
-	e := m.ed()
+	e := m.activeEditor()
 	if e == nil {
-		m.tabHits = nil
+		m.tabAreas = nil
 		return lipgloss.Place(m.w-editorX, bodyH, lipgloss.Center, lipgloss.Center,
 			theme.Gutter.Render("No file open\n\nClick a file in the explorer\n\n"+help))
 	}
 	return m.tabBar() + "\n" + e.View(m.focus != focusTree)
 }
 
-// tabBar renders tabs, scrolled so the active one is visible, and records click areas.
 func (m *Model) tabBar() string {
 	width := m.w - editorX
 	labels := make([]string, len(m.tabs))
@@ -66,15 +65,15 @@ func (m *Model) tabBar() string {
 		total -= lipgloss.Width(labels[first])
 		first++
 	}
-	m.tabHits = make([]span, len(m.tabs))
+	m.tabAreas = make([]tabArea, len(m.tabs))
 	var b strings.Builder
 	x := 0
 	for i := first; i < len(labels); i++ {
 		w := lipgloss.Width(labels[i])
-		if x+w > width { // never wrap; the bar scrolls to keep the active tab (ctrl+]) visible
+		if x+w > width {
 			break
 		}
-		m.tabHits[i] = span{x, x + w}
+		m.tabAreas[i] = tabArea{x, x + w}
 		b.WriteString(labels[i])
 		x += w
 	}
@@ -84,8 +83,8 @@ func (m *Model) tabBar() string {
 func (m *Model) statusView() string {
 	if m.focus == focusFind {
 		n := 0
-		for row := range m.ed().Buf.Lines {
-			n += len(m.ed().Buf.MatchesInLine(row, m.find))
+		for row := range m.activeEditor().Buf.Lines {
+			n += len(m.activeEditor().Buf.MatchesInLine(row, m.find))
 		}
 		plural := "es"
 		if n == 1 {
@@ -95,7 +94,7 @@ func (m *Model) statusView() string {
 		return theme.Prompt.Width(m.w).MaxWidth(m.w).Render(text)
 	}
 	left := theme.Status.Render(" IDE ")
-	if e := m.ed(); e != nil {
+	if e := m.activeEditor(); e != nil {
 		dirty := ""
 		if e.Buf.Dirty {
 			dirty = " ●"
@@ -115,7 +114,7 @@ func (m *Model) statusMessage() string {
 	if m.status != "" {
 		return m.status
 	}
-	if e := m.ed(); e != nil {
+	if e := m.activeEditor(); e != nil {
 		if d, ok := e.DiagAt(e.Buf.Cursor.Row); ok {
 			return d.Message
 		}

@@ -1,4 +1,3 @@
-// Package filetree is the sidebar file explorer.
 package filetree
 
 import (
@@ -20,13 +19,13 @@ type Node struct {
 }
 
 type Model struct {
-	Root     string
-	Nodes    []Node
-	Cursor   int
-	Top      int // first visible node
-	Hover    int // node under the mouse, -1 for none
-	expanded map[string]bool
-	w, h     int
+	Root         string
+	Nodes        []Node
+	Cursor       int
+	FirstVisible int
+	Hover        int
+	expanded     map[string]bool
+	w, h         int
 }
 
 func New(root string) *Model {
@@ -37,7 +36,7 @@ func New(root string) *Model {
 
 func (m *Model) SetSize(w, h int) { m.w, m.h = w, h }
 
-func (m *Model) rows() int { return max(1, m.h-1) } // first row is the root title
+func (m *Model) visibleRows() int { return max(1, m.h-1) }
 
 func (m *Model) Refresh() {
 	m.Nodes = nil
@@ -52,7 +51,7 @@ func (m *Model) walk(dir string, depth int) {
 	}
 	sort.SliceStable(entries, func(i, j int) bool { return entries[i].IsDir() && !entries[j].IsDir() })
 	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), ".") { // hide dotfiles (.git etc.)
+		if strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
 		p := filepath.Join(dir, e.Name())
@@ -64,18 +63,17 @@ func (m *Model) walk(dir string, depth int) {
 }
 
 func (m *Model) follow() {
-	if m.Cursor < m.Top {
-		m.Top = m.Cursor
-	} else if m.Cursor >= m.Top+m.rows() {
-		m.Top = m.Cursor - m.rows() + 1
+	if m.Cursor < m.FirstVisible {
+		m.FirstVisible = m.Cursor
+	} else if m.Cursor >= m.FirstVisible+m.visibleRows() {
+		m.FirstVisible = m.Cursor - m.visibleRows() + 1
 	}
 }
 
 func (m *Model) Scroll(d int) {
-	m.Top = max(0, min(m.Top+d, len(m.Nodes)-m.rows()))
+	m.FirstVisible = max(0, min(m.FirstVisible+d, len(m.Nodes)-m.visibleRows()))
 }
 
-// Activate toggles a directory or returns the file path to open.
 func (m *Model) Activate(i int) (open string) {
 	if i < 0 || i >= len(m.Nodes) {
 		return ""
@@ -90,7 +88,6 @@ func (m *Model) Activate(i int) (open string) {
 	return ""
 }
 
-// Key handles navigation; returns a file path when one should be opened.
 func (m *Model) Key(k string) (open string) {
 	if len(m.Nodes) == 0 {
 		return ""
@@ -102,9 +99,9 @@ func (m *Model) Key(k string) (open string) {
 	case "down", "j":
 		m.Cursor = min(len(m.Nodes)-1, m.Cursor+1)
 	case "pgup":
-		m.Cursor = max(0, m.Cursor-m.rows())
+		m.Cursor = max(0, m.Cursor-m.visibleRows())
 	case "pgdown":
-		m.Cursor = min(len(m.Nodes)-1, m.Cursor+m.rows())
+		m.Cursor = min(len(m.Nodes)-1, m.Cursor+m.visibleRows())
 	case "enter", "l", "right":
 		if n.Dir && (k == "enter" || !m.expanded[n.Path]) {
 			m.Activate(m.Cursor)
@@ -133,47 +130,62 @@ func (m *Model) parent(i int) int {
 	return -1
 }
 
-// NodeAt maps a row inside the sidebar to a node index (-1 if none).
 func (m *Model) NodeAt(y int) int {
-	i := m.Top + y - 1
+	i := m.FirstVisible + y - 1
 	if y < 1 || i >= len(m.Nodes) {
 		return -1
 	}
 	return i
 }
 
+const (
+	chevronRight = "\uf460 "
+	chevronDown  = "\uf47c "
+	noChevron    = "  "
+)
+
 func (m *Model) View(focused bool) string {
-	title := theme.Dir.Render(truncate(" "+strings.ToUpper(filepath.Base(m.Root)), m.w))
-	lines := []string{title}
-	for i := m.Top; i < len(m.Nodes) && len(lines) < m.h; i++ {
-		n := m.Nodes[i]
-		open := m.expanded[n.Path]
-		chev := "  "
-		if n.Dir {
-			chev = " " // nf-oct-chevron_right
-			if open {
-				chev = " " // nf-oct-chevron_down
-			}
-		}
-		var style lipgloss.Style
-		var bg lipgloss.TerminalColor = lipgloss.NoColor{}
-		switch {
-		case i == m.Cursor && focused:
-			style, bg = theme.TreeSel, theme.SelBg
-		case i == m.Cursor || i == m.Hover:
-			style, bg = theme.TreeHover, theme.CursorRow
-		}
-		name := filepath.Base(n.Path)
-		indent := strings.Repeat("  ", n.Depth) + " "
-		ic := icons.For(n.Path, n.Dir, open)
-		text := truncate(name, m.w-lipgloss.Width(indent+chev)-3)
-		row := style.Render(indent+chev) + ic.Render(bg) + style.Render(" "+text)
-		if pad := m.w - lipgloss.Width(row); pad > 0 {
-			row += style.Render(strings.Repeat(" ", pad))
-		}
-		lines = append(lines, row)
+	lines := []string{m.title()}
+	for i := m.FirstVisible; i < len(m.Nodes) && len(lines) < m.h; i++ {
+		lines = append(lines, m.row(i, focused))
 	}
 	return strings.Join(lines, "\n")
+}
+
+func (m *Model) title() string {
+	return theme.Dir.Render(truncate(" "+strings.ToUpper(filepath.Base(m.Root)), m.w))
+}
+
+func (m *Model) row(i int, focused bool) string {
+	n := m.Nodes[i]
+	style, bg := m.rowStyle(i, focused)
+	prefix := strings.Repeat("  ", n.Depth) + " " + m.chevron(n)
+	icon := icons.For(n.Path, n.Dir, m.expanded[n.Path])
+	name := truncate(filepath.Base(n.Path), m.w-lipgloss.Width(prefix)-3)
+	row := style.Render(prefix) + icon.Render(bg) + style.Render(" "+name)
+	return row + style.Render(strings.Repeat(" ", max(0, m.w-lipgloss.Width(row))))
+}
+
+func (m *Model) chevron(n Node) string {
+	switch {
+	case !n.Dir:
+		return noChevron
+	case m.expanded[n.Path]:
+		return chevronDown
+	default:
+		return chevronRight
+	}
+}
+
+func (m *Model) rowStyle(i int, focused bool) (lipgloss.Style, lipgloss.TerminalColor) {
+	switch {
+	case i == m.Cursor && focused:
+		return theme.TreeSel, theme.SelBg
+	case i == m.Cursor || i == m.Hover:
+		return theme.TreeHover, theme.CursorRow
+	default:
+		return lipgloss.NewStyle(), lipgloss.NoColor{}
+	}
 }
 
 func truncate(s string, w int) string {

@@ -14,13 +14,11 @@ import (
 
 const hoverDelay = 400 * time.Millisecond
 
-// lspState tracks language servers and what each has been told.
-// Only Update touches it; clients are called from commands but are concurrency-safe.
 type lspState struct {
-	clients  map[string]*lsp.Client // by server ID
+	clients  map[string]*lsp.Client
 	starting map[string]bool
 	failed   map[string]bool
-	synced   map[*editor.Model]int // buffer version last sent; absent = not opened
+	synced   map[*editor.Model]int
 	diags    map[string][]lsp.Diagnostic
 }
 
@@ -29,11 +27,11 @@ func newLSPState() lspState {
 }
 
 type hoverState struct {
-	seq   int // bumps on every pointer move; stale replies are dropped
-	path  string
-	pos   buffer.Pos
-	x, y  int // screen cell the popup anchors to
-	popup string
+	requestID int
+	path      string
+	pos       buffer.Pos
+	x, y      int
+	popup     string
 }
 
 type (
@@ -64,7 +62,6 @@ func (m *Model) client(e *editor.Model) *lsp.Client {
 	return nil
 }
 
-// ensureLSP opens e with its language server, starting the server if needed.
 func (m *Model) ensureLSP(e *editor.Model) tea.Cmd {
 	srv, ok := lsp.ForPath(e.Path)
 	if !ok {
@@ -78,7 +75,7 @@ func (m *Model) ensureLSP(e *editor.Model) tea.Cmd {
 		return nil
 	}
 	if _, err := exec.LookPath(srv.Cmd[0]); err != nil {
-		m.lsp.failed[srv.ID] = true // not installed: stay quiet, syntax colors still work
+		m.lsp.failed[srv.ID] = true
 		return nil
 	}
 	m.lsp.starting[srv.ID] = true
@@ -127,7 +124,6 @@ func (m *Model) gotDiags(msg diagMsg) tea.Cmd {
 	return listen(msg.client)
 }
 
-// applyDiags converts LSP ranges (UTF-16) to the editor's rune columns.
 func applyDiags(e *editor.Model, items []lsp.Diagnostic) {
 	e.Diags = e.Diags[:0]
 	for _, d := range items {
@@ -147,8 +143,6 @@ func applyDiags(e *editor.Model, items []lsp.Diagnostic) {
 	}
 }
 
-// syncDocs sends edits made since the last sync (full-text sync).
-// shortcut: sends the whole file per change; switch to incremental sync if big files lag.
 func (m *Model) syncDocs() {
 	for _, e := range m.tabs {
 		v, open := m.lsp.synced[e]
@@ -172,26 +166,23 @@ func lspPos(e *editor.Model, p buffer.Pos) lsp.Position {
 	return lsp.Position{Line: p.Row, Character: e.Buf.UTF16Col(p)}
 }
 
-// --- hover ---
-
 func (m *Model) clearHover() {
-	m.hover.seq++
+	m.hover.requestID++
 	m.hover.popup = ""
 }
 
-// hoverAt schedules a hover request for p after the pointer rests there.
 func (m *Model) hoverAt(e *editor.Model, p buffer.Pos, x, y int) tea.Cmd {
 	if m.hover.popup != "" && m.hover.pos == p && m.hover.path == e.Path {
 		return nil
 	}
 	m.clearHover()
 	m.hover.path, m.hover.pos, m.hover.x, m.hover.y = e.Path, p, x, y
-	seq := m.hover.seq
+	seq := m.hover.requestID
 	return tea.Tick(hoverDelay, func(time.Time) tea.Msg { return hoverTickMsg{seq} })
 }
 
 func (m *Model) requestHover() tea.Cmd {
-	e := m.ed()
+	e := m.activeEditor()
 	if e == nil || e.Path != m.hover.path {
 		return nil
 	}
@@ -199,7 +190,7 @@ func (m *Model) requestHover() tea.Cmd {
 	if c == nil {
 		return nil
 	}
-	seq, path, pos := m.hover.seq, e.Path, lspPos(e, m.hover.pos)
+	seq, path, pos := m.hover.requestID, e.Path, lspPos(e, m.hover.pos)
 	return func() tea.Msg {
 		text, _ := c.Hover(path, pos)
 		return hoverMsg{seq, text}
@@ -207,20 +198,17 @@ func (m *Model) requestHover() tea.Cmd {
 }
 
 func (m *Model) gotHover(msg hoverMsg) {
-	if msg.seq == m.hover.seq && msg.text != "" {
+	if msg.seq == m.hover.requestID && msg.text != "" {
 		m.hover.popup = m.renderPopup(msg.text)
 	}
 }
 
-// hoverCursor shows hover info for the text cursor (keyboard).
 func (m *Model) hoverCursor() tea.Cmd {
-	e := m.ed()
+	e := m.activeEditor()
 	x, y := e.CursorScreen()
 	m.hoverAt(e, e.Buf.Cursor, editorX+x, y+1)
 	return m.requestHover()
 }
-
-// --- go to definition ---
 
 func (m *Model) definition(e *editor.Model, p buffer.Pos) tea.Cmd {
 	c := m.client(e)
@@ -242,7 +230,7 @@ func (m *Model) gotDefinition(msg defMsg) tea.Cmd {
 	}
 	loc := msg.locs[0]
 	cmd := m.Open(loc.Path())
-	if e := m.ed(); e != nil && e.Path == loc.Path() {
+	if e := m.activeEditor(); e != nil && e.Path == loc.Path() {
 		row := loc.Range.Start.Line
 		e.GoTo(buffer.Pos{Row: row, Col: e.Buf.RuneCol(row, loc.Range.Start.Character)})
 	}
@@ -256,7 +244,6 @@ func errText(err error) string {
 	return "(" + err.Error() + ")"
 }
 
-// Close shuts down language servers.
 func (m *Model) Close() {
 	for _, c := range m.lsp.clients {
 		c.Close()

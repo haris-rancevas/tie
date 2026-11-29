@@ -17,7 +17,6 @@ const (
 
 var popupBox = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(theme.Accent).Padding(0, 1)
 
-// renderPopup turns hover markdown into a bordered box.
 func (m *Model) renderPopup(md string) string {
 	if m.md == nil {
 		m.md, _ = glamour.NewTermRenderer(glamour.WithStandardStyle("dark"), glamour.WithWordWrap(popupW-4))
@@ -38,7 +37,6 @@ func (m *Model) renderPopup(md string) string {
 	return popupBox.Render(strings.Join(lines, "\n"))
 }
 
-// placePopup positions the box below the anchor (above if no room), inside the screen.
 func (m *Model) placePopup(base string) string {
 	box := m.hover.popup
 	bw, bh := lipgloss.Width(box), lipgloss.Height(box)
@@ -50,7 +48,6 @@ func (m *Model) placePopup(base string) string {
 	return overlay(base, box, x, y)
 }
 
-// overlay draws box over base with its top-left corner at (x, y).
 func overlay(base, box string, x, y int) string {
 	lines := strings.Split(base, "\n")
 	for i, bl := range strings.Split(box, "\n") {

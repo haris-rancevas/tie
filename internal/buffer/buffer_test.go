@@ -29,8 +29,8 @@ func TestEditsAndUndo(t *testing.T) {
 	if got := b.String(); got != "hello there\nnew\nworld" {
 		t.Fatalf("undo delete: %q", got)
 	}
-	b.Undo() // "\nnew"
-	b.Undo() // " there" (typed as one step)
+	b.Undo()
+	b.Undo()
 	if got := b.String(); got != "hello\nworld" {
 		t.Fatalf("undo inserts: %q", got)
 	}
@@ -39,7 +39,7 @@ func TestEditsAndUndo(t *testing.T) {
 		t.Fatalf("redo: %q", got)
 	}
 	b.MoveTo(Pos{1, 0}, false)
-	b.Backspace() // join lines
+	b.Backspace()
 	if got := b.String(); got != "hello thereworld" || b.Cursor != (Pos{0, 11}) {
 		t.Fatalf("join: %q %v", got, b.Cursor)
 	}
@@ -51,7 +51,7 @@ func TestFind(t *testing.T) {
 	if !ok || p != (Pos{1, 4}) {
 		t.Fatalf("next: %v", p)
 	}
-	p, _ = b.Find("foo", Pos{2, 0}, false) // wraps
+	p, _ = b.Find("foo", Pos{2, 0}, false)
 	if p != (Pos{0, 0}) {
 		t.Fatalf("wrap: %v", p)
 	}
@@ -79,12 +79,12 @@ func TestTypingMergesIntoOneUndoStepButNewlineSplits(t *testing.T) {
 	for _, s := range []string{"a", "b", "\n", "c"} {
 		b.Insert(s)
 	}
-	b.Undo() // "c"
+	b.Undo()
 	if got := b.String(); got != "ab\n" {
 		t.Fatalf("undo c: %q", got)
 	}
-	b.Undo() // "\n"
-	b.Undo() // "ab"
+	b.Undo()
+	b.Undo()
 	if got := b.String(); got != "" || b.Undo() {
 		t.Fatalf("undo all: %q", got)
 	}
@@ -112,7 +112,7 @@ func TestPrevNextCrossLines(t *testing.T) {
 func TestDeleteForwardAndClamp(t *testing.T) {
 	b := New("ab\ncd")
 	b.MoveTo(Pos{0, 2}, false)
-	b.Delete() // joins lines
+	b.Delete()
 	if got := b.String(); got != "abcd" {
 		t.Fatalf("delete join: %q", got)
 	}
@@ -120,15 +120,15 @@ func TestDeleteForwardAndClamp(t *testing.T) {
 	if b.Cursor != (Pos{0, 4}) {
 		t.Fatalf("clamp: %v", b.Cursor)
 	}
-	b.Redo() // nothing to redo after a fresh edit
+	b.Redo()
 	if b.String() != "abcd" {
 		t.Fatal("redo should be empty")
 	}
 }
 
 func TestUTF16Columns(t *testing.T) {
-	b := New("a😀b\nx")                          // 😀 is 2 UTF-16 units
-	if got := b.UTF16Col(Pos{0, 2}); got != 3 { // after a + 😀
+	b := New("a😀b\nx")
+	if got := b.UTF16Col(Pos{0, 2}); got != 3 {
 		t.Fatalf("to utf16: %d", got)
 	}
 	if got := b.RuneCol(0, 3); got != 2 {

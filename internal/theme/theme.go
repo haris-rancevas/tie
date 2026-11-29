@@ -1,10 +1,9 @@
-// Package theme holds the colors and styles shared by all UI components.
 package theme
 
 import "github.com/charmbracelet/lipgloss"
 
 const (
-	SyntaxStyle = "monokai" // chroma style name
+	SyntaxStyle = "monokai"
 )
 
 var (

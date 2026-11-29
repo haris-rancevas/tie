@@ -23,7 +23,7 @@ func drag(x, y int) tea.MouseMsg {
 func newEd(src string) *Model {
 	m := New("a.go", src)
 	m.SetSize(40, 5)
-	m.View(true) // first render fixes the gutter width
+	m.View(true)
 	return m
 }
 
@@ -49,12 +49,12 @@ func TestTypingSelectingUndo(t *testing.T) {
 
 func TestMouseClickAccountsForGutterAndTabs(t *testing.T) {
 	m := newEd("\tx := 1\nsecond")
-	// gutter is " 1 " (3 cells); tab spans 4 cells; 'x' is at screen x=7
+
 	m.Mouse(press(7, 0))
 	if m.Buf.Cursor != (buffer.Pos{Row: 0, Col: 1}) {
 		t.Fatalf("click on x: %v", m.Buf.Cursor)
 	}
-	m.Mouse(press(99, 1)) // past end of line
+	m.Mouse(press(99, 1))
 	if m.Buf.Cursor != (buffer.Pos{Row: 1, Col: 6}) {
 		t.Fatalf("click past eol: %v", m.Buf.Cursor)
 	}
@@ -72,8 +72,8 @@ func TestDragSelects(t *testing.T) {
 func TestWheelScrollsWithoutMovingCursor(t *testing.T) {
 	m := newEd(strings.Repeat("line\n", 50))
 	m.Mouse(tea.MouseMsg{Button: tea.MouseButtonWheelDown, Action: tea.MouseActionPress})
-	if m.top != 3 || m.Buf.Cursor.Row != 0 {
-		t.Fatalf("top %d cursor %v", m.top, m.Buf.Cursor)
+	if m.scrollRow != 3 || m.Buf.Cursor.Row != 0 {
+		t.Fatalf("top %d cursor %v", m.scrollRow, m.Buf.Cursor)
 	}
 	if !strings.Contains(ansi.Strip(m.View(true)), "4 line") {
 		t.Fatal("view did not scroll")
@@ -99,41 +99,82 @@ func TestSyntaxColors(t *testing.T) {
 	}
 }
 
-func TestKeys(t *testing.T) {
-	src := "  ab\ncd\nef"
-	cases := []struct {
-		name   string
-		keys   []tea.KeyMsg
-		cursor buffer.Pos
-		text   string // "" means unchanged
-	}{
-		{"right wraps", []tea.KeyMsg{key(tea.KeyEnd), key(tea.KeyRight)}, buffer.Pos{Row: 1}, ""},
-		{"left wraps", []tea.KeyMsg{key(tea.KeyDown), key(tea.KeyLeft)}, buffer.Pos{Row: 0, Col: 4}, ""},
-		{"down/up keep col", []tea.KeyMsg{key(tea.KeyEnd), key(tea.KeyDown), key(tea.KeyUp)}, buffer.Pos{Row: 0, Col: 2}, ""},
-		{"pgdown/pgup", []tea.KeyMsg{key(tea.KeyPgDown), key(tea.KeyPgUp)}, buffer.Pos{}, ""},
-		{"ctrl+end/home", []tea.KeyMsg{key(tea.KeyCtrlEnd)}, buffer.Pos{Row: 2, Col: 2}, ""},
-		{"ctrl+home", []tea.KeyMsg{key(tea.KeyCtrlEnd), key(tea.KeyCtrlHome)}, buffer.Pos{}, ""},
-		{"enter keeps indent", []tea.KeyMsg{key(tea.KeyEnd), key(tea.KeyEnter)}, buffer.Pos{Row: 1, Col: 2}, "  ab\n  \ncd\nef"},
-		{"tab and space", []tea.KeyMsg{key(tea.KeyTab), key(tea.KeySpace)}, buffer.Pos{Col: 2}, "\t   ab\ncd\nef"},
-		{"delete", []tea.KeyMsg{key(tea.KeyDelete)}, buffer.Pos{}, " ab\ncd\nef"},
-		{"backspace", []tea.KeyMsg{key(tea.KeyRight), key(tea.KeyBackspace)}, buffer.Pos{}, " ab\ncd\nef"},
-		{"undo redo", []tea.KeyMsg{key(tea.KeyDelete), key(tea.KeyCtrlZ), key(tea.KeyCtrlY)}, buffer.Pos{}, " ab\ncd\nef"},
-		{"shift end/home", []tea.KeyMsg{key(tea.KeyShiftEnd), key(tea.KeyShiftHome), key(tea.KeyShiftDown), key(tea.KeyShiftUp)}, buffer.Pos{}, ""},
-		{"unknown key ignored", []tea.KeyMsg{key(tea.KeyF5)}, buffer.Pos{}, ""},
+func editorAfterKeys(src string, keys ...tea.KeyType) *Model {
+	m := newEd(src)
+	for _, k := range keys {
+		m.Key(key(k))
 	}
-	for _, c := range cases {
-		m := newEd(src)
-		for _, k := range c.keys {
-			m.Key(k)
-		}
-		want := c.text
-		if want == "" {
-			want = src
-		}
-		if m.Buf.Cursor != c.cursor || m.Buf.String() != want {
-			t.Errorf("%s: cursor %v text %q", c.name, m.Buf.Cursor, m.Buf.String())
-		}
+	return m
+}
+
+func expectCursor(t *testing.T, m *Model, row, col int) {
+	t.Helper()
+	if want := (buffer.Pos{Row: row, Col: col}); m.Buf.Cursor != want {
+		t.Fatalf("cursor at %v, want %v", m.Buf.Cursor, want)
 	}
+}
+
+func expectText(t *testing.T, m *Model, want string) {
+	t.Helper()
+	if got := m.Buf.String(); got != want {
+		t.Fatalf("text %q, want %q", got, want)
+	}
+}
+
+func TestRightArrowAtLineEndMovesToNextLine(t *testing.T) {
+	m := editorAfterKeys("ab\ncd", tea.KeyEnd, tea.KeyRight)
+	expectCursor(t, m, 1, 0)
+}
+
+func TestLeftArrowAtLineStartMovesToPreviousLineEnd(t *testing.T) {
+	m := editorAfterKeys("ab\ncd", tea.KeyDown, tea.KeyLeft)
+	expectCursor(t, m, 0, 2)
+}
+
+func TestUpAndDownKeepTheColumn(t *testing.T) {
+	m := editorAfterKeys("ab\ncd", tea.KeyEnd, tea.KeyDown, tea.KeyUp)
+	expectCursor(t, m, 0, 2)
+}
+
+func TestPageDownThenPageUpReturnsToTop(t *testing.T) {
+	m := editorAfterKeys("a\nb\nc", tea.KeyPgDown, tea.KeyPgUp)
+	expectCursor(t, m, 0, 0)
+}
+
+func TestCtrlEndAndCtrlHomeJumpToDocumentEdges(t *testing.T) {
+	m := editorAfterKeys("ab\ncd", tea.KeyCtrlEnd)
+	expectCursor(t, m, 1, 2)
+	m.Key(key(tea.KeyCtrlHome))
+	expectCursor(t, m, 0, 0)
+}
+
+func TestEnterKeepsIndentation(t *testing.T) {
+	m := editorAfterKeys("  ab", tea.KeyEnd, tea.KeyEnter)
+	expectText(t, m, "  ab\n  ")
+	expectCursor(t, m, 1, 2)
+}
+
+func TestTabInsertsATabCharacter(t *testing.T) {
+	m := editorAfterKeys("ab", tea.KeyTab, tea.KeySpace)
+	expectText(t, m, "\t ab")
+}
+
+func TestDeleteAndBackspaceRemoveOneCharacter(t *testing.T) {
+	expectText(t, editorAfterKeys("ab", tea.KeyDelete), "b")
+	expectText(t, editorAfterKeys("ab", tea.KeyRight, tea.KeyBackspace), "b")
+}
+
+func TestUndoThenRedoReappliesTheEdit(t *testing.T) {
+	m := editorAfterKeys("ab", tea.KeyDelete, tea.KeyCtrlZ)
+	expectText(t, m, "ab")
+	m.Key(key(tea.KeyCtrlY))
+	expectText(t, m, "b")
+}
+
+func TestUnknownKeysChangeNothing(t *testing.T) {
+	m := editorAfterKeys("ab", tea.KeyF5)
+	expectText(t, m, "ab")
+	expectCursor(t, m, 0, 0)
 }
 
 func TestSelectAllAndShiftArrowsSelect(t *testing.T) {
@@ -157,7 +198,7 @@ func TestSelectAllAndShiftArrowsSelect(t *testing.T) {
 func TestCursorVisibleOnCR(t *testing.T) {
 	m := newEd("ab\r\ncd")
 	m.Key(key(tea.KeyEnd))
-	m.Key(key(tea.KeyLeft)) // onto the CR
+	m.Key(key(tea.KeyLeft))
 	if !strings.Contains(m.View(true), "\x1b[7") {
 		t.Fatal("cursor (reverse video) not drawn on CR")
 	}
@@ -184,7 +225,7 @@ func TestDiagnosticsMarkGutterAndUnderline(t *testing.T) {
 
 func TestTextPosAtAndCursorScreen(t *testing.T) {
 	m := newEd("\tab\nx")
-	if p, ok := m.TextPosAt(7, 0); !ok || p != (buffer.Pos{Row: 0, Col: 1}) { // gutter 3 + tab 4
+	if p, ok := m.TextPosAt(7, 0); !ok || p != (buffer.Pos{Row: 0, Col: 1}) {
 		t.Fatalf("on text: %v %v", p, ok)
 	}
 	if _, ok := m.TextPosAt(20, 0); ok {

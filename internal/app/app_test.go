@@ -21,7 +21,6 @@ func click(x, y int) tea.MouseMsg {
 	return tea.MouseMsg{X: x, Y: y, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft}
 }
 
-// fixture: a.txt, b.txt in a temp dir; app sized 80x20.
 func setup(t *testing.T) (*Model, string, *fakeClip) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("hello foo\n"), 0o644)
@@ -34,7 +33,7 @@ func setup(t *testing.T) (*Model, string, *fakeClip) {
 
 func TestOpenEditSaveQuitGuard(t *testing.T) {
 	m, dir, _ := setup(t)
-	m.Update(key(tea.KeyEnter)) // open a.txt (first node)
+	m.Update(key(tea.KeyEnter))
 	m.Update(key(tea.KeyRunes, '!'))
 	if _, cmd := m.Update(key(tea.KeyCtrlQ)); cmd != nil {
 		t.Fatal("quit with unsaved changes must ask first")
@@ -50,20 +49,20 @@ func TestOpenEditSaveQuitGuard(t *testing.T) {
 
 func TestMouseTreeAndTabs(t *testing.T) {
 	m, _, _ := setup(t)
-	m.Update(click(3, 1)) // a.txt
-	m.Update(click(3, 2)) // b.txt
+	m.Update(click(3, 1))
+	m.Update(click(3, 2))
 	if len(m.tabs) != 2 || m.active != 1 {
 		t.Fatalf("tabs %d active %d", len(m.tabs), m.active)
 	}
 	m.View()
-	first := m.tabHits[0]
-	m.Update(click(editorX+first.x0+1, 0))
+	first := m.tabAreas[0]
+	m.Update(click(editorX+first.start+1, 0))
 	if m.active != 0 {
 		t.Fatal("clicking a tab should activate it")
 	}
-	m.Update(key(tea.KeyRunes, 'x')) // dirty a.txt
+	m.Update(key(tea.KeyRunes, 'x'))
 	m.View()
-	closeX := editorX + m.tabHits[0].x1 - 2
+	closeX := editorX + m.tabAreas[0].end - 2
 	m.Update(click(closeX, 0))
 	if len(m.tabs) != 2 {
 		t.Fatal("closing a dirty tab must ask first")
@@ -80,14 +79,14 @@ func TestFindPrompt(t *testing.T) {
 	m.Update(key(tea.KeyCtrlF))
 	m.Update(key(tea.KeyRunes, 'f', 'o', 'o'))
 	m.Update(key(tea.KeyEnter))
-	if got := m.ed().Buf.SelectedText(); got != "foo" {
+	if got := m.activeEditor().Buf.SelectedText(); got != "foo" {
 		t.Fatalf("find selected %q", got)
 	}
 	if !strings.Contains(m.View(), "1 match") {
 		t.Fatal("prompt should show match count")
 	}
 	m.Update(key(tea.KeyEsc))
-	if m.focus != focusEditor || m.ed().Query != "" {
+	if m.focus != focusEditor || m.activeEditor().Query != "" {
 		t.Fatal("esc should close find")
 	}
 }
@@ -97,12 +96,12 @@ func TestClipboard(t *testing.T) {
 	m.Update(key(tea.KeyEnter))
 	m.Update(key(tea.KeyCtrlA))
 	m.Update(key(tea.KeyCtrlX))
-	if clip.s != "hello foo\n" || m.ed().Buf.String() != "" {
-		t.Fatalf("cut: clip %q buf %q", clip.s, m.ed().Buf.String())
+	if clip.s != "hello foo\n" || m.activeEditor().Buf.String() != "" {
+		t.Fatalf("cut: clip %q buf %q", clip.s, m.activeEditor().Buf.String())
 	}
 	m.Update(key(tea.KeyCtrlV))
 	m.Update(key(tea.KeyCtrlV))
-	if got := m.ed().Buf.String(); got != "hello foo\nhello foo\n" {
+	if got := m.activeEditor().Buf.String(); got != "hello foo\nhello foo\n" {
 		t.Fatalf("paste: %q", got)
 	}
 }

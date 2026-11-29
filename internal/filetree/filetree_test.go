@@ -35,7 +35,7 @@ func TestListsDirsFirstAndHidesDotfiles(t *testing.T) {
 func TestKeyboardExpandOpenCollapse(t *testing.T) {
 	m := New(fixture(t))
 	m.SetSize(30, 10)
-	m.Key("enter") // expand src
+	m.Key("enter")
 	if got := names(m); got != "src,>deep,>main.go,a.md,b.go" {
 		t.Fatalf("expand: %s", got)
 	}
@@ -44,11 +44,11 @@ func TestKeyboardExpandOpenCollapse(t *testing.T) {
 	if open := m.Key("enter"); filepath.Base(open) != "main.go" {
 		t.Fatalf("open: %q", open)
 	}
-	m.Key("left") // file -> jump to parent
+	m.Key("left")
 	if m.Cursor != 0 {
 		t.Fatalf("parent: cursor %d", m.Cursor)
 	}
-	m.Key("left") // collapse
+	m.Key("left")
 	if got := names(m); got != "src,a.md,b.go" {
 		t.Fatalf("collapse: %s", got)
 	}
@@ -56,13 +56,13 @@ func TestKeyboardExpandOpenCollapse(t *testing.T) {
 
 func TestMouseRowsAndScroll(t *testing.T) {
 	m := New(fixture(t))
-	m.SetSize(30, 3) // title + 2 rows
+	m.SetSize(30, 3)
 	if m.NodeAt(0) != -1 || m.NodeAt(1) != 0 || m.NodeAt(9) != -1 {
 		t.Fatal("NodeAt mapping")
 	}
 	m.Scroll(5)
-	if m.Top != 1 { // 3 nodes, 2 rows visible
-		t.Fatalf("scroll clamp: top %d", m.Top)
+	if m.FirstVisible != 1 {
+		t.Fatalf("scroll clamp: top %d", m.FirstVisible)
 	}
 	if open := m.Activate(m.NodeAt(2)); filepath.Base(open) != "b.go" {
 		t.Fatalf("click open: %q", open)

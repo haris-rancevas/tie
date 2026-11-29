@@ -5,11 +5,10 @@ import (
 	"strings"
 )
 
-// Server describes how to run a language server for a file type.
 type Server struct {
-	ID   string   // one running server per ID (e.g. ts/tsx/js share "typescript")
-	Lang string   // LSP languageId for the file
-	Cmd  []string // argv
+	ID   string
+	Lang string
+	Cmd  []string
 }
 
 type serverDef struct {
@@ -27,7 +26,7 @@ var (
 		"lua":        {"lua", []string{"lua-language-server"}},
 		"zig":        {"zig", []string{"zls"}},
 	}
-	// extension -> (server id, languageId)
+
 	exts = map[string][2]string{
 		".go": {"go", "go"}, ".rs": {"rust", "rust"},
 		".ts": {"typescript", "typescript"}, ".tsx": {"typescript", "typescriptreact"},
@@ -39,7 +38,6 @@ var (
 	}
 )
 
-// ForPath returns the server for a file, if its type has one configured.
 func ForPath(path string) (Server, bool) {
 	e, ok := exts[strings.ToLower(filepath.Ext(path))]
 	if !ok {

@@ -15,15 +15,13 @@ import (
 
 const callTimeout = 5 * time.Second
 
-// Client talks to one language server. Safe for concurrent use: requests come
-// from Bubble Tea commands while a reader goroutine routes replies.
 type Client struct {
-	Events chan Diagnostics // read by the UI; the reader blocks if nobody listens
+	Events chan Diagnostics
 
-	wmu sync.Mutex // one writer at a time on the pipe
+	wmu sync.Mutex
 	w   io.Writer
 
-	mu      sync.Mutex // guards next and pending
+	mu      sync.Mutex
 	next    int
 	pending map[int]chan rawMsg
 
@@ -36,7 +34,6 @@ func NewClient(r io.Reader, w io.Writer) *Client {
 	return c
 }
 
-// Start launches argv as a language server rooted at root and initializes it.
 func Start(root string, argv []string) (*Client, error) {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = root
@@ -183,18 +180,15 @@ func (c *Client) publish(params json.RawMessage) {
 	}
 }
 
-// answerServer replies to server->client requests; unanswered ones can stall a server.
 func (c *Client) answerServer(m rawMsg) {
 	var result any
 	if m.Method == "workspace/configuration" {
 		var p struct{ Items []json.RawMessage }
 		json.Unmarshal(m.Params, &p)
-		result = make([]any, len(p.Items)) // no settings: null for each item
+		result = make([]any, len(p.Items))
 	}
 	c.send(map[string]any{"jsonrpc": "2.0", "id": m.ID, "result": result})
 }
-
-// --- document sync & queries ---
 
 func doc(path string) map[string]any { return map[string]any{"uri": pathToURI(path)} }
 
@@ -204,7 +198,6 @@ func (c *Client) DidOpen(path, lang, text string) error {
 	}})
 }
 
-// DidChange sends the full text (full document sync).
 func (c *Client) DidChange(path string, version int, text string) error {
 	return c.notify("textDocument/didChange", map[string]any{
 		"textDocument":   map[string]any{"uri": pathToURI(path), "version": version},

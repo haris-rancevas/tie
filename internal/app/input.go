@@ -6,10 +6,8 @@ import (
 	"ide/internal/editor"
 )
 
-// command runs a global shortcut. e is the active editor (nil when no file is open).
 type command func(m *Model, e *editor.Model, pending string) tea.Cmd
 
-// withEditor skips a command when no file is open.
 func withEditor(f func(m *Model, e *editor.Model) tea.Cmd) command {
 	return func(m *Model, e *editor.Model, _ string) tea.Cmd {
 		if e == nil {
@@ -34,7 +32,7 @@ var commands = map[string]command{
 	},
 	"ctrl+s": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.save(); return nil }),
 	"ctrl+b": func(m *Model, _ *editor.Model, _ string) tea.Cmd {
-		m.setFocus(map[focus]focus{focusTree: focusEditor}[m.focus]) // tree -> editor, anything else -> tree
+		m.setFocus(map[focus]focus{focusTree: focusEditor}[m.focus])
 		return nil
 	},
 	"ctrl+]": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.active = (m.active + 1) % len(m.tabs); return nil }),
@@ -51,20 +49,20 @@ var commands = map[string]command{
 }
 
 func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
-	pending := m.confirm
-	m.confirm = ""
+	pending := m.awaitingConfirmation
+	m.awaitingConfirmation = ""
 	m.clearHover()
 	if m.focus == focusFind {
 		m.findKey(msg)
 		return nil
 	}
 	if cmd, ok := commands[msg.String()]; ok {
-		return cmd(m, m.ed(), pending)
+		return cmd(m, m.activeEditor(), pending)
 	}
 	if m.focus == focusTree {
 		return m.treeKey(msg)
 	}
-	m.ed().Key(msg) // focusEditor implies a file is open (setFocus)
+	m.activeEditor().Key(msg)
 	return nil
 }
 
@@ -102,7 +100,7 @@ func (m *Model) copy(ed *editor.Model, cut bool) {
 }
 
 func (m *Model) findKey(msg tea.KeyMsg) {
-	e := m.ed()
+	e := m.activeEditor()
 	switch msg.Type {
 	case tea.KeyEsc:
 		e.Query, m.find = "", ""
@@ -125,19 +123,19 @@ func (m *Model) findKey(msg tea.KeyMsg) {
 }
 
 func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
-	e := m.ed()
-	if e != nil && e.Dragging() { // the drag owns motion/release wherever the pointer goes
+	e := m.activeEditor()
+	if e != nil && e.Dragging() {
 		e.Mouse(m.local(msg))
 		return nil
 	}
 	press := msg.Action == tea.MouseActionPress && !isWheel(msg)
 	pending := ""
 	if press {
-		pending, m.confirm = m.confirm, ""
+		pending, m.awaitingConfirmation = m.awaitingConfirmation, ""
 	}
 	m.tree.Hover = -1
 	switch {
-	case msg.Y >= m.h-1: // status bar
+	case msg.Y >= m.h-1:
 		m.clearHover()
 	case msg.X < sidebarW:
 		m.clearHover()
@@ -198,12 +196,12 @@ func (m *Model) local(msg tea.MouseMsg) tea.MouseMsg {
 
 func (m *Model) tabClick(msg tea.MouseMsg, pending string) {
 	x := msg.X - editorX
-	for i, h := range m.tabHits {
-		if x < h.x0 || x >= h.x1 {
+	for i, h := range m.tabAreas {
+		if x < h.start || x >= h.end {
 			continue
 		}
 		switch {
-		case msg.Button == tea.MouseButtonMiddle || (msg.Button == tea.MouseButtonLeft && x >= h.x1-3):
+		case msg.Button == tea.MouseButtonMiddle || (msg.Button == tea.MouseButtonLeft && x >= h.end-3):
 			m.closeTab(i, pending)
 		case msg.Button == tea.MouseButtonLeft:
 			m.active = i

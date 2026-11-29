@@ -1,4 +1,3 @@
-// Command ide is a terminal IDE built on Bubble Tea.
 package main
 
 import (

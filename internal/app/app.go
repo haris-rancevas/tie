@@ -1,5 +1,3 @@
-// Package app is the root Bubble Tea model: layout, tabs, focus, status bar,
-// find prompt and file I/O. Components (tree, editor) do the detailed work.
 package app
 
 import (
@@ -17,7 +15,7 @@ import (
 
 const (
 	sidebarW = 30
-	editorX  = sidebarW + 1 // sidebar + border
+	editorX  = sidebarW + 1
 	maxFile  = 4 << 20
 )
 
@@ -29,35 +27,34 @@ const (
 	focusFind
 )
 
-// Clipboard is satisfied by github.com/atotto/clipboard (see cmd/ide).
 type Clipboard interface {
 	ReadAll() (string, error)
 	WriteAll(string) error
 }
 
-type span struct{ x0, x1 int } // tab bar hit area, relative to editorX
+type tabArea struct{ start, end int }
 
 type Model struct {
-	tree    *filetree.Model
-	tabs    []*editor.Model
-	active  int
-	focus   focus
-	find    string
-	status  string
-	confirm string // action that must be repeated to confirm discarding changes
-	clip    Clipboard
-	w, h    int
-	tabHits []span // rebuilt by View; indexes into tabs
-	lsp     lspState
-	hover   hoverState
-	md      *glamour.TermRenderer // created on first popup
+	tree                 *filetree.Model
+	tabs                 []*editor.Model
+	active               int
+	focus                focus
+	find                 string
+	status               string
+	awaitingConfirmation string
+	clip                 Clipboard
+	w, h                 int
+	tabAreas             []tabArea
+	lsp                  lspState
+	hover                hoverState
+	md                   *glamour.TermRenderer
 }
 
 func New(root string, clip Clipboard) *Model {
 	return &Model{tree: filetree.New(root), clip: clip, lsp: newLSPState()}
 }
 
-func (m *Model) ed() *editor.Model {
+func (m *Model) activeEditor() *editor.Model {
 	if len(m.tabs) == 0 {
 		return nil
 	}
@@ -65,7 +62,7 @@ func (m *Model) ed() *editor.Model {
 }
 
 func (m *Model) setFocus(f focus) {
-	if f != focusTree && m.ed() == nil {
+	if f != focusTree && m.activeEditor() == nil {
 		f = focusTree
 	}
 	m.focus = f
@@ -78,7 +75,6 @@ func (m *Model) resize() {
 	}
 }
 
-// Open opens path in a tab (or switches to it); the command starts its language server.
 func (m *Model) Open(path string) tea.Cmd {
 	for i, t := range m.tabs {
 		if t.Path == path {
@@ -92,7 +88,7 @@ func (m *Model) Open(path string) tea.Cmd {
 		return nil
 	}
 	m.status = ""
-	e := m.ed()
+	e := m.activeEditor()
 	applyDiags(e, m.lsp.diags[path])
 	return m.ensureLSP(e)
 }
@@ -120,7 +116,7 @@ func (m *Model) load(path string) error {
 }
 
 func (m *Model) save() {
-	e := m.ed()
+	e := m.activeEditor()
 	if e == nil {
 		return
 	}
@@ -132,13 +128,11 @@ func (m *Model) save() {
 	m.status = "saved " + m.rel(e.Path)
 }
 
-// guard returns true when the action may proceed: either nothing is lost,
-// or the same action was just requested a second time.
 func (m *Model) guard(dirty bool, action, pending, msg string) bool {
 	if !dirty || pending == action {
 		return true
 	}
-	m.confirm, m.status = action, msg
+	m.awaitingConfirmation, m.status = action, msg
 	return false
 }
 
@@ -192,7 +186,7 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case diagMsg:
 		return m.gotDiags(msg)
 	case hoverTickMsg:
-		if msg.seq == m.hover.seq {
+		if msg.seq == m.hover.requestID {
 			return m.requestHover()
 		}
 	case hoverMsg:

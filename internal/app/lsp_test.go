@@ -12,8 +12,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// drive runs cmd (and every command it leads to) through m.Update until
-// done(msg) is true or the timeout passes, like the Bubble Tea runtime would.
 func drive(t *testing.T, m *Model, cmd tea.Cmd, done func(tea.Msg) bool) {
 	t.Helper()
 	msgs := make(chan tea.Msg, 64)
@@ -62,31 +60,27 @@ func TestLSPWithGopls(t *testing.T) {
 	defer m.Close()
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 
-	// diagnostics arrive and show in the gutter
 	drive(t, m, m.Open(path), func(msg tea.Msg) bool {
 		_, ok := msg.(diagMsg)
-		return ok && len(m.ed().Diags) > 0
+		return ok && len(m.activeEditor().Diags) > 0
 	})
 	if !strings.Contains(ansi.Strip(m.View()), "●") {
 		t.Fatal("no diagnostic marker in view")
 	}
 
-	// hovering over Println shows a popup with its docs
-	// row 5 is on screen line 6 (tab bar is line 0); x = editorX + gutter(3) + tab(4) + "fmt."(4)
 	_, cmd := m.Update(tea.MouseMsg{X: editorX + 3 + 4 + 5, Y: 6, Action: tea.MouseActionMotion, Button: tea.MouseButtonNone})
 	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(hoverMsg); return ok })
 	if !strings.Contains(ansi.Strip(m.View()), "a ...any") {
 		t.Fatalf("no hover popup:\n%s", ansi.Strip(m.View()))
 	}
 
-	// F12 on Println jumps into fmt
-	m.ed().GoTo(m.hover.pos)
+	m.activeEditor().GoTo(m.hover.pos)
 	_, cmd = m.Update(key(tea.KeyF12))
 	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(defMsg); return ok })
-	if !strings.HasSuffix(m.ed().Path, filepath.Join("fmt", "print.go")) {
-		t.Fatalf("definition opened %s", m.ed().Path)
+	if !strings.HasSuffix(m.activeEditor().Path, filepath.Join("fmt", "print.go")) {
+		t.Fatalf("definition opened %s", m.activeEditor().Path)
 	}
-	if line := string(m.ed().Buf.Lines[m.ed().Buf.Cursor.Row]); !strings.Contains(line, "func Println") {
+	if line := string(m.activeEditor().Buf.Lines[m.activeEditor().Buf.Cursor.Row]); !strings.Contains(line, "func Println") {
 		t.Fatalf("cursor not on definition: %q", line)
 	}
 }
@@ -97,7 +91,7 @@ func TestOverlay(t *testing.T) {
 	if want := "aaaaaaaaaa\nbbbXYbbbbb\ncccZWccccc"; got != want {
 		t.Fatalf("got\n%s", got)
 	}
-	if got := overlay(base, "XY", 9, 2); got != "aaaaaaaaaa\nbbbbbbbbbb\nccccccccc" + "XY" {
+	if got := overlay(base, "XY", 9, 2); got != "aaaaaaaaaa\nbbbbbbbbbb\nccccccccc"+"XY" {
 		t.Fatalf("right edge: %q", got)
 	}
 }

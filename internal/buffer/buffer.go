@@ -1,5 +1,3 @@
-// Package buffer is the text model: lines, cursor, selection, edits, undo
-// and search. It knows nothing about rendering or terminals.
 package buffer
 
 import (
@@ -7,7 +5,7 @@ import (
 	"unicode"
 )
 
-type Pos struct{ Row, Col int } // Col is a rune index
+type Pos struct{ Row, Col int }
 
 func (a Pos) Less(b Pos) bool { return a.Row < b.Row || a.Row == b.Row && a.Col < b.Col }
 
@@ -20,9 +18,9 @@ type op struct {
 type Buffer struct {
 	Lines   [][]rune
 	Cursor  Pos
-	Anchor  Pos // other end of the selection when HasSel
+	Anchor  Pos
 	HasSel  bool
-	Version int // bumps on every edit; used to invalidate caches
+	Version int
 	Dirty   bool
 
 	undo, redo []op
@@ -46,7 +44,6 @@ func (b *Buffer) Clamp(p Pos) Pos {
 	return p
 }
 
-// Text returns the text between a and z (a <= z).
 func (b *Buffer) Text(a, z Pos) string {
 	if a.Row == z.Row {
 		return string(b.Lines[a.Row][a.Col:z.Col])
@@ -57,8 +54,6 @@ func (b *Buffer) Text(a, z Pos) string {
 	}
 	return strings.Join(append(parts, string(b.Lines[z.Row][:z.Col])), "\n")
 }
-
-// --- selection & movement ---
 
 func (b *Buffer) Selection() (a, z Pos, ok bool) {
 	if !b.HasSel || b.Anchor == b.Cursor {
@@ -78,7 +73,6 @@ func (b *Buffer) SelectedText() string {
 	return ""
 }
 
-// MoveTo moves the cursor; extend keeps/starts a selection from the old cursor.
 func (b *Buffer) MoveTo(p Pos, extend bool) {
 	if extend && !b.HasSel {
 		b.Anchor, b.HasSel = b.Cursor, true
@@ -112,12 +106,9 @@ func (b *Buffer) Next(p Pos) Pos {
 	return p
 }
 
-// --- edits ---
-
-// Insert replaces the selection (if any) with s at the cursor.
 func (b *Buffer) Insert(s string) {
 	b.DeleteSelection()
-	s = strings.ReplaceAll(s, "\r\n", "\n") // pasted CRLF; existing CRs in the file are kept
+	s = strings.ReplaceAll(s, "\r\n", "\n")
 	end := b.insertAt(b.Cursor, s)
 	b.record(op{true, b.Cursor, s})
 	b.Cursor = end
@@ -185,11 +176,9 @@ func (b *Buffer) removeRange(a, z Pos) {
 
 func (b *Buffer) touch() { b.Version++; b.Dirty = true }
 
-// --- undo ---
-
 func (b *Buffer) record(o op) {
 	b.redo = nil
-	// merge consecutive typing into one undo step
+
 	if n := len(b.undo); n > 0 && o.insert && b.undo[n-1].insert && !strings.Contains(o.text, "\n") {
 		last := &b.undo[n-1]
 		if b.endOf(last.at, last.text) == o.at && !strings.ContainsAny(last.text, "\n") {
@@ -240,8 +229,6 @@ func (b *Buffer) Redo() bool {
 	return true
 }
 
-// --- search ---
-
 func lower(r []rune) []rune {
 	out := make([]rune, len(r))
 	for i, c := range r {
@@ -250,7 +237,6 @@ func lower(r []rune) []rune {
 	return out
 }
 
-// MatchesInLine returns the start columns of case-insensitive matches of q.
 func (b *Buffer) MatchesInLine(row int, q string) []int {
 	qr := lower([]rune(q))
 	if len(qr) == 0 {
@@ -266,8 +252,6 @@ func (b *Buffer) MatchesInLine(row int, q string) []int {
 	return out
 }
 
-// Find returns the next match of q after from (or before it when back), wrapping
-// around; the last pass revisits from's row so a lone match at from is found.
 func (b *Buffer) Find(q string, from Pos, back bool) (Pos, bool) {
 	n, step := len(b.Lines), 1
 	if back {
@@ -282,7 +266,6 @@ func (b *Buffer) Find(q string, from Pos, back bool) (Pos, bool) {
 	return Pos{}, false
 }
 
-// pick chooses the first match after col (last before col when back); on other rows any match counts.
 func pick(ms []int, col int, sameRow, back bool) (int, bool) {
 	if back {
 		for j := len(ms) - 1; j >= 0; j-- {
@@ -300,9 +283,7 @@ func pick(ms []int, col int, sameRow, back bool) (int, bool) {
 	return 0, false
 }
 
-// --- LSP positions count UTF-16 code units ---
-
-func u16(r rune) int {
+func utf16Units(r rune) int {
 	if r >= 0x10000 {
 		return 2
 	}
@@ -312,19 +293,18 @@ func u16(r rune) int {
 func (b *Buffer) UTF16Col(p Pos) int {
 	n := 0
 	for _, r := range b.Lines[p.Row][:p.Col] {
-		n += u16(r)
+		n += utf16Units(r)
 	}
 	return n
 }
 
-// RuneCol converts a UTF-16 column on row to a rune column (clamped to the line).
 func (b *Buffer) RuneCol(row, units int) int {
 	if row < 0 || row >= len(b.Lines) {
 		return 0
 	}
 	col := 0
 	for _, r := range b.Lines[row] {
-		if units -= u16(r); units < 0 {
+		if units -= utf16Units(r); units < 0 {
 			break
 		}
 		col++

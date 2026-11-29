@@ -1,5 +1,3 @@
-// Package icons maps file names to Nerd Font glyphs and colors.
-// Requires a Nerd Font in the terminal (https://www.nerdfonts.com).
 package icons
 
 import (
@@ -80,7 +78,6 @@ func For(path string, isDir, open bool) Icon {
 	return file
 }
 
-// Render returns the colored glyph; bg keeps the background when drawn inside a styled row.
 func (i Icon) Render(bg lipgloss.TerminalColor) string {
 	return lipgloss.NewStyle().Foreground(i.Color).Background(bg).Render(i.Glyph)
 }

@@ -11,7 +11,6 @@ import (
 
 var syntaxStyle = styles.Get(theme.SyntaxStyle)
 
-// highlighter caches one foreground color per rune, rebuilt when the buffer version changes.
 type highlighter struct {
 	lexer  chroma.Lexer
 	colors [][]lipgloss.Color
@@ -26,8 +25,6 @@ func newHighlighter(path string) *highlighter {
 	return h
 }
 
-// shortcut: re-tokenizes the whole file after every edit; fine for normal source
-// files, switch to incremental (per-region) highlighting if large files lag.
 func (h *highlighter) update(lines [][]rune, text string, ver int) {
 	if h.lexer == nil || h.ver == ver {
 		return

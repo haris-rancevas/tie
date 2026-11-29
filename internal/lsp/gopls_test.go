@@ -9,7 +9,6 @@ import (
 	"time"
 )
 
-// Integration check against a real gopls; skipped where it isn't installed.
 func TestRealGopls(t *testing.T) {
 	if _, err := exec.LookPath("gopls"); err != nil || testing.Short() {
 		t.Skip("gopls not installed")
@@ -27,7 +26,7 @@ func TestRealGopls(t *testing.T) {
 	defer c.Close()
 	c.DidOpen(path, "go", src)
 
-	hover, err := c.Hover(path, Position{5, 6}) // on Println
+	hover, err := c.Hover(path, Position{5, 6})
 	if err != nil || !strings.Contains(hover, "Println") {
 		t.Fatalf("hover %q err %v", hover, err)
 	}

@@ -7,18 +7,17 @@ import (
 	"testing"
 )
 
-// fakeServer answers requests with canned results and lets the test push notifications.
 type fakeServer struct {
 	t       *testing.T
 	in      *bufio.Reader
 	out     io.Writer
-	results map[string]string // method -> raw JSON result
-	got     chan rawMsg       // everything the client sent
+	results map[string]string
+	got     chan rawMsg
 }
 
 func newPair(t *testing.T, results map[string]string) (*Client, *fakeServer) {
-	cr, sw := io.Pipe() // server -> client
-	sr, cw := io.Pipe() // client -> server
+	cr, sw := io.Pipe()
+	sr, cw := io.Pipe()
 	s := &fakeServer{t, bufio.NewReader(sr), sw, results, make(chan rawMsg, 32)}
 	go s.loop()
 	c := NewClient(cr, cw)
@@ -87,7 +86,7 @@ func TestDefinitionFormats(t *testing.T) {
 
 func TestDiagnosticsAndServerRequests(t *testing.T) {
 	c, s := newPair(t, nil)
-	// a server->client request must get an answer or servers like gopls stall
+
 	s.send(map[string]any{"jsonrpc": "2.0", "id": 7, "method": "workspace/configuration",
 		"params": map[string]any{"items": []any{map[string]any{}, map[string]any{}}}})
 	s.send(map[string]any{"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics",
