@@ -195,11 +195,8 @@ func isPointerMove(msg tea.MouseMsg) bool {
 }
 
 func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
-	if m.menu != nil {
-		return m.menuMouse(msg)
-	}
-	if m.continueDrag(msg) {
-		return nil
+	if cmd, handled := m.modalMouse(msg); handled {
+		return cmd
 	}
 	pending := m.takePendingConfirmation(msg)
 	m.tree.Hover, m.tabHover = -1, -1
@@ -208,6 +205,17 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		m.clearHover()
 	}
 	return m.routeMouse(where, msg, pending)
+}
+
+func (m *Model) modalMouse(msg tea.MouseMsg) (tea.Cmd, bool) {
+	switch {
+	case m.menu != nil:
+		return m.menuMouse(msg), true
+	case m.continueDrag(msg):
+		return nil, true
+	default:
+		return nil, false
+	}
 }
 
 func (m *Model) continueDrag(msg tea.MouseMsg) bool {

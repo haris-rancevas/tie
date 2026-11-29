@@ -151,3 +151,16 @@ func TestGitStatusBadgesAndChangedFolders(t *testing.T) {
 		t.Fatal("folder containing changes should be colored")
 	}
 }
+
+func TestRevealExpandsParentsAndSelects(t *testing.T) {
+	dir := fixture(t)
+	m := New(dir, false, config.Default().Keymap.Tree)
+	m.SetSize(30, 10)
+	m.Reveal(filepath.Join(dir, "src", "deep"))
+	if names(m) != "src,>deep,>main.go,a.md,b.go" || m.CurrentPath() != filepath.Join(dir, "src", "deep") {
+		t.Fatalf("tree %s current %s", names(m), m.CurrentPath())
+	}
+	if m.CursorRow() != 2 {
+		t.Fatalf("cursor row %d", m.CursorRow())
+	}
+}
