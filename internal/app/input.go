@@ -31,7 +31,7 @@ var commands = map[string]command{
 		}
 		return nil
 	},
-	"save":       withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.save(); return nil }),
+	"save":       withEditor((*Model).save),
 	"toggleTree": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.toggleTreeFocus(); return nil }),
 	"nextTab":    withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.active = (m.active + 1) % len(m.tabs); return nil }),
 	"find": withEditor(func(m *Model, e *editor.Model) tea.Cmd {
@@ -44,6 +44,7 @@ var commands = map[string]command{
 	"paste":          withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.paste(e); return nil }),
 	"hover":          withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.hoverCursor() }),
 	"settings":       func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openSettings() },
+	"showDiff":       withEditor((*Model).showDiff),
 	"goToDefinition": withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
 }
 

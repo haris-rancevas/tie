@@ -147,7 +147,9 @@ func mouseAt(x, y int, action tea.MouseAction, button tea.MouseButton) tea.Mouse
 	return tea.MouseMsg{X: x, Y: y, Action: action, Button: button}
 }
 
-func textCell(m *Model, col, row int) (x, y int) { return m.editorX() + 3 + col, row + 1 }
+func textCell(m *Model, col, row int) (x, y int) {
+	return m.editorX() + m.activeEditor().GutterWidth() + col, row + 1
+}
 
 func openA(t *testing.T) *Model {
 	m, _, _ := setup(t)

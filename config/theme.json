@@ -12,5 +12,45 @@
   "warning": "#cca700",
   "statusBar": "#2b2d31",
   "brightText": "#ffffff",
-  "darkText": "#0b0c0e"
+  "darkText": "#0b0c0e",
+  "git": {
+    "modified": {
+      "color": "#e2c08d",
+      "badge": "M"
+    },
+    "added": {
+      "color": "#81b88b",
+      "badge": "A"
+    },
+    "untracked": {
+      "color": "#73c991",
+      "badge": "U"
+    },
+    "deleted": {
+      "color": "#c74e39",
+      "badge": "D"
+    },
+    "renamed": {
+      "color": "#73c991",
+      "badge": "R"
+    },
+    "conflicted": {
+      "color": "#e4676b",
+      "badge": "!"
+    }
+  },
+  "gitGutter": {
+    "added": {
+      "color": "#587c0c",
+      "glyph": "▎"
+    },
+    "modified": {
+      "color": "#0c7d9d",
+      "glyph": "▎"
+    },
+    "deletedBelow": {
+      "color": "#c74e39",
+      "glyph": "▁"
+    }
+  }
 }

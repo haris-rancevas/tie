@@ -163,3 +163,17 @@ func TestLineBounds(t *testing.T) {
 		t.Fatalf("last line %q", b.Text(a, z))
 	}
 }
+
+func TestReadOnlyBufferIgnoresEdits(t *testing.T) {
+	b := New("abc")
+	b.ReadOnly = true
+	b.MoveTo(Pos{0, 1}, false)
+	b.Insert("X")
+	b.Backspace()
+	b.Delete()
+	b.Select(Pos{0, 0}, Pos{0, 3})
+	b.DeleteSelection()
+	if b.String() != "abc" || b.Dirty {
+		t.Fatalf("read-only buffer changed: %q", b.String())
+	}
+}

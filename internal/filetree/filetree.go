@@ -8,6 +8,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
+	"ide/internal/git"
 	"ide/internal/icons"
 	"ide/internal/theme"
 )
@@ -27,6 +28,7 @@ type Model struct {
 	Hover        int
 	expanded     map[string]bool
 	keymap       map[string]string
+	gitStatuses  map[string]git.FileStatus
 	w, h         int
 }
 
@@ -177,11 +179,39 @@ func (m *Model) title() string {
 func (m *Model) row(i int, focused bool) string {
 	n := m.Nodes[i]
 	style, bg := m.rowStyle(i, focused)
+	nameStyle, badge := m.gitStyle(n, style)
 	prefix := strings.Repeat("  ", n.Depth) + " " + m.chevron(n)
 	icon := icons.For(n.Path, n.Dir, m.expanded[n.Path])
-	name := truncate(filepath.Base(n.Path), m.w-lipgloss.Width(prefix)-3)
-	row := style.Render(prefix) + icon.Render(bg) + style.Render(" "+name)
-	return row + style.Render(strings.Repeat(" ", max(0, m.w-lipgloss.Width(row))))
+	nameWidth := m.w - lipgloss.Width(prefix) - 3 - lipgloss.Width(badge) - 1
+	name := truncate(filepath.Base(n.Path), nameWidth)
+	gap := strings.Repeat(" ", max(1, nameWidth-lipgloss.Width(name)+1))
+	return style.Render(prefix) + icon.Render(bg) + nameStyle.Render(" "+name) + style.Render(gap) + nameStyle.Render(badge) + style.Render(" ")
+}
+
+func (m *Model) gitStyle(n Node, row lipgloss.Style) (lipgloss.Style, string) {
+	status := m.gitStatuses[n.Path]
+	if status == git.Unmodified {
+		return row, ""
+	}
+	color, badge := theme.GitStatus(status.String())
+	if n.Dir {
+		badge = ""
+	}
+	return row.Foreground(color.GetForeground()), badge
+}
+
+func (m *Model) SetGitStatuses(statuses map[string]git.FileStatus) {
+	m.gitStatuses = map[string]git.FileStatus{}
+	for path, status := range statuses {
+		m.gitStatuses[path] = status
+		m.markParents(path, status)
+	}
+}
+
+func (m *Model) markParents(path string, status git.FileStatus) {
+	for dir := filepath.Dir(path); strings.HasPrefix(dir, m.Root) && dir != m.Root; dir = filepath.Dir(dir) {
+		m.gitStatuses[dir] = max(m.gitStatuses[dir], status)
+	}
 }
 
 func (m *Model) chevron(n Node) string {

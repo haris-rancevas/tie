@@ -1,0 +1,102 @@
+package app
+
+import (
+	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"ide/internal/editor"
+	"ide/internal/git"
+)
+
+type (
+	gitStatusMsg struct {
+		statuses map[string]git.FileStatus
+		err      error
+	}
+	gitLinesMsg struct {
+		path  string
+		lines map[int]git.LineChange
+	}
+	gitTickMsg struct{}
+	diffMsg    struct {
+		path, text string
+		err        error
+	}
+)
+
+func (m *Model) refreshGitStatus() tea.Cmd {
+	root := m.tree.Root
+	return func() tea.Msg {
+		statuses, err := git.Statuses(root)
+		return gitStatusMsg{statuses, err}
+	}
+}
+
+func refreshGitLines(e *editor.Model) tea.Cmd {
+	if e == nil || e.Buf.ReadOnly {
+		return nil
+	}
+	path := e.Path
+	return func() tea.Msg {
+		lines, _ := git.LineChanges(path)
+		return gitLinesMsg{path, lines}
+	}
+}
+
+func (m *Model) scheduleGitRefresh() tea.Cmd {
+	return tea.Tick(m.cfg.Settings.GitRefresh(), func(time.Time) tea.Msg { return gitTickMsg{} })
+}
+
+func (m *Model) refreshGit() tea.Cmd {
+	return tea.Batch(m.refreshGitStatus(), refreshGitLines(m.activeEditor()))
+}
+
+func (m *Model) gotGitStatus(msg gitStatusMsg) {
+	if msg.err == nil {
+		m.tree.SetGitStatuses(msg.statuses)
+	}
+}
+
+func (m *Model) gotGitLines(msg gitLinesMsg) {
+	for _, e := range m.tabs {
+		if e.Path == msg.path {
+			e.GitLines = msg.lines
+		}
+	}
+}
+
+func (m *Model) showDiff(e *editor.Model) tea.Cmd {
+	path := e.Path
+	return func() tea.Msg {
+		text, err := git.Diff(path)
+		return diffMsg{path, text, err}
+	}
+}
+
+func (m *Model) gotDiff(msg diffMsg) {
+	if msg.err != nil {
+		m.status = msg.err.Error()
+		return
+	}
+	m.openReadOnly(msg.path+".diff", msg.text)
+}
+
+func (m *Model) openReadOnly(name, content string) {
+	m.closeTabNamed(name)
+	e := editor.New(name, content, m.cfg.Settings, m.cfg.Keymap.Editor)
+	e.Buf.ReadOnly = true
+	m.tabs = append(m.tabs, e)
+	m.active = len(m.tabs) - 1
+	m.resize()
+	m.setFocus(focusEditor)
+}
+
+func (m *Model) closeTabNamed(name string) {
+	for i, e := range m.tabs {
+		if e.Path == name {
+			m.closeTab(i, "")
+			return
+		}
+	}
+}

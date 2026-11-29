@@ -54,7 +54,8 @@ func (m *Model) saveSettings(s config.Settings) {
 
 func isBackgroundMsg(msg tea.Msg) bool {
 	switch msg.(type) {
-	case tea.WindowSizeMsg, lspStartedMsg, diagMsg, hoverTickMsg, hoverMsg, defMsg:
+	case tea.WindowSizeMsg, lspStartedMsg, diagMsg, hoverTickMsg, hoverMsg, defMsg,
+		gitStatusMsg, gitLinesMsg, gitTickMsg, diffMsg:
 		return true
 	}
 	return false

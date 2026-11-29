@@ -10,6 +10,7 @@ import (
 
 	"ide/config"
 	"ide/internal/buffer"
+	"ide/internal/git"
 )
 
 func key(t tea.KeyType, r ...rune) tea.KeyMsg { return tea.KeyMsg{Type: t, Runes: r} }
@@ -21,6 +22,8 @@ func press(x, y int) tea.MouseMsg {
 func drag(x, y int) tea.MouseMsg {
 	return tea.MouseMsg{X: x, Y: y, Action: tea.MouseActionMotion, Button: tea.MouseButtonLeft}
 }
+
+func textX(m *Model, displayCol int) int { return m.GutterWidth() + displayCol }
 
 func newEd(src string) *Model {
 	m := New("a.go", src, config.Default().Settings, config.Default().Keymap.Editor)
@@ -52,7 +55,7 @@ func TestTypingSelectingUndo(t *testing.T) {
 func TestMouseClickAccountsForGutterAndTabs(t *testing.T) {
 	m := newEd("\tx := 1\nsecond")
 
-	m.Mouse(press(7, 0))
+	m.Mouse(press(textX(m, 4), 0))
 	if m.Buf.Cursor != (buffer.Pos{Row: 0, Col: 1}) {
 		t.Fatalf("click on x: %v", m.Buf.Cursor)
 	}
@@ -64,8 +67,8 @@ func TestMouseClickAccountsForGutterAndTabs(t *testing.T) {
 
 func TestDragSelects(t *testing.T) {
 	m := newEd("hello world")
-	m.Mouse(press(3, 0))
-	m.Mouse(drag(8, 0))
+	m.Mouse(press(textX(m, 0), 0))
+	m.Mouse(drag(textX(m, 5), 0))
 	if got := m.Buf.SelectedText(); got != "hello" {
 		t.Fatalf("drag: %q", got)
 	}
@@ -206,6 +209,16 @@ func TestCursorVisibleOnCR(t *testing.T) {
 	}
 }
 
+func TestGitChangesShowInGutter(t *testing.T) {
+	m := newEd("same\nnew\nedited")
+	plain := m.View(false)
+	m.GitLines = map[int]git.LineChange{1: git.LineAdded, 2: git.LineModified}
+	view := ansi.Strip(m.View(false))
+	if strings.Count(view, "▎") != 2 || m.View(false) == plain {
+		t.Fatalf("expected two change bars:\n%s", view)
+	}
+}
+
 func TestDiagnosticsMarkGutterAndUnderline(t *testing.T) {
 	m := newEd("ok\nbad line")
 	plain := ansi.Strip(m.View(false))
@@ -227,17 +240,17 @@ func TestDiagnosticsMarkGutterAndUnderline(t *testing.T) {
 
 func TestTextPosAtAndCursorScreen(t *testing.T) {
 	m := newEd("\tab\nx")
-	if p, ok := m.TextPosAt(7, 0); !ok || p != (buffer.Pos{Row: 0, Col: 1}) {
+	if p, ok := m.TextPosAt(textX(m, 4), 0); !ok || p != (buffer.Pos{Row: 0, Col: 1}) {
 		t.Fatalf("on text: %v %v", p, ok)
 	}
-	if _, ok := m.TextPosAt(20, 0); ok {
+	if _, ok := m.TextPosAt(textX(m, 20), 0); ok {
 		t.Fatal("past end of line is not text")
 	}
-	if _, ok := m.TextPosAt(1, 0); ok {
+	if _, ok := m.TextPosAt(textX(m, -2), 0); ok {
 		t.Fatal("gutter is not text")
 	}
 	m.Buf.MoveTo(buffer.Pos{Row: 0, Col: 2}, false)
-	if x, y := m.CursorScreen(); x != 8 || y != 0 {
+	if x, y := m.CursorScreen(); x != textX(m, 5) || y != 0 {
 		t.Fatalf("cursor screen %d,%d", x, y)
 	}
 }
@@ -263,7 +276,7 @@ func clickTimes(m *Model, clock *fakeClock, x, y, times int, gap time.Duration) 
 
 func TestDoubleClickSelectsWord(t *testing.T) {
 	m, clock := editorWithClock("hello world")
-	clickTimes(m, clock, 3+7, 0, 2, 100*time.Millisecond)
+	clickTimes(m, clock, textX(m, 7), 0, 2, 100*time.Millisecond)
 	if got := m.Buf.SelectedText(); got != "world" {
 		t.Fatalf("selected %q", got)
 	}
@@ -271,7 +284,7 @@ func TestDoubleClickSelectsWord(t *testing.T) {
 
 func TestTripleClickSelectsLine(t *testing.T) {
 	m, clock := editorWithClock("hello world\nnext")
-	clickTimes(m, clock, 3+7, 0, 3, 100*time.Millisecond)
+	clickTimes(m, clock, textX(m, 7), 0, 3, 100*time.Millisecond)
 	if got := m.Buf.SelectedText(); got != "hello world\n" {
 		t.Fatalf("selected %q", got)
 	}
@@ -279,7 +292,7 @@ func TestTripleClickSelectsLine(t *testing.T) {
 
 func TestSlowClicksOnlyMoveTheCursor(t *testing.T) {
 	m, clock := editorWithClock("hello world")
-	clickTimes(m, clock, 3+7, 0, 2, time.Second)
+	clickTimes(m, clock, textX(m, 7), 0, 2, time.Second)
 	if m.Buf.SelectedText() != "" {
 		t.Fatal("slow clicks should not select")
 	}

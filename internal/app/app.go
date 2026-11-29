@@ -15,8 +15,6 @@ import (
 	"ide/internal/settings"
 )
 
-const ()
-
 type focus int
 
 const (
@@ -95,7 +93,7 @@ func (m *Model) Open(path string) tea.Cmd {
 	m.status = ""
 	e := m.activeEditor()
 	applyDiags(e, m.lsp.diags[path])
-	return m.ensureLSP(e)
+	return tea.Batch(m.ensureLSP(e), refreshGitLines(e))
 }
 
 func (m *Model) load(path string) error {
@@ -120,17 +118,18 @@ func (m *Model) load(path string) error {
 	return nil
 }
 
-func (m *Model) save() {
-	e := m.activeEditor()
-	if e == nil {
-		return
+func (m *Model) save(e *editor.Model) tea.Cmd {
+	if e.Buf.ReadOnly {
+		m.status = "read-only view, nothing to save"
+		return nil
 	}
 	if err := os.WriteFile(e.Path, []byte(e.Buf.String()), 0o644); err != nil {
 		m.status = "save failed: " + err.Error()
-		return
+		return nil
 	}
 	e.Buf.Dirty = false
 	m.status = "saved " + m.rel(e.Path)
+	return m.refreshGit()
 }
 
 func (m *Model) guard(dirty bool, action, pending, msg string) bool {
@@ -175,7 +174,9 @@ func (m *Model) OpenOnStart(path string) {
 	}
 }
 
-func (m *Model) Init() tea.Cmd { return m.startup }
+func (m *Model) Init() tea.Cmd {
+	return tea.Batch(m.startup, m.refreshGit(), m.scheduleGitRefresh())
+}
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
@@ -196,7 +197,23 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case tea.MouseMsg:
 		return m.mouse(msg)
 	}
-	return m.updateLSP(msg)
+	return m.updateBackground(msg)
+}
+
+func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
+	switch msg := msg.(type) {
+	case gitStatusMsg:
+		m.gotGitStatus(msg)
+	case gitLinesMsg:
+		m.gotGitLines(msg)
+	case gitTickMsg:
+		return tea.Batch(m.refreshGit(), m.scheduleGitRefresh())
+	case diffMsg:
+		m.gotDiff(msg)
+	default:
+		return m.updateLSP(msg)
+	}
+	return nil
 }
 
 func (m *Model) updateLSP(msg tea.Msg) tea.Cmd {

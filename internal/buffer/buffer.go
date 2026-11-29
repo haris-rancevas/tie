@@ -16,12 +16,13 @@ type op struct {
 }
 
 type Buffer struct {
-	Lines   [][]rune
-	Cursor  Pos
-	Anchor  Pos
-	HasSel  bool
-	Version int
-	Dirty   bool
+	Lines    [][]rune
+	Cursor   Pos
+	Anchor   Pos
+	HasSel   bool
+	Version  int
+	Dirty    bool
+	ReadOnly bool
 
 	undo, redo []op
 }
@@ -107,6 +108,9 @@ func (b *Buffer) Next(p Pos) Pos {
 }
 
 func (b *Buffer) Insert(s string) {
+	if b.ReadOnly {
+		return
+	}
 	b.DeleteSelection()
 	s = strings.ReplaceAll(s, "\r\n", "\n")
 	end := b.insertAt(b.Cursor, s)
@@ -136,7 +140,7 @@ func (b *Buffer) Delete() {
 }
 
 func (b *Buffer) deleteRange(a, z Pos) {
-	if !a.Less(z) {
+	if b.ReadOnly || !a.Less(z) {
 		return
 	}
 	b.record(op{false, a, b.Text(a, z)})

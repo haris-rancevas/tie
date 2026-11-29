@@ -11,7 +11,8 @@
     "ctrl+v": "paste",
     "ctrl+k": "hover",
     "f12": "goToDefinition",
-    "f2": "settings"
+    "f2": "settings",
+    "ctrl+g": "showDiff"
   },
   "editor": {
     "up": "cursorUp", "shift+up": "selectUp",

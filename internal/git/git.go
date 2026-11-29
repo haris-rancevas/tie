@@ -133,3 +133,11 @@ func atoi(s string) int {
 	n, _ := strconv.Atoi(s)
 	return n
 }
+
+var statusNames = [...]string{Unmodified: "", Modified: "modified", Added: "added", Untracked: "untracked", Deleted: "deleted", Renamed: "renamed", Conflicted: "conflicted"}
+
+func (s FileStatus) String() string { return statusNames[s] }
+
+var changeNames = [...]string{Unchanged: "", LineAdded: "added", LineModified: "modified", LinesDeletedBelow: "deletedBelow"}
+
+func (c LineChange) String() string { return changeNames[c] }

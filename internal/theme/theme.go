@@ -40,4 +40,20 @@ func Apply(t config.Theme) {
 	Status = lipgloss.NewStyle().Background(Accent).Foreground(dark)
 	StatusMuted = lipgloss.NewStyle().Background(statusBg).Foreground(Fg)
 	Prompt = lipgloss.NewStyle().Background(statusBg).Foreground(bright)
+	git, gitGutter = t.Git, t.GitGutter
+}
+
+var git, gitGutter map[string]config.Marker
+
+func GitStatus(name string) (lipgloss.Style, string) {
+	marker := git[name]
+	return lipgloss.NewStyle().Foreground(lipgloss.Color(marker.Color)), marker.Badge
+}
+
+func GitGutter(name string) string {
+	marker, ok := gitGutter[name]
+	if !ok {
+		return " "
+	}
+	return lipgloss.NewStyle().Foreground(lipgloss.Color(marker.Color)).Render(marker.Glyph)
 }

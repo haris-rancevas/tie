@@ -11,6 +11,7 @@ import (
 
 	"ide/config"
 	"ide/internal/buffer"
+	"ide/internal/git"
 	"ide/internal/theme"
 )
 
@@ -30,10 +31,11 @@ type Diag struct {
 }
 
 type Model struct {
-	Buf   *buffer.Buffer
-	Path  string
-	Query string
-	Diags []Diag
+	Buf      *buffer.Buffer
+	Path     string
+	Query    string
+	Diags    []Diag
+	GitLines map[int]git.LineChange
 
 	highlighter          *highlighter
 	scrollRow, scrollCol int
@@ -58,8 +60,8 @@ func New(path, content string, settings config.Settings, keymap map[string]strin
 
 func (m *Model) SetSize(w, h int) { m.w, m.h = w, h }
 
-func (m *Model) gutterWidth() int { return len(fmt.Sprint(len(m.Buf.Lines))) + 2 }
-func (m *Model) textWidth() int   { return max(1, m.w-m.gutterWidth()) }
+func (m *Model) GutterWidth() int { return len(fmt.Sprint(len(m.Buf.Lines))) + 3 }
+func (m *Model) textWidth() int   { return max(1, m.w-m.GutterWidth()) }
 
 func (m *Model) cellWidth(r rune, x int) int {
 	switch r {
@@ -93,7 +95,7 @@ func (m *Model) Scroll(d int) { m.scrollRow = max(0, min(m.scrollRow+d, len(m.Bu
 
 func (m *Model) posAtPoint(x, y int) buffer.Pos {
 	row := max(0, min(m.scrollRow+y, len(m.Buf.Lines)-1))
-	target := m.scrollCol + x - m.gutterWidth()
+	target := m.scrollCol + x - m.GutterWidth()
 	line := m.Buf.Lines[row]
 	col, dx := 0, 0
 	for col < len(line) && dx+m.cellWidth(line[col], dx) <= target {
@@ -253,14 +255,14 @@ func (m *Model) View(focused bool) string {
 	for y := range lines {
 		row := m.scrollRow + y
 		if row >= len(b.Lines) {
-			lines[y] = theme.Gutter.Render(fmt.Sprintf("%*s ", m.gutterWidth()-1, "~"))
+			lines[y] = theme.Gutter.Render(fmt.Sprintf("%*s ", m.GutterWidth()-1, "~"))
 			continue
 		}
 		gs := theme.Gutter
 		if row == b.Cursor.Row {
 			gs = theme.GutterActive
 		}
-		lines[y] = m.marker(row) + gs.Render(fmt.Sprintf("%*d ", m.gutterWidth()-2, row+1)) + m.renderLine(row, focused)
+		lines[y] = theme.GitGutter(m.GitLines[row].String()) + m.marker(row) + gs.Render(fmt.Sprintf("%*d ", m.GutterWidth()-3, row+1)) + m.renderLine(row, focused)
 	}
 	return strings.Join(lines, "\n")
 }
@@ -421,7 +423,7 @@ func glyph(r rune, width int, underCursor bool) string {
 }
 
 func (m *Model) TextPosAt(x, y int) (buffer.Pos, bool) {
-	if m.scrollRow+y >= len(m.Buf.Lines) || x < m.gutterWidth() {
+	if m.scrollRow+y >= len(m.Buf.Lines) || x < m.GutterWidth() {
 		return buffer.Pos{}, false
 	}
 	p := m.posAtPoint(x, y)
@@ -430,7 +432,7 @@ func (m *Model) TextPosAt(x, y int) (buffer.Pos, bool) {
 
 func (m *Model) CursorScreen() (x, y int) {
 	c := m.Buf.Cursor
-	return m.gutterWidth() + m.displayCol(m.Buf.Lines[c.Row], c.Col) - m.scrollCol, c.Row - m.scrollRow
+	return m.GutterWidth() + m.displayCol(m.Buf.Lines[c.Row], c.Col) - m.scrollCol, c.Row - m.scrollRow
 }
 
 func (m *Model) GoTo(p buffer.Pos) {

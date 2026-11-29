@@ -1,6 +1,9 @@
 package filetree
 
 import (
+	"github.com/charmbracelet/x/ansi"
+	"ide/internal/git"
+
 	"ide/config"
 
 	"os"
@@ -129,5 +132,22 @@ func TestRightExpandsThenDoesNothingThenOpensFiles(t *testing.T) {
 	m.Key("down")
 	if open := m.Key("right"); filepath.Base(open) != "main.go" {
 		t.Fatalf("right on a file opens it, got %q", open)
+	}
+}
+
+func TestGitStatusBadgesAndChangedFolders(t *testing.T) {
+	dir := fixture(t)
+	m := New(dir, false, config.Default().Keymap.Tree)
+	m.SetSize(30, 10)
+	plainFolder := m.row(0, false)
+	m.SetGitStatuses(map[string]git.FileStatus{
+		filepath.Join(dir, "a.md"):        git.Modified,
+		filepath.Join(dir, "src", "x.go"): git.Untracked,
+	})
+	if row := m.row(1, false); !strings.HasSuffix(strings.TrimRight(ansi.Strip(row), " "), "M") {
+		t.Fatalf("modified file needs an M badge: %q", ansi.Strip(row))
+	}
+	if m.row(0, false) == plainFolder {
+		t.Fatal("folder containing changes should be colored")
 	}
 }
