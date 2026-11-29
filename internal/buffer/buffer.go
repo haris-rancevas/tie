@@ -299,3 +299,35 @@ func pick(ms []int, col int, sameRow, back bool) (int, bool) {
 	}
 	return 0, false
 }
+
+// --- LSP positions count UTF-16 code units ---
+
+func u16(r rune) int {
+	if r >= 0x10000 {
+		return 2
+	}
+	return 1
+}
+
+func (b *Buffer) UTF16Col(p Pos) int {
+	n := 0
+	for _, r := range b.Lines[p.Row][:p.Col] {
+		n += u16(r)
+	}
+	return n
+}
+
+// RuneCol converts a UTF-16 column on row to a rune column (clamped to the line).
+func (b *Buffer) RuneCol(row, units int) int {
+	if row < 0 || row >= len(b.Lines) {
+		return 0
+	}
+	col := 0
+	for _, r := range b.Lines[row] {
+		if units -= u16(r); units < 0 {
+			break
+		}
+		col++
+	}
+	return col
+}

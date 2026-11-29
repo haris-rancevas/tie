@@ -125,3 +125,19 @@ func TestDeleteForwardAndClamp(t *testing.T) {
 		t.Fatal("redo should be empty")
 	}
 }
+
+func TestUTF16Columns(t *testing.T) {
+	b := New("a😀b\nx")                          // 😀 is 2 UTF-16 units
+	if got := b.UTF16Col(Pos{0, 2}); got != 3 { // after a + 😀
+		t.Fatalf("to utf16: %d", got)
+	}
+	if got := b.RuneCol(0, 3); got != 2 {
+		t.Fatalf("to rune: %d", got)
+	}
+	if got := b.RuneCol(0, 99); got != 3 {
+		t.Fatalf("clamp: %d", got)
+	}
+	if got := b.RuneCol(9, 0); got != 0 {
+		t.Fatalf("bad row: %d", got)
+	}
+}
