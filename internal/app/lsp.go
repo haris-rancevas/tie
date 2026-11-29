@@ -225,7 +225,7 @@ func (m *Model) gotHover(msg hoverMsg) {
 func (m *Model) hoverCursor() tea.Cmd {
 	e := m.activeEditor()
 	x, y := e.CursorScreen()
-	m.hoverAt(e, e.Buf.Cursor, m.editorX()+x, y+1)
+	m.hoverAt(e, e.Buf.Cursor, m.editorX()+x, menuBarHeight+1+y)
 	return m.requestHover()
 }
 

@@ -157,6 +157,7 @@ type region int
 
 const (
 	regionStatusBar region = iota
+	regionMenuBar
 	regionTree
 	regionTabBar
 	regionEditor
@@ -167,9 +168,11 @@ func (m *Model) regionAt(x, y int) region {
 	switch {
 	case y >= m.h-1:
 		return regionStatusBar
+	case y < menuBarHeight:
+		return regionMenuBar
 	case x < m.sidebarWidth():
 		return regionTree
-	case y == 0:
+	case y == menuBarHeight:
 		return regionTabBar
 	case m.activeEditor() != nil:
 		return regionEditor
@@ -209,6 +212,9 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 
 func (m *Model) modalMouse(msg tea.MouseMsg) (tea.Cmd, bool) {
 	switch {
+	case m.menu != nil && m.isMenuBarClick(msg):
+		m.switchMenuBar(msg)
+		return nil, true
 	case m.menu != nil:
 		return m.menuMouse(msg), true
 	case m.continueDrag(msg):
@@ -246,6 +252,8 @@ func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.C
 	switch where {
 	case regionStatusBar:
 		return m.statusBarMouse(msg)
+	case regionMenuBar:
+		m.menuBarMouse(msg)
 	case regionTree:
 		return m.treeMouse(msg)
 	case regionTabBar:
@@ -264,7 +272,8 @@ func (m *Model) statusBarMouse(msg tea.MouseMsg) tea.Cmd {
 }
 
 func (m *Model) treeMouse(msg tea.MouseMsg) tea.Cmd {
-	m.tree.Hover = m.tree.NodeAt(msg.Y)
+	row := msg.Y - menuBarHeight
+	m.tree.Hover = m.tree.NodeAt(row)
 	switch {
 	case isWheel(msg):
 		m.tree.Scroll(wheelDelta(msg))
@@ -272,7 +281,7 @@ func (m *Model) treeMouse(msg tea.MouseMsg) tea.Cmd {
 		m.openExplorerMenu(msg)
 	case isLeftClick(msg):
 		m.setFocus(focusTree)
-		return m.openIfFile(m.tree.Activate(m.tree.NodeAt(msg.Y)))
+		return m.openIfFile(m.tree.Activate(m.tree.NodeAt(row)))
 	}
 	return nil
 }
@@ -310,7 +319,7 @@ func (m *Model) jumpToDefinitionFromClick(e *editor.Model, p buffer.Pos) tea.Cmd
 
 func (m *Model) local(msg tea.MouseMsg) tea.MouseMsg {
 	msg.X -= m.editorX()
-	msg.Y--
+	msg.Y -= menuBarHeight + 1
 	return msg
 }
 

@@ -43,6 +43,8 @@ type Model struct {
 	w, h                 int
 	tabAreas             []tabArea
 	tabHover             int
+	menuTitleAreas       []tabArea
+	openMenuTitle        int
 	draggedTab           int
 	cfg                  *config.Config
 	startup              tea.Cmd
@@ -58,12 +60,14 @@ type Model struct {
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	return &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, draggedTab: -1, trashDir: files.TrashDir()}
+	return &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, draggedTab: -1, openMenuTitle: -1, trashDir: files.TrashDir()}
 }
 
 func (m *Model) sidebarWidth() int { return m.cfg.Settings.SidebarWidth }
 
 func (m *Model) editorX() int { return m.sidebarWidth() + 1 }
+
+func (m *Model) bodyHeight() int { return m.h - menuBarHeight - 1 }
 
 func (m *Model) activeEditor() *editor.Model {
 	if len(m.tabs) == 0 {
@@ -80,9 +84,9 @@ func (m *Model) setFocus(f focus) {
 }
 
 func (m *Model) resize() {
-	m.tree.SetSize(m.sidebarWidth(), m.h-1)
+	m.tree.SetSize(m.sidebarWidth(), m.bodyHeight())
 	for _, t := range m.tabs {
-		t.SetSize(m.w-m.editorX(), m.h-2)
+		t.SetSize(m.w-m.editorX(), m.bodyHeight()-1)
 	}
 }
 

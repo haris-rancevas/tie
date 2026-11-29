@@ -19,6 +19,12 @@ type fakeClip struct{ s string }
 func (f *fakeClip) ReadAll() (string, error) { return f.s, nil }
 func (f *fakeClip) WriteAll(s string) error  { f.s = s; return nil }
 
+const tabBarY = menuBarHeight
+
+func treeY(row int) int { return menuBarHeight + row }
+
+func editorY(row int) int { return menuBarHeight + 1 + row }
+
 func key(t tea.KeyType, r ...rune) tea.KeyMsg { return tea.KeyMsg{Type: t, Runes: r} }
 
 func click(x, y int) tea.MouseMsg {
@@ -53,25 +59,25 @@ func TestOpenEditSaveQuitGuard(t *testing.T) {
 
 func TestMouseTreeAndTabs(t *testing.T) {
 	m, _, _ := setup(t)
-	m.Update(click(3, 1))
-	m.Update(click(3, 2))
+	m.Update(click(3, treeY(1)))
+	m.Update(click(3, treeY(2)))
 	if len(m.tabs) != 2 || m.active != 1 {
 		t.Fatalf("tabs %d active %d", len(m.tabs), m.active)
 	}
 	m.View()
 	first := m.tabAreas[0]
-	m.Update(click(m.editorX()+first.start+1, 0))
+	m.Update(click(m.editorX()+first.start+1, tabBarY))
 	if m.active != 0 {
 		t.Fatal("clicking a tab should activate it")
 	}
 	m.Update(key(tea.KeyRunes, 'x'))
 	m.View()
 	closeX := m.editorX() + m.tabAreas[0].end - 2
-	m.Update(click(closeX, 0))
+	m.Update(click(closeX, tabBarY))
 	if len(m.tabs) != 2 {
 		t.Fatal("closing a dirty tab must ask first")
 	}
-	m.Update(click(closeX, 0))
+	m.Update(click(closeX, tabBarY))
 	if len(m.tabs) != 1 {
 		t.Fatal("second click should close")
 	}
@@ -136,11 +142,11 @@ func TestManyTabsStayOnOneRow(t *testing.T) {
 	if len(lines) != 20 {
 		t.Fatalf("height %d, tab bar must not wrap", len(lines))
 	}
-	if !strings.Contains(lines[0], "xxxxxxxxh.txt") {
-		t.Fatalf("active tab not visible in bar: %q", lines[0])
+	if !strings.Contains(lines[tabBarY], "xxxxxxxxh.txt") {
+		t.Fatalf("active tab not visible in bar: %q", lines[tabBarY])
 	}
-	if !strings.Contains(lines[1], "1 x") {
-		t.Fatalf("editor should start on row 1: %q", lines[1])
+	if !strings.Contains(lines[editorY(0)], "1 x") {
+		t.Fatalf("editor should start right below the tab bar: %q", lines[editorY(0)])
 	}
 }
 
@@ -149,7 +155,7 @@ func mouseAt(x, y int, action tea.MouseAction, button tea.MouseButton) tea.Mouse
 }
 
 func textCell(m *Model, col, row int) (x, y int) {
-	return m.editorX() + m.activeEditor().GutterWidth() + col, row + 1
+	return m.editorX() + m.activeEditor().GutterWidth() + col, editorY(row)
 }
 
 func openA(t *testing.T) *Model {
@@ -284,8 +290,8 @@ func TestGlobalShortcutsComeFromKeymap(t *testing.T) {
 
 func openTwoTabs(t *testing.T) *Model {
 	m, _, _ := setup(t)
-	m.Update(click(3, 1))
-	m.Update(click(3, 2))
+	m.Update(click(3, treeY(1)))
+	m.Update(click(3, treeY(2)))
 	m.View()
 	return m
 }
@@ -304,9 +310,9 @@ func tabCenter(m *Model, i int) int {
 
 func TestDraggingATabReordersTabs(t *testing.T) {
 	m := openTwoTabs(t)
-	m.Update(mouseAt(tabCenter(m, 0), 0, tea.MouseActionPress, tea.MouseButtonLeft))
-	m.Update(mouseAt(tabCenter(m, 1), 0, tea.MouseActionMotion, tea.MouseButtonLeft))
-	m.Update(mouseAt(tabCenter(m, 1), 0, tea.MouseActionRelease, tea.MouseButtonNone))
+	m.Update(mouseAt(tabCenter(m, 0), tabBarY, tea.MouseActionPress, tea.MouseButtonLeft))
+	m.Update(mouseAt(tabCenter(m, 1), tabBarY, tea.MouseActionMotion, tea.MouseButtonLeft))
+	m.Update(mouseAt(tabCenter(m, 1), tabBarY, tea.MouseActionRelease, tea.MouseButtonNone))
 	if got := tabNames(m); got != "b.txt,a.txt" {
 		t.Fatalf("order %s", got)
 	}
@@ -318,7 +324,7 @@ func TestDraggingATabReordersTabs(t *testing.T) {
 func TestHoveringATabHighlightsItsCloseMark(t *testing.T) {
 	m := openTwoTabs(t)
 	before := m.tabLabel(0)
-	m.Update(mouseAt(tabCenter(m, 0), 0, tea.MouseActionMotion, tea.MouseButtonNone))
+	m.Update(mouseAt(tabCenter(m, 0), tabBarY, tea.MouseActionMotion, tea.MouseButtonNone))
 	if m.tabHover != 0 || m.tabLabel(0) == before {
 		t.Fatal("hovered tab should render differently")
 	}
@@ -330,7 +336,7 @@ func TestHoveringATabHighlightsItsCloseMark(t *testing.T) {
 
 func TestMiddleClickClosesTab(t *testing.T) {
 	m := openTwoTabs(t)
-	m.Update(mouseAt(tabCenter(m, 0), 0, tea.MouseActionPress, tea.MouseButtonMiddle))
+	m.Update(mouseAt(tabCenter(m, 0), tabBarY, tea.MouseActionPress, tea.MouseButtonMiddle))
 	if tabNames(m) != "b.txt" {
 		t.Fatalf("tabs %s", tabNames(m))
 	}

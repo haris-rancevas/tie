@@ -44,8 +44,8 @@ func exists(path string) bool {
 
 func TestRightClickRenameFile(t *testing.T) {
 	m, dir, _ := setup(t)
-	m.Update(click(3, 1))
-	rightClick(m, 3, 1)
+	m.Update(click(3, treeY(1)))
+	rightClick(m, 3, treeY(1))
 	chooseMenuItem(t, m, m.cfg.Menus.ExplorerItem, "Rename")
 	answerPrompt(t, m, "c.txt")
 	if exists(filepath.Join(dir, "a.txt")) || !exists(filepath.Join(dir, "c.txt")) {
@@ -58,13 +58,13 @@ func TestRightClickRenameFile(t *testing.T) {
 
 func TestRightClickEmptySpaceCreatesFolderAndFile(t *testing.T) {
 	m, dir, _ := setup(t)
-	rightClick(m, 3, 15)
+	rightClick(m, 3, treeY(15))
 	chooseMenuItem(t, m, m.cfg.Menus.ExplorerEmpty, "New Folder")
 	answerPrompt(t, m, "lib")
 	if !exists(filepath.Join(dir, "lib")) {
 		t.Fatal("folder not created")
 	}
-	rightClick(m, 3, 15)
+	rightClick(m, 3, treeY(15))
 	chooseMenuItem(t, m, m.cfg.Menus.ExplorerEmpty, "New File")
 	answerPrompt(t, m, "lib/x.go")
 	created := filepath.Join(dir, "lib", "x.go")
@@ -89,12 +89,12 @@ func TestDeleteAsksThenMovesToTrash(t *testing.T) {
 
 func TestCopyPathFromContextMenu(t *testing.T) {
 	m, dir, clip := setup(t)
-	rightClick(m, 3, 2)
+	rightClick(m, 3, treeY(2))
 	chooseMenuItem(t, m, m.cfg.Menus.ExplorerItem, "Copy Relative Path")
 	if clip.s != "b.txt" {
 		t.Fatalf("clipboard %q", clip.s)
 	}
-	rightClick(m, 3, 2)
+	rightClick(m, 3, treeY(2))
 	chooseMenuItem(t, m, m.cfg.Menus.ExplorerItem, "Copy Full Path")
 	if clip.s != filepath.Join(dir, "b.txt") {
 		t.Fatalf("clipboard %q", clip.s)
@@ -103,7 +103,7 @@ func TestCopyPathFromContextMenu(t *testing.T) {
 
 func TestEscClosesContextMenu(t *testing.T) {
 	m, _, _ := setup(t)
-	rightClick(m, 3, 1)
+	rightClick(m, 3, treeY(1))
 	m.Update(key(tea.KeyEsc))
 	if m.menu != nil {
 		t.Fatal("esc should close the menu")

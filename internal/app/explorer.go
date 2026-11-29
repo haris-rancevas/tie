@@ -42,7 +42,7 @@ func (m *Model) openMenu(items []config.MenuItem, target string, x, y int) {
 }
 
 func (m *Model) openExplorerMenu(msg tea.MouseMsg) {
-	i := m.tree.NodeAt(msg.Y)
+	i := m.tree.NodeAt(msg.Y - menuBarHeight)
 	if i < 0 {
 		m.openMenu(m.cfg.Menus.ExplorerEmpty, m.tree.Root, msg.X, msg.Y)
 		return
@@ -63,7 +63,7 @@ func (m *Model) closeMenuIfDone(action string, done bool) tea.Cmd {
 	if !done {
 		return nil
 	}
-	m.menu = nil
+	m.menu, m.openMenuTitle = nil, -1
 	return m.runAction(action)
 }
 
@@ -117,7 +117,7 @@ func (m *Model) askRename(target string) tea.Cmd {
 }
 
 func (m *Model) askDelete(target string) tea.Cmd {
-	x, y := m.sidebarWidth()/2, m.tree.CursorRow()
+	x, y := m.sidebarWidth()/2, menuBarHeight+m.tree.CursorRow()
 	m.openMenu(m.cfg.Menus.ConfirmDelete, target, x, y)
 	return nil
 }

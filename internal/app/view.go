@@ -15,15 +15,15 @@ func (m *Model) View() string {
 	if m.w == 0 {
 		return ""
 	}
-	bodyH := m.h - 1
+	bodyH := m.bodyHeight()
 	sidebar := lipgloss.NewStyle().
 		Width(m.sidebarWidth()).Height(bodyH).MaxHeight(bodyH).
 		BorderRight(true).BorderStyle(lipgloss.NormalBorder()).BorderForeground(theme.Border).
 		Render(m.tree.View(m.focus == focusTree))
 	main := lipgloss.NewStyle().Width(m.w - m.editorX()).Height(bodyH).MaxWidth(m.w - m.editorX()).MaxHeight(bodyH).
 		Render(m.mainView(bodyH))
-	screen := lipgloss.JoinVertical(lipgloss.Left, lipgloss.JoinHorizontal(lipgloss.Top, sidebar, main), m.statusView())
-	return m.withOverlay(screen)
+	body := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, main)
+	return m.withOverlay(lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), body, m.statusView()))
 }
 
 func (m *Model) withOverlay(screen string) string {

@@ -70,7 +70,7 @@ func TestLSPWithGopls(t *testing.T) {
 		t.Fatal("no diagnostic marker in view")
 	}
 
-	_, cmd := m.Update(tea.MouseMsg{X: m.editorX() + m.activeEditor().GutterWidth() + 4 + 5, Y: 6, Action: tea.MouseActionMotion, Button: tea.MouseButtonNone})
+	_, cmd := m.Update(tea.MouseMsg{X: m.editorX() + m.activeEditor().GutterWidth() + 4 + 5, Y: editorY(5), Action: tea.MouseActionMotion, Button: tea.MouseButtonNone})
 	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(hoverMsg); return ok })
 	if !strings.Contains(ansi.Strip(m.View()), "a ...any") {
 		t.Fatalf("no hover popup:\n%s", ansi.Strip(m.View()))
