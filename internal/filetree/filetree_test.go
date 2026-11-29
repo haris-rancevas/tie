@@ -26,14 +26,14 @@ func names(m *Model) string {
 }
 
 func TestListsDirsFirstAndHidesDotfiles(t *testing.T) {
-	m := New(fixture(t))
+	m := New(fixture(t), false)
 	if got := names(m); got != "src,a.md,b.go" {
 		t.Fatalf("got %s", got)
 	}
 }
 
 func TestKeyboardExpandOpenCollapse(t *testing.T) {
-	m := New(fixture(t))
+	m := New(fixture(t), false)
 	m.SetSize(30, 10)
 	m.Key("enter")
 	if got := names(m); got != "src,>deep,>main.go,a.md,b.go" {
@@ -55,7 +55,7 @@ func TestKeyboardExpandOpenCollapse(t *testing.T) {
 }
 
 func TestMouseRowsAndScroll(t *testing.T) {
-	m := New(fixture(t))
+	m := New(fixture(t), false)
 	m.SetSize(30, 3)
 	if m.NodeAt(0) != -1 || m.NodeAt(1) != 0 || m.NodeAt(9) != -1 {
 		t.Fatal("NodeAt mapping")
@@ -69,5 +69,12 @@ func TestMouseRowsAndScroll(t *testing.T) {
 	}
 	if v := m.View(true); !strings.Contains(v, "b.go") || strings.Contains(v, "src") {
 		t.Fatalf("view should show scrolled rows:\n%s", v)
+	}
+}
+
+func TestShowHiddenListsDotfiles(t *testing.T) {
+	m := New(fixture(t), true)
+	if got := names(m); got != ".git,src,.env,a.md,b.go" {
+		t.Fatalf("got %s", got)
 	}
 }

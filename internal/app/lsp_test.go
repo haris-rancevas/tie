@@ -1,6 +1,8 @@
 package app
 
 import (
+	"ide/config"
+
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -56,7 +58,7 @@ func TestLSPWithGopls(t *testing.T) {
 	src := "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(undefinedVar)\n}\n"
 	os.WriteFile(path, []byte(src), 0o644)
 
-	m := New(dir, &fakeClip{})
+	m := New(dir, &fakeClip{}, config.Default())
 	defer m.Close()
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 
@@ -68,7 +70,7 @@ func TestLSPWithGopls(t *testing.T) {
 		t.Fatal("no diagnostic marker in view")
 	}
 
-	_, cmd := m.Update(tea.MouseMsg{X: editorX + 3 + 4 + 5, Y: 6, Action: tea.MouseActionMotion, Button: tea.MouseButtonNone})
+	_, cmd := m.Update(tea.MouseMsg{X: m.editorX() + 3 + 4 + 5, Y: 6, Action: tea.MouseActionMotion, Button: tea.MouseButtonNone})
 	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(hoverMsg); return ok })
 	if !strings.Contains(ansi.Strip(m.View()), "a ...any") {
 		t.Fatalf("no hover popup:\n%s", ansi.Strip(m.View()))

@@ -134,7 +134,7 @@ func (m *Model) regionAt(x, y int) region {
 	switch {
 	case y >= m.h-1:
 		return regionStatusBar
-	case x < sidebarW:
+	case x < m.sidebarWidth():
 		return regionTree
 	case y == 0:
 		return regionTabBar
@@ -228,7 +228,7 @@ func (m *Model) jumpToDefinitionFromClick(e *editor.Model, p buffer.Pos) tea.Cmd
 }
 
 func (m *Model) local(msg tea.MouseMsg) tea.MouseMsg {
-	msg.X -= editorX
+	msg.X -= m.editorX()
 	msg.Y--
 	return msg
 }
@@ -240,7 +240,7 @@ func (m *Model) tabMouse(msg tea.MouseMsg, pending string) {
 }
 
 func (m *Model) tabClick(msg tea.MouseMsg, pending string) {
-	x := msg.X - editorX
+	x := msg.X - m.editorX()
 	for i, h := range m.tabAreas {
 		if x < h.start || x >= h.end {
 			continue

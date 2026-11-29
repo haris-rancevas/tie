@@ -8,6 +8,7 @@ import (
 	"github.com/atotto/clipboard"
 	tea "github.com/charmbracelet/bubbletea"
 
+	"ide/config"
 	"ide/internal/app"
 )
 
@@ -40,7 +41,11 @@ func run() error {
 	if !info.IsDir() {
 		root = filepath.Dir(path)
 	}
-	m := app.New(root, systemClipboard{})
+	cfg, err := config.Load(config.UserDir())
+	if err != nil {
+		return err
+	}
+	m := app.New(root, systemClipboard{}, cfg)
 	if !info.IsDir() {
 		m.Open(path)
 	}

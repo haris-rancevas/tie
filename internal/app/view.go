@@ -19,10 +19,10 @@ func (m *Model) View() string {
 	}
 	bodyH := m.h - 1
 	sidebar := lipgloss.NewStyle().
-		Width(sidebarW).Height(bodyH).MaxHeight(bodyH).
+		Width(m.sidebarWidth()).Height(bodyH).MaxHeight(bodyH).
 		BorderRight(true).BorderStyle(lipgloss.NormalBorder()).BorderForeground(theme.Border).
 		Render(m.tree.View(m.focus == focusTree))
-	main := lipgloss.NewStyle().Width(m.w - editorX).Height(bodyH).MaxWidth(m.w - editorX).MaxHeight(bodyH).
+	main := lipgloss.NewStyle().Width(m.w - m.editorX()).Height(bodyH).MaxWidth(m.w - m.editorX()).MaxHeight(bodyH).
 		Render(m.mainView(bodyH))
 	screen := lipgloss.JoinVertical(lipgloss.Left, lipgloss.JoinHorizontal(lipgloss.Top, sidebar, main), m.statusView())
 	if m.hover.popup != "" {
@@ -35,14 +35,14 @@ func (m *Model) mainView(bodyH int) string {
 	e := m.activeEditor()
 	if e == nil {
 		m.tabAreas = nil
-		return lipgloss.Place(m.w-editorX, bodyH, lipgloss.Center, lipgloss.Center,
+		return lipgloss.Place(m.w-m.editorX(), bodyH, lipgloss.Center, lipgloss.Center,
 			theme.Gutter.Render("No file open\n\nClick a file in the explorer\n\n"+help))
 	}
 	return m.tabBar() + "\n" + e.View(m.focus != focusTree)
 }
 
 func (m *Model) tabBar() string {
-	width := m.w - editorX
+	width := m.w - m.editorX()
 	labels := make([]string, len(m.tabs))
 	for i := range m.tabs {
 		labels[i] = m.tabLabel(i)

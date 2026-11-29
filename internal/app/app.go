@@ -9,15 +9,12 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/glamour"
 
+	"ide/config"
 	"ide/internal/editor"
 	"ide/internal/filetree"
 )
 
-const (
-	sidebarW = 30
-	editorX  = sidebarW + 1
-	maxFile  = 4 << 20
-)
+const ()
 
 type focus int
 
@@ -45,14 +42,19 @@ type Model struct {
 	clip                 Clipboard
 	w, h                 int
 	tabAreas             []tabArea
+	cfg                  *config.Config
 	lsp                  lspState
 	hover                hoverState
 	md                   *glamour.TermRenderer
 }
 
-func New(root string, clip Clipboard) *Model {
-	return &Model{tree: filetree.New(root), clip: clip, lsp: newLSPState()}
+func New(root string, clip Clipboard, cfg *config.Config) *Model {
+	return &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles), clip: clip, cfg: cfg, lsp: newLSPState()}
 }
+
+func (m *Model) sidebarWidth() int { return m.cfg.Settings.SidebarWidth }
+
+func (m *Model) editorX() int { return m.sidebarWidth() + 1 }
 
 func (m *Model) activeEditor() *editor.Model {
 	if len(m.tabs) == 0 {
@@ -69,9 +71,9 @@ func (m *Model) setFocus(f focus) {
 }
 
 func (m *Model) resize() {
-	m.tree.SetSize(sidebarW, m.h-1)
+	m.tree.SetSize(m.sidebarWidth(), m.h-1)
 	for _, t := range m.tabs {
-		t.SetSize(m.w-editorX, m.h-2)
+		t.SetSize(m.w-m.editorX(), m.h-2)
 	}
 }
 
@@ -98,7 +100,7 @@ func (m *Model) load(path string) error {
 	if err != nil {
 		return err
 	}
-	if info.Size() > maxFile {
+	if info.Size() > m.cfg.Settings.MaxFileBytes {
 		return fmt.Errorf("%s is too large to open", filepath.Base(path))
 	}
 	data, err := os.ReadFile(path)
@@ -108,7 +110,7 @@ func (m *Model) load(path string) error {
 	if bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0 {
 		return fmt.Errorf("%s looks binary, not opened", filepath.Base(path))
 	}
-	m.tabs = append(m.tabs, editor.New(path, string(data)))
+	m.tabs = append(m.tabs, editor.New(path, string(data), m.cfg.Settings))
 	m.active = len(m.tabs) - 1
 	m.resize()
 	m.setFocus(focusEditor)

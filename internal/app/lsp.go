@@ -12,8 +12,6 @@ import (
 	"ide/internal/lsp"
 )
 
-const hoverDelay = 400 * time.Millisecond
-
 type serverStatus int
 
 const (
@@ -195,7 +193,7 @@ func (m *Model) hoverAt(e *editor.Model, p buffer.Pos, x, y int) tea.Cmd {
 	m.clearHover()
 	m.hover.path, m.hover.pos, m.hover.x, m.hover.y = e.Path, p, x, y
 	requestID := m.hover.requestID
-	return tea.Tick(hoverDelay, func(time.Time) tea.Msg { return hoverTickMsg{requestID} })
+	return tea.Tick(m.cfg.Settings.HoverDelay(), func(time.Time) tea.Msg { return hoverTickMsg{requestID} })
 }
 
 func (m *Model) requestHover() tea.Cmd {
@@ -223,7 +221,7 @@ func (m *Model) gotHover(msg hoverMsg) {
 func (m *Model) hoverCursor() tea.Cmd {
 	e := m.activeEditor()
 	x, y := e.CursorScreen()
-	m.hoverAt(e, e.Buf.Cursor, editorX+x, y+1)
+	m.hoverAt(e, e.Buf.Cursor, m.editorX()+x, y+1)
 	return m.requestHover()
 }
 

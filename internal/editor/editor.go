@@ -9,11 +9,10 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/mattn/go-runewidth"
 
+	"ide/config"
 	"ide/internal/buffer"
 	"ide/internal/theme"
 )
-
-const tabWidth = 4
 
 type Severity int
 
@@ -39,13 +38,20 @@ type Model struct {
 	highlighter          *highlighter
 	scrollRow, scrollCol int
 	w, h                 int
+	settings             config.Settings
 	dragging             bool
 	clicks               clickCounter
 	now                  func() time.Time
 }
 
-func New(path, content string) *Model {
-	return &Model{Buf: buffer.New(content), Path: path, highlighter: newHighlighter(path), now: time.Now}
+func New(path, content string, settings config.Settings) *Model {
+	return &Model{
+		Buf:         buffer.New(content),
+		Path:        path,
+		settings:    settings,
+		highlighter: newHighlighter(path, settings.SyntaxTheme),
+		now:         time.Now,
+	}
 }
 
 func (m *Model) SetSize(w, h int) { m.w, m.h = w, h }
@@ -53,20 +59,20 @@ func (m *Model) SetSize(w, h int) { m.w, m.h = w, h }
 func (m *Model) gutterWidth() int { return len(fmt.Sprint(len(m.Buf.Lines))) + 2 }
 func (m *Model) textWidth() int   { return max(1, m.w-m.gutterWidth()) }
 
-func cellWidth(r rune, x int) int {
+func (m *Model) cellWidth(r rune, x int) int {
 	switch r {
 	case '\t':
-		return tabWidth - x%tabWidth
+		return m.settings.TabWidth - x%m.settings.TabWidth
 	case '\r':
 		return 0
 	}
 	return runewidth.RuneWidth(r)
 }
 
-func displayCol(line []rune, col int) int {
+func (m *Model) displayCol(line []rune, col int) int {
 	x := 0
 	for _, r := range line[:col] {
-		x += cellWidth(r, x)
+		x += m.cellWidth(r, x)
 	}
 	return x
 }
@@ -74,7 +80,7 @@ func displayCol(line []rune, col int) int {
 func (m *Model) follow() {
 	c := m.Buf.Cursor
 	m.scrollRow = scrollToShow(c.Row, m.scrollRow, m.h)
-	m.scrollCol = scrollToShow(displayCol(m.Buf.Lines[c.Row], c.Col), m.scrollCol, m.textWidth())
+	m.scrollCol = scrollToShow(m.displayCol(m.Buf.Lines[c.Row], c.Col), m.scrollCol, m.textWidth())
 }
 
 func scrollToShow(target, first, visible int) int {
@@ -88,8 +94,8 @@ func (m *Model) posAtPoint(x, y int) buffer.Pos {
 	target := m.scrollCol + x - m.gutterWidth()
 	line := m.Buf.Lines[row]
 	col, dx := 0, 0
-	for col < len(line) && dx+cellWidth(line[col], dx) <= target {
-		dx += cellWidth(line[col], dx)
+	for col < len(line) && dx+m.cellWidth(line[col], dx) <= target {
+		dx += m.cellWidth(line[col], dx)
 		col++
 	}
 	return buffer.Pos{Row: row, Col: col}
@@ -205,10 +211,16 @@ type cell struct {
 	diag                  Severity
 }
 
-var styleCache = map[cell]lipgloss.Style{}
+var styleCache = struct {
+	themeGeneration int
+	styles          map[cell]lipgloss.Style
+}{}
 
 func (c cell) style() lipgloss.Style {
-	if s, ok := styleCache[c]; ok {
+	if styleCache.styles == nil || styleCache.themeGeneration != theme.Generation {
+		styleCache.styles, styleCache.themeGeneration = map[cell]lipgloss.Style{}, theme.Generation
+	}
+	if s, ok := styleCache.styles[c]; ok {
 		return s
 	}
 	s := lipgloss.NewStyle().
@@ -216,7 +228,7 @@ func (c cell) style() lipgloss.Style {
 		Background(c.background()).
 		Reverse(c.cur).
 		Underline(c.diag.isProblem())
-	styleCache[c] = s
+	styleCache.styles[c] = s
 	return s
 }
 
@@ -254,16 +266,22 @@ func (m *Model) View(focused bool) string {
 	return strings.Join(lines, "\n")
 }
 
-var sevStyle = map[Severity]lipgloss.Style{
-	SevError:   lipgloss.NewStyle().Foreground(theme.ErrorFg),
-	SevWarning: lipgloss.NewStyle().Foreground(theme.WarnFg),
-	SevInfo:    lipgloss.NewStyle().Foreground(theme.Accent),
-	SevHint:    lipgloss.NewStyle().Foreground(theme.Muted),
+func severityStyle(s Severity) lipgloss.Style {
+	switch s {
+	case SevError:
+		return lipgloss.NewStyle().Foreground(theme.ErrorFg)
+	case SevWarning:
+		return lipgloss.NewStyle().Foreground(theme.WarnFg)
+	case SevInfo:
+		return lipgloss.NewStyle().Foreground(theme.Accent)
+	default:
+		return lipgloss.NewStyle().Foreground(theme.Muted)
+	}
 }
 
 func (m *Model) marker(row int) string {
 	if d, ok := m.DiagAt(row); ok {
-		return sevStyle[d.Severity].Render("●")
+		return severityStyle(d.Severity).Render("●")
 	}
 	return " "
 }
@@ -356,7 +374,7 @@ func (m *Model) visibleCells(row int) []screenCell {
 	var cells []screenCell
 	x := 0
 	for col, r := range withCursorSlot {
-		w := cellWidth(r, x)
+		w := m.cellWidth(r, x)
 		if x >= m.scrollCol && x+w <= m.scrollCol+m.textWidth() {
 			cells = append(cells, screenCell{col, r, w})
 		}
@@ -413,7 +431,7 @@ func (m *Model) TextPosAt(x, y int) (buffer.Pos, bool) {
 
 func (m *Model) CursorScreen() (x, y int) {
 	c := m.Buf.Cursor
-	return m.gutterWidth() + displayCol(m.Buf.Lines[c.Row], c.Col) - m.scrollCol, c.Row - m.scrollRow
+	return m.gutterWidth() + m.displayCol(m.Buf.Lines[c.Row], c.Col) - m.scrollCol, c.Row - m.scrollRow
 }
 
 func (m *Model) GoTo(p buffer.Pos) {
@@ -423,16 +441,14 @@ func (m *Model) GoTo(p buffer.Pos) {
 
 func (m *Model) Dragging() bool { return m.dragging }
 
-const multiClickWindow = 400 * time.Millisecond
-
 type clickCounter struct {
 	pos   buffer.Pos
 	at    time.Time
 	count int
 }
 
-func (c *clickCounter) register(p buffer.Pos, at time.Time) int {
-	isRepeat := p == c.pos && at.Sub(c.at) < multiClickWindow
+func (c *clickCounter) register(p buffer.Pos, at time.Time, window time.Duration) int {
+	isRepeat := p == c.pos && at.Sub(c.at) < window
 	if !isRepeat {
 		c.count = 0
 	}
@@ -443,7 +459,7 @@ func (c *clickCounter) register(p buffer.Pos, at time.Time) int {
 
 func (m *Model) press(p buffer.Pos, extend bool) {
 	m.dragging = true
-	switch m.clicks.register(p, m.now()) {
+	switch m.clicks.register(p, m.now(), m.settings.MultiClick()) {
 	case 2:
 		m.Buf.Select(m.Buf.WordBounds(p))
 	case 3:

@@ -1,22 +1,35 @@
 package icons
 
-import "testing"
+import (
+	"testing"
 
-func TestFor(t *testing.T) {
+	"ide/config"
+)
+
+func TestIconsComeFromConfig(t *testing.T) {
+	Configure(config.Icons{
+		Folder:      config.Icon{Glyph: "D", Color: "#111"},
+		FolderOpen:  config.Icon{Glyph: "O", Color: "#111"},
+		File:        config.Icon{Glyph: "F", Color: "#111"},
+		ByName:      map[string]config.Icon{"makefile": {Glyph: "M"}},
+		ByExtension: map[string]config.Icon{".go": {Glyph: "G"}},
+	})
+	defer Configure(config.Default().Icons)
+
 	cases := []struct {
 		path      string
 		dir, open bool
-		want      Icon
+		want      string
 	}{
-		{"x/main.go", false, false, byExt[".go"]},
-		{"GO.MOD", false, false, byName["go.mod"]},
-		{"README", false, false, file},
-		{"src", true, false, folder},
-		{"src", true, true, folderOpen},
+		{"x/main.go", false, false, "G"},
+		{"Makefile", false, false, "M"},
+		{"README", false, false, "F"},
+		{"src", true, false, "D"},
+		{"src", true, true, "O"},
 	}
 	for _, c := range cases {
-		if got := For(c.path, c.dir, c.open); got != c.want {
-			t.Errorf("%s: got %v want %v", c.path, got, c.want)
+		if got := For(c.path, c.dir, c.open).Glyph; got != c.want {
+			t.Errorf("%s: got %q want %q", c.path, got, c.want)
 		}
 	}
 }

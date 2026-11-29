@@ -1,6 +1,8 @@
 package app
 
 import (
+	"ide/config"
+
 	"fmt"
 	"os"
 	"path/filepath"
@@ -27,7 +29,7 @@ func setup(t *testing.T) (*Model, string, *fakeClip) {
 	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("hello foo\n"), 0o644)
 	os.WriteFile(filepath.Join(dir, "b.txt"), []byte("bbb\n"), 0o644)
 	clip := &fakeClip{}
-	m := New(dir, clip)
+	m := New(dir, clip, config.Default())
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	return m, dir, clip
 }
@@ -57,13 +59,13 @@ func TestMouseTreeAndTabs(t *testing.T) {
 	}
 	m.View()
 	first := m.tabAreas[0]
-	m.Update(click(editorX+first.start+1, 0))
+	m.Update(click(m.editorX()+first.start+1, 0))
 	if m.active != 0 {
 		t.Fatal("clicking a tab should activate it")
 	}
 	m.Update(key(tea.KeyRunes, 'x'))
 	m.View()
-	closeX := editorX + m.tabAreas[0].end - 2
+	closeX := m.editorX() + m.tabAreas[0].end - 2
 	m.Update(click(closeX, 0))
 	if len(m.tabs) != 2 {
 		t.Fatal("closing a dirty tab must ask first")
@@ -145,7 +147,7 @@ func mouseAt(x, y int, action tea.MouseAction, button tea.MouseButton) tea.Mouse
 	return tea.MouseMsg{X: x, Y: y, Action: action, Button: button}
 }
 
-func textCell(col, row int) (x, y int) { return editorX + 3 + col, row + 1 }
+func textCell(m *Model, col, row int) (x, y int) { return m.editorX() + 3 + col, row + 1 }
 
 func openA(t *testing.T) *Model {
 	m, _, _ := setup(t)
@@ -155,7 +157,7 @@ func openA(t *testing.T) *Model {
 
 func TestCtrlClickWithoutLanguageServerExplains(t *testing.T) {
 	m := openA(t)
-	x, y := textCell(6, 0)
+	x, y := textCell(m, 6, 0)
 	press := mouseAt(x, y, tea.MouseActionPress, tea.MouseButtonLeft)
 	press.Ctrl = true
 	m.Update(press)
@@ -169,12 +171,12 @@ func TestCtrlClickWithoutLanguageServerExplains(t *testing.T) {
 
 func TestPointerRestingOnTextSchedulesHover(t *testing.T) {
 	m := openA(t)
-	x, y := textCell(1, 0)
+	x, y := textCell(m, 1, 0)
 	_, cmd := m.Update(mouseAt(x, y, tea.MouseActionMotion, tea.MouseButtonNone))
 	if cmd == nil || m.hover.pos.Col != 1 {
 		t.Fatal("motion over text should schedule a hover")
 	}
-	_, cmd = m.Update(mouseAt(editorX, y, tea.MouseActionMotion, tea.MouseButtonNone))
+	_, cmd = m.Update(mouseAt(m.editorX(), y, tea.MouseActionMotion, tea.MouseButtonNone))
 	if cmd != nil {
 		t.Fatal("motion over the gutter should not hover")
 	}
@@ -182,8 +184,8 @@ func TestPointerRestingOnTextSchedulesHover(t *testing.T) {
 
 func TestDragInEditorSelectsThroughApp(t *testing.T) {
 	m := openA(t)
-	x0, y := textCell(0, 0)
-	x1, _ := textCell(5, 0)
+	x0, y := textCell(m, 0, 0)
+	x1, _ := textCell(m, 5, 0)
 	m.Update(mouseAt(x0, y, tea.MouseActionPress, tea.MouseButtonLeft))
 	m.Update(mouseAt(x1, y, tea.MouseActionMotion, tea.MouseButtonLeft))
 	m.Update(mouseAt(x1, 30, tea.MouseActionRelease, tea.MouseButtonNone))

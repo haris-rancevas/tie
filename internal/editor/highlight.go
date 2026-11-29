@@ -5,20 +5,17 @@ import (
 	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/alecthomas/chroma/v2/styles"
 	"github.com/charmbracelet/lipgloss"
-
-	"ide/internal/theme"
 )
 
-var syntaxStyle = styles.Get(theme.SyntaxStyle)
-
 type highlighter struct {
+	style  *chroma.Style
 	lexer  chroma.Lexer
 	colors [][]lipgloss.Color
 	ver    int
 }
 
-func newHighlighter(path string) *highlighter {
-	h := &highlighter{ver: -1}
+func newHighlighter(path, styleName string) *highlighter {
+	h := &highlighter{ver: -1, style: styles.Get(styleName)}
 	if l := lexers.Match(path); l != nil {
 		h.lexer = chroma.Coalesce(l)
 	}
@@ -30,7 +27,7 @@ func (h *highlighter) update(lines [][]rune, text string, ver int) {
 		return
 	}
 	h.ver = ver
-	h.colors = colorize(h.tokens(text), len(lines))
+	h.colors = h.colorize(h.tokens(text), len(lines))
 }
 
 func (h *highlighter) tokens(text string) []chroma.Token {
@@ -41,11 +38,11 @@ func (h *highlighter) tokens(text string) []chroma.Token {
 	return it.Tokens()
 }
 
-func colorize(tokens []chroma.Token, lineCount int) [][]lipgloss.Color {
+func (h *highlighter) colorize(tokens []chroma.Token, lineCount int) [][]lipgloss.Color {
 	colors := make([][]lipgloss.Color, lineCount+1)
 	row := 0
 	for _, tok := range tokens {
-		color := tokenColor(tok.Type)
+		color := h.tokenColor(tok.Type)
 		for _, r := range tok.Value {
 			if r == '\n' {
 				row++
@@ -57,8 +54,8 @@ func colorize(tokens []chroma.Token, lineCount int) [][]lipgloss.Color {
 	return colors[:lineCount]
 }
 
-func tokenColor(t chroma.TokenType) lipgloss.Color {
-	entry := syntaxStyle.Get(t)
+func (h *highlighter) tokenColor(t chroma.TokenType) lipgloss.Color {
+	entry := h.style.Get(t)
 	if !entry.Colour.IsSet() {
 		return ""
 	}

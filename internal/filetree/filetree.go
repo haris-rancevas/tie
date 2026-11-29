@@ -20,6 +20,7 @@ type Node struct {
 
 type Model struct {
 	Root         string
+	ShowHidden   bool
 	Nodes        []Node
 	Cursor       int
 	FirstVisible int
@@ -28,8 +29,8 @@ type Model struct {
 	w, h         int
 }
 
-func New(root string) *Model {
-	m := &Model{Root: root, expanded: map[string]bool{}, Hover: -1}
+func New(root string, showHidden bool) *Model {
+	m := &Model{Root: root, ShowHidden: showHidden, expanded: map[string]bool{}, Hover: -1}
 	m.Refresh()
 	return m
 }
@@ -51,7 +52,7 @@ func (m *Model) walk(dir string, depth int) {
 	}
 	sort.SliceStable(entries, func(i, j int) bool { return entries[i].IsDir() && !entries[j].IsDir() })
 	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), ".") {
+		if !m.ShowHidden && strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
 		p := filepath.Join(dir, e.Name())
