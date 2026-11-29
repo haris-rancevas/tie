@@ -192,7 +192,7 @@ func (m *Model) updateLSP(msg tea.Msg) tea.Cmd {
 	case diagMsg:
 		return m.gotDiags(msg)
 	case hoverTickMsg:
-		if msg.seq == m.hover.requestID {
+		if msg.requestID == m.hover.requestID {
 			return m.requestHover()
 		}
 	case hoverMsg:

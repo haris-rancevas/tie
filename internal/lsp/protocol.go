@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/url"
 	"strconv"
 	"strings"
@@ -18,6 +19,13 @@ type Position struct {
 type Range struct {
 	Start Position `json:"start"`
 	End   Position `json:"end"`
+}
+
+func (r Range) EndCharacterOnStartLine() int {
+	if r.End.Line == r.Start.Line {
+		return r.End.Character
+	}
+	return math.MaxInt
 }
 
 type Location struct {

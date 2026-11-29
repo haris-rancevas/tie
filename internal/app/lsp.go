@@ -14,16 +14,28 @@ import (
 
 const hoverDelay = 400 * time.Millisecond
 
+type serverStatus int
+
+const (
+	serverNotStarted serverStatus = iota
+	serverStarting
+	serverRunning
+	serverUnavailable
+)
+
+type languageServer struct {
+	status serverStatus
+	client *lsp.Client
+}
+
 type lspState struct {
-	clients  map[string]*lsp.Client
-	starting map[string]bool
-	failed   map[string]bool
-	synced   map[*editor.Model]int
-	diags    map[string][]lsp.Diagnostic
+	servers map[string]languageServer
+	synced  map[*editor.Model]int
+	diags   map[string][]lsp.Diagnostic
 }
 
 func newLSPState() lspState {
-	return lspState{map[string]*lsp.Client{}, map[string]bool{}, map[string]bool{}, map[*editor.Model]int{}, map[string][]lsp.Diagnostic{}}
+	return lspState{map[string]languageServer{}, map[*editor.Model]int{}, map[string][]lsp.Diagnostic{}}
 }
 
 type hoverState struct {
@@ -44,10 +56,10 @@ type (
 		client *lsp.Client
 		d      lsp.Diagnostics
 	}
-	hoverTickMsg struct{ seq int }
+	hoverTickMsg struct{ requestID int }
 	hoverMsg     struct {
-		seq  int
-		text string
+		requestID int
+		text      string
 	}
 	defMsg struct {
 		locs []lsp.Location
@@ -56,10 +68,8 @@ type (
 )
 
 func (m *Model) client(e *editor.Model) *lsp.Client {
-	if srv, ok := lsp.ForPath(e.Path); ok {
-		return m.lsp.clients[srv.ID]
-	}
-	return nil
+	srv, _ := lsp.ForPath(e.Path)
+	return m.lsp.servers[srv.ID].client
 }
 
 func (m *Model) ensureLSP(e *editor.Model) tea.Cmd {
@@ -67,18 +77,21 @@ func (m *Model) ensureLSP(e *editor.Model) tea.Cmd {
 	if !ok {
 		return nil
 	}
-	if c := m.lsp.clients[srv.ID]; c != nil {
-		m.didOpen(c, srv, e)
-		return nil
+	switch server := m.lsp.servers[srv.ID]; server.status {
+	case serverRunning:
+		m.didOpen(server.client, srv, e)
+	case serverNotStarted:
+		return m.startServer(srv)
 	}
-	if m.lsp.starting[srv.ID] || m.lsp.failed[srv.ID] {
-		return nil
-	}
+	return nil
+}
+
+func (m *Model) startServer(srv lsp.Server) tea.Cmd {
 	if _, err := exec.LookPath(srv.Cmd[0]); err != nil {
-		m.lsp.failed[srv.ID] = true
+		m.lsp.servers[srv.ID] = languageServer{status: serverUnavailable}
 		return nil
 	}
-	m.lsp.starting[srv.ID] = true
+	m.lsp.servers[srv.ID] = languageServer{status: serverStarting}
 	root := m.tree.Root
 	return func() tea.Msg {
 		c, err := lsp.Start(root, srv.Cmd)
@@ -95,19 +108,22 @@ func (m *Model) didOpen(c *lsp.Client, srv lsp.Server, e *editor.Model) {
 }
 
 func (m *Model) lspStarted(msg lspStartedMsg) tea.Cmd {
-	delete(m.lsp.starting, msg.id)
 	if msg.err != nil {
-		m.lsp.failed[msg.id] = true
+		m.lsp.servers[msg.id] = languageServer{status: serverUnavailable}
 		m.status = msg.err.Error()
 		return nil
 	}
-	m.lsp.clients[msg.id] = msg.client
+	m.lsp.servers[msg.id] = languageServer{serverRunning, msg.client}
+	m.openTabsOnServer(msg.id, msg.client)
+	return listen(msg.client)
+}
+
+func (m *Model) openTabsOnServer(id string, c *lsp.Client) {
 	for _, e := range m.tabs {
-		if srv, ok := lsp.ForPath(e.Path); ok && srv.ID == msg.id {
-			m.didOpen(msg.client, srv, e)
+		if srv, ok := lsp.ForPath(e.Path); ok && srv.ID == id {
+			m.didOpen(c, srv, e)
 		}
 	}
-	return listen(msg.client)
 }
 
 func listen(c *lsp.Client) tea.Cmd {
@@ -127,19 +143,20 @@ func (m *Model) gotDiags(msg diagMsg) tea.Cmd {
 func applyDiags(e *editor.Model, items []lsp.Diagnostic) {
 	e.Diags = e.Diags[:0]
 	for _, d := range items {
-		row := d.Range.Start.Line
-		if row < 0 || row >= len(e.Buf.Lines) {
-			continue
+		if d.Range.Start.Line < len(e.Buf.Lines) {
+			e.Diags = append(e.Diags, toEditorDiag(e.Buf, d))
 		}
-		end := len(e.Buf.Lines[row])
-		if d.Range.End.Line == row {
-			end = e.Buf.RuneCol(row, d.Range.End.Character)
-		}
-		sev := editor.Severity(d.Severity)
-		if sev == 0 {
-			sev = editor.SevError
-		}
-		e.Diags = append(e.Diags, editor.Diag{Row: row, Start: e.Buf.RuneCol(row, d.Range.Start.Character), End: end, Severity: sev, Message: d.Message})
+	}
+}
+
+func toEditorDiag(b *buffer.Buffer, d lsp.Diagnostic) editor.Diag {
+	row := d.Range.Start.Line
+	return editor.Diag{
+		Row:      row,
+		Start:    b.RuneCol(row, d.Range.Start.Character),
+		End:      b.RuneCol(row, d.Range.EndCharacterOnStartLine()),
+		Severity: editor.Severity(max(d.Severity, int(editor.SevError))),
+		Message:  d.Message,
 	}
 }
 
@@ -177,8 +194,8 @@ func (m *Model) hoverAt(e *editor.Model, p buffer.Pos, x, y int) tea.Cmd {
 	}
 	m.clearHover()
 	m.hover.path, m.hover.pos, m.hover.x, m.hover.y = e.Path, p, x, y
-	seq := m.hover.requestID
-	return tea.Tick(hoverDelay, func(time.Time) tea.Msg { return hoverTickMsg{seq} })
+	requestID := m.hover.requestID
+	return tea.Tick(hoverDelay, func(time.Time) tea.Msg { return hoverTickMsg{requestID} })
 }
 
 func (m *Model) requestHover() tea.Cmd {
@@ -190,15 +207,15 @@ func (m *Model) requestHover() tea.Cmd {
 	if c == nil {
 		return nil
 	}
-	seq, path, pos := m.hover.requestID, e.Path, lspPos(e, m.hover.pos)
+	requestID, path, pos := m.hover.requestID, e.Path, lspPos(e, m.hover.pos)
 	return func() tea.Msg {
 		text, _ := c.Hover(path, pos)
-		return hoverMsg{seq, text}
+		return hoverMsg{requestID, text}
 	}
 }
 
 func (m *Model) gotHover(msg hoverMsg) {
-	if msg.seq == m.hover.requestID && msg.text != "" {
+	if msg.requestID == m.hover.requestID && msg.text != "" {
 		m.hover.popup = m.renderPopup(msg.text)
 	}
 }
@@ -245,7 +262,9 @@ func errText(err error) string {
 }
 
 func (m *Model) Close() {
-	for _, c := range m.lsp.clients {
-		c.Close()
+	for _, server := range m.lsp.servers {
+		if server.status == serverRunning {
+			server.client.Close()
+		}
 	}
 }
