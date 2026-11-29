@@ -98,3 +98,67 @@ func TestSyntaxColors(t *testing.T) {
 		t.Fatal("go file should be colored differently from plain text")
 	}
 }
+
+func TestKeys(t *testing.T) {
+	src := "  ab\ncd\nef"
+	cases := []struct {
+		name   string
+		keys   []tea.KeyMsg
+		cursor buffer.Pos
+		text   string // "" means unchanged
+	}{
+		{"right wraps", []tea.KeyMsg{key(tea.KeyEnd), key(tea.KeyRight)}, buffer.Pos{Row: 1}, ""},
+		{"left wraps", []tea.KeyMsg{key(tea.KeyDown), key(tea.KeyLeft)}, buffer.Pos{Row: 0, Col: 4}, ""},
+		{"down/up keep col", []tea.KeyMsg{key(tea.KeyEnd), key(tea.KeyDown), key(tea.KeyUp)}, buffer.Pos{Row: 0, Col: 2}, ""},
+		{"pgdown/pgup", []tea.KeyMsg{key(tea.KeyPgDown), key(tea.KeyPgUp)}, buffer.Pos{}, ""},
+		{"ctrl+end/home", []tea.KeyMsg{key(tea.KeyCtrlEnd)}, buffer.Pos{Row: 2, Col: 2}, ""},
+		{"ctrl+home", []tea.KeyMsg{key(tea.KeyCtrlEnd), key(tea.KeyCtrlHome)}, buffer.Pos{}, ""},
+		{"enter keeps indent", []tea.KeyMsg{key(tea.KeyEnd), key(tea.KeyEnter)}, buffer.Pos{Row: 1, Col: 2}, "  ab\n  \ncd\nef"},
+		{"tab and space", []tea.KeyMsg{key(tea.KeyTab), key(tea.KeySpace)}, buffer.Pos{Col: 2}, "\t   ab\ncd\nef"},
+		{"delete", []tea.KeyMsg{key(tea.KeyDelete)}, buffer.Pos{}, " ab\ncd\nef"},
+		{"backspace", []tea.KeyMsg{key(tea.KeyRight), key(tea.KeyBackspace)}, buffer.Pos{}, " ab\ncd\nef"},
+		{"undo redo", []tea.KeyMsg{key(tea.KeyDelete), key(tea.KeyCtrlZ), key(tea.KeyCtrlY)}, buffer.Pos{}, " ab\ncd\nef"},
+		{"shift end/home", []tea.KeyMsg{key(tea.KeyShiftEnd), key(tea.KeyShiftHome), key(tea.KeyShiftDown), key(tea.KeyShiftUp)}, buffer.Pos{}, ""},
+		{"unknown key ignored", []tea.KeyMsg{key(tea.KeyF5)}, buffer.Pos{}, ""},
+	}
+	for _, c := range cases {
+		m := newEd(src)
+		for _, k := range c.keys {
+			m.Key(k)
+		}
+		want := c.text
+		if want == "" {
+			want = src
+		}
+		if m.Buf.Cursor != c.cursor || m.Buf.String() != want {
+			t.Errorf("%s: cursor %v text %q", c.name, m.Buf.Cursor, m.Buf.String())
+		}
+	}
+}
+
+func TestSelectAllAndShiftArrowsSelect(t *testing.T) {
+	m := newEd("ab\ncd")
+	m.Key(key(tea.KeyCtrlA))
+	if m.Buf.SelectedText() != "ab\ncd" {
+		t.Fatal("select all")
+	}
+	m.Key(key(tea.KeyCtrlHome))
+	m.Key(key(tea.KeyShiftDown))
+	m.Key(key(tea.KeyShiftRight))
+	if got := m.Buf.SelectedText(); got != "ab\nc" {
+		t.Fatalf("shift arrows: %q", got)
+	}
+	m.Key(key(tea.KeyShiftEnd))
+	if got := m.Buf.SelectedText(); got != "ab\ncd" {
+		t.Fatalf("shift end: %q", got)
+	}
+}
+
+func TestCursorVisibleOnCR(t *testing.T) {
+	m := newEd("ab\r\ncd")
+	m.Key(key(tea.KeyEnd))
+	m.Key(key(tea.KeyLeft)) // onto the CR
+	if !strings.Contains(m.View(true), "\x1b[7") {
+		t.Fatal("cursor (reverse video) not drawn on CR")
+	}
+}

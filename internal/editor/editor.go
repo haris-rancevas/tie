@@ -92,54 +92,73 @@ func leadingSpace(l []rune) string {
 	return string(l[:i])
 }
 
+type motion struct {
+	to     func(m *Model, c buffer.Pos) buffer.Pos
+	extend bool // shift variant: grow the selection
+}
+
+func up(m *Model, c buffer.Pos) buffer.Pos    { return buffer.Pos{Row: c.Row - 1, Col: c.Col} }
+func down(m *Model, c buffer.Pos) buffer.Pos  { return buffer.Pos{Row: c.Row + 1, Col: c.Col} }
+func left(m *Model, c buffer.Pos) buffer.Pos  { return m.Buf.Prev(c) }
+func right(m *Model, c buffer.Pos) buffer.Pos { return m.Buf.Next(c) }
+func home(m *Model, c buffer.Pos) buffer.Pos  { return buffer.Pos{Row: c.Row} }
+func end(m *Model, c buffer.Pos) buffer.Pos {
+	return buffer.Pos{Row: c.Row, Col: len(m.Buf.Lines[c.Row])}
+}
+func pageUp(m *Model, c buffer.Pos) buffer.Pos { return buffer.Pos{Row: c.Row - m.page(), Col: c.Col} }
+func pageDown(m *Model, c buffer.Pos) buffer.Pos {
+	return buffer.Pos{Row: c.Row + m.page(), Col: c.Col}
+}
+func docStart(m *Model, c buffer.Pos) buffer.Pos { return buffer.Pos{} }
+func docEnd(m *Model, c buffer.Pos) buffer.Pos   { return m.Buf.End() }
+
+var motions = map[tea.KeyType]motion{
+	tea.KeyUp: {up, false}, tea.KeyShiftUp: {up, true},
+	tea.KeyDown: {down, false}, tea.KeyShiftDown: {down, true},
+	tea.KeyLeft: {left, false}, tea.KeyShiftLeft: {left, true},
+	tea.KeyRight: {right, false}, tea.KeyShiftRight: {right, true},
+	tea.KeyHome: {home, false}, tea.KeyShiftHome: {home, true},
+	tea.KeyEnd: {end, false}, tea.KeyShiftEnd: {end, true},
+	tea.KeyPgUp: {pageUp, false}, tea.KeyPgDown: {pageDown, false},
+	tea.KeyCtrlHome: {docStart, false}, tea.KeyCtrlEnd: {docEnd, false},
+}
+
+func (m *Model) page() int { return max(1, m.h-1) }
+
 func (m *Model) Key(msg tea.KeyMsg) {
-	b := m.Buf
-	c := b.Cursor
-	page := max(1, m.h-1)
-	move := func(p buffer.Pos, extend bool) { b.MoveTo(p, extend) }
-	switch msg.Type {
-	case tea.KeyRunes:
-		b.Insert(string(msg.Runes))
-	case tea.KeySpace:
-		b.Insert(" ")
-	case tea.KeyTab:
-		b.Insert("\t")
-	case tea.KeyEnter:
-		b.Insert("\n" + leadingSpace(b.Lines[c.Row][:c.Col]))
-	case tea.KeyBackspace:
-		b.Backspace()
-	case tea.KeyDelete:
-		b.Delete()
-	case tea.KeyCtrlZ:
-		b.Undo()
-	case tea.KeyCtrlY:
-		b.Redo()
-	case tea.KeyCtrlA:
-		b.Select(buffer.Pos{}, b.End())
-	case tea.KeyLeft, tea.KeyShiftLeft:
-		move(b.Prev(c), msg.Type == tea.KeyShiftLeft)
-	case tea.KeyRight, tea.KeyShiftRight:
-		move(b.Next(c), msg.Type == tea.KeyShiftRight)
-	case tea.KeyUp, tea.KeyShiftUp:
-		move(buffer.Pos{Row: c.Row - 1, Col: c.Col}, msg.Type == tea.KeyShiftUp)
-	case tea.KeyDown, tea.KeyShiftDown:
-		move(buffer.Pos{Row: c.Row + 1, Col: c.Col}, msg.Type == tea.KeyShiftDown)
-	case tea.KeyHome, tea.KeyShiftHome:
-		move(buffer.Pos{Row: c.Row}, msg.Type == tea.KeyShiftHome)
-	case tea.KeyEnd, tea.KeyShiftEnd:
-		move(buffer.Pos{Row: c.Row, Col: len(b.Lines[c.Row])}, msg.Type == tea.KeyShiftEnd)
-	case tea.KeyPgUp:
-		move(buffer.Pos{Row: c.Row - page, Col: c.Col}, false)
-	case tea.KeyPgDown:
-		move(buffer.Pos{Row: c.Row + page, Col: c.Col}, false)
-	case tea.KeyCtrlHome:
-		move(buffer.Pos{}, false)
-	case tea.KeyCtrlEnd:
-		move(b.End(), false)
-	default:
+	if mv, ok := motions[msg.Type]; ok {
+		m.Buf.MoveTo(mv.to(m, m.Buf.Cursor), mv.extend)
+	} else if !m.edit(msg) {
 		return
 	}
 	m.follow()
+}
+
+var edits = map[tea.KeyType]func(m *Model, msg tea.KeyMsg){
+	tea.KeyRunes:     func(m *Model, msg tea.KeyMsg) { m.Buf.Insert(string(msg.Runes)) },
+	tea.KeySpace:     func(m *Model, _ tea.KeyMsg) { m.Buf.Insert(" ") },
+	tea.KeyTab:       func(m *Model, _ tea.KeyMsg) { m.Buf.Insert("\t") },
+	tea.KeyEnter:     func(m *Model, _ tea.KeyMsg) { m.Buf.Insert("\n" + m.indent()) },
+	tea.KeyBackspace: func(m *Model, _ tea.KeyMsg) { m.Buf.Backspace() },
+	tea.KeyDelete:    func(m *Model, _ tea.KeyMsg) { m.Buf.Delete() },
+	tea.KeyCtrlZ:     func(m *Model, _ tea.KeyMsg) { m.Buf.Undo() },
+	tea.KeyCtrlY:     func(m *Model, _ tea.KeyMsg) { m.Buf.Redo() },
+	tea.KeyCtrlA:     func(m *Model, _ tea.KeyMsg) { m.Buf.Select(buffer.Pos{}, m.Buf.End()) },
+}
+
+// edit applies an editing key; false if the key is not an edit.
+func (m *Model) edit(msg tea.KeyMsg) bool {
+	f, ok := edits[msg.Type]
+	if ok {
+		f(m, msg)
+	}
+	return ok
+}
+
+// indent is the leading whitespace of the cursor's line, up to the cursor.
+func (m *Model) indent() string {
+	c := m.Buf.Cursor
+	return leadingSpace(m.Buf.Lines[c.Row][:c.Col])
 }
 
 // Mouse handles an event whose X/Y are relative to the editor's top-left corner.
@@ -213,75 +232,109 @@ func (c cell) style() lipgloss.Style {
 func (m *Model) View(focused bool) string {
 	b := m.Buf
 	m.hl.update(b.Lines, b.String(), b.Version)
-	selA, selZ, hasSel := b.Selection()
-	gw, tw := m.gutterW(), m.textW()
-
-	var out strings.Builder
-	for y := 0; y < m.h; y++ {
+	lines := make([]string, m.h)
+	for y := range lines {
 		row := m.top + y
 		if row >= len(b.Lines) {
-			out.WriteString(theme.Gutter.Render(fmt.Sprintf("%*s ", gw-1, "~")))
-			out.WriteString("\n")
+			lines[y] = theme.Gutter.Render(fmt.Sprintf("%*s ", m.gutterW()-1, "~"))
 			continue
 		}
-		curRow := focused && row == b.Cursor.Row
 		gs := theme.Gutter
 		if row == b.Cursor.Row {
 			gs = theme.GutterActive
 		}
-		out.WriteString(gs.Render(fmt.Sprintf("%*d ", gw-1, row+1)))
-
-		matches := map[int]bool{}
-		for _, start := range b.MatchesInLine(row, m.Query) {
-			for i := start; i < start+len([]rune(m.Query)); i++ {
-				matches[i] = true
-			}
-		}
-
-		var seg strings.Builder
-		var segCell cell
-		flush := func() {
-			if seg.Len() > 0 {
-				out.WriteString(segCell.style().Render(seg.String()))
-				seg.Reset()
-			}
-		}
-		line := append(b.Lines[row][:len(b.Lines[row]):len(b.Lines[row])], ' ') // extra cell for the EOL cursor
-		x, used := 0, 0
-		for col, r := range line {
-			w := cellW(r, x)
-			if x >= m.left && x+w <= m.left+tw {
-				p := buffer.Pos{Row: row, Col: col}
-				c := cell{
-					fg:    m.hl.color(row, col),
-					sel:   hasSel && !p.Less(selA) && p.Less(selZ),
-					match: matches[col],
-					cur:   focused && p == b.Cursor,
-					line:  curRow,
-				}
-				s := string(r)
-				switch r {
-				case '\t':
-					s = strings.Repeat(" ", w)
-				case '\r':
-					s, w = "", 0
-				}
-				if c != segCell {
-					flush()
-					segCell = c
-				}
-				seg.WriteString(s)
-				used += w
-			}
-			x += w
-		}
-		flush()
-		if curRow && used < tw {
-			out.WriteString(cell{line: true}.style().Render(strings.Repeat(" ", tw-used)))
-		}
-		out.WriteString("\n")
+		lines[y] = gs.Render(fmt.Sprintf("%*d ", m.gutterW()-1, row+1)) + m.renderLine(row, focused)
 	}
-	return strings.TrimSuffix(out.String(), "\n")
+	return strings.Join(lines, "\n")
+}
+
+// matchMask marks rune columns inside search matches on row.
+func (m *Model) matchMask(row int) map[int]bool {
+	mask := map[int]bool{}
+	n := len([]rune(m.Query))
+	for _, start := range m.Buf.MatchesInLine(row, m.Query) {
+		for i := start; i < start+n; i++ {
+			mask[i] = true
+		}
+	}
+	return mask
+}
+
+// lineCtx is everything needed to style the cells of one line.
+type lineCtx struct {
+	m               *Model
+	row             int
+	selA, selZ      buffer.Pos
+	hasSel, focused bool
+	curRow          bool
+	matches         map[int]bool
+}
+
+func (m *Model) lineCtx(row int, focused bool) lineCtx {
+	a, z, ok := m.Buf.Selection()
+	return lineCtx{m, row, a, z, ok, focused, focused && row == m.Buf.Cursor.Row, m.matchMask(row)}
+}
+
+func (l lineCtx) cellAt(col int) cell {
+	p := buffer.Pos{Row: l.row, Col: col}
+	return cell{
+		fg:    l.m.hl.color(l.row, col),
+		sel:   l.hasSel && !p.Less(l.selA) && p.Less(l.selZ),
+		match: l.matches[col],
+		cur:   l.focused && p == l.m.Buf.Cursor,
+		line:  l.curRow,
+	}
+}
+
+// renderLine draws the visible slice of one line, grouping equal-styled cells into runs.
+func (m *Model) renderLine(row int, focused bool) string {
+	b := m.Buf
+	ctx := m.lineCtx(row, focused)
+	tw := m.textW()
+
+	var out, seg strings.Builder
+	var segCell cell
+	flush := func() {
+		out.WriteString(segCell.style().Render(seg.String()))
+		seg.Reset()
+	}
+	src := b.Lines[row]
+	line := append(src[:len(src):len(src)], ' ') // extra cell for the EOL cursor
+	x, used := 0, 0
+	for col, r := range line {
+		w := cellW(r, x)
+		x += w
+		if x-w < m.left || x > m.left+tw {
+			continue
+		}
+		c := ctx.cellAt(col)
+		if c != segCell {
+			flush()
+			segCell = c
+		}
+		g := glyph(r, w)
+		if c.cur && g == "" {
+			g = " " // keep the cursor visible on a hidden CR
+		}
+		seg.WriteString(g)
+		used += w
+	}
+	flush()
+	if ctx.curRow && used < tw {
+		out.WriteString(cell{line: true}.style().Render(strings.Repeat(" ", tw-used)))
+	}
+	return out.String()
+}
+
+// glyph is what a rune looks like on screen: tabs expand, CR is invisible.
+func glyph(r rune, w int) string {
+	switch r {
+	case '\t':
+		return strings.Repeat(" ", w)
+	case '\r':
+		return ""
+	}
+	return string(r)
 }
 
 func (m *Model) Dragging() bool { return m.dragging }
