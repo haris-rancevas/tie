@@ -10,11 +10,10 @@ var (
 	Bg, PanelBg, Border, Fg, Muted, Accent lipgloss.Color
 	SelBg, MatchBg, CursorRow              lipgloss.Color
 	ErrorFg, WarnFg                        lipgloss.Color
-	Gutter, GutterActive, Dir              lipgloss.Style
+	Gutter, GutterActive                   lipgloss.Style
 	TreeSel, TreeHover                     lipgloss.Style
 	TabBar, Tab, TabActive, TabHover       lipgloss.Style
 	Status, StatusMuted, Prompt            lipgloss.Style
-	Artwork                                lipgloss.Style
 )
 
 var Generation int
@@ -31,7 +30,6 @@ func Apply(t config.Theme) {
 
 	Gutter = lipgloss.NewStyle().Foreground(Muted)
 	GutterActive = lipgloss.NewStyle().Foreground(Fg)
-	Dir = lipgloss.NewStyle().Foreground(Fg).Bold(true)
 	TreeSel = lipgloss.NewStyle().Background(SelBg).Foreground(bright)
 	TreeHover = lipgloss.NewStyle().Background(CursorRow)
 	TabBar = lipgloss.NewStyle().Background(PanelBg)
@@ -42,7 +40,6 @@ func Apply(t config.Theme) {
 	StatusMuted = lipgloss.NewStyle().Background(statusBg).Foreground(Fg)
 	Prompt = lipgloss.NewStyle().Background(statusBg).Foreground(bright)
 	git, gitGutter = t.Git, t.GitGutter
-	Artwork = lipgloss.NewStyle().Foreground(lipgloss.Color(t.Artwork))
 }
 
 var git, gitGutter map[string]config.Marker

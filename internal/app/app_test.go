@@ -59,8 +59,8 @@ func TestOpenEditSaveQuitGuard(t *testing.T) {
 
 func TestMouseTreeAndTabs(t *testing.T) {
 	m, _, _ := setup(t)
+	m.Update(click(3, treeY(0)))
 	m.Update(click(3, treeY(1)))
-	m.Update(click(3, treeY(2)))
 	if len(m.tabs) != 2 || m.active != 1 {
 		t.Fatalf("tabs %d active %d", len(m.tabs), m.active)
 	}
@@ -291,8 +291,8 @@ func TestGlobalShortcutsComeFromKeymap(t *testing.T) {
 
 func openTwoTabs(t *testing.T) *Model {
 	m, _, _ := setup(t)
+	m.Update(click(3, treeY(0)))
 	m.Update(click(3, treeY(1)))
-	m.Update(click(3, treeY(2)))
 	m.View()
 	return m
 }
@@ -355,14 +355,14 @@ func TestUnsavedTabShowsStarAndKeepsCloseButton(t *testing.T) {
 	}
 }
 
-func TestEmptyProjectShowsNothingHereWithDesert(t *testing.T) {
-	m, _, _ := setup(t)
+func TestEmptyProjectJustSaysNothingHere(t *testing.T) {
+	m, dir, _ := setup(t)
 	view := ansi.Strip(m.View())
-	if !strings.Contains(view, "Nothing here") || !strings.Contains(view, "~~~~") || !strings.Contains(view, "| |") {
+	if !strings.Contains(view, "Nothing here") || strings.Contains(view, "~~~~") {
 		t.Fatalf("empty state:\n%s", view)
 	}
-	if strings.Contains(view, "Click a file") {
-		t.Fatal("old hint text should be gone")
+	if strings.Contains(strings.ToUpper(view), strings.ToUpper(filepath.Base(dir))) {
+		t.Fatal("the project name must not be shown")
 	}
 }
 

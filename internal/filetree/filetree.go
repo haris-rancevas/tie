@@ -41,7 +41,7 @@ func New(root string, showHidden bool, keymap map[string]string) *Model {
 
 func (m *Model) SetSize(w, h int) { m.w, m.h = w, h }
 
-func (m *Model) visibleRows() int { return max(1, m.h-1) }
+func (m *Model) visibleRows() int { return max(1, m.h) }
 
 func (m *Model) Refresh() {
 	m.Nodes = nil
@@ -123,7 +123,7 @@ func (m *Model) CurrentPath() string {
 	return m.current().Path
 }
 
-func (m *Model) CursorRow() int { return m.Cursor - m.FirstVisible + 1 }
+func (m *Model) CursorRow() int { return m.Cursor - m.FirstVisible }
 
 func (m *Model) Reveal(path string) {
 	for dir := filepath.Dir(path); strings.HasPrefix(dir, m.Root) && dir != m.Root; dir = filepath.Dir(dir) {
@@ -172,8 +172,8 @@ func (m *Model) parent(i int) int {
 }
 
 func (m *Model) NodeAt(y int) int {
-	i := m.FirstVisible + y - 1
-	if y < 1 || i >= len(m.Nodes) {
+	i := m.FirstVisible + y
+	if y < 0 || i >= len(m.Nodes) {
 		return -1
 	}
 	return i
@@ -186,15 +186,11 @@ const (
 )
 
 func (m *Model) View(focused bool) string {
-	lines := []string{m.title()}
+	var lines []string
 	for i := m.FirstVisible; i < len(m.Nodes) && len(lines) < m.h; i++ {
 		lines = append(lines, m.row(i, focused))
 	}
 	return strings.Join(lines, "\n")
-}
-
-func (m *Model) title() string {
-	return theme.Dir.Render(truncate(" "+strings.ToUpper(filepath.Base(m.Root)), m.w))
 }
 
 func (m *Model) row(i int, focused bool) string {

@@ -61,15 +61,15 @@ func TestKeyboardExpandOpenCollapse(t *testing.T) {
 
 func TestMouseRowsAndScroll(t *testing.T) {
 	m := New(fixture(t), false, config.Default().Keymap.Tree)
-	m.SetSize(30, 3)
-	if m.NodeAt(0) != -1 || m.NodeAt(1) != 0 || m.NodeAt(9) != -1 {
+	m.SetSize(30, 2)
+	if m.NodeAt(0) != 0 || m.NodeAt(1) != 1 || m.NodeAt(9) != -1 || m.NodeAt(-1) != -1 {
 		t.Fatal("NodeAt mapping")
 	}
 	m.Scroll(5)
 	if m.FirstVisible != 1 {
 		t.Fatalf("scroll clamp: top %d", m.FirstVisible)
 	}
-	if open := m.Activate(m.NodeAt(2)); filepath.Base(open) != "b.go" {
+	if open := m.Activate(m.NodeAt(1)); filepath.Base(open) != "b.go" {
 		t.Fatalf("click open: %q", open)
 	}
 	if v := m.View(true); !strings.Contains(v, "b.go") || strings.Contains(v, "src") {
@@ -96,7 +96,7 @@ func TestTreeKeysComeFromKeymap(t *testing.T) {
 
 func TestPagingAndRefresh(t *testing.T) {
 	m := New(fixture(t), false, config.Default().Keymap.Tree)
-	m.SetSize(30, 3)
+	m.SetSize(30, 2)
 	m.Key("pgdown")
 	if m.Cursor != 2 {
 		t.Fatalf("pgdown cursor %d", m.Cursor)
@@ -140,6 +140,9 @@ func TestGitStatusBadgesAndChangedFolders(t *testing.T) {
 	m := New(dir, false, config.Default().Keymap.Tree)
 	m.SetSize(30, 10)
 	plainFolder := m.row(0, false)
+	if strings.Contains(strings.ToUpper(ansi.Strip(m.View(false))), strings.ToUpper(filepath.Base(dir))) {
+		t.Fatal("the project name must not be shown")
+	}
 	m.SetGitStatuses(map[string]git.FileStatus{
 		filepath.Join(dir, "a.md"):        git.Modified,
 		filepath.Join(dir, "src", "x.go"): git.Untracked,
@@ -160,7 +163,7 @@ func TestRevealExpandsParentsAndSelects(t *testing.T) {
 	if names(m) != "src,>deep,>main.go,a.md,b.go" || m.CurrentPath() != filepath.Join(dir, "src", "deep") {
 		t.Fatalf("tree %s current %s", names(m), m.CurrentPath())
 	}
-	if m.CursorRow() != 2 {
+	if m.CursorRow() != 1 {
 		t.Fatalf("cursor row %d", m.CursorRow())
 	}
 }

@@ -1,9 +1,7 @@
 package app
 
 import (
-	_ "embed"
 	"fmt"
-	"strings"
 
 	"github.com/charmbracelet/lipgloss"
 
@@ -70,15 +68,6 @@ func plural(n int, one, many string) string {
 	return many
 }
 
-//go:embed art/desert.txt
-var desert string
-
 func emptyState(width, height int) string {
-	title := theme.Dir.Render("Nothing here")
-	art := theme.Artwork.Render(strings.TrimRight(desert, "\n"))
-	content := art + "\n\n" + title
-	if lipgloss.Width(art) > width || lipgloss.Height(content) > height {
-		content = title
-	}
-	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, content)
+	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, theme.Gutter.Render("Nothing here"))
 }
