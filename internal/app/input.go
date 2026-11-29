@@ -171,7 +171,12 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 	if isClick(msg) {
 		pending, m.awaitingConfirmation = m.awaitingConfirmation, ""
 	}
-	m.tree.Hover = -1
+	if m.draggedTab >= 0 && !isClick(msg) {
+		m.dragTab(msg)
+		return nil
+	}
+	m.draggedTab = -1
+	m.tree.Hover, m.tabHover = -1, -1
 	where := m.regionAt(msg.X, msg.Y)
 	if where != regionEditor {
 		m.clearHover()
@@ -236,29 +241,6 @@ func (m *Model) local(msg tea.MouseMsg) tea.MouseMsg {
 	msg.X -= m.editorX()
 	msg.Y--
 	return msg
-}
-
-func (m *Model) tabMouse(msg tea.MouseMsg, pending string) {
-	if isClick(msg) {
-		m.tabClick(msg, pending)
-	}
-}
-
-func (m *Model) tabClick(msg tea.MouseMsg, pending string) {
-	x := msg.X - m.editorX()
-	for i, h := range m.tabAreas {
-		if x < h.start || x >= h.end {
-			continue
-		}
-		switch {
-		case msg.Button == tea.MouseButtonMiddle || (msg.Button == tea.MouseButtonLeft && x >= h.end-3):
-			m.closeTab(i, pending)
-		case msg.Button == tea.MouseButtonLeft:
-			m.active = i
-			m.setFocus(focusEditor)
-		}
-		return
-	}
 }
 
 func isWheel(msg tea.MouseMsg) bool {

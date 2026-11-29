@@ -12,7 +12,7 @@ var (
 	ErrorFg, WarnFg                        lipgloss.Color
 	Gutter, GutterActive, Dir              lipgloss.Style
 	TreeSel, TreeHover                     lipgloss.Style
-	TabBar, Tab, TabActive                 lipgloss.Style
+	TabBar, Tab, TabActive, TabHover       lipgloss.Style
 	Status, StatusMuted, Prompt            lipgloss.Style
 )
 
@@ -36,6 +36,7 @@ func Apply(t config.Theme) {
 	TabBar = lipgloss.NewStyle().Background(PanelBg)
 	Tab = lipgloss.NewStyle().Background(PanelBg).Foreground(Muted)
 	TabActive = lipgloss.NewStyle().Background(Bg).Foreground(bright).Bold(true)
+	TabHover = lipgloss.NewStyle().Background(CursorRow).Foreground(Fg)
 	Status = lipgloss.NewStyle().Background(Accent).Foreground(dark)
 	StatusMuted = lipgloss.NewStyle().Background(statusBg).Foreground(Fg)
 	Prompt = lipgloss.NewStyle().Background(statusBg).Foreground(bright)

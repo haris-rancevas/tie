@@ -278,3 +278,57 @@ func TestGlobalShortcutsComeFromKeymap(t *testing.T) {
 		t.Fatal("f5 mapped to save should have saved")
 	}
 }
+
+func openTwoTabs(t *testing.T) *Model {
+	m, _, _ := setup(t)
+	m.Update(click(3, 1))
+	m.Update(click(3, 2))
+	m.View()
+	return m
+}
+
+func tabNames(m *Model) string {
+	var names []string
+	for _, e := range m.tabs {
+		names = append(names, filepath.Base(e.Path))
+	}
+	return strings.Join(names, ",")
+}
+
+func tabCenter(m *Model, i int) int {
+	return m.editorX() + (m.tabAreas[i].start+m.tabAreas[i].end)/2 - 2
+}
+
+func TestDraggingATabReordersTabs(t *testing.T) {
+	m := openTwoTabs(t)
+	m.Update(mouseAt(tabCenter(m, 0), 0, tea.MouseActionPress, tea.MouseButtonLeft))
+	m.Update(mouseAt(tabCenter(m, 1), 0, tea.MouseActionMotion, tea.MouseButtonLeft))
+	m.Update(mouseAt(tabCenter(m, 1), 0, tea.MouseActionRelease, tea.MouseButtonNone))
+	if got := tabNames(m); got != "b.txt,a.txt" {
+		t.Fatalf("order %s", got)
+	}
+	if filepath.Base(m.activeEditor().Path) != "a.txt" {
+		t.Fatal("the dragged tab should stay active")
+	}
+}
+
+func TestHoveringATabHighlightsItsCloseMark(t *testing.T) {
+	m := openTwoTabs(t)
+	before := m.tabLabel(0)
+	m.Update(mouseAt(tabCenter(m, 0), 0, tea.MouseActionMotion, tea.MouseButtonNone))
+	if m.tabHover != 0 || m.tabLabel(0) == before {
+		t.Fatal("hovered tab should render differently")
+	}
+	m.Update(mouseAt(tabCenter(m, 0), 5, tea.MouseActionMotion, tea.MouseButtonNone))
+	if m.tabHover != -1 {
+		t.Fatal("leaving the tab bar clears hover")
+	}
+}
+
+func TestMiddleClickClosesTab(t *testing.T) {
+	m := openTwoTabs(t)
+	m.Update(mouseAt(tabCenter(m, 0), 0, tea.MouseActionPress, tea.MouseButtonMiddle))
+	if tabNames(m) != "b.txt" {
+		t.Fatalf("tabs %s", tabNames(m))
+	}
+}

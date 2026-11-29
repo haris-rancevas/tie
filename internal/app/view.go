@@ -2,12 +2,10 @@ package app
 
 import (
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/internal/icons"
 	"ide/internal/lsp"
 	"ide/internal/theme"
 )
@@ -43,50 +41,6 @@ func (m *Model) mainView(bodyH int) string {
 			theme.Gutter.Render("No file open\n\nClick a file in the explorer\n\n"+help))
 	}
 	return m.tabBar() + "\n" + e.View(m.focus != focusTree)
-}
-
-func (m *Model) tabBar() string {
-	width := m.w - m.editorX()
-	labels := make([]string, len(m.tabs))
-	for i := range m.tabs {
-		labels[i] = m.tabLabel(i)
-	}
-	m.tabAreas = make([]tabArea, len(m.tabs))
-	var bar strings.Builder
-	x := 0
-	for i := firstVisibleTab(labels, m.active, width); i < len(labels) && x+lipgloss.Width(labels[i]) <= width; i++ {
-		w := lipgloss.Width(labels[i])
-		m.tabAreas[i] = tabArea{x, x + w}
-		bar.WriteString(labels[i])
-		x += w
-	}
-	return bar.String() + theme.TabBar.Render(strings.Repeat(" ", width-x))
-}
-
-func (m *Model) tabLabel(i int) string {
-	t := m.tabs[i]
-	style, bg := theme.Tab, lipgloss.TerminalColor(theme.PanelBg)
-	if i == m.active {
-		style, bg = theme.TabActive, theme.Bg
-	}
-	icon := icons.For(t.Path, false, false).Render(bg)
-	return style.Render(" ") + icon + style.Render(" "+filepath.Base(t.Path)+" "+closeMark(t.Buf.Dirty)+" ")
-}
-
-func closeMark(dirty bool) string {
-	if dirty {
-		return "●"
-	}
-	return "×"
-}
-
-func firstVisibleTab(labels []string, active, width int) int {
-	first, used := active, lipgloss.Width(labels[active])
-	for first > 0 && used+lipgloss.Width(labels[first-1]) <= width {
-		first--
-		used += lipgloss.Width(labels[first])
-	}
-	return first
 }
 
 func (m *Model) statusView() string {

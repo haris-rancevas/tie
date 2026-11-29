@@ -30,8 +30,6 @@ type Clipboard interface {
 	WriteAll(string) error
 }
 
-type tabArea struct{ start, end int }
-
 type Model struct {
 	tree                 *filetree.Model
 	tabs                 []*editor.Model
@@ -43,6 +41,8 @@ type Model struct {
 	clip                 Clipboard
 	w, h                 int
 	tabAreas             []tabArea
+	tabHover             int
+	draggedTab           int
 	cfg                  *config.Config
 	startup              tea.Cmd
 	settings             *settings.Dialog
@@ -52,7 +52,7 @@ type Model struct {
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	return &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles), clip: clip, cfg: cfg, lsp: newLSPState()}
+	return &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, draggedTab: -1}
 }
 
 func (m *Model) sidebarWidth() int { return m.cfg.Settings.SidebarWidth }
