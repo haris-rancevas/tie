@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -137,5 +138,77 @@ func TestManyTabsStayOnOneRow(t *testing.T) {
 	}
 	if !strings.Contains(lines[1], "1 x") {
 		t.Fatalf("editor should start on row 1: %q", lines[1])
+	}
+}
+
+func mouseAt(x, y int, action tea.MouseAction, button tea.MouseButton) tea.MouseMsg {
+	return tea.MouseMsg{X: x, Y: y, Action: action, Button: button}
+}
+
+func textCell(col, row int) (x, y int) { return editorX + 3 + col, row + 1 }
+
+func openA(t *testing.T) *Model {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyEnter))
+	return m
+}
+
+func TestCtrlClickWithoutLanguageServerExplains(t *testing.T) {
+	m := openA(t)
+	x, y := textCell(6, 0)
+	press := mouseAt(x, y, tea.MouseActionPress, tea.MouseButtonLeft)
+	press.Ctrl = true
+	m.Update(press)
+	if m.status != "no language server for this file" {
+		t.Fatalf("status %q", m.status)
+	}
+	if m.activeEditor().Buf.Cursor.Col != 6 {
+		t.Fatal("ctrl+click should still move the cursor")
+	}
+}
+
+func TestPointerRestingOnTextSchedulesHover(t *testing.T) {
+	m := openA(t)
+	x, y := textCell(1, 0)
+	_, cmd := m.Update(mouseAt(x, y, tea.MouseActionMotion, tea.MouseButtonNone))
+	if cmd == nil || m.hover.pos.Col != 1 {
+		t.Fatal("motion over text should schedule a hover")
+	}
+	_, cmd = m.Update(mouseAt(editorX, y, tea.MouseActionMotion, tea.MouseButtonNone))
+	if cmd != nil {
+		t.Fatal("motion over the gutter should not hover")
+	}
+}
+
+func TestDragInEditorSelectsThroughApp(t *testing.T) {
+	m := openA(t)
+	x0, y := textCell(0, 0)
+	x1, _ := textCell(5, 0)
+	m.Update(mouseAt(x0, y, tea.MouseActionPress, tea.MouseButtonLeft))
+	m.Update(mouseAt(x1, y, tea.MouseActionMotion, tea.MouseButtonLeft))
+	m.Update(mouseAt(x1, 30, tea.MouseActionRelease, tea.MouseButtonNone))
+	if got := m.activeEditor().Buf.SelectedText(); got != "hello" {
+		t.Fatalf("selected %q", got)
+	}
+}
+
+func TestWheelOverTreeScrollsTree(t *testing.T) {
+	m, dir, _ := setup(t)
+	for i := 0; i < 30; i++ {
+		os.WriteFile(filepath.Join(dir, fmt.Sprintf("f%02d.txt", i)), nil, 0o644)
+	}
+	m.tree.Refresh()
+	m.Update(mouseAt(3, 5, tea.MouseActionPress, tea.MouseButtonWheelDown))
+	if m.tree.FirstVisible != 3 {
+		t.Fatalf("tree scrolled to %d", m.tree.FirstVisible)
+	}
+}
+
+func TestClickOnStatusBarDoesNothing(t *testing.T) {
+	m := openA(t)
+	before := m.activeEditor().Buf.Cursor
+	m.Update(mouseAt(40, 19, tea.MouseActionPress, tea.MouseButtonLeft))
+	if m.activeEditor().Buf.Cursor != before || m.focus != focusEditor {
+		t.Fatal("status bar click changed state")
 	}
 }

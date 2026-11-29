@@ -181,6 +181,12 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.key(msg)
 	case tea.MouseMsg:
 		return m.mouse(msg)
+	}
+	return m.updateLSP(msg)
+}
+
+func (m *Model) updateLSP(msg tea.Msg) tea.Cmd {
+	switch msg := msg.(type) {
 	case lspStartedMsg:
 		return m.lspStarted(msg)
 	case diagMsg:

@@ -3,6 +3,7 @@ package app
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
+	"ide/internal/buffer"
 	"ide/internal/editor"
 )
 
@@ -122,76 +123,123 @@ func (m *Model) findKey(msg tea.KeyMsg) {
 	e.Query = m.find
 }
 
+type region int
+
+const (
+	regionStatusBar region = iota
+	regionTree
+	regionTabBar
+	regionEditor
+	regionEmpty
+)
+
+func (m *Model) regionAt(x, y int) region {
+	switch {
+	case y >= m.h-1:
+		return regionStatusBar
+	case x < sidebarW:
+		return regionTree
+	case y == 0:
+		return regionTabBar
+	case m.activeEditor() != nil:
+		return regionEditor
+	default:
+		return regionEmpty
+	}
+}
+
+func isClick(msg tea.MouseMsg) bool {
+	return msg.Action == tea.MouseActionPress && !isWheel(msg)
+}
+
+func isLeftClick(msg tea.MouseMsg) bool {
+	return isClick(msg) && msg.Button == tea.MouseButtonLeft
+}
+
+func isDefinitionClick(msg tea.MouseMsg) bool {
+	return isLeftClick(msg) && (msg.Ctrl || msg.Alt)
+}
+
+func isPointerMove(msg tea.MouseMsg) bool {
+	return msg.Action == tea.MouseActionMotion && msg.Button == tea.MouseButtonNone
+}
+
 func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
-	e := m.activeEditor()
-	if e != nil && e.Dragging() {
+	if e := m.activeEditor(); e != nil && e.Dragging() {
 		e.Mouse(m.local(msg))
 		return nil
 	}
-	press := msg.Action == tea.MouseActionPress && !isWheel(msg)
 	pending := ""
-	if press {
+	if isClick(msg) {
 		pending, m.awaitingConfirmation = m.awaitingConfirmation, ""
 	}
 	m.tree.Hover = -1
-	switch {
-	case msg.Y >= m.h-1:
+	where := m.regionAt(msg.X, msg.Y)
+	if where != regionEditor {
 		m.clearHover()
-	case msg.X < sidebarW:
-		m.clearHover()
-		return m.treeMouse(msg, press)
-	case msg.Y == 0:
-		m.clearHover()
-		if press {
-			m.tabClick(msg, pending)
-		}
-	case e != nil:
-		return m.editorMouse(e, msg, press)
+	}
+	switch where {
+	case regionTree:
+		return m.treeMouse(msg)
+	case regionTabBar:
+		m.tabMouse(msg, pending)
+	case regionEditor:
+		return m.editorMouse(m.activeEditor(), msg)
 	}
 	return nil
 }
 
-func (m *Model) treeMouse(msg tea.MouseMsg, press bool) tea.Cmd {
+func (m *Model) treeMouse(msg tea.MouseMsg) tea.Cmd {
 	m.tree.Hover = m.tree.NodeAt(msg.Y)
 	if isWheel(msg) {
 		m.tree.Scroll(wheelDelta(msg))
-	} else if press && msg.Button == tea.MouseButtonLeft {
-		m.setFocus(focusTree)
-		if path := m.tree.Activate(m.tree.NodeAt(msg.Y)); path != "" {
-			return m.Open(path)
-		}
+		return nil
+	}
+	if !isLeftClick(msg) {
+		return nil
+	}
+	m.setFocus(focusTree)
+	if path := m.tree.Activate(m.tree.NodeAt(msg.Y)); path != "" {
+		return m.Open(path)
 	}
 	return nil
 }
 
-func (m *Model) editorMouse(e *editor.Model, msg tea.MouseMsg, press bool) tea.Cmd {
+func (m *Model) editorMouse(e *editor.Model, msg tea.MouseMsg) tea.Cmd {
 	local := m.local(msg)
 	p, onText := e.TextPosAt(local.X, local.Y)
-	switch {
-	case press && msg.Button == tea.MouseButtonLeft && (msg.Ctrl || msg.Alt) && onText:
-		m.clearHover()
-		e.GoTo(p)
-		m.setFocus(focusEditor)
-		return m.definition(e, p)
-	case msg.Action == tea.MouseActionMotion && msg.Button == tea.MouseButtonNone:
-		if onText {
-			return m.hoverAt(e, p, msg.X, msg.Y)
-		}
-		m.clearHover()
-		return nil
+	if isPointerMove(msg) && onText {
+		return m.hoverAt(e, p, msg.X, msg.Y)
 	}
 	m.clearHover()
-	e.Mouse(local)
-	if press {
+	if isDefinitionClick(msg) && onText {
+		return m.jumpToDefinitionFromClick(e, p)
+	}
+	if !isPointerMove(msg) {
+		e.Mouse(local)
+	}
+	if isClick(msg) {
 		m.setFocus(focusEditor)
 	}
 	return nil
+}
+
+func (m *Model) jumpToDefinitionFromClick(e *editor.Model, p buffer.Pos) tea.Cmd {
+	e.GoTo(p)
+	m.setFocus(focusEditor)
+	return m.definition(e, p)
 }
 
 func (m *Model) local(msg tea.MouseMsg) tea.MouseMsg {
 	msg.X -= editorX
 	msg.Y--
 	return msg
+}
+
+func (m *Model) tabMouse(msg tea.MouseMsg, pending string) {
+	if isClick(msg) {
+		m.tabClick(msg, pending)
+	}
 }
 
 func (m *Model) tabClick(msg tea.MouseMsg, pending string) {
