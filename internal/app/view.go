@@ -24,13 +24,18 @@ func (m *Model) View() string {
 	main := lipgloss.NewStyle().Width(m.w - m.editorX()).Height(bodyH).MaxWidth(m.w - m.editorX()).MaxHeight(bodyH).
 		Render(m.mainView(bodyH))
 	screen := lipgloss.JoinVertical(lipgloss.Left, lipgloss.JoinHorizontal(lipgloss.Top, sidebar, main), m.statusView())
-	if m.settings != nil {
+	return m.withOverlay(screen)
+}
+
+func (m *Model) withOverlay(screen string) string {
+	switch {
+	case m.settings != nil:
 		return m.placeSettings(screen)
-	}
-	if m.hover.popup != "" {
+	case m.hover.popup != "":
 		return m.placePopup(screen)
+	default:
+		return screen
 	}
-	return screen
 }
 
 func (m *Model) mainView(bodyH int) string {

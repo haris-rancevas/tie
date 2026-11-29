@@ -18,23 +18,40 @@ const (
 var popupBox = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(theme.Accent).Padding(0, 1)
 
 func (m *Model) renderPopup(md string) string {
-	if m.md == nil {
-		m.md, _ = glamour.NewTermRenderer(glamour.WithStandardStyle("dark"), glamour.WithWordWrap(popupW-4))
+	lines := strings.Split(m.markdown(md), "\n")
+	return popupBox.Render(strings.Join(fitPopup(lines), "\n"))
+}
+
+func (m *Model) markdown(md string) string {
+	renderer, err := m.markdownRenderer()
+	if err != nil {
+		return md
 	}
-	out := md
+	rendered, err := renderer.Render(md)
+	if err != nil {
+		return md
+	}
+	return strings.Trim(rendered, "\n")
+}
+
+func (m *Model) markdownRenderer() (*glamour.TermRenderer, error) {
 	if m.md != nil {
-		if r, err := m.md.Render(md); err == nil {
-			out = strings.Trim(r, "\n")
-		}
+		return m.md, nil
 	}
-	lines := strings.Split(out, "\n")
+	var err error
+	m.md, err = glamour.NewTermRenderer(glamour.WithStandardStyle("dark"), glamour.WithWordWrap(popupW-4))
+	return m.md, err
+}
+
+func fitPopup(lines []string) []string {
 	if len(lines) > popupLines {
 		lines = append(lines[:popupLines-1], theme.Gutter.Render("…"))
 	}
+	fitted := make([]string, len(lines))
 	for i, l := range lines {
-		lines[i] = ansi.Truncate(l, popupW-4, "…")
+		fitted[i] = ansi.Truncate(l, popupW-4, "…")
 	}
-	return popupBox.Render(strings.Join(lines, "\n"))
+	return fitted
 }
 
 func (m *Model) placePopup(base string) string {

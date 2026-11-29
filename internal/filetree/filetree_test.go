@@ -116,3 +116,18 @@ func TestLongNamesAreTruncated(t *testing.T) {
 		t.Fatal("edge cases")
 	}
 }
+
+func TestRightExpandsThenDoesNothingThenOpensFiles(t *testing.T) {
+	m := New(fixture(t), false, config.Default().Keymap.Tree)
+	m.SetSize(30, 10)
+	m.Key("right")
+	m.Key("right")
+	if got := names(m); got != "src,>deep,>main.go,a.md,b.go" {
+		t.Fatalf("right twice should leave src expanded: %s", got)
+	}
+	m.Key("down")
+	m.Key("down")
+	if open := m.Key("right"); filepath.Base(open) != "main.go" {
+		t.Fatalf("right on a file opens it, got %q", open)
+	}
+}

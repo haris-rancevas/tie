@@ -48,16 +48,19 @@ var commands = map[string]command{
 }
 
 func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
-	pending := m.awaitingConfirmation
-	m.awaitingConfirmation = ""
+	pending := m.takeConfirmation()
 	m.clearHover()
 	if m.focus == focusFind {
 		m.findKey(msg)
 		return nil
 	}
-	if cmd, ok := commands[m.cfg.Keymap.Global[msg.String()]]; ok {
-		return cmd(m, m.activeEditor(), pending)
+	if command, bound := commands[m.cfg.Keymap.Global[msg.String()]]; bound {
+		return command(m, m.activeEditor(), pending)
 	}
+	return m.focusedKey(msg)
+}
+
+func (m *Model) focusedKey(msg tea.KeyMsg) tea.Cmd {
 	if m.focus == focusTree {
 		return m.treeKey(msg)
 	}
@@ -65,15 +68,25 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 	return nil
 }
 
+func (m *Model) takeConfirmation() string {
+	pending := m.awaitingConfirmation
+	m.awaitingConfirmation = ""
+	return pending
+}
+
+func (m *Model) openIfFile(path string) tea.Cmd {
+	if path == "" {
+		return nil
+	}
+	return m.Open(path)
+}
+
 func (m *Model) treeKey(msg tea.KeyMsg) tea.Cmd {
 	if m.cfg.Keymap.Tree[msg.String()] == "focusEditor" {
 		m.setFocus(focusEditor)
 		return nil
 	}
-	if path := m.tree.Key(msg.String()); path != "" {
-		return m.Open(path)
-	}
-	return nil
+	return m.openIfFile(m.tree.Key(msg.String()))
 }
 
 func (m *Model) paste(e *editor.Model) {
@@ -197,9 +210,7 @@ func (m *Model) takePendingConfirmation(msg tea.MouseMsg) string {
 	if !isClick(msg) {
 		return ""
 	}
-	pending := m.awaitingConfirmation
-	m.awaitingConfirmation = ""
-	return pending
+	return m.takeConfirmation()
 }
 
 func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.Cmd {
@@ -225,16 +236,12 @@ func (m *Model) statusBarMouse(msg tea.MouseMsg) tea.Cmd {
 
 func (m *Model) treeMouse(msg tea.MouseMsg) tea.Cmd {
 	m.tree.Hover = m.tree.NodeAt(msg.Y)
-	if isWheel(msg) {
+	switch {
+	case isWheel(msg):
 		m.tree.Scroll(wheelDelta(msg))
-		return nil
-	}
-	if !isLeftClick(msg) {
-		return nil
-	}
-	m.setFocus(focusTree)
-	if path := m.tree.Activate(m.tree.NodeAt(msg.Y)); path != "" {
-		return m.Open(path)
+	case isLeftClick(msg):
+		m.setFocus(focusTree)
+		return m.openIfFile(m.tree.Activate(m.tree.NodeAt(msg.Y)))
 	}
 	return nil
 }
@@ -242,20 +249,26 @@ func (m *Model) treeMouse(msg tea.MouseMsg) tea.Cmd {
 func (m *Model) editorMouse(e *editor.Model, msg tea.MouseMsg) tea.Cmd {
 	local := m.local(msg)
 	p, onText := e.TextPosAt(local.X, local.Y)
-	if isPointerMove(msg) && onText {
+	switch {
+	case isPointerMove(msg) && onText:
 		return m.hoverAt(e, p, msg.X, msg.Y)
-	}
-	m.clearHover()
-	if isDefinitionClick(msg) && onText {
+	case isPointerMove(msg):
+		m.clearHover()
+	case isDefinitionClick(msg) && onText:
+		m.clearHover()
 		return m.jumpToDefinitionFromClick(e, p)
-	}
-	if !isPointerMove(msg) {
+	default:
+		m.clearHover()
 		e.Mouse(local)
+		m.focusEditorOnClick(msg)
 	}
+	return nil
+}
+
+func (m *Model) focusEditorOnClick(msg tea.MouseMsg) {
 	if isClick(msg) {
 		m.setFocus(focusEditor)
 	}
-	return nil
 }
 
 func (m *Model) jumpToDefinitionFromClick(e *editor.Model, p buffer.Pos) tea.Cmd {

@@ -266,18 +266,26 @@ func (b *Buffer) Find(q string, from Pos, back bool) (Pos, bool) {
 	return Pos{}, false
 }
 
-func pick(ms []int, col int, sameRow, back bool) (int, bool) {
+func pick(matches []int, col int, sameRow, back bool) (int, bool) {
 	if back {
-		for j := len(ms) - 1; j >= 0; j-- {
-			if !sameRow || ms[j] < col {
-				return ms[j], true
-			}
-		}
-		return 0, false
+		return lastBefore(matches, col, sameRow)
 	}
-	for _, c := range ms {
+	return firstAfter(matches, col, sameRow)
+}
+
+func firstAfter(matches []int, col int, sameRow bool) (int, bool) {
+	for _, c := range matches {
 		if !sameRow || c > col {
 			return c, true
+		}
+	}
+	return 0, false
+}
+
+func lastBefore(matches []int, col int, sameRow bool) (int, bool) {
+	for i := len(matches) - 1; i >= 0; i-- {
+		if !sameRow || matches[i] < col {
+			return matches[i], true
 		}
 	}
 	return 0, false
