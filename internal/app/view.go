@@ -24,7 +24,11 @@ func (m *Model) View() string {
 		Render(m.tree.View(m.focus == focusTree))
 	main := lipgloss.NewStyle().Width(m.w - editorX).Height(bodyH).MaxWidth(m.w - editorX).MaxHeight(bodyH).
 		Render(m.mainView(bodyH))
-	return lipgloss.JoinVertical(lipgloss.Left, lipgloss.JoinHorizontal(lipgloss.Top, sidebar, main), m.statusView())
+	screen := lipgloss.JoinVertical(lipgloss.Left, lipgloss.JoinHorizontal(lipgloss.Top, sidebar, main), m.statusView())
+	if m.hover.popup != "" {
+		return m.placePopup(screen)
+	}
+	return screen
 }
 
 func (m *Model) mainView(bodyH int) string {
@@ -99,10 +103,22 @@ func (m *Model) statusView() string {
 		c := e.Buf.Cursor
 		left += theme.StatusMuted.Render(fmt.Sprintf(" %s%s  Ln %d, Col %d ", m.rel(e.Path), dirty, c.Row+1, c.Col+1))
 	}
-	if m.status != "" {
-		left += theme.StatusMuted.Render(" " + m.status + " ")
+	if message := m.statusMessage(); message != "" {
+		left += theme.StatusMuted.Render(" " + message + " ")
 	}
 	right := theme.StatusMuted.Render(help + " ")
 	gap := max(0, m.w-lipgloss.Width(left)-lipgloss.Width(right))
 	return lipgloss.NewStyle().MaxWidth(m.w).Render(left + theme.StatusMuted.Render(strings.Repeat(" ", gap)) + right)
+}
+
+func (m *Model) statusMessage() string {
+	if m.status != "" {
+		return m.status
+	}
+	if e := m.ed(); e != nil {
+		if d, ok := e.DiagAt(e.Buf.Cursor.Row); ok {
+			return d.Message
+		}
+	}
+	return ""
 }

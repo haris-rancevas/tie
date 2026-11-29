@@ -6,64 +6,85 @@ import (
 	"ide/internal/editor"
 )
 
+// command runs a global shortcut. e is the active editor (nil when no file is open).
+type command func(m *Model, e *editor.Model, pending string) tea.Cmd
+
+// withEditor skips a command when no file is open.
+func withEditor(f func(m *Model, e *editor.Model) tea.Cmd) command {
+	return func(m *Model, e *editor.Model, _ string) tea.Cmd {
+		if e == nil {
+			return nil
+		}
+		return f(m, e)
+	}
+}
+
+var commands = map[string]command{
+	"ctrl+q": func(m *Model, _ *editor.Model, pending string) tea.Cmd {
+		if m.guard(m.anyDirty(), "quit", pending, "unsaved changes — press ctrl+q again to quit") {
+			return tea.Quit
+		}
+		return nil
+	},
+	"ctrl+w": func(m *Model, e *editor.Model, pending string) tea.Cmd {
+		if e != nil {
+			m.closeTab(m.active, pending)
+		}
+		return nil
+	},
+	"ctrl+s": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.save(); return nil }),
+	"ctrl+b": func(m *Model, _ *editor.Model, _ string) tea.Cmd {
+		m.setFocus(map[focus]focus{focusTree: focusEditor}[m.focus]) // tree -> editor, anything else -> tree
+		return nil
+	},
+	"ctrl+]": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.active = (m.active + 1) % len(m.tabs); return nil }),
+	"ctrl+f": withEditor(func(m *Model, e *editor.Model) tea.Cmd {
+		m.focus, m.find = focusFind, e.Buf.SelectedText()
+		e.Query = m.find
+		return nil
+	}),
+	"ctrl+c": withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.copy(e, false); return nil }),
+	"ctrl+x": withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.copy(e, true); return nil }),
+	"ctrl+v": withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.paste(e); return nil }),
+	"ctrl+k": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.hoverCursor() }),
+	"f12":    withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
+}
+
 func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 	pending := m.confirm
 	m.confirm = ""
+	m.clearHover()
 	if m.focus == focusFind {
 		m.findKey(msg)
 		return nil
 	}
-	e := m.ed()
-	switch msg.String() {
-	case "ctrl+q":
-		if m.guard(m.anyDirty(), "quit", pending, "unsaved changes — press ctrl+q again to quit") {
-			return tea.Quit
-		}
-	case "ctrl+s":
-		m.save()
-	case "ctrl+b":
-		if m.focus == focusTree {
-			m.setFocus(focusEditor)
-		} else {
-			m.setFocus(focusTree)
-		}
-	case "ctrl+]":
-		if e != nil {
-			m.active = (m.active + 1) % len(m.tabs)
-		}
-	case "ctrl+w":
-		if e != nil {
-			m.closeTab(m.active, pending)
-		}
-	case "ctrl+f":
-		if e != nil {
-			m.focus, m.find = focusFind, e.Buf.SelectedText()
-			e.Query = m.find
-		}
-	case "ctrl+c", "ctrl+x":
-		if e != nil {
-			m.copy(e, msg.String() == "ctrl+x")
-		}
-	case "ctrl+v":
-		if e != nil && m.focus == focusEditor {
-			if s, err := m.clip.ReadAll(); err != nil {
-				m.status = "paste failed: " + err.Error()
-			} else {
-				e.Buf.Insert(s)
-			}
-		}
-	default:
-		if m.focus == focusTree {
-			if path := m.tree.Key(msg.String()); path != "" {
-				m.Open(path)
-			} else if msg.Type == tea.KeyEsc {
-				m.setFocus(focusEditor)
-			}
-		} else {
-			e.Key(msg)
-		}
+	if cmd, ok := commands[msg.String()]; ok {
+		return cmd(m, m.ed(), pending)
+	}
+	if m.focus == focusTree {
+		return m.treeKey(msg)
+	}
+	m.ed().Key(msg) // focusEditor implies a file is open (setFocus)
+	return nil
+}
+
+func (m *Model) treeKey(msg tea.KeyMsg) tea.Cmd {
+	if path := m.tree.Key(msg.String()); path != "" {
+		return m.Open(path)
+	}
+	if msg.Type == tea.KeyEsc {
+		m.setFocus(focusEditor)
 	}
 	return nil
+}
+
+func (m *Model) paste(e *editor.Model) {
+	s, err := m.clip.ReadAll()
+	if err != nil {
+		m.status = "paste failed: " + err.Error()
+		return
+	}
+	e.Buf.Insert(s)
 }
 
 func (m *Model) copy(ed *editor.Model, cut bool) {
@@ -103,11 +124,11 @@ func (m *Model) findKey(msg tea.KeyMsg) {
 	e.Query = m.find
 }
 
-func (m *Model) mouse(msg tea.MouseMsg) {
+func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 	e := m.ed()
 	if e != nil && e.Dragging() { // the drag owns motion/release wherever the pointer goes
 		e.Mouse(m.local(msg))
-		return
+		return nil
 	}
 	press := msg.Action == tea.MouseActionPress && !isWheel(msg)
 	pending := ""
@@ -117,26 +138,56 @@ func (m *Model) mouse(msg tea.MouseMsg) {
 	m.tree.Hover = -1
 	switch {
 	case msg.Y >= m.h-1: // status bar
+		m.clearHover()
 	case msg.X < sidebarW:
-		m.tree.Hover = m.tree.NodeAt(msg.Y)
-		if isWheel(msg) {
-			m.tree.Scroll(wheelDelta(msg))
-		} else if press && msg.Button == tea.MouseButtonLeft {
-			m.setFocus(focusTree)
-			if path := m.tree.Activate(m.tree.NodeAt(msg.Y)); path != "" {
-				m.Open(path)
-			}
-		}
+		m.clearHover()
+		return m.treeMouse(msg, press)
 	case msg.Y == 0:
+		m.clearHover()
 		if press {
 			m.tabClick(msg, pending)
 		}
 	case e != nil:
-		e.Mouse(m.local(msg))
-		if press {
-			m.setFocus(focusEditor)
+		return m.editorMouse(e, msg, press)
+	}
+	return nil
+}
+
+func (m *Model) treeMouse(msg tea.MouseMsg, press bool) tea.Cmd {
+	m.tree.Hover = m.tree.NodeAt(msg.Y)
+	if isWheel(msg) {
+		m.tree.Scroll(wheelDelta(msg))
+	} else if press && msg.Button == tea.MouseButtonLeft {
+		m.setFocus(focusTree)
+		if path := m.tree.Activate(m.tree.NodeAt(msg.Y)); path != "" {
+			return m.Open(path)
 		}
 	}
+	return nil
+}
+
+func (m *Model) editorMouse(e *editor.Model, msg tea.MouseMsg, press bool) tea.Cmd {
+	local := m.local(msg)
+	p, onText := e.TextPosAt(local.X, local.Y)
+	switch {
+	case press && msg.Button == tea.MouseButtonLeft && (msg.Ctrl || msg.Alt) && onText:
+		m.clearHover()
+		e.GoTo(p)
+		m.setFocus(focusEditor)
+		return m.definition(e, p)
+	case msg.Action == tea.MouseActionMotion && msg.Button == tea.MouseButtonNone:
+		if onText {
+			return m.hoverAt(e, p, msg.X, msg.Y)
+		}
+		m.clearHover()
+		return nil
+	}
+	m.clearHover()
+	e.Mouse(local)
+	if press {
+		m.setFocus(focusEditor)
+	}
+	return nil
 }
 
 func (m *Model) local(msg tea.MouseMsg) tea.MouseMsg {

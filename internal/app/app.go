@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/glamour"
 
 	"ide/internal/editor"
 	"ide/internal/filetree"
@@ -47,10 +48,13 @@ type Model struct {
 	clip    Clipboard
 	w, h    int
 	tabHits []span // rebuilt by View; indexes into tabs
+	lsp     lspState
+	hover   hoverState
+	md      *glamour.TermRenderer // created on first popup
 }
 
 func New(root string, clip Clipboard) *Model {
-	return &Model{tree: filetree.New(root), clip: clip}
+	return &Model{tree: filetree.New(root), clip: clip, lsp: newLSPState()}
 }
 
 func (m *Model) ed() *editor.Model {
@@ -74,20 +78,23 @@ func (m *Model) resize() {
 	}
 }
 
-// Open opens path in a tab (or switches to it).
-func (m *Model) Open(path string) {
+// Open opens path in a tab (or switches to it); the command starts its language server.
+func (m *Model) Open(path string) tea.Cmd {
 	for i, t := range m.tabs {
 		if t.Path == path {
 			m.active = i
 			m.setFocus(focusEditor)
-			return
+			return nil
 		}
 	}
 	if err := m.load(path); err != nil {
 		m.status = err.Error()
-		return
+		return nil
 	}
 	m.status = ""
+	e := m.ed()
+	applyDiags(e, m.lsp.diags[path])
+	return m.ensureLSP(e)
 }
 
 func (m *Model) load(path string) error {
@@ -139,6 +146,7 @@ func (m *Model) closeTab(i int, pending string) {
 	if !m.guard(m.tabs[i].Buf.Dirty, "close:"+m.tabs[i].Path, pending, "unsaved changes — close again to discard") {
 		return
 	}
+	m.forget(m.tabs[i])
 	m.tabs = append(m.tabs[:i], m.tabs[i+1:]...)
 	if m.active >= i {
 		m.active = max(0, m.active-1)
@@ -165,14 +173,32 @@ func (m *Model) rel(p string) string {
 func (m *Model) Init() tea.Cmd { return nil }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	cmd := m.update(msg)
+	m.syncDocs()
+	return m, cmd
+}
+
+func (m *Model) update(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
 		m.resize()
 	case tea.KeyMsg:
-		return m, m.key(msg)
+		return m.key(msg)
 	case tea.MouseMsg:
-		m.mouse(msg)
+		return m.mouse(msg)
+	case lspStartedMsg:
+		return m.lspStarted(msg)
+	case diagMsg:
+		return m.gotDiags(msg)
+	case hoverTickMsg:
+		if msg.seq == m.hover.seq {
+			return m.requestHover()
+		}
+	case hoverMsg:
+		m.gotHover(msg)
+	case defMsg:
+		return m.gotDefinition(msg)
 	}
-	return m, nil
+	return nil
 }

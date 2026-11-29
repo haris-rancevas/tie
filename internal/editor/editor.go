@@ -417,4 +417,10 @@ func (m *Model) CursorScreen() (x, y int) {
 	return m.gutterW() + displayCol(m.Buf.Lines[c.Row], c.Col) - m.left, c.Row - m.top
 }
 
+// GoTo moves the cursor to p and scrolls it into view.
+func (m *Model) GoTo(p buffer.Pos) {
+	m.Buf.MoveTo(p, false)
+	m.follow()
+}
+
 func (m *Model) Dragging() bool { return m.dragging }
