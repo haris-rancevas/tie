@@ -60,6 +60,13 @@ type rpcError struct {
 	Message string `json:"message"`
 }
 
+func (m rawMsg) err() error {
+	if m.Error == nil {
+		return nil
+	}
+	return m.Error
+}
+
 func (e *rpcError) Error() string { return fmt.Sprintf("lsp error %d: %s", e.Code, e.Message) }
 
 func pathToURI(p string) string { return (&url.URL{Scheme: "file", Path: p}).String() }
@@ -81,74 +88,89 @@ func writeMessage(w io.Writer, v any) error {
 }
 
 func readMessage(r *bufio.Reader) ([]byte, error) {
-	length := -1
+	headers, err := readHeaders(r)
+	if err != nil {
+		return nil, err
+	}
+	length, err := strconv.Atoi(headers["Content-Length"])
+	if err != nil {
+		return nil, fmt.Errorf("bad Content-Length %q", headers["Content-Length"])
+	}
+	body := make([]byte, length)
+	_, err = io.ReadFull(r, body)
+	return body, err
+}
+
+func readHeaders(r *bufio.Reader) (map[string]string, error) {
+	headers := map[string]string{}
 	for {
 		line, err := r.ReadString('\n')
 		if err != nil {
 			return nil, err
 		}
-		line = strings.TrimSpace(line)
-		if line == "" {
-			break
+		name, value, found := strings.Cut(strings.TrimSpace(line), ":")
+		if !found {
+			return headers, nil
 		}
-		if v, ok := strings.CutPrefix(line, "Content-Length:"); ok {
-			if length, err = strconv.Atoi(strings.TrimSpace(v)); err != nil {
-				return nil, fmt.Errorf("bad Content-Length %q", v)
-			}
-		}
+		headers[name] = strings.TrimSpace(value)
 	}
-	if length < 0 {
-		return nil, fmt.Errorf("missing Content-Length")
+}
+
+func oneOrMany(raw json.RawMessage) []json.RawMessage {
+	var many []json.RawMessage
+	if json.Unmarshal(raw, &many) == nil {
+		return many
 	}
-	body := make([]byte, length)
-	_, err := io.ReadFull(r, body)
-	return body, err
+	return []json.RawMessage{raw}
+}
+
+type markedString string
+
+func (m *markedString) UnmarshalJSON(data []byte) error {
+	var plain string
+	if json.Unmarshal(data, &plain) == nil {
+		*m = markedString(plain)
+		return nil
+	}
+	var markup struct{ Value string }
+	err := json.Unmarshal(data, &markup)
+	*m = markedString(markup.Value)
+	return err
 }
 
 func hoverText(raw json.RawMessage) string {
-	var h struct {
-		Contents json.RawMessage `json:"contents"`
-	}
-	if json.Unmarshal(raw, &h) != nil || len(h.Contents) == 0 {
-		return ""
-	}
-	var list []json.RawMessage
-	if json.Unmarshal(h.Contents, &list) != nil {
-		list = []json.RawMessage{h.Contents}
-	}
+	var hover struct{ Contents json.RawMessage }
+	json.Unmarshal(raw, &hover)
 	var parts []string
-	for _, item := range list {
-		var s string
-		var obj struct{ Value string }
-		if json.Unmarshal(item, &s) == nil {
-			parts = append(parts, s)
-		} else if json.Unmarshal(item, &obj) == nil {
-			parts = append(parts, obj.Value)
-		}
+	for _, item := range oneOrMany(hover.Contents) {
+		var text markedString
+		json.Unmarshal(item, &text)
+		parts = append(parts, string(text))
 	}
 	return strings.TrimSpace(strings.Join(parts, "\n\n"))
 }
 
-func locations(raw json.RawMessage) []Location {
-	var items []json.RawMessage
-	if json.Unmarshal(raw, &items) != nil {
-		items = []json.RawMessage{raw}
+type locationOrLink struct {
+	URI                  string `json:"uri"`
+	Range                Range  `json:"range"`
+	TargetURI            string `json:"targetUri"`
+	TargetSelectionRange Range  `json:"targetSelectionRange"`
+}
+
+func (l locationOrLink) location() Location {
+	if l.TargetURI != "" {
+		return Location{l.TargetURI, l.TargetSelectionRange}
 	}
+	return Location{l.URI, l.Range}
+}
+
+func locations(raw json.RawMessage) []Location {
 	var out []Location
-	for _, it := range items {
-		var l struct {
-			URI                  string `json:"uri"`
-			Range                Range  `json:"range"`
-			TargetURI            string `json:"targetUri"`
-			TargetSelectionRange Range  `json:"targetSelectionRange"`
-		}
-		if json.Unmarshal(it, &l) != nil {
-			continue
-		}
-		if l.TargetURI != "" {
-			out = append(out, Location{l.TargetURI, l.TargetSelectionRange})
-		} else if l.URI != "" {
-			out = append(out, Location{l.URI, l.Range})
+	for _, item := range oneOrMany(raw) {
+		var l locationOrLink
+		json.Unmarshal(item, &l)
+		if loc := l.location(); loc.URI != "" {
+			out = append(out, loc)
 		}
 	}
 	return out

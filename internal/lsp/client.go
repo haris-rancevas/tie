@@ -75,14 +75,14 @@ func (c *Client) initialize(root string) error {
 			"workspace": map[string]any{"configuration": true, "workspaceFolders": true},
 		},
 	}
-	if err := c.call("initialize", params, nil); err != nil {
+	if _, err := c.call("initialize", params); err != nil {
 		return err
 	}
 	return c.notify("initialized", map[string]any{})
 }
 
 func (c *Client) Close() {
-	c.call("shutdown", nil, nil)
+	c.call("shutdown", nil)
 	c.notify("exit", nil)
 	c.closeFn()
 }
@@ -97,32 +97,41 @@ func (c *Client) notify(method string, params any) error {
 	return c.send(map[string]any{"jsonrpc": "2.0", "method": method, "params": params})
 }
 
-func (c *Client) call(method string, params any, result *json.RawMessage) error {
-	ch := make(chan rawMsg, 1)
-	c.mu.Lock()
-	c.next++
-	id := c.next
-	c.pending[id] = ch
-	c.mu.Unlock()
-	defer func() { c.mu.Lock(); delete(c.pending, id); c.mu.Unlock() }()
+var errServerExited = errors.New("language server exited")
 
+func (c *Client) call(method string, params any) (json.RawMessage, error) {
+	id, replies := c.register()
+	defer c.unregister(id)
 	if err := c.send(map[string]any{"jsonrpc": "2.0", "id": id, "method": method, "params": params}); err != nil {
-		return err
+		return nil, err
 	}
+	return awaitReply(method, replies)
+}
+
+func (c *Client) register() (int, chan rawMsg) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.next++
+	replies := make(chan rawMsg, 1)
+	c.pending[c.next] = replies
+	return c.next, replies
+}
+
+func (c *Client) unregister(id int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.pending, id)
+}
+
+func awaitReply(method string, replies chan rawMsg) (json.RawMessage, error) {
 	select {
-	case m, ok := <-ch:
-		if !ok {
-			return errors.New("language server exited")
+	case reply, open := <-replies:
+		if !open {
+			return nil, errServerExited
 		}
-		if m.Error != nil {
-			return m.Error
-		}
-		if result != nil {
-			*result = m.Result
-		}
-		return nil
+		return reply.Result, reply.err()
 	case <-time.After(callTimeout):
-		return fmt.Errorf("%s timed out", method)
+		return nil, fmt.Errorf("%s timed out", method)
 	}
 }
 
@@ -210,13 +219,11 @@ func (c *Client) DidClose(path string) error {
 }
 
 func (c *Client) Hover(path string, pos Position) (string, error) {
-	var raw json.RawMessage
-	err := c.call("textDocument/hover", map[string]any{"textDocument": doc(path), "position": pos}, &raw)
+	raw, err := c.call("textDocument/hover", map[string]any{"textDocument": doc(path), "position": pos})
 	return hoverText(raw), err
 }
 
 func (c *Client) Definition(path string, pos Position) ([]Location, error) {
-	var raw json.RawMessage
-	err := c.call("textDocument/definition", map[string]any{"textDocument": doc(path), "position": pos}, &raw)
+	raw, err := c.call("textDocument/definition", map[string]any{"textDocument": doc(path), "position": pos})
 	return locations(raw), err
 }
