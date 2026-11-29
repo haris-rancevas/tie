@@ -1,0 +1,101 @@
+package git
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestParseStatus(t *testing.T) {
+	out := " M a.go\x00A  b.go\x00?? c.go\x00 D d.go\x00R  new.go\x00old.go\x00UU e.go\x00"
+	got := parseStatus("/repo", "", out)
+	want := map[string]FileStatus{
+		"/repo/a.go":   Modified,
+		"/repo/b.go":   Added,
+		"/repo/c.go":   Untracked,
+		"/repo/d.go":   Deleted,
+		"/repo/new.go": Renamed,
+		"/repo/e.go":   Conflicted,
+	}
+	for path, status := range want {
+		if got[path] != status {
+			t.Errorf("%s: got %v want %v", path, got[path], status)
+		}
+	}
+	if len(got) != len(want) {
+		t.Errorf("extra entries: %v", got)
+	}
+}
+
+func TestParseStatusFromSubdirectoryRoot(t *testing.T) {
+	got := parseStatus("/repo/sub", "sub/", " M sub/a.go\x00 M other.go\x00")
+	if got["/repo/sub/a.go"] != Modified || got["/repo/other.go"] != Modified {
+		t.Fatalf("got %v", got)
+	}
+}
+
+func TestParseHunks(t *testing.T) {
+	diff := strings.Join([]string{
+		"diff --git a/x b/x",
+		"@@ -2,0 +3,2 @@",
+		"@@ -5 +7 @@",
+		"@@ -9,3 +10,0 @@",
+	}, "\n")
+	got := parseHunks(diff)
+	want := map[int]LineChange{2: LineAdded, 3: LineAdded, 6: LineModified, 9: LinesDeletedBelow}
+	for row, change := range want {
+		if got[row] != change {
+			t.Errorf("row %d: got %v want %v", row, got[row], change)
+		}
+	}
+	if len(got) != len(want) {
+		t.Errorf("extra rows: %v", got)
+	}
+}
+
+func TestAgainstRealRepository(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	dir := t.TempDir()
+	gitRun := func(args ...string) {
+		cmd := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=t", "-c", "user.email=t@t"}, args...)...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %s", args, out)
+		}
+	}
+	gitRun("init", "-q")
+	tracked := filepath.Join(dir, "tracked.txt")
+	os.WriteFile(tracked, []byte("one\ntwo\nthree\n"), 0o644)
+	gitRun("add", ".")
+	gitRun("commit", "-qm", "init")
+	os.WriteFile(tracked, []byte("one\nTWO\nthree\nfour\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "new.txt"), []byte("x"), 0o644)
+
+	statuses, err := Statuses(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if statuses[tracked] != Modified || statuses[filepath.Join(dir, "new.txt")] != Untracked {
+		t.Fatalf("statuses %v", statuses)
+	}
+	lines, err := LineChanges(tracked)
+	if err != nil || lines[1] != LineModified || lines[3] != LineAdded {
+		t.Fatalf("line changes %v err %v", lines, err)
+	}
+	diff, err := Diff(tracked)
+	if err != nil || !strings.Contains(diff, "-two") || !strings.Contains(diff, "+TWO") {
+		t.Fatalf("diff %q err %v", diff, err)
+	}
+	if _, err := Statuses(t.TempDir()); err == nil {
+		t.Fatal("non-repository should report an error")
+	}
+}
+
+func TestCleanRepositoryHasNoStatuses(t *testing.T) {
+	if got := parseStatus("/repo", "", ""); len(got) != 0 {
+		t.Fatalf("got %v", got)
+	}
+}
