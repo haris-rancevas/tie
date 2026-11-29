@@ -71,3 +71,10 @@ func TestUserDirFollowsXDG(t *testing.T) {
 		t.Fatalf("got %s", got)
 	}
 }
+
+func TestMenusLoad(t *testing.T) {
+	c := Default()
+	if len(c.Menus.MenuBar) == 0 || c.Menus.MenuBar[0].Title != "File" || len(c.Menus.ExplorerItem) == 0 {
+		t.Fatal("menus not loaded")
+	}
+}

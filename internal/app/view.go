@@ -10,8 +10,6 @@ import (
 	"ide/internal/theme"
 )
 
-const help = "F2 settings  ^F find  ^S save  ^B tree  ^] tab  ^W close  ^Q quit"
-
 func (m *Model) View() string {
 	if m.w == 0 {
 		return ""
@@ -43,7 +41,7 @@ func (m *Model) mainView(bodyH int) string {
 	if e == nil {
 		m.tabAreas = nil
 		return lipgloss.Place(m.w-m.editorX(), bodyH, lipgloss.Center, lipgloss.Center,
-			theme.Gutter.Render("No file open\n\nClick a file in the explorer\n\n"+help))
+			theme.Gutter.Render("No file open\n\nClick a file in the explorer"))
 	}
 	return m.tabBar() + "\n" + e.View(m.focus != focusTree)
 }
@@ -53,14 +51,14 @@ func (m *Model) statusView() string {
 		return m.findPromptView()
 	}
 	left := theme.Status.Render(settingsBadge) + m.statusSegment(m.fileInfo()) + m.statusSegment(m.serverState()) + m.statusSegment(m.statusMessage())
-	right := theme.StatusMuted.Render(help + " ")
+	right := ""
 	gap := theme.StatusMuted.Render(strings.Repeat(" ", max(0, m.w-lipgloss.Width(left)-lipgloss.Width(right))))
 	return lipgloss.NewStyle().MaxWidth(m.w).Render(left + gap + right)
 }
 
 func (m *Model) findPromptView() string {
 	count := m.activeEditor().Buf.CountMatches(m.find)
-	text := fmt.Sprintf(" Find: %s█   %d %s   enter/↓ next  ↑ prev  esc close", m.find, count, plural(count, "match", "matches"))
+	text := fmt.Sprintf(" Find: %s█   %d %s", m.find, count, plural(count, "match", "matches"))
 	return theme.Prompt.Width(m.w).MaxWidth(m.w).Render(text)
 }
 

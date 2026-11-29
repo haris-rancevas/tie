@@ -84,6 +84,24 @@ type Keymap struct {
 	Tree   map[string]string `json:"tree"`
 }
 
+type MenuItem struct {
+	Label  string `json:"label"`
+	Action string `json:"action"`
+}
+
+func (i MenuItem) IsSeparator() bool { return i.Label == "-" }
+
+type Menu struct {
+	Title string     `json:"title"`
+	Items []MenuItem `json:"items"`
+}
+
+type Menus struct {
+	MenuBar       []Menu     `json:"menuBar"`
+	ExplorerItem  []MenuItem `json:"explorerItem"`
+	ExplorerEmpty []MenuItem `json:"explorerEmpty"`
+}
+
 type Config struct {
 	Dir       string
 	Settings  Settings
@@ -91,6 +109,7 @@ type Config struct {
 	Icons     Icons
 	Languages Languages
 	Keymap    Keymap
+	Menus     Menus
 }
 
 func (c *Config) files() map[string]any {
@@ -100,6 +119,7 @@ func (c *Config) files() map[string]any {
 		"icons.json":     &c.Icons,
 		"languages.json": &c.Languages,
 		"keymap.json":    &c.Keymap,
+		"menus.json":     &c.Menus,
 	}
 }
 
