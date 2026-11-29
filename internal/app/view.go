@@ -1,6 +1,7 @@
 package app
 
 import (
+	_ "embed"
 	"fmt"
 	"strings"
 
@@ -42,8 +43,7 @@ func (m *Model) mainView(bodyH int) string {
 	e := m.activeEditor()
 	if e == nil {
 		m.tabAreas = nil
-		return lipgloss.Place(m.w-m.editorX(), bodyH, lipgloss.Center, lipgloss.Center,
-			theme.Gutter.Render("No file open\n\nClick a file in the explorer"))
+		return emptyState(m.w-m.editorX(), bodyH)
 	}
 	return m.tabBar() + "\n" + e.View(m.focus != focusTree)
 }
@@ -123,4 +123,17 @@ func (m *Model) serverState() string {
 		return ""
 	}
 	return srv.Cmd[0] + " " + label
+}
+
+//go:embed art/desert.txt
+var desert string
+
+func emptyState(width, height int) string {
+	title := theme.Dir.Render("Nothing here")
+	art := theme.Artwork.Render(strings.TrimRight(desert, "\n"))
+	content := art + "\n\n" + title
+	if lipgloss.Width(art) > width || lipgloss.Height(content) > height {
+		content = title
+	}
+	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, content)
 }

@@ -347,3 +347,14 @@ func TestUnsavedTabShowsStarAndKeepsCloseButton(t *testing.T) {
 		t.Fatal("status bar should mark the unsaved file too")
 	}
 }
+
+func TestEmptyProjectShowsNothingHereWithDesert(t *testing.T) {
+	m, _, _ := setup(t)
+	view := ansi.Strip(m.View())
+	if !strings.Contains(view, "Nothing here") || !strings.Contains(view, "~~~~") || !strings.Contains(view, "| |") {
+		t.Fatalf("empty state:\n%s", view)
+	}
+	if strings.Contains(view, "Click a file") {
+		t.Fatal("old hint text should be gone")
+	}
+}

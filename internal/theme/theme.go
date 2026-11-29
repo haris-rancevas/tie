@@ -14,6 +14,7 @@ var (
 	TreeSel, TreeHover                     lipgloss.Style
 	TabBar, Tab, TabActive, TabHover       lipgloss.Style
 	Status, StatusMuted, Prompt            lipgloss.Style
+	Artwork                                lipgloss.Style
 )
 
 var Generation int
@@ -41,6 +42,7 @@ func Apply(t config.Theme) {
 	StatusMuted = lipgloss.NewStyle().Background(statusBg).Foreground(Fg)
 	Prompt = lipgloss.NewStyle().Background(statusBg).Foreground(bright)
 	git, gitGutter = t.Git, t.GitGutter
+	Artwork = lipgloss.NewStyle().Foreground(lipgloss.Color(t.Artwork))
 }
 
 var git, gitGutter map[string]config.Marker

@@ -45,6 +45,7 @@ type Theme struct {
 	StatusBar       string            `json:"statusBar"`
 	BrightText      string            `json:"brightText"`
 	DarkText        string            `json:"darkText"`
+	Artwork         string            `json:"artwork"`
 	Git             map[string]Marker `json:"git"`
 	GitGutter       map[string]Marker `json:"gitGutter"`
 }
