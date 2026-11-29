@@ -149,3 +149,15 @@ func Branch(root string) string {
 	}
 	return strings.TrimSpace(out)
 }
+
+func Ignored(root string) map[string]bool {
+	ignored := map[string]bool{}
+	out, err := run(root, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z")
+	if err != nil {
+		return ignored
+	}
+	for _, path := range strings.FieldsFunc(out, func(r rune) bool { return r == 0 }) {
+		ignored[filepath.Join(root, strings.TrimSuffix(path, "/"))] = true
+	}
+	return ignored
+}

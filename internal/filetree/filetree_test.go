@@ -167,3 +167,17 @@ func TestRevealExpandsParentsAndSelects(t *testing.T) {
 		t.Fatalf("cursor row %d", m.CursorRow())
 	}
 }
+
+func TestIgnoredPathsAreHiddenUnlessShown(t *testing.T) {
+	dir := fixture(t)
+	m := New(dir, false, config.Default().Keymap.Tree)
+	m.SetIgnored(map[string]bool{filepath.Join(dir, "b.go"): true})
+	if names(m) != "src,a.md" {
+		t.Fatalf("ignored file still listed: %s", names(m))
+	}
+	m.ShowIgnored = true
+	m.Refresh()
+	if names(m) != "src,a.md,b.go" {
+		t.Fatalf("show ignored: %s", names(m))
+	}
+}

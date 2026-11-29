@@ -22,6 +22,7 @@ type Settings struct {
 	MultiClickMs    int       `json:"multiClickMs"`
 	MaxFileBytes    int64     `json:"maxFileBytes"`
 	ShowHiddenFiles bool      `json:"showHiddenFiles"`
+	ShowIgnored     bool      `json:"showIgnoredFiles"`
 	GitRefreshMs    int       `json:"gitRefreshMs"`
 	StatusBar       StatusBar `json:"statusBar"`
 }

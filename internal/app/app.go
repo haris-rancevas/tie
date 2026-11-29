@@ -46,6 +46,7 @@ type Model struct {
 	menuTitleAreas       []tabArea
 	statusAreas          []statusArea
 	gitBranch            string
+	lastIgnored          map[string]bool
 	openMenuTitle        int
 	draggedTab           int
 	cfg                  *config.Config
@@ -62,7 +63,9 @@ type Model struct {
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	return &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, draggedTab: -1, openMenuTitle: -1, trashDir: files.TrashDir()}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, draggedTab: -1, openMenuTitle: -1, trashDir: files.TrashDir()}
+	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
+	return m
 }
 
 const minSidebarWidth = 12

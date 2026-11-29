@@ -23,6 +23,7 @@ type Node struct {
 type Model struct {
 	Root         string
 	ShowHidden   bool
+	ShowIgnored  bool
 	Nodes        []Node
 	Cursor       int
 	FirstVisible int
@@ -30,6 +31,7 @@ type Model struct {
 	expanded     map[string]bool
 	keymap       map[string]string
 	gitStatuses  map[string]git.FileStatus
+	ignored      map[string]bool
 	w, h         int
 }
 
@@ -37,6 +39,15 @@ func New(root string, showHidden bool, keymap map[string]string) *Model {
 	m := &Model{Root: root, ShowHidden: showHidden, keymap: keymap, expanded: map[string]bool{}, Hover: -1}
 	m.Refresh()
 	return m
+}
+
+func (m *Model) isHidden(name, path string) bool {
+	return !m.ShowHidden && strings.HasPrefix(name, ".") || !m.ShowIgnored && m.ignored[path]
+}
+
+func (m *Model) SetIgnored(ignored map[string]bool) {
+	m.ignored = ignored
+	m.Refresh()
 }
 
 func (m *Model) SetKeymap(keymap map[string]string) { m.keymap = keymap }
@@ -58,10 +69,10 @@ func (m *Model) walk(dir string, depth int) {
 	}
 	sort.SliceStable(entries, func(i, j int) bool { return entries[i].IsDir() && !entries[j].IsDir() })
 	for _, e := range entries {
-		if !m.ShowHidden && strings.HasPrefix(e.Name(), ".") {
+		p := filepath.Join(dir, e.Name())
+		if m.isHidden(e.Name(), p) {
 			continue
 		}
-		p := filepath.Join(dir, e.Name())
 		m.Nodes = append(m.Nodes, Node{p, depth, e.IsDir()})
 		if e.IsDir() && m.expanded[p] {
 			m.walk(p, depth+1)

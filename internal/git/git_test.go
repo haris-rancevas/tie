@@ -111,3 +111,23 @@ func TestNamesMatchThemeKeys(t *testing.T) {
 		t.Fatal("line change names")
 	}
 }
+
+func TestIgnoredPaths(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	dir := t.TempDir()
+	exec.Command("git", "-C", dir, "init", "-q").Run()
+	os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("/bin\n*.log\n"), 0o644)
+	os.MkdirAll(filepath.Join(dir, "bin"), 0o755)
+	os.WriteFile(filepath.Join(dir, "bin", "tool"), nil, 0o644)
+	os.WriteFile(filepath.Join(dir, "debug.log"), nil, 0o644)
+	os.WriteFile(filepath.Join(dir, "main.go"), nil, 0o644)
+	ignored := Ignored(dir)
+	if !ignored[filepath.Join(dir, "bin")] || !ignored[filepath.Join(dir, "debug.log")] || ignored[filepath.Join(dir, "main.go")] {
+		t.Fatalf("ignored %v", ignored)
+	}
+	if len(Ignored(t.TempDir())) != 0 {
+		t.Fatal("outside a repository nothing is ignored")
+	}
+}

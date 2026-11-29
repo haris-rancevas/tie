@@ -1,6 +1,7 @@
 package app
 
 import (
+	"maps"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -12,6 +13,7 @@ import (
 type (
 	gitStatusMsg struct {
 		statuses map[string]git.FileStatus
+		ignored  map[string]bool
 		branch   string
 		err      error
 	}
@@ -30,7 +32,7 @@ func (m *Model) refreshGitStatus() tea.Cmd {
 	root := m.tree.Root
 	return func() tea.Msg {
 		statuses, err := git.Statuses(root)
-		return gitStatusMsg{statuses, git.Branch(root), err}
+		return gitStatusMsg{statuses, git.Ignored(root), git.Branch(root), err}
 	}
 }
 
@@ -55,6 +57,10 @@ func (m *Model) refreshGit() tea.Cmd {
 
 func (m *Model) gotGitStatus(msg gitStatusMsg) {
 	m.gitBranch = msg.branch
+	if !maps.Equal(msg.ignored, m.lastIgnored) {
+		m.lastIgnored = msg.ignored
+		m.tree.SetIgnored(msg.ignored)
+	}
 	if msg.err == nil {
 		m.tree.SetGitStatuses(msg.statuses)
 	}

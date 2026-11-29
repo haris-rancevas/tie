@@ -35,7 +35,7 @@ func (m *Model) applySettings(s config.Settings) {
 	for _, e := range m.tabs {
 		e.ApplySettings(s)
 	}
-	m.tree.ShowHidden = s.ShowHiddenFiles
+	m.tree.ShowHidden, m.tree.ShowIgnored = s.ShowHiddenFiles, s.ShowIgnored
 	m.tree.Refresh()
 	m.resize()
 	m.saveSettings(s)
