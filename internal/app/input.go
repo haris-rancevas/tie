@@ -66,11 +66,12 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 }
 
 func (m *Model) treeKey(msg tea.KeyMsg) tea.Cmd {
+	if m.cfg.Keymap.Tree[msg.String()] == "focusEditor" {
+		m.setFocus(focusEditor)
+		return nil
+	}
 	if path := m.tree.Key(msg.String()); path != "" {
 		return m.Open(path)
-	}
-	if msg.Type == tea.KeyEsc {
-		m.setFocus(focusEditor)
 	}
 	return nil
 }
@@ -163,35 +164,61 @@ func isPointerMove(msg tea.MouseMsg) bool {
 }
 
 func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
-	if e := m.activeEditor(); e != nil && e.Dragging() {
-		e.Mouse(m.local(msg))
+	if m.continueDrag(msg) {
 		return nil
 	}
-	pending := ""
-	if isClick(msg) {
-		pending, m.awaitingConfirmation = m.awaitingConfirmation, ""
-	}
-	if m.draggedTab >= 0 && !isClick(msg) {
-		m.dragTab(msg)
-		return nil
-	}
-	m.draggedTab = -1
+	pending := m.takePendingConfirmation(msg)
 	m.tree.Hover, m.tabHover = -1, -1
 	where := m.regionAt(msg.X, msg.Y)
 	if where != regionEditor {
 		m.clearHover()
 	}
+	return m.routeMouse(where, msg, pending)
+}
+
+func (m *Model) continueDrag(msg tea.MouseMsg) bool {
+	e := m.activeEditor()
+	switch {
+	case isClick(msg):
+		m.draggedTab = -1
+		return false
+	case m.draggedTab >= 0:
+		m.dragTab(msg)
+		return true
+	case e != nil && e.Dragging():
+		e.Mouse(m.local(msg))
+		return true
+	default:
+		return false
+	}
+}
+
+func (m *Model) takePendingConfirmation(msg tea.MouseMsg) string {
+	if !isClick(msg) {
+		return ""
+	}
+	pending := m.awaitingConfirmation
+	m.awaitingConfirmation = ""
+	return pending
+}
+
+func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.Cmd {
 	switch where {
 	case regionStatusBar:
-		if m.isGearClick(msg) {
-			return m.openSettings()
-		}
+		return m.statusBarMouse(msg)
 	case regionTree:
 		return m.treeMouse(msg)
 	case regionTabBar:
 		m.tabMouse(msg, pending)
 	case regionEditor:
 		return m.editorMouse(m.activeEditor(), msg)
+	}
+	return nil
+}
+
+func (m *Model) statusBarMouse(msg tea.MouseMsg) tea.Cmd {
+	if m.isGearClick(msg) {
+		return m.openSettings()
 	}
 	return nil
 }

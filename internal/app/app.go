@@ -52,7 +52,7 @@ type Model struct {
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	return &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, draggedTab: -1}
+	return &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, draggedTab: -1}
 }
 
 func (m *Model) sidebarWidth() int { return m.cfg.Settings.SidebarWidth }
@@ -113,7 +113,7 @@ func (m *Model) load(path string) error {
 	if bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0 {
 		return fmt.Errorf("%s looks binary, not opened", filepath.Base(path))
 	}
-	m.tabs = append(m.tabs, editor.New(path, string(data), m.cfg.Settings))
+	m.tabs = append(m.tabs, editor.New(path, string(data), m.cfg.Settings, m.cfg.Keymap.Editor))
 	m.active = len(m.tabs) - 1
 	m.resize()
 	m.setFocus(focusEditor)

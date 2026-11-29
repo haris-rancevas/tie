@@ -39,13 +39,15 @@ type Model struct {
 	scrollRow, scrollCol int
 	w, h                 int
 	settings             config.Settings
+	keymap               map[string]string
 	dragging             bool
 	clicks               clickCounter
 	now                  func() time.Time
 }
 
-func New(path, content string, settings config.Settings) *Model {
+func New(path, content string, settings config.Settings, keymap map[string]string) *Model {
 	return &Model{
+		keymap:      keymap,
 		Buf:         buffer.New(content),
 		Path:        path,
 		settings:    settings,
@@ -109,11 +111,6 @@ func leadingSpace(l []rune) string {
 	return string(l[:i])
 }
 
-type motion struct {
-	to     func(m *Model, c buffer.Pos) buffer.Pos
-	extend bool
-}
-
 func up(m *Model, c buffer.Pos) buffer.Pos    { return buffer.Pos{Row: c.Row - 1, Col: c.Col} }
 func down(m *Model, c buffer.Pos) buffer.Pos  { return buffer.Pos{Row: c.Row + 1, Col: c.Col} }
 func left(m *Model, c buffer.Pos) buffer.Pos  { return m.Buf.Prev(c) }
@@ -129,46 +126,48 @@ func pageDown(m *Model, c buffer.Pos) buffer.Pos {
 func docStart(m *Model, c buffer.Pos) buffer.Pos { return buffer.Pos{} }
 func docEnd(m *Model, c buffer.Pos) buffer.Pos   { return m.Buf.End() }
 
-var motions = map[tea.KeyType]motion{
-	tea.KeyUp: {up, false}, tea.KeyShiftUp: {up, true},
-	tea.KeyDown: {down, false}, tea.KeyShiftDown: {down, true},
-	tea.KeyLeft: {left, false}, tea.KeyShiftLeft: {left, true},
-	tea.KeyRight: {right, false}, tea.KeyShiftRight: {right, true},
-	tea.KeyHome: {home, false}, tea.KeyShiftHome: {home, true},
-	tea.KeyEnd: {end, false}, tea.KeyShiftEnd: {end, true},
-	tea.KeyPgUp: {pageUp, false}, tea.KeyPgDown: {pageDown, false},
-	tea.KeyCtrlHome: {docStart, false}, tea.KeyCtrlEnd: {docEnd, false},
+func moveTo(target func(*Model, buffer.Pos) buffer.Pos) func(*Model) {
+	return func(m *Model) { m.Buf.MoveTo(target(m, m.Buf.Cursor), false) }
+}
+
+func selectTo(target func(*Model, buffer.Pos) buffer.Pos) func(*Model) {
+	return func(m *Model) { m.Buf.MoveTo(target(m, m.Buf.Cursor), true) }
+}
+
+func insert(text string) func(*Model) {
+	return func(m *Model) { m.Buf.Insert(text) }
+}
+
+var actions = map[string]func(m *Model){
+	"cursorUp": moveTo(up), "selectUp": selectTo(up),
+	"cursorDown": moveTo(down), "selectDown": selectTo(down),
+	"cursorLeft": moveTo(left), "selectLeft": selectTo(left),
+	"cursorRight": moveTo(right), "selectRight": selectTo(right),
+	"lineStart": moveTo(home), "selectLineStart": selectTo(home),
+	"lineEnd": moveTo(end), "selectLineEnd": selectTo(end),
+	"pageUp": moveTo(pageUp), "pageDown": moveTo(pageDown),
+	"documentStart": moveTo(docStart), "documentEnd": moveTo(docEnd),
+	"space":          insert(" "),
+	"indent":         insert("\t"),
+	"newline":        func(m *Model) { m.Buf.Insert("\n" + m.indent()) },
+	"deleteBackward": func(m *Model) { m.Buf.Backspace() },
+	"deleteForward":  func(m *Model) { m.Buf.Delete() },
+	"undo":           func(m *Model) { m.Buf.Undo() },
+	"redo":           func(m *Model) { m.Buf.Redo() },
+	"selectAll":      func(m *Model) { m.Buf.Select(buffer.Pos{}, m.Buf.End()) },
 }
 
 func (m *Model) page() int { return max(1, m.h-1) }
 
 func (m *Model) Key(msg tea.KeyMsg) {
-	if mv, ok := motions[msg.Type]; ok {
-		m.Buf.MoveTo(mv.to(m, m.Buf.Cursor), mv.extend)
-	} else if !m.edit(msg) {
+	if action, bound := actions[m.keymap[msg.String()]]; bound {
+		action(m)
+	} else if msg.Type == tea.KeyRunes {
+		m.Buf.Insert(string(msg.Runes))
+	} else {
 		return
 	}
 	m.follow()
-}
-
-var edits = map[tea.KeyType]func(m *Model, msg tea.KeyMsg){
-	tea.KeyRunes:     func(m *Model, msg tea.KeyMsg) { m.Buf.Insert(string(msg.Runes)) },
-	tea.KeySpace:     func(m *Model, _ tea.KeyMsg) { m.Buf.Insert(" ") },
-	tea.KeyTab:       func(m *Model, _ tea.KeyMsg) { m.Buf.Insert("\t") },
-	tea.KeyEnter:     func(m *Model, _ tea.KeyMsg) { m.Buf.Insert("\n" + m.indent()) },
-	tea.KeyBackspace: func(m *Model, _ tea.KeyMsg) { m.Buf.Backspace() },
-	tea.KeyDelete:    func(m *Model, _ tea.KeyMsg) { m.Buf.Delete() },
-	tea.KeyCtrlZ:     func(m *Model, _ tea.KeyMsg) { m.Buf.Undo() },
-	tea.KeyCtrlY:     func(m *Model, _ tea.KeyMsg) { m.Buf.Redo() },
-	tea.KeyCtrlA:     func(m *Model, _ tea.KeyMsg) { m.Buf.Select(buffer.Pos{}, m.Buf.End()) },
-}
-
-func (m *Model) edit(msg tea.KeyMsg) bool {
-	f, ok := edits[msg.Type]
-	if ok {
-		f(m, msg)
-	}
-	return ok
 }
 
 func (m *Model) indent() string {

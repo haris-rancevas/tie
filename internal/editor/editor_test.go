@@ -23,7 +23,7 @@ func drag(x, y int) tea.MouseMsg {
 }
 
 func newEd(src string) *Model {
-	m := New("a.go", src, config.Default().Settings)
+	m := New("a.go", src, config.Default().Settings, config.Default().Keymap.Editor)
 	m.SetSize(40, 5)
 	m.View(true)
 	return m
@@ -94,7 +94,7 @@ func TestFindSelectsMatch(t *testing.T) {
 
 func TestSyntaxColors(t *testing.T) {
 	m := newEd("package main")
-	plain := New("a.unknownext", "package main", config.Default().Settings)
+	plain := New("a.unknownext", "package main", config.Default().Settings, config.Default().Keymap.Editor)
 	plain.SetSize(40, 5)
 	if m.View(false) == plain.View(false) {
 		t.Fatal("go file should be colored differently from plain text")

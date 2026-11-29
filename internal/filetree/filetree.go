@@ -26,11 +26,12 @@ type Model struct {
 	FirstVisible int
 	Hover        int
 	expanded     map[string]bool
+	keymap       map[string]string
 	w, h         int
 }
 
-func New(root string, showHidden bool) *Model {
-	m := &Model{Root: root, ShowHidden: showHidden, expanded: map[string]bool{}, Hover: -1}
+func New(root string, showHidden bool, keymap map[string]string) *Model {
+	m := &Model{Root: root, ShowHidden: showHidden, keymap: keymap, expanded: map[string]bool{}, Hover: -1}
 	m.Refresh()
 	return m
 }
@@ -89,36 +90,52 @@ func (m *Model) Activate(i int) (open string) {
 	return ""
 }
 
+var actions = map[string]func(m *Model) (open string){
+	"up":               func(m *Model) string { return m.moveCursor(-1) },
+	"down":             func(m *Model) string { return m.moveCursor(1) },
+	"pageUp":           func(m *Model) string { return m.moveCursor(-m.visibleRows()) },
+	"pageDown":         func(m *Model) string { return m.moveCursor(m.visibleRows()) },
+	"toggleOrOpen":     (*Model).toggleOrOpen,
+	"expandOrOpen":     (*Model).expandOrOpen,
+	"collapseOrParent": (*Model).collapseOrParent,
+	"refresh":          func(m *Model) string { m.Refresh(); return "" },
+}
+
 func (m *Model) Key(k string) (open string) {
-	if len(m.Nodes) == 0 {
+	action, bound := actions[m.keymap[k]]
+	if !bound || len(m.Nodes) == 0 {
 		return ""
 	}
-	n := m.Nodes[m.Cursor]
-	switch k {
-	case "up", "k":
-		m.Cursor = max(0, m.Cursor-1)
-	case "down", "j":
-		m.Cursor = min(len(m.Nodes)-1, m.Cursor+1)
-	case "pgup":
-		m.Cursor = max(0, m.Cursor-m.visibleRows())
-	case "pgdown":
-		m.Cursor = min(len(m.Nodes)-1, m.Cursor+m.visibleRows())
-	case "enter", "l", "right":
-		if n.Dir && (k == "enter" || !m.expanded[n.Path]) {
-			m.Activate(m.Cursor)
-		} else if !n.Dir {
-			return n.Path
-		}
-	case "left", "h":
-		if n.Dir && m.expanded[n.Path] {
-			m.Activate(m.Cursor)
-		} else if parent := m.parent(m.Cursor); parent >= 0 {
-			m.Cursor = parent
-		}
-	case "r":
-		m.Refresh()
-	}
+	open = action(m)
 	m.follow()
+	return open
+}
+
+func (m *Model) current() Node { return m.Nodes[m.Cursor] }
+
+func (m *Model) moveCursor(delta int) string {
+	m.Cursor = max(0, min(m.Cursor+delta, len(m.Nodes)-1))
+	return ""
+}
+
+func (m *Model) toggleOrOpen() string {
+	return m.Activate(m.Cursor)
+}
+
+func (m *Model) expandOrOpen() string {
+	if m.current().Dir && m.expanded[m.current().Path] {
+		return ""
+	}
+	return m.Activate(m.Cursor)
+}
+
+func (m *Model) collapseOrParent() string {
+	if m.current().Dir && m.expanded[m.current().Path] {
+		return m.Activate(m.Cursor)
+	}
+	if parent := m.parent(m.Cursor); parent >= 0 {
+		m.Cursor = parent
+	}
 	return ""
 }
 

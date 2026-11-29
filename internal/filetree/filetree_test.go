@@ -1,6 +1,8 @@
 package filetree
 
 import (
+	"ide/config"
+
 	"os"
 	"path/filepath"
 	"strings"
@@ -26,14 +28,14 @@ func names(m *Model) string {
 }
 
 func TestListsDirsFirstAndHidesDotfiles(t *testing.T) {
-	m := New(fixture(t), false)
+	m := New(fixture(t), false, config.Default().Keymap.Tree)
 	if got := names(m); got != "src,a.md,b.go" {
 		t.Fatalf("got %s", got)
 	}
 }
 
 func TestKeyboardExpandOpenCollapse(t *testing.T) {
-	m := New(fixture(t), false)
+	m := New(fixture(t), false, config.Default().Keymap.Tree)
 	m.SetSize(30, 10)
 	m.Key("enter")
 	if got := names(m); got != "src,>deep,>main.go,a.md,b.go" {
@@ -55,7 +57,7 @@ func TestKeyboardExpandOpenCollapse(t *testing.T) {
 }
 
 func TestMouseRowsAndScroll(t *testing.T) {
-	m := New(fixture(t), false)
+	m := New(fixture(t), false, config.Default().Keymap.Tree)
 	m.SetSize(30, 3)
 	if m.NodeAt(0) != -1 || m.NodeAt(1) != 0 || m.NodeAt(9) != -1 {
 		t.Fatal("NodeAt mapping")
@@ -73,8 +75,44 @@ func TestMouseRowsAndScroll(t *testing.T) {
 }
 
 func TestShowHiddenListsDotfiles(t *testing.T) {
-	m := New(fixture(t), true)
+	m := New(fixture(t), true, config.Default().Keymap.Tree)
 	if got := names(m); got != ".git,src,.env,a.md,b.go" {
 		t.Fatalf("got %s", got)
+	}
+}
+
+func TestTreeKeysComeFromKeymap(t *testing.T) {
+	m := New(fixture(t), false, map[string]string{"x": "down", "o": "toggleOrOpen"})
+	m.SetSize(30, 10)
+	m.Key("x")
+	m.Key("down")
+	if open := m.Key("o"); filepath.Base(open) != "a.md" {
+		t.Fatalf("custom keys: opened %q", open)
+	}
+}
+
+func TestPagingAndRefresh(t *testing.T) {
+	m := New(fixture(t), false, config.Default().Keymap.Tree)
+	m.SetSize(30, 3)
+	m.Key("pgdown")
+	if m.Cursor != 2 {
+		t.Fatalf("pgdown cursor %d", m.Cursor)
+	}
+	m.Key("pgup")
+	if m.Cursor != 0 {
+		t.Fatalf("pgup cursor %d", m.Cursor)
+	}
+	m.Key("r")
+	if names(m) != "src,a.md,b.go" {
+		t.Fatal("refresh changed listing")
+	}
+}
+
+func TestLongNamesAreTruncated(t *testing.T) {
+	if got := truncate("abcdefgh", 5); got != "abcd…" {
+		t.Fatalf("got %q", got)
+	}
+	if truncate("abc", 0) != "" || truncate("abc", 5) != "abc" {
+		t.Fatal("edge cases")
 	}
 }
