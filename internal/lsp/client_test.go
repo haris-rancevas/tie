@@ -60,8 +60,8 @@ func (s *fakeServer) next(method string) rawMsg {
 func TestHoverFormats(t *testing.T) {
 	cases := map[string]string{
 		`{"contents":{"kind":"markdown","value":"func Foo()"}}`: "func Foo()",
-		`{"contents":"plain"}`:                                  "plain",
-		`{"contents":["a",{"language":"go","value":"b"}]}`:      "a\n\nb",
+		`{"contents":"plain"}`:                             "plain",
+		`{"contents":["a",{"language":"go","value":"b"}]}`: "a\n\nb",
 		`null`: "",
 	}
 	for raw, want := range cases {

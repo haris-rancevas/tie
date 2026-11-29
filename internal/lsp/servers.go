@@ -33,8 +33,8 @@ var (
 		".ts": {"typescript", "typescript"}, ".tsx": {"typescript", "typescriptreact"},
 		".js": {"typescript", "javascript"}, ".jsx": {"typescript", "javascriptreact"},
 		".mjs": {"typescript", "javascript"},
-		".py": {"python", "python"},
-		".c":  {"c", "c"}, ".h": {"c", "c"}, ".cpp": {"c", "cpp"}, ".cc": {"c", "cpp"}, ".hpp": {"c", "cpp"},
+		".py":  {"python", "python"},
+		".c":   {"c", "c"}, ".h": {"c", "c"}, ".cpp": {"c", "cpp"}, ".cc": {"c", "cpp"}, ".hpp": {"c", "cpp"},
 		".lua": {"lua", "lua"}, ".zig": {"zig", "zig"},
 	}
 )

@@ -15,10 +15,28 @@ import (
 
 const tabWidth = 4
 
+// Severity follows LSP: lower is worse.
+type Severity int
+
+const (
+	SevError Severity = iota + 1
+	SevWarning
+	SevInfo
+	SevHint
+)
+
+// Diag is a diagnostic in buffer coordinates, clipped to one line.
+type Diag struct {
+	Row, Start, End int // rune columns, End exclusive
+	Severity        Severity
+	Message         string
+}
+
 type Model struct {
 	Buf   *buffer.Buffer
 	Path  string
 	Query string // search term to highlight
+	Diags []Diag
 
 	hl        *highlighter
 	top, left int // first visible row / display column
@@ -202,6 +220,7 @@ func (m *Model) FindNext(q string, back bool) bool {
 type cell struct {
 	fg                    lipgloss.Color
 	sel, match, cur, line bool
+	diag                  Severity
 }
 
 var styleCache = map[cell]lipgloss.Style{}
@@ -225,6 +244,9 @@ func (c cell) style() lipgloss.Style {
 	if c.cur {
 		s = s.Reverse(true)
 	}
+	if c.diag == SevError || c.diag == SevWarning {
+		s = s.Underline(true)
+	}
 	styleCache[c] = s
 	return s
 }
@@ -243,9 +265,50 @@ func (m *Model) View(focused bool) string {
 		if row == b.Cursor.Row {
 			gs = theme.GutterActive
 		}
-		lines[y] = gs.Render(fmt.Sprintf("%*d ", m.gutterW()-1, row+1)) + m.renderLine(row, focused)
+		lines[y] = m.marker(row) + gs.Render(fmt.Sprintf("%*d ", m.gutterW()-2, row+1)) + m.renderLine(row, focused)
 	}
 	return strings.Join(lines, "\n")
+}
+
+var sevStyle = map[Severity]lipgloss.Style{
+	SevError:   lipgloss.NewStyle().Foreground(theme.ErrorFg),
+	SevWarning: lipgloss.NewStyle().Foreground(theme.WarnFg),
+	SevInfo:    lipgloss.NewStyle().Foreground(theme.Accent),
+	SevHint:    lipgloss.NewStyle().Foreground(theme.Muted),
+}
+
+func (m *Model) marker(row int) string {
+	if d, ok := m.DiagAt(row); ok {
+		return sevStyle[d.Severity].Render("●")
+	}
+	return " "
+}
+
+// DiagAt returns the most severe diagnostic on row.
+func (m *Model) DiagAt(row int) (Diag, bool) {
+	var best Diag
+	for _, d := range m.Diags {
+		if d.Row == row && (best.Severity == 0 || d.Severity < best.Severity) {
+			best = d
+		}
+	}
+	return best, best.Severity != 0
+}
+
+// diagMask maps rune columns on row to the worst severity covering them.
+func (m *Model) diagMask(row int) map[int]Severity {
+	mask := map[int]Severity{}
+	for _, d := range m.Diags {
+		if d.Row != row {
+			continue
+		}
+		for c := d.Start; c < max(d.End, d.Start+1); c++ {
+			if cur, ok := mask[c]; !ok || d.Severity < cur {
+				mask[c] = d.Severity
+			}
+		}
+	}
+	return mask
 }
 
 // matchMask marks rune columns inside search matches on row.
@@ -268,11 +331,12 @@ type lineCtx struct {
 	hasSel, focused bool
 	curRow          bool
 	matches         map[int]bool
+	diags           map[int]Severity
 }
 
 func (m *Model) lineCtx(row int, focused bool) lineCtx {
 	a, z, ok := m.Buf.Selection()
-	return lineCtx{m, row, a, z, ok, focused, focused && row == m.Buf.Cursor.Row, m.matchMask(row)}
+	return lineCtx{m, row, a, z, ok, focused, focused && row == m.Buf.Cursor.Row, m.matchMask(row), m.diagMask(row)}
 }
 
 func (l lineCtx) cellAt(col int) cell {
@@ -283,6 +347,7 @@ func (l lineCtx) cellAt(col int) cell {
 		match: l.matches[col],
 		cur:   l.focused && p == l.m.Buf.Cursor,
 		line:  l.curRow,
+		diag:  l.diags[col],
 	}
 }
 
@@ -335,6 +400,21 @@ func glyph(r rune, w int) string {
 		return ""
 	}
 	return string(r)
+}
+
+// TextPosAt is like posAt but reports false unless (x, y) is over a character.
+func (m *Model) TextPosAt(x, y int) (buffer.Pos, bool) {
+	if m.top+y >= len(m.Buf.Lines) || x < m.gutterW() {
+		return buffer.Pos{}, false
+	}
+	p := m.posAt(x, y)
+	return p, p.Col < len(m.Buf.Lines[p.Row])
+}
+
+// CursorScreen is the cursor's position relative to the editor's top-left.
+func (m *Model) CursorScreen() (x, y int) {
+	c := m.Buf.Cursor
+	return m.gutterW() + displayCol(m.Buf.Lines[c.Row], c.Col) - m.left, c.Row - m.top
 }
 
 func (m *Model) Dragging() bool { return m.dragging }

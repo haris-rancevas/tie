@@ -162,3 +162,39 @@ func TestCursorVisibleOnCR(t *testing.T) {
 		t.Fatal("cursor (reverse video) not drawn on CR")
 	}
 }
+
+func TestDiagnosticsMarkGutterAndUnderline(t *testing.T) {
+	m := newEd("ok\nbad line")
+	plain := ansi.Strip(m.View(false))
+	m.Diags = []Diag{{Row: 1, Start: 0, End: 3, Severity: SevError, Message: "boom"}}
+	v := m.View(false)
+	if !strings.Contains(ansi.Strip(v), "●2") && !strings.Contains(ansi.Strip(v), "● 2") {
+		t.Fatalf("gutter marker missing:\n%s", ansi.Strip(v))
+	}
+	if !strings.Contains(v, "\x1b[4") && !strings.Contains(v, ";4m") && !strings.Contains(v, ";4;") {
+		t.Fatalf("no underline in %q", v)
+	}
+	if ansi.Strip(v) == plain {
+		t.Fatal("diagnostics changed nothing")
+	}
+	if d, ok := m.DiagAt(1); !ok || d.Message != "boom" {
+		t.Fatal("DiagAt")
+	}
+}
+
+func TestTextPosAtAndCursorScreen(t *testing.T) {
+	m := newEd("\tab\nx")
+	if p, ok := m.TextPosAt(7, 0); !ok || p != (buffer.Pos{Row: 0, Col: 1}) { // gutter 3 + tab 4
+		t.Fatalf("on text: %v %v", p, ok)
+	}
+	if _, ok := m.TextPosAt(20, 0); ok {
+		t.Fatal("past end of line is not text")
+	}
+	if _, ok := m.TextPosAt(1, 0); ok {
+		t.Fatal("gutter is not text")
+	}
+	m.Buf.MoveTo(buffer.Pos{Row: 0, Col: 2}, false)
+	if x, y := m.CursorScreen(); x != 8 || y != 0 {
+		t.Fatalf("cursor screen %d,%d", x, y)
+	}
+}
