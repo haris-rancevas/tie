@@ -67,11 +67,14 @@ func (m *Model) tabBar() string {
 	x := 0
 	for i := first; i < len(labels); i++ {
 		w := lipgloss.Width(labels[i])
+		if x+w > width { // never wrap; the bar scrolls to keep the active tab (ctrl+]) visible
+			break
+		}
 		m.tabHits[i] = span{x, x + w}
 		b.WriteString(labels[i])
 		x += w
 	}
-	return theme.TabBar.Width(width).MaxWidth(width).Render(b.String())
+	return b.String() + theme.TabBar.Render(strings.Repeat(" ", width-x))
 }
 
 func (m *Model) statusView() string {

@@ -120,3 +120,23 @@ func TestViewFitsScreen(t *testing.T) {
 		}
 	}
 }
+
+func TestManyTabsStayOnOneRow(t *testing.T) {
+	m, dir, _ := setup(t)
+	for i := 0; i < 15; i++ {
+		p := filepath.Join(dir, strings.Repeat("x", 8)+string(rune('a'+i))+".txt")
+		os.WriteFile(p, []byte("x"), 0o644)
+		m.Open(p)
+	}
+	m.active = 7
+	lines := strings.Split(m.View(), "\n")
+	if len(lines) != 20 {
+		t.Fatalf("height %d, tab bar must not wrap", len(lines))
+	}
+	if !strings.Contains(lines[0], "xxxxxxxxh.txt") {
+		t.Fatalf("active tab not visible in bar: %q", lines[0])
+	}
+	if !strings.Contains(lines[1], "1 x") {
+		t.Fatalf("editor should start on row 1: %q", lines[1])
+	}
+}
