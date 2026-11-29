@@ -39,6 +39,8 @@ func New(root string, showHidden bool, keymap map[string]string) *Model {
 	return m
 }
 
+func (m *Model) SetKeymap(keymap map[string]string) { m.keymap = keymap }
+
 func (m *Model) SetSize(w, h int) { m.w, m.h = w, h }
 
 func (m *Model) visibleRows() int { return max(1, m.h) }

@@ -436,3 +436,19 @@ func TestHoverLinksShowOnlyTheirText(t *testing.T) {
 		t.Fatalf("links:\n%s", box)
 	}
 }
+
+func TestSavedKeybindingsApplyToEditorTreeAndFile(t *testing.T) {
+	m := openA(t)
+	m.cfg.Dir = t.TempDir()
+	k := m.cfg.Keymap
+	k.Editor = map[string]string{"ctrl+t": "selectAll"}
+	m.applyKeymap(k)
+	m.Update(key(tea.KeyCtrlT))
+	if m.activeEditor().Buf.SelectedText() != "hello foo\n" {
+		t.Fatal("editor should use the new binding")
+	}
+	saved, err := config.Load(m.cfg.Dir)
+	if err != nil || saved.Keymap.Editor["ctrl+t"] != "selectAll" {
+		t.Fatalf("keymap not saved: %v", err)
+	}
+}

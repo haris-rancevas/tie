@@ -414,6 +414,8 @@ func (m *Model) GoTo(p buffer.Pos) {
 	m.follow()
 }
 
+func (m *Model) SetKeymap(keymap map[string]string) { m.keymap = keymap }
+
 func (m *Model) ApplySettings(s config.Settings) {
 	m.settings = s
 	m.highlighter = newHighlighter(m.Path, s.SyntaxTheme)

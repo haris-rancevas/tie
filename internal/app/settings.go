@@ -3,7 +3,6 @@ package app
 import (
 	"github.com/alecthomas/chroma/v2/styles"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 
 	"ide/config"
 	"ide/internal/settings"
@@ -11,8 +10,8 @@ import (
 
 func (m *Model) openSettings() tea.Cmd {
 	m.clearHover()
-	m.settings = settings.New(m.cfg.Settings, styles.Names())
-	return m.settings.Init()
+	m.settings = settings.New(m.cfg, styles.Names())
+	return nil
 }
 
 func (m *Model) updateSettings(msg tea.Msg) tea.Cmd {
@@ -25,7 +24,8 @@ func (m *Model) updateSettings(msg tea.Msg) tea.Cmd {
 
 func (m *Model) closeSettings() {
 	if m.settings.Saved() {
-		m.applySettings(m.settings.Result())
+		m.applyKeymap(m.settings.Keymap())
+		m.applySettings(m.settings.Settings())
 	}
 	m.settings = nil
 }
@@ -39,6 +39,20 @@ func (m *Model) applySettings(s config.Settings) {
 	m.tree.Refresh()
 	m.resize()
 	m.saveSettings(s)
+}
+
+func (m *Model) applyKeymap(k config.Keymap) {
+	m.cfg.Keymap = k
+	for _, e := range m.tabs {
+		e.SetKeymap(k.Editor)
+	}
+	m.tree.SetKeymap(k.Tree)
+	if m.cfg.Dir == "" {
+		return
+	}
+	if err := config.SaveKeymap(m.cfg.Dir, k); err != nil {
+		m.status = "keybindings not saved: " + err.Error()
+	}
 }
 
 func (m *Model) saveSettings(s config.Settings) {
@@ -60,8 +74,7 @@ func isBackgroundMsg(msg tea.Msg) bool {
 }
 
 func (m *Model) placeSettings(screen string) string {
-	box := m.settings.View()
-	x := max(0, (m.w-lipgloss.Width(box))/2)
-	y := max(0, (m.h-lipgloss.Height(box))/2)
-	return overlay(screen, box, x, y)
+	x, y := 2, menuBarHeight
+	m.settings.SetBounds(x, y, m.w-2*x, m.h-menuBarHeight-1)
+	return overlay(screen, m.settings.View(), x, y)
 }
