@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/atotto/clipboard"
 	tea "github.com/charmbracelet/bubbletea"
@@ -25,30 +26,59 @@ func main() {
 }
 
 func run() error {
-	arg := "."
-	if len(os.Args) > 1 {
-		arg = os.Args[1]
-	}
-	path, err := filepath.Abs(arg)
+	root, file, err := resolveTarget(argOrCurrentDir())
 	if err != nil {
 		return err
-	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return err
-	}
-	root := path
-	if !info.IsDir() {
-		root = filepath.Dir(path)
 	}
 	cfg, err := config.Load(config.UserDir())
 	if err != nil {
 		return err
 	}
 	m := app.New(root, systemClipboard{}, cfg)
-	if !info.IsDir() {
-		m.Open(path)
-	}
+	defer m.Close()
+	m.OpenOnStart(file)
 	_, err = tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseAllMotion()).Run()
 	return err
+}
+
+func argOrCurrentDir() string {
+	if len(os.Args) > 1 {
+		return os.Args[1]
+	}
+	return "."
+}
+
+func resolveTarget(arg string) (root, file string, err error) {
+	abs, err := filepath.Abs(arg)
+	if err != nil {
+		return "", "", err
+	}
+	info, err := os.Stat(abs)
+	if err != nil {
+		return "", "", err
+	}
+	path := onDiskCasing(abs)
+	if info.IsDir() {
+		return path, "", nil
+	}
+	return filepath.Dir(path), path, nil
+}
+
+func onDiskCasing(path string) string {
+	parent := filepath.Dir(path)
+	if parent == path {
+		return path
+	}
+	parent = onDiskCasing(parent)
+	return filepath.Join(parent, entryNamed(parent, filepath.Base(path)))
+}
+
+func entryNamed(dir, name string) string {
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		if strings.EqualFold(e.Name(), name) {
+			return e.Name()
+		}
+	}
+	return name
 }

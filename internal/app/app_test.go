@@ -214,3 +214,21 @@ func TestClickOnStatusBarDoesNothing(t *testing.T) {
 		t.Fatal("status bar click changed state")
 	}
 }
+
+func TestStatusBarShowsLanguageServerState(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "x.go")
+	os.WriteFile(path, []byte("package x\n"), 0o644)
+	m.Open(path)
+	cases := map[serverStatus]string{
+		serverStarting:    "gopls starting…",
+		serverRunning:     "gopls ✓",
+		serverUnavailable: "gopls unavailable",
+	}
+	for status, want := range cases {
+		m.lsp.servers["go"] = languageServer{status: status}
+		if !strings.Contains(m.View(), want) {
+			t.Errorf("status %d: missing %q", status, want)
+		}
+	}
+}

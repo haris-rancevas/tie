@@ -43,6 +43,7 @@ type Model struct {
 	w, h                 int
 	tabAreas             []tabArea
 	cfg                  *config.Config
+	startup              tea.Cmd
 	lsp                  lspState
 	hover                hoverState
 	md                   *glamour.TermRenderer
@@ -166,7 +167,13 @@ func (m *Model) rel(p string) string {
 	return p
 }
 
-func (m *Model) Init() tea.Cmd { return nil }
+func (m *Model) OpenOnStart(path string) {
+	if path != "" {
+		m.startup = m.Open(path)
+	}
+}
+
+func (m *Model) Init() tea.Cmd { return m.startup }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)

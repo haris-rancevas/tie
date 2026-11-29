@@ -58,6 +58,7 @@ type (
 	hoverMsg     struct {
 		requestID int
 		text      string
+		err       error
 	}
 	defMsg struct {
 		locs []lsp.Location
@@ -207,12 +208,15 @@ func (m *Model) requestHover() tea.Cmd {
 	}
 	requestID, path, pos := m.hover.requestID, e.Path, lspPos(e, m.hover.pos)
 	return func() tea.Msg {
-		text, _ := c.Hover(path, pos)
-		return hoverMsg{requestID, text}
+		text, err := c.Hover(path, pos)
+		return hoverMsg{requestID, text, err}
 	}
 }
 
 func (m *Model) gotHover(msg hoverMsg) {
+	if msg.err != nil {
+		m.status = "hover: " + msg.err.Error()
+	}
 	if msg.requestID == m.hover.requestID && msg.text != "" {
 		m.hover.popup = m.renderPopup(msg.text)
 	}
