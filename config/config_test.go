@@ -78,3 +78,31 @@ func TestMenusLoad(t *testing.T) {
 		t.Fatal("menus not loaded")
 	}
 }
+
+func TestSchemaCoversEverySettingKey(t *testing.T) {
+	c := Default()
+	known := map[string]bool{}
+	for _, cat := range c.Schema.Categories {
+		for _, item := range cat.Items {
+			known[item.Key] = true
+		}
+	}
+	for _, key := range []string{"tabWidth", "syntaxTheme", "hoverDelayMs", "multiClickMs", "showHiddenFiles", "maxFileBytes", "sidebarWidth", "gitRefreshMs"} {
+		if !known[key] {
+			t.Errorf("schema has no entry for %s", key)
+		}
+	}
+}
+
+func TestSaveKeymapRoundTrips(t *testing.T) {
+	dir := t.TempDir()
+	k := Default().Keymap
+	k.Global["ctrl+t"] = "save"
+	if err := SaveKeymap(dir, k); err != nil {
+		t.Fatal(err)
+	}
+	again, _ := Load(dir)
+	if again.Keymap.Global["ctrl+t"] != "save" {
+		t.Fatal("keymap not saved")
+	}
+}

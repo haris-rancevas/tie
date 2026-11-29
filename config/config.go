@@ -109,6 +109,26 @@ type Menus struct {
 	ConfirmDelete []MenuItem `json:"confirmDelete"`
 }
 
+type SettingItem struct {
+	Key         string   `json:"key"`
+	Label       string   `json:"label"`
+	Description string   `json:"description"`
+	Choices     []any    `json:"choices"`
+	ChoicesFrom string   `json:"choicesFrom"`
+	Labels      []string `json:"labels"`
+	Unit        string   `json:"unit"`
+}
+
+type SettingCategory struct {
+	Name        string        `json:"name"`
+	Items       []SettingItem `json:"items"`
+	Keybindings bool          `json:"keybindings"`
+}
+
+type SettingsSchema struct {
+	Categories []SettingCategory `json:"categories"`
+}
+
 type Config struct {
 	Dir       string
 	Settings  Settings
@@ -117,16 +137,18 @@ type Config struct {
 	Languages Languages
 	Keymap    Keymap
 	Menus     Menus
+	Schema    SettingsSchema
 }
 
 func (c *Config) files() map[string]any {
 	return map[string]any{
-		"settings.json":  &c.Settings,
-		"theme.json":     &c.Theme,
-		"icons.json":     &c.Icons,
-		"languages.json": &c.Languages,
-		"keymap.json":    &c.Keymap,
-		"menus.json":     &c.Menus,
+		"settings.json":        &c.Settings,
+		"theme.json":           &c.Theme,
+		"icons.json":           &c.Icons,
+		"languages.json":       &c.Languages,
+		"keymap.json":          &c.Keymap,
+		"menus.json":           &c.Menus,
+		"settings_schema.json": &c.Schema,
 	}
 }
 
@@ -180,15 +202,19 @@ func decode(source string, data []byte, target any) error {
 	return nil
 }
 
-func SaveSettings(userDir string, s Settings) error {
-	data, err := json.MarshalIndent(s, "", "  ")
+func SaveSettings(userDir string, s Settings) error { return save(userDir, "settings.json", s) }
+
+func SaveKeymap(userDir string, k Keymap) error { return save(userDir, "keymap.json", k) }
+
+func save(userDir, name string, v any) error {
+	data, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
 		return err
 	}
 	if err := os.MkdirAll(userDir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(userDir, "settings.json"), append(data, '\n'), 0o644)
+	return os.WriteFile(filepath.Join(userDir, name), append(data, '\n'), 0o644)
 }
 
 func UserDir() string {

@@ -1,0 +1,21 @@
+{
+  "categories": [
+    { "name": "Editor", "items": [
+      { "key": "tabWidth", "label": "Tab width", "description": "How many columns a tab character takes up.", "choices": [2, 4, 8] },
+      { "key": "syntaxTheme", "label": "Syntax theme", "description": "Color scheme used to highlight code.", "choicesFrom": "syntaxThemes" },
+      { "key": "hoverDelayMs", "label": "Hover delay", "description": "How long the pointer rests on code before its documentation appears.", "choices": [200, 400, 700, 1000], "unit": "ms" },
+      { "key": "multiClickMs", "label": "Double-click speed", "description": "Longest pause between clicks that still counts as a double or triple click.", "choices": [250, 400, 600], "unit": "ms" }
+    ]},
+    { "name": "Files", "items": [
+      { "key": "showHiddenFiles", "label": "Show hidden files", "description": "List files and folders whose names start with a dot in the explorer." },
+      { "key": "maxFileBytes", "label": "Largest file to open", "description": "Files bigger than this are refused to keep the editor responsive.", "choices": [1048576, 4194304, 16777216], "labels": ["1 MB", "4 MB", "16 MB"] }
+    ]},
+    { "name": "Layout", "items": [
+      { "key": "sidebarWidth", "label": "Explorer width", "description": "Width of the file explorer on wide windows; it shrinks on narrow ones.", "choices": [20, 25, 30, 35, 40] }
+    ]},
+    { "name": "Git", "items": [
+      { "key": "gitRefreshMs", "label": "Status refresh", "description": "How often file and line changes are re-read from git.", "choices": [1000, 3000, 10000], "unit": "ms" }
+    ]},
+    { "name": "Keybindings", "keybindings": true }
+  ]
+}
