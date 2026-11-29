@@ -30,27 +30,39 @@ func (h *highlighter) update(lines [][]rune, text string, ver int) {
 		return
 	}
 	h.ver = ver
+	h.colors = colorize(h.tokens(text), len(lines))
+}
+
+func (h *highlighter) tokens(text string) []chroma.Token {
 	it, err := h.lexer.Tokenise(nil, text)
 	if err != nil {
-		h.colors = nil
-		return
+		return nil
 	}
-	colors := make([][]lipgloss.Color, len(lines))
+	return it.Tokens()
+}
+
+func colorize(tokens []chroma.Token, lineCount int) [][]lipgloss.Color {
+	colors := make([][]lipgloss.Color, lineCount+1)
 	row := 0
-	for _, tok := range it.Tokens() {
-		var c lipgloss.Color
-		if e := syntaxStyle.Get(tok.Type); e.Colour.IsSet() {
-			c = lipgloss.Color(e.Colour.String())
-		}
+	for _, tok := range tokens {
+		color := tokenColor(tok.Type)
 		for _, r := range tok.Value {
 			if r == '\n' {
 				row++
-			} else if row < len(colors) {
-				colors[row] = append(colors[row], c)
+				continue
 			}
+			colors[row] = append(colors[row], color)
 		}
 	}
-	h.colors = colors
+	return colors[:lineCount]
+}
+
+func tokenColor(t chroma.TokenType) lipgloss.Color {
+	entry := syntaxStyle.Get(t)
+	if !entry.Colour.IsSet() {
+		return ""
+	}
+	return lipgloss.Color(entry.Colour.String())
 }
 
 func (h *highlighter) color(row, col int) lipgloss.Color {

@@ -70,17 +70,12 @@ func displayCol(line []rune, col int) int {
 
 func (m *Model) follow() {
 	c := m.Buf.Cursor
-	if c.Row < m.scrollRow {
-		m.scrollRow = c.Row
-	} else if c.Row >= m.scrollRow+m.h {
-		m.scrollRow = c.Row - m.h + 1
-	}
-	x := displayCol(m.Buf.Lines[c.Row], c.Col)
-	if x < m.scrollCol {
-		m.scrollCol = x
-	} else if x >= m.scrollCol+m.textWidth() {
-		m.scrollCol = x - m.textWidth() + 1
-	}
+	m.scrollRow = scrollToShow(c.Row, m.scrollRow, m.h)
+	m.scrollCol = scrollToShow(displayCol(m.Buf.Lines[c.Row], c.Col), m.scrollCol, m.textWidth())
+}
+
+func scrollToShow(target, first, visible int) int {
+	return min(target, max(first, target-visible+1))
 }
 
 func (m *Model) Scroll(d int) { m.scrollRow = max(0, min(m.scrollRow+d, len(m.Buf.Lines)-1)) }
@@ -218,27 +213,29 @@ func (c cell) style() lipgloss.Style {
 	if s, ok := styleCache[c]; ok {
 		return s
 	}
-	s := lipgloss.NewStyle()
-	if c.fg != "" {
-		s = s.Foreground(c.fg)
-	}
-	switch {
-	case c.sel:
-		s = s.Background(theme.SelBg)
-	case c.match:
-		s = s.Background(theme.MatchBg)
-	case c.line:
-		s = s.Background(theme.CursorRow)
-	}
-	if c.cur {
-		s = s.Reverse(true)
-	}
-	if c.diag == SevError || c.diag == SevWarning {
-		s = s.Underline(true)
-	}
+	s := lipgloss.NewStyle().
+		Foreground(c.fg).
+		Background(c.background()).
+		Reverse(c.cur).
+		Underline(c.diag.isProblem())
 	styleCache[c] = s
 	return s
 }
+
+func (c cell) background() lipgloss.TerminalColor {
+	switch {
+	case c.sel:
+		return theme.SelBg
+	case c.match:
+		return theme.MatchBg
+	case c.line:
+		return theme.CursorRow
+	default:
+		return lipgloss.NoColor{}
+	}
+}
+
+func (s Severity) isProblem() bool { return s == SevError || s == SevWarning }
 
 func (m *Model) View(focused bool) string {
 	b := m.Buf
@@ -337,52 +334,75 @@ func (l lineCtx) cellAt(col int) cell {
 }
 
 func (m *Model) renderLine(row int, focused bool) string {
-	b := m.Buf
 	ctx := m.lineCtx(row, focused)
-	tw := m.textWidth()
-
-	var out, seg strings.Builder
-	var segCell cell
-	flush := func() {
-		out.WriteString(segCell.style().Render(seg.String()))
-		seg.Reset()
+	var runs styledRuns
+	for _, sc := range m.visibleCells(row) {
+		c := ctx.cellAt(sc.col)
+		runs.add(c, glyph(sc.r, sc.width, c.cur), sc.width)
 	}
-	src := b.Lines[row]
-	line := append(src[:len(src):len(src)], ' ')
-	x, used := 0, 0
-	for col, r := range line {
-		w := cellWidth(r, x)
-		x += w
-		if x-w < m.scrollCol || x > m.scrollCol+tw {
-			continue
-		}
-		c := ctx.cellAt(col)
-		if c != segCell {
-			flush()
-			segCell = c
-		}
-		g := glyph(r, w)
-		if c.cur && g == "" {
-			g = " "
-		}
-		seg.WriteString(g)
-		used += w
+	if ctx.curRow {
+		runs.add(cell{line: true}, strings.Repeat(" ", max(0, m.textWidth()-runs.width)), 0)
 	}
-	flush()
-	if ctx.curRow && used < tw {
-		out.WriteString(cell{line: true}.style().Render(strings.Repeat(" ", tw-used)))
-	}
-	return out.String()
+	return runs.String()
 }
 
-func glyph(r rune, w int) string {
-	switch r {
-	case '\t':
-		return strings.Repeat(" ", w)
-	case '\r':
-		return ""
+type screenCell struct {
+	col   int
+	r     rune
+	width int
+}
+
+func (m *Model) visibleCells(row int) []screenCell {
+	src := m.Buf.Lines[row]
+	withCursorSlot := append(src[:len(src):len(src)], ' ')
+	var cells []screenCell
+	x := 0
+	for col, r := range withCursorSlot {
+		w := cellWidth(r, x)
+		if x >= m.scrollCol && x+w <= m.scrollCol+m.textWidth() {
+			cells = append(cells, screenCell{col, r, w})
+		}
+		x += w
 	}
-	return string(r)
+	return cells
+}
+
+type styledRuns struct {
+	out, run strings.Builder
+	style    cell
+	width    int
+}
+
+func (r *styledRuns) add(c cell, text string, width int) {
+	if c != r.style {
+		r.flush()
+		r.style = c
+	}
+	r.run.WriteString(text)
+	r.width += width
+}
+
+func (r *styledRuns) flush() {
+	r.out.WriteString(r.style.style().Render(r.run.String()))
+	r.run.Reset()
+}
+
+func (r *styledRuns) String() string {
+	r.flush()
+	return r.out.String()
+}
+
+func glyph(r rune, width int, underCursor bool) string {
+	switch {
+	case r == '\t':
+		return strings.Repeat(" ", width)
+	case r == '\r' && underCursor:
+		return " "
+	case r == '\r':
+		return ""
+	default:
+		return string(r)
+	}
 }
 
 func (m *Model) TextPosAt(x, y int) (buffer.Pos, bool) {
