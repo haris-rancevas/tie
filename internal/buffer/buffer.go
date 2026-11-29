@@ -332,3 +332,11 @@ func (b *Buffer) WordBounds(p Pos) (Pos, Pos) {
 func (b *Buffer) LineBounds(row int) (Pos, Pos) {
 	return Pos{row, 0}, b.Next(Pos{row, len(b.Lines[row])})
 }
+
+func (b *Buffer) CountMatches(q string) int {
+	n := 0
+	for row := range b.Lines {
+		n += len(b.MatchesInLine(row, q))
+	}
+	return n
+}
