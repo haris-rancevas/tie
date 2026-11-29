@@ -24,7 +24,7 @@ type Dialog struct {
 	original   config.Settings
 	values     map[string]any
 	keymap     config.Keymap
-	themes     []any
+	choiceSets map[string][]any
 	category   int
 	item       int
 	pane       pane
@@ -40,12 +40,14 @@ type Dialog struct {
 	areas      []area
 }
 
-func New(cfg *config.Config, syntaxThemes []string) *Dialog {
-	d := &Dialog{schema: cfg.Schema, original: cfg.Settings, keymap: copyKeymap(cfg.Keymap)}
+func New(cfg *config.Config, choiceSets map[string][]string) *Dialog {
+	d := &Dialog{schema: cfg.Schema, original: cfg.Settings, keymap: copyKeymap(cfg.Keymap), choiceSets: map[string][]any{}}
 	data, _ := json.Marshal(cfg.Settings)
 	json.Unmarshal(data, &d.values)
-	for _, theme := range syntaxThemes {
-		d.themes = append(d.themes, theme)
+	for name, set := range choiceSets {
+		for _, choice := range set {
+			d.choiceSets[name] = append(d.choiceSets[name], choice)
+		}
 	}
 	return d
 }
@@ -172,16 +174,15 @@ func (d *Dialog) activate() {
 func (d *Dialog) change(item config.SettingItem, step int) {
 	if on, isToggle := d.values[item.Key].(bool); isToggle {
 		d.values[item.Key] = !on
-	} else {
-		choices := d.choices(item)
+	} else if choices := d.choices(item); len(choices) > 0 {
 		d.values[item.Key] = choices[(d.choiceIndex(item)+step+len(choices))%len(choices)]
 	}
 	d.dirty = true
 }
 
 func (d *Dialog) choices(item config.SettingItem) []any {
-	if item.ChoicesFrom == "syntaxThemes" {
-		return d.themes
+	if set, named := d.choiceSets[item.ChoicesFrom]; named {
+		return set
 	}
 	return item.Choices
 }

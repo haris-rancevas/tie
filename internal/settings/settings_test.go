@@ -12,7 +12,7 @@ import (
 
 func open(t *testing.T) *Dialog {
 	t.Helper()
-	d := New(config.Default(), []string{"dracula", "monokai", "nord"})
+	d := New(config.Default(), map[string][]string{"syntaxThemes": {"auto", "dracula", "monokai"}, "themes": {"dark", "light"}})
 	d.SetBounds(0, 0, 100, 30)
 	d.View()
 	return d
@@ -48,7 +48,11 @@ func shows(d *Dialog, text string) bool { return strings.Contains(strings.Join(s
 
 func TestShowsCategoriesSettingsAndButtons(t *testing.T) {
 	d := open(t)
-	for _, want := range []string{"Editor", "Files", "Layout", "Git", "Keybindings",
+	if !shows(d, "Theme") || !shows(d, "‹ dark ›") || !shows(d, "‹ auto ›") {
+		t.Fatal("Appearance comes first with the theme pickers")
+	}
+	click(t, d, "Editor")
+	for _, want := range []string{"Appearance", "Editor", "Files", "Layout", "Git", "Keybindings",
 		"Tab width", "How many columns a tab character takes up.", "‹ 4 ›", "‹ 400 ms ›",
 		"[ User ]", "[ Save ]", "[ Cancel ]"} {
 		if !shows(d, want) {
@@ -59,7 +63,7 @@ func TestShowsCategoriesSettingsAndButtons(t *testing.T) {
 
 func TestKeyboardToggleAndSave(t *testing.T) {
 	d := open(t)
-	press(d, key(tea.KeyDown), key(tea.KeyTab), key(tea.KeySpace))
+	press(d, key(tea.KeyDown), key(tea.KeyDown), key(tea.KeyTab), key(tea.KeySpace))
 	if !shows(d, "[x]") {
 		t.Fatal("space should toggle Show hidden files")
 	}
@@ -71,6 +75,7 @@ func TestKeyboardToggleAndSave(t *testing.T) {
 
 func TestMouseChangesValuesAndSaves(t *testing.T) {
 	d := open(t)
+	click(t, d, "Editor")
 	click(t, d, "›")
 	if !shows(d, "‹ 8 ›") {
 		t.Fatal("clicking › should pick the next tab width")
@@ -132,5 +137,14 @@ func TestRecordingANewKeybinding(t *testing.T) {
 	global := d.Keymap().Global
 	if global["ctrl+t"] != "goToDefinition" || global["ctrl+d"] != "" {
 		t.Fatalf("global keymap %v", global)
+	}
+}
+
+func TestThemePickerCycles(t *testing.T) {
+	d := open(t)
+	click(t, d, "›")
+	click(t, d, "[ Save ]")
+	if d.Settings().Theme != "light" {
+		t.Fatalf("theme %q", d.Settings().Theme)
 	}
 }

@@ -17,6 +17,7 @@ import (
 	"ide/internal/palette"
 	"ide/internal/prompt"
 	"ide/internal/settings"
+	"ide/internal/theme"
 )
 
 type focus int
@@ -67,6 +68,7 @@ type Model struct {
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
 	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, draggedTab: -1, openMenuTitle: -1, trashDir: files.TrashDir()}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
+	theme.Apply(cfg.ActiveTheme())
 	return m
 }
 
@@ -134,7 +136,7 @@ func (m *Model) load(path string) error {
 	if bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0 {
 		return fmt.Errorf("%s looks binary, not opened", filepath.Base(path))
 	}
-	m.tabs = append(m.tabs, editor.New(path, string(data), m.cfg.Settings, m.cfg.Keymap.Editor))
+	m.tabs = append(m.tabs, editor.New(path, string(data), m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor))
 	m.active = len(m.tabs) - 1
 	m.resize()
 	m.setFocus(focusEditor)

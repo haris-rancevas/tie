@@ -52,5 +52,7 @@
       "color": "#c74e39",
       "glyph": "▁"
     }
-  }
+  },
+  "name": "Dark",
+  "syntaxTheme": "monokai"
 }

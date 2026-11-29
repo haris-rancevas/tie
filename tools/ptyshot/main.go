@@ -18,14 +18,15 @@ func main() {
 	cols := flag.Int("cols", 120, "terminal width")
 	rows := flag.Int("rows", 30, "terminal height")
 	settle := flag.Duration("settle", 2*time.Second, "wait after each step")
+	backgrounds := flag.Bool("backgrounds", false, "also report how many cells use each background color")
 	flag.Parse()
-	if err := run(*cols, *rows, *settle, flag.Args()); err != nil {
+	if err := run(*cols, *rows, *settle, *backgrounds, flag.Args()); err != nil {
 		fmt.Fprintln(os.Stderr, "ptyshot:", err)
 		os.Exit(1)
 	}
 }
 
-func run(cols, rows int, settle time.Duration, args []string) error {
+func run(cols, rows int, settle time.Duration, backgrounds bool, args []string) error {
 	if len(args) < 1 {
 		return fmt.Errorf("usage: ptyshot [flags] <binary> [arg] [-- step...]; steps: move:X,Y click:X,Y key:TEXT")
 	}
@@ -45,7 +46,24 @@ func run(cols, rows int, settle time.Duration, args []string) error {
 		time.Sleep(settle)
 	}
 	fmt.Println(screen.String())
+	if backgrounds {
+		printBackgrounds(screen, cols, rows)
+	}
 	return nil
+}
+
+func printBackgrounds(screen vt10x.Terminal, cols, rows int) {
+	screen.Lock()
+	defer screen.Unlock()
+	counts := map[vt10x.Color]int{}
+	for y := 0; y < rows; y++ {
+		for x := 0; x < cols; x++ {
+			counts[screen.Cell(x, y).BG]++
+		}
+	}
+	for color, n := range counts {
+		fmt.Printf("background %06x: %d cells\n", uint32(color), n)
+	}
 }
 
 type terminalReplies struct{ tty io.Writer }

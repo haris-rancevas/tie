@@ -1,0 +1,58 @@
+{
+  "background": "#000000",
+  "panelBackground": "#000000",
+  "border": "#6fc3df",
+  "foreground": "#ffffff",
+  "muted": "#bbbbbb",
+  "accent": "#f38518",
+  "selection": "#264f78",
+  "searchMatch": "#5a4b00",
+  "cursorLine": "#111111",
+  "error": "#ff5555",
+  "warning": "#ffd700",
+  "statusBar": "#000000",
+  "brightText": "#ffffff",
+  "darkText": "#000000",
+  "git": {
+    "modified": {
+      "color": "#e2c08d",
+      "badge": "M"
+    },
+    "added": {
+      "color": "#81b88b",
+      "badge": "A"
+    },
+    "untracked": {
+      "color": "#73c991",
+      "badge": "U"
+    },
+    "deleted": {
+      "color": "#c74e39",
+      "badge": "D"
+    },
+    "renamed": {
+      "color": "#73c991",
+      "badge": "R"
+    },
+    "conflicted": {
+      "color": "#e4676b",
+      "badge": "!"
+    }
+  },
+  "gitGutter": {
+    "added": {
+      "color": "#587c0c",
+      "glyph": "▎"
+    },
+    "modified": {
+      "color": "#0c7d9d",
+      "glyph": "▎"
+    },
+    "deletedBelow": {
+      "color": "#c74e39",
+      "glyph": "▁"
+    }
+  },
+  "name": "High Contrast",
+  "syntaxTheme": "native"
+}

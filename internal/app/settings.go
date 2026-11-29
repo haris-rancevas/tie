@@ -6,11 +6,15 @@ import (
 
 	"ide/config"
 	"ide/internal/settings"
+	"ide/internal/theme"
 )
 
 func (m *Model) openSettings() tea.Cmd {
 	m.clearHover()
-	m.settings = settings.New(m.cfg, styles.Names())
+	m.settings = settings.New(m.cfg, map[string][]string{
+		"syntaxThemes": append([]string{"auto"}, styles.Names()...),
+		"themes":       m.cfg.ThemeNames(),
+	})
 	return nil
 }
 
@@ -32,8 +36,9 @@ func (m *Model) closeSettings() {
 
 func (m *Model) applySettings(s config.Settings) {
 	m.cfg.Settings = s
+	theme.Apply(m.cfg.ActiveTheme())
 	for _, e := range m.tabs {
-		e.ApplySettings(s)
+		e.ApplySettings(m.cfg.ResolvedSettings())
 	}
 	m.tree.ShowHidden, m.tree.ShowIgnored = s.ShowHiddenFiles, s.ShowIgnored
 	m.tree.Refresh()

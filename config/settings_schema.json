@@ -1,8 +1,11 @@
 {
   "categories": [
+    { "name": "Appearance", "items": [
+      { "key": "theme", "label": "Theme", "description": "Colors for the whole editor: menus, explorer, tabs, code and status bar.", "choicesFrom": "themes" },
+      { "key": "syntaxTheme", "label": "Syntax theme", "description": "Color scheme used to highlight code; auto follows the theme.", "choicesFrom": "syntaxThemes" }
+    ]},
     { "name": "Editor", "items": [
       { "key": "tabWidth", "label": "Tab width", "description": "How many columns a tab character takes up.", "choices": [2, 4, 8] },
-      { "key": "syntaxTheme", "label": "Syntax theme", "description": "Color scheme used to highlight code.", "choicesFrom": "syntaxThemes" },
       { "key": "hoverDelayMs", "label": "Hover delay", "description": "How long the pointer rests on code before its documentation appears.", "choices": [200, 400, 700, 1000], "unit": "ms" },
       { "key": "multiClickMs", "label": "Double-click speed", "description": "Longest pause between clicks that still counts as a double or triple click.", "choices": [250, 400, 600], "unit": "ms" }
     ]},

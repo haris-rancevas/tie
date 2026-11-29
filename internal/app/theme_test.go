@@ -3,11 +3,14 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
+
+	"ide/config"
 )
 
 func TestChangingSyntaxThemeRecolorsOpenEditors(t *testing.T) {
@@ -38,4 +41,23 @@ func TestSyntaxThemeChangedThroughSettingsDialog(t *testing.T) {
 		t.Fatalf("theme still %q", m.cfg.Settings.SyntaxTheme)
 	}
 	t.Logf("theme now %q", m.cfg.Settings.SyntaxTheme)
+}
+
+func TestThemeBackgroundIsPaintedEverywhere(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+	m := openA(t)
+	light := m.cfg.Settings
+	light.Theme = "light"
+	m.applySettings(light)
+	defer m.applySettings(config.Default().Settings)
+	view := m.View()
+	background := "\x1b[48;2;255;255;255m"
+	if !strings.HasPrefix(view, background) {
+		t.Fatalf("screen should start on the theme background: %q", view[:20])
+	}
+	inner := strings.TrimSuffix(view, "\x1b[0m")
+	if strings.Count(inner, "\x1b[0m") != strings.Count(inner, "\x1b[0m"+background) {
+		t.Fatal("every reset inside the screen must restore the theme background")
+	}
 }

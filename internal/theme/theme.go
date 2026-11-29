@@ -1,6 +1,8 @@
 package theme
 
 import (
+	"strings"
+
 	"github.com/charmbracelet/lipgloss"
 
 	"ide/config"
@@ -18,7 +20,7 @@ var (
 
 var Generation int
 
-func init() { Apply(config.Default().Theme) }
+func init() { Apply(config.Default().ActiveTheme()) }
 
 func Apply(t config.Theme) {
 	Generation++
@@ -55,4 +57,15 @@ func GitGutter(name string) string {
 		return " "
 	}
 	return lipgloss.NewStyle().Foreground(lipgloss.Color(marker.Color)).Render(marker.Glyph)
+}
+
+const reset = "\x1b[0m"
+
+func PaintBackground(screen string) string {
+	sequence := lipgloss.ColorProfile().Color(string(Bg)).Sequence(true)
+	if sequence == "" {
+		return screen
+	}
+	background := "\x1b[" + sequence + "m"
+	return background + strings.ReplaceAll(screen, reset, reset+background) + reset
 }

@@ -12,7 +12,7 @@ func TestDefaultsLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Settings.TabWidth != 4 || c.Theme.Accent == "" || c.Icons.ByExtension[".go"].Glyph == "" {
+	if c.Settings.TabWidth != 4 || c.ActiveTheme().Accent == "" || c.Icons.ByExtension[".go"].Glyph == "" {
 		t.Fatalf("defaults not loaded: %+v", c.Settings)
 	}
 	if c.Languages.Extensions[".go"].Server != "go" || c.Languages.Servers["go"][0] != "gopls" {
@@ -41,9 +41,9 @@ func TestUserFilesOverrideOnlyWhatTheyMention(t *testing.T) {
 
 func TestBrokenUserFileNamesTheFile(t *testing.T) {
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "theme.json"), []byte(`{oops`), 0o644)
+	os.WriteFile(filepath.Join(dir, "keymap.json"), []byte(`{oops`), 0o644)
 	_, err := Load(dir)
-	if err == nil || !strings.Contains(err.Error(), "theme.json") {
+	if err == nil || !strings.Contains(err.Error(), "keymap.json") {
 		t.Fatalf("err %v", err)
 	}
 }
@@ -104,5 +104,29 @@ func TestSaveKeymapRoundTrips(t *testing.T) {
 	again, _ := Load(dir)
 	if again.Keymap.Global["ctrl+t"] != "save" {
 		t.Fatal("keymap not saved")
+	}
+}
+
+func TestThemesAndAutoSyntax(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "themes"), 0o755)
+	os.WriteFile(filepath.Join(dir, "themes", "mine.json"), []byte(`{"name": "Mine", "accent": "#ff00ff"}`), 0o644)
+	c, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(c.ThemeNames(), ","); got != "dark,high-contrast,light,mine,nord" {
+		t.Fatalf("themes %s", got)
+	}
+	if c.Themes["mine"].Accent != "#ff00ff" || c.Themes["mine"].Background == "" {
+		t.Fatal("custom themes start from dark and override what they set")
+	}
+	c.Settings.Theme = "light"
+	if c.ResolvedSettings().SyntaxTheme != "github" {
+		t.Fatalf("auto syntax for light: %q", c.ResolvedSettings().SyntaxTheme)
+	}
+	c.Settings.SyntaxTheme = "dracula"
+	if c.ResolvedSettings().SyntaxTheme != "dracula" {
+		t.Fatal("explicit syntax theme wins")
 	}
 }

@@ -6,12 +6,15 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 )
 
-//go:embed *.json
+//go:embed *.json themes/*.json
 var defaults embed.FS
 
 type Settings struct {
@@ -23,6 +26,7 @@ type Settings struct {
 	MaxFileBytes    int64     `json:"maxFileBytes"`
 	ShowHiddenFiles bool      `json:"showHiddenFiles"`
 	ShowIgnored     bool      `json:"showIgnoredFiles"`
+	Theme           string    `json:"theme"`
 	GitRefreshMs    int       `json:"gitRefreshMs"`
 	StatusBar       StatusBar `json:"statusBar"`
 }
@@ -38,6 +42,8 @@ func (s Settings) HoverDelay() time.Duration { return time.Duration(s.HoverDelay
 func (s Settings) MultiClick() time.Duration { return time.Duration(s.MultiClickMs) * time.Millisecond }
 
 type Theme struct {
+	Name            string            `json:"name"`
+	SyntaxTheme     string            `json:"syntaxTheme"`
 	Background      string            `json:"background"`
 	PanelBackground string            `json:"panelBackground"`
 	Border          string            `json:"border"`
@@ -133,7 +139,7 @@ type SettingsSchema struct {
 type Config struct {
 	Dir       string
 	Settings  Settings
-	Theme     Theme
+	Themes    map[string]Theme
 	Icons     Icons
 	Languages Languages
 	Keymap    Keymap
@@ -144,7 +150,6 @@ type Config struct {
 func (c *Config) files() map[string]any {
 	return map[string]any{
 		"settings.json":        &c.Settings,
-		"theme.json":           &c.Theme,
 		"icons.json":           &c.Icons,
 		"languages.json":       &c.Languages,
 		"keymap.json":          &c.Keymap,
@@ -163,7 +168,51 @@ func Load(userDir string) (*Config, error) {
 			return nil, err
 		}
 	}
-	return c, nil
+	themes, err := loadThemes(userDir)
+	c.Themes = themes
+	return c, err
+}
+
+func loadThemes(userDir string) (map[string]Theme, error) {
+	themes := map[string]Theme{}
+	builtIn, _ := fs.Glob(defaults, "themes/*.json")
+	for _, path := range builtIn {
+		var t Theme
+		if err := loadDefault(path, &t); err != nil {
+			return nil, err
+		}
+		themes[themeKey(path)] = t
+	}
+	custom, _ := filepath.Glob(filepath.Join(userDir, "themes", "*.json"))
+	for _, path := range custom {
+		t := themes["dark"]
+		if err := loadUserOverride(filepath.Dir(path), filepath.Base(path), &t); err != nil {
+			return nil, err
+		}
+		themes[themeKey(path)] = t
+	}
+	return themes, nil
+}
+
+func themeKey(path string) string { return strings.TrimSuffix(filepath.Base(path), ".json") }
+
+func (c *Config) ActiveTheme() Theme {
+	if t, ok := c.Themes[c.Settings.Theme]; ok {
+		return t
+	}
+	return c.Themes["dark"]
+}
+
+func (c *Config) ResolvedSettings() Settings {
+	s := c.Settings
+	if s.SyntaxTheme == "" || s.SyntaxTheme == "auto" {
+		s.SyntaxTheme = c.ActiveTheme().SyntaxTheme
+	}
+	return s
+}
+
+func (c *Config) ThemeNames() []string {
+	return slices.Sorted(maps.Keys(c.Themes))
 }
 
 func Default() *Config {

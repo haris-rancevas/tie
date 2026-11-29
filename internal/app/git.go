@@ -92,7 +92,7 @@ func (m *Model) gotDiff(msg diffMsg) {
 
 func (m *Model) openReadOnly(name, content string) {
 	m.closeTabNamed(name)
-	e := editor.New(name, content, m.cfg.Settings, m.cfg.Keymap.Editor)
+	e := editor.New(name, content, m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
 	e.Buf.ReadOnly = true
 	m.tabs = append(m.tabs, e)
 	m.active = len(m.tabs) - 1
