@@ -12,6 +12,7 @@
     "ctrl+k": "hover",
     "ctrl+d": "goToDefinition",
     "ctrl+o": "settings",
+    "ctrl+p": "palette",
     "ctrl+g": "showDiff"
   },
   "editor": {

@@ -29,6 +29,8 @@ func (m *Model) withOverlay(screen string) string {
 		return m.placeSettings(screen)
 	case m.menu != nil:
 		return overlay(screen, m.menu.View(), m.menu.X, m.menu.Y)
+	case m.palette != nil:
+		return m.placePalette(screen)
 	case m.hover.popup != "":
 		return m.placePopup(screen)
 	default:

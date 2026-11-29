@@ -47,6 +47,8 @@ var commands = map[string]command{
 	"showDiff":         withEditor((*Model).showDiff),
 	"nextDiagnostic":   withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextDiagnostic(); return nil }),
 	"toggleLineEnding": withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.Buf.SetCRLF(!e.Buf.UsesCRLF()); return nil }),
+	"palette":          func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette("") },
+	"goToLine":         withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
 	"goToDefinition":   withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
 }
 
@@ -66,6 +68,8 @@ func (m *Model) modalKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	switch {
 	case m.menu != nil:
 		return m.menuKey(msg), true
+	case m.palette != nil:
+		return m.paletteInput(msg), true
 	case m.prompt != nil:
 		return m.promptKey(msg), true
 	case m.focus == focusFind:
@@ -219,6 +223,8 @@ func (m *Model) modalMouse(msg tea.MouseMsg) (tea.Cmd, bool) {
 		return nil, true
 	case m.menu != nil:
 		return m.menuMouse(msg), true
+	case m.palette != nil:
+		return m.paletteInput(msg), true
 	case m.continueDrag(msg):
 		return nil, true
 	default:

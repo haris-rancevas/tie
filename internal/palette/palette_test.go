@@ -1,0 +1,113 @@
+package palette
+
+import (
+	"strings"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+)
+
+func sample() *Model {
+	p := New(Sources{
+		Files:    []string{"cmd/ide/main.go", "internal/app/app.go", "internal/editor/editor.go", "README.md"},
+		Commands: []Entry{{Label: "Save", Action: "save"}, {Label: "Toggle Hidden Files", Action: "toggleHidden"}},
+		Buffers:  []string{"internal/app/app.go", "notes.txt"},
+	}, "")
+	p.SetBounds(0, 0, 60, 12)
+	return p
+}
+
+func typeText(p *Model, text string) {
+	for _, r := range text {
+		p.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+	}
+}
+
+func enter(p *Model) (Entry, bool) { return p.Update(tea.KeyMsg{Type: tea.KeyEnter}) }
+
+func TestFuzzyFindsFiles(t *testing.T) {
+	p := sample()
+	typeText(p, "edtr")
+	chosen, done := enter(p)
+	if !done || chosen.Path != "internal/editor/editor.go" {
+		t.Fatalf("chose %+v", chosen)
+	}
+}
+
+func TestCommandMode(t *testing.T) {
+	p := sample()
+	typeText(p, ">hidden")
+	chosen, _ := enter(p)
+	if chosen.Action != "toggleHidden" {
+		t.Fatalf("chose %+v", chosen)
+	}
+}
+
+func TestBufferMode(t *testing.T) {
+	p := sample()
+	typeText(p, "#notes")
+	chosen, _ := enter(p)
+	if chosen.Buffer != "notes.txt" {
+		t.Fatalf("chose %+v", chosen)
+	}
+}
+
+func TestGoToLineMode(t *testing.T) {
+	p := sample()
+	typeText(p, ":42")
+	chosen, _ := enter(p)
+	if chosen.Line != 42 {
+		t.Fatalf("chose %+v", chosen)
+	}
+}
+
+func TestStartsWithPrefix(t *testing.T) {
+	p := New(Sources{}, ":")
+	typeText(p, "7")
+	if chosen, _ := enter(p); chosen.Line != 7 {
+		t.Fatalf("chose %+v", chosen)
+	}
+}
+
+func TestEscClosesWithoutChoice(t *testing.T) {
+	p := sample()
+	if chosen, done := p.Update(tea.KeyMsg{Type: tea.KeyEsc}); !done || chosen != (Entry{}) {
+		t.Fatal("esc closes without a choice")
+	}
+}
+
+func TestArrowsAndClickPickEntries(t *testing.T) {
+	p := sample()
+	p.Update(tea.KeyMsg{Type: tea.KeyDown})
+	if chosen, _ := enter(p); chosen.Path != "internal/app/app.go" {
+		t.Fatalf("down then enter chose %+v", chosen)
+	}
+	p = sample()
+	view := strings.Split(ansi.Strip(p.View()), "\n")
+	for y, line := range view {
+		if strings.Contains(line, "README.md") {
+			chosen, done := p.Update(tea.MouseMsg{X: 5, Y: y, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
+			if !done || chosen.Path != "README.md" {
+				t.Fatalf("click chose %+v", chosen)
+			}
+			return
+		}
+	}
+	t.Fatal("README.md not shown")
+}
+
+func TestHoverMovesCursorAndOutsideClickCloses(t *testing.T) {
+	p := sample()
+	p.View()
+	p.Update(tea.MouseMsg{X: 5, Y: 4, Action: tea.MouseActionMotion})
+	if p.cursor != 2 {
+		t.Fatalf("hover cursor %d", p.cursor)
+	}
+	if _, done := p.Update(tea.MouseMsg{X: 5, Y: 1, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft}); done {
+		t.Fatal("clicking the input row keeps the palette open")
+	}
+	if chosen, done := p.Update(tea.MouseMsg{X: 90, Y: 1, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft}); !done || chosen != (Entry{}) {
+		t.Fatal("clicking outside closes")
+	}
+}

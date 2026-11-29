@@ -1,0 +1,190 @@
+package palette
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/charmbracelet/bubbles/textinput"
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/sahilm/fuzzy"
+
+	"ide/internal/theme"
+)
+
+type Entry struct {
+	Label  string
+	Path   string
+	Action string
+	Buffer string
+	Line   int
+}
+
+type Sources struct {
+	Files    []string
+	Commands []Entry
+	Buffers  []string
+}
+
+type Model struct {
+	sources    Sources
+	input      textinput.Model
+	matches    []Entry
+	cursor     int
+	x, y, w, h int
+	rowsTop    int
+}
+
+func New(sources Sources, prefix string) *Model {
+	input := textinput.New()
+	input.Prompt = ""
+	input.SetValue(prefix)
+	input.CursorEnd()
+	input.Focus()
+	p := &Model{sources: sources, input: input}
+	p.filter()
+	return p
+}
+
+func (p *Model) SetBounds(x, y, w, h int) { p.x, p.y, p.w, p.h = x, y, w, h }
+
+type mode struct {
+	prefix  string
+	entries func(s Sources) []Entry
+}
+
+var modes = []mode{
+	{">", func(s Sources) []Entry { return s.Commands }},
+	{"#", func(s Sources) []Entry { return labeled(s.Buffers, func(e *Entry, b string) { e.Buffer = b }) }},
+	{"", func(s Sources) []Entry { return labeled(s.Files, func(e *Entry, f string) { e.Path = f }) }},
+}
+
+func labeled(items []string, set func(*Entry, string)) []Entry {
+	entries := make([]Entry, len(items))
+	for i, item := range items {
+		entries[i].Label = item
+		set(&entries[i], item)
+	}
+	return entries
+}
+
+func (p *Model) filter() {
+	p.cursor = 0
+	text := p.input.Value()
+	if line, isLine := strings.CutPrefix(text, ":"); isLine {
+		p.matches = goToLine(line)
+		return
+	}
+	for _, m := range modes {
+		if query, ok := strings.CutPrefix(text, m.prefix); ok {
+			p.matches = fuzzyMatch(m.entries(p.sources), strings.TrimSpace(query))
+			return
+		}
+	}
+}
+
+func goToLine(text string) []Entry {
+	n, err := strconv.Atoi(strings.TrimSpace(text))
+	if err != nil || n < 1 {
+		return nil
+	}
+	return []Entry{{Label: "Go to line " + strconv.Itoa(n), Line: n}}
+}
+
+type labels []Entry
+
+func (l labels) String(i int) string { return l[i].Label }
+func (l labels) Len() int            { return len(l) }
+
+func fuzzyMatch(entries []Entry, query string) []Entry {
+	if query == "" {
+		return entries
+	}
+	found := fuzzy.FindFrom(query, labels(entries))
+	matches := make([]Entry, len(found))
+	for i, f := range found {
+		matches[i] = entries[f.Index]
+	}
+	return matches
+}
+
+func (p *Model) Update(msg tea.Msg) (Entry, bool) {
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		return p.key(msg)
+	case tea.MouseMsg:
+		return p.mouse(msg)
+	}
+	return Entry{}, false
+}
+
+func (p *Model) key(msg tea.KeyMsg) (Entry, bool) {
+	switch msg.Type {
+	case tea.KeyEsc:
+		return Entry{}, true
+	case tea.KeyEnter:
+		return p.chosen()
+	case tea.KeyUp:
+		p.cursor = max(0, p.cursor-1)
+	case tea.KeyDown:
+		p.cursor = min(len(p.matches)-1, p.cursor+1)
+	default:
+		p.input, _ = p.input.Update(msg)
+		p.filter()
+	}
+	return Entry{}, false
+}
+
+func (p *Model) chosen() (Entry, bool) {
+	if p.cursor < 0 || p.cursor >= len(p.matches) {
+		return Entry{}, false
+	}
+	return p.matches[p.cursor], true
+}
+
+func (p *Model) mouse(msg tea.MouseMsg) (Entry, bool) {
+	row := msg.Y - p.rowsTop
+	inside := msg.X >= p.x && msg.X < p.x+p.w && msg.Y >= p.y && msg.Y < p.y+p.h
+	isPress := msg.Action == tea.MouseActionPress
+	switch {
+	case !inside:
+		return Entry{}, isPress
+	case row < 0 || row >= p.visibleCount():
+		return Entry{}, false
+	case isPress:
+		p.cursor = p.firstVisible() + row
+		return p.chosen()
+	default:
+		p.cursor = p.firstVisible() + row
+		return Entry{}, false
+	}
+}
+
+func (p *Model) listHeight() int { return max(1, p.h-4) }
+
+func (p *Model) firstVisible() int { return max(0, p.cursor-p.listHeight()+1) }
+
+func (p *Model) visibleCount() int { return min(p.listHeight(), len(p.matches)-p.firstVisible()) }
+
+func (p *Model) View() string {
+	width := max(10, p.w-2)
+	rows := []string{theme.Prompt.Width(width).Render(" " + p.input.View())}
+	p.rowsTop = p.y + 2
+	start := p.firstVisible()
+	for i := start; i < start+p.visibleCount(); i++ {
+		rows = append(rows, p.row(i, width))
+	}
+	if len(p.matches) == 0 {
+		rows = append(rows, theme.Gutter.Render(" No matches"))
+	}
+	frame := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(theme.Accent).Width(width)
+	return frame.Render(strings.Join(rows, "\n"))
+}
+
+func (p *Model) row(i, width int) string {
+	style := lipgloss.NewStyle().Foreground(theme.Fg).Width(width)
+	if i == p.cursor {
+		style = style.Background(theme.SelBg)
+	}
+	return style.Render(" " + p.matches[i].Label)
+}

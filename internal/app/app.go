@@ -14,6 +14,7 @@ import (
 	"ide/internal/files"
 	"ide/internal/filetree"
 	"ide/internal/menu"
+	"ide/internal/palette"
 	"ide/internal/prompt"
 	"ide/internal/settings"
 )
@@ -53,6 +54,7 @@ type Model struct {
 	startup              tea.Cmd
 	settings             *settings.Dialog
 	menu                 *menu.Model
+	palette              *palette.Model
 	prompt               *prompt.Model
 	applyPrompt          func(value string) tea.Cmd
 	explorerTarget       string
