@@ -8,7 +8,6 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/internal/icons"
 	"ide/internal/theme"
 )
 
@@ -35,35 +34,31 @@ func (m *Model) tabBar() string {
 		bar.WriteString(labels[i])
 		x += w
 	}
-	return bar.String() + theme.TabBar.Render(strings.Repeat(" ", width-x))
+	return bar.String() + strings.Repeat(" ", width-x)
 }
 
 func (m *Model) tabLabel(i int) string {
 	t := m.tabs[i]
-	style, bg := m.tabStyle(i)
-	icon := icons.For(t.Path, false, false).Render(bg)
-	name := style.Render(" " + filepath.Base(t.Path) + unsavedMark(t.Buf.Dirty) + "  ")
-	return style.Render("  ") + icon + name + m.closeMark(i, style) + style.Render("  ")
+	name := m.tabStyle(i).Render(filepath.Base(t.Path) + unsavedMark(t.Buf.Dirty))
+	return " " + name + " " + m.closeMark(i) + "  "
 }
 
-func (m *Model) tabStyle(i int) (lipgloss.Style, lipgloss.TerminalColor) {
+func (m *Model) tabStyle(i int) lipgloss.Style {
 	switch {
 	case i == m.active:
-		return theme.TabActive, theme.Bg
+		return theme.TabActive
 	case i == m.tabHover:
-		return theme.TabHover, theme.CursorRow
+		return theme.TabHover
 	default:
-		return theme.Tab, theme.PanelBg
+		return theme.Tab
 	}
 }
 
-func (m *Model) closeMark(i int, style lipgloss.Style) string {
-	switch {
-	case i == m.tabHover:
-		return style.Foreground(theme.ErrorFg).Bold(true).Render("✕")
-	default:
-		return style.Render("×")
+func (m *Model) closeMark(i int) string {
+	if i == m.tabHover {
+		return lipgloss.NewStyle().Foreground(theme.ErrorFg).Bold(true).Render("✕")
 	}
+	return theme.Tab.Render("×")
 }
 
 func firstVisibleTab(labels []string, active, width int) int {

@@ -382,3 +382,14 @@ func TestSidebarShrinksOnNarrowWindows(t *testing.T) {
 		t.Fatal("wide windows use the configured width")
 	}
 }
+
+func TestTabsArePlainTextWithoutIcons(t *testing.T) {
+	m := openTwoTabs(t)
+	label := ansi.Strip(m.tabLabel(0))
+	if strings.TrimSpace(label) != "a.txt ×" {
+		t.Fatalf("label %q", label)
+	}
+	if m.tabLabel(1) == m.tabLabel(0) {
+		t.Fatal("active tab must look different")
+	}
+}
