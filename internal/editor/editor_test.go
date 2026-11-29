@@ -3,6 +3,7 @@ package editor
 import (
 	"strings"
 	"testing"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -237,5 +238,48 @@ func TestTextPosAtAndCursorScreen(t *testing.T) {
 	m.Buf.MoveTo(buffer.Pos{Row: 0, Col: 2}, false)
 	if x, y := m.CursorScreen(); x != 8 || y != 0 {
 		t.Fatalf("cursor screen %d,%d", x, y)
+	}
+}
+
+type fakeClock struct{ now time.Time }
+
+func (c *fakeClock) advance(d time.Duration) time.Time { c.now = c.now.Add(d); return c.now }
+
+func editorWithClock(src string) (*Model, *fakeClock) {
+	m := newEd(src)
+	clock := &fakeClock{now: time.Unix(0, 0)}
+	m.now = func() time.Time { return clock.now }
+	return m, clock
+}
+
+func clickTimes(m *Model, clock *fakeClock, x, y, times int, gap time.Duration) {
+	for i := 0; i < times; i++ {
+		clock.advance(gap)
+		m.Mouse(press(x, y))
+		m.Mouse(tea.MouseMsg{X: x, Y: y, Action: tea.MouseActionRelease})
+	}
+}
+
+func TestDoubleClickSelectsWord(t *testing.T) {
+	m, clock := editorWithClock("hello world")
+	clickTimes(m, clock, 3+7, 0, 2, 100*time.Millisecond)
+	if got := m.Buf.SelectedText(); got != "world" {
+		t.Fatalf("selected %q", got)
+	}
+}
+
+func TestTripleClickSelectsLine(t *testing.T) {
+	m, clock := editorWithClock("hello world\nnext")
+	clickTimes(m, clock, 3+7, 0, 3, 100*time.Millisecond)
+	if got := m.Buf.SelectedText(); got != "hello world\n" {
+		t.Fatalf("selected %q", got)
+	}
+}
+
+func TestSlowClicksOnlyMoveTheCursor(t *testing.T) {
+	m, clock := editorWithClock("hello world")
+	clickTimes(m, clock, 3+7, 0, 2, time.Second)
+	if m.Buf.SelectedText() != "" {
+		t.Fatal("slow clicks should not select")
 	}
 }

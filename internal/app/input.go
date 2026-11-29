@@ -32,10 +32,7 @@ var commands = map[string]command{
 		return nil
 	},
 	"ctrl+s": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.save(); return nil }),
-	"ctrl+b": func(m *Model, _ *editor.Model, _ string) tea.Cmd {
-		m.setFocus(map[focus]focus{focusTree: focusEditor}[m.focus])
-		return nil
-	},
+	"ctrl+b": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.toggleTreeFocus(); return nil }),
 	"ctrl+]": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.active = (m.active + 1) % len(m.tabs); return nil }),
 	"ctrl+f": withEditor(func(m *Model, e *editor.Model) tea.Cmd {
 		m.focus, m.find = focusFind, e.Buf.SelectedText()
@@ -268,4 +265,12 @@ func wheelDelta(msg tea.MouseMsg) int {
 		return -3
 	}
 	return 3
+}
+
+func (m *Model) toggleTreeFocus() {
+	if m.focus == focusTree {
+		m.setFocus(focusEditor)
+	} else {
+		m.setFocus(focusTree)
+	}
 }

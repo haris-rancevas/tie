@@ -311,3 +311,24 @@ func (b *Buffer) RuneCol(row, units int) int {
 	}
 	return col
 }
+
+func isWordRune(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
+
+func (b *Buffer) WordBounds(p Pos) (Pos, Pos) {
+	line := b.Lines[p.Row]
+	if p.Col >= len(line) || !isWordRune(line[p.Col]) {
+		return p, Pos{p.Row, min(p.Col+1, len(line))}
+	}
+	start, end := p.Col, p.Col
+	for start > 0 && isWordRune(line[start-1]) {
+		start--
+	}
+	for end < len(line) && isWordRune(line[end]) {
+		end++
+	}
+	return Pos{p.Row, start}, Pos{p.Row, end}
+}
+
+func (b *Buffer) LineBounds(row int) (Pos, Pos) {
+	return Pos{row, 0}, b.Next(Pos{row, len(b.Lines[row])})
+}

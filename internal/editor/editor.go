@@ -3,6 +3,7 @@ package editor
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -39,10 +40,12 @@ type Model struct {
 	scrollRow, scrollCol int
 	w, h                 int
 	dragging             bool
+	clicks               clickCounter
+	now                  func() time.Time
 }
 
 func New(path, content string) *Model {
-	return &Model{Buf: buffer.New(content), Path: path, highlighter: newHighlighter(path)}
+	return &Model{Buf: buffer.New(content), Path: path, highlighter: newHighlighter(path), now: time.Now}
 }
 
 func (m *Model) SetSize(w, h int) { m.w, m.h = w, h }
@@ -174,12 +177,7 @@ func (m *Model) Mouse(msg tea.MouseMsg) {
 	case msg.Button == tea.MouseButtonWheelDown:
 		m.Scroll(3)
 	case msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft:
-		p := m.posAtPoint(msg.X, msg.Y)
-		m.Buf.MoveTo(p, msg.Shift)
-		if !msg.Shift {
-			m.Buf.Select(p, p)
-		}
-		m.dragging = true
+		m.press(m.posAtPoint(msg.X, msg.Y), msg.Shift)
 	case msg.Action == tea.MouseActionMotion && m.dragging:
 		m.Buf.MoveTo(m.posAtPoint(msg.X, msg.Y), true)
 		m.follow()
@@ -424,3 +422,40 @@ func (m *Model) GoTo(p buffer.Pos) {
 }
 
 func (m *Model) Dragging() bool { return m.dragging }
+
+const multiClickWindow = 400 * time.Millisecond
+
+type clickCounter struct {
+	pos   buffer.Pos
+	at    time.Time
+	count int
+}
+
+func (c *clickCounter) register(p buffer.Pos, at time.Time) int {
+	isRepeat := p == c.pos && at.Sub(c.at) < multiClickWindow
+	if !isRepeat {
+		c.count = 0
+	}
+	c.count = c.count%3 + 1
+	c.pos, c.at = p, at
+	return c.count
+}
+
+func (m *Model) press(p buffer.Pos, extend bool) {
+	m.dragging = true
+	switch m.clicks.register(p, m.now()) {
+	case 2:
+		m.Buf.Select(m.Buf.WordBounds(p))
+	case 3:
+		m.Buf.Select(m.Buf.LineBounds(p.Row))
+	default:
+		m.placeCursor(p, extend)
+	}
+}
+
+func (m *Model) placeCursor(p buffer.Pos, extend bool) {
+	m.Buf.MoveTo(p, extend)
+	if !extend {
+		m.Buf.Select(p, p)
+	}
+}

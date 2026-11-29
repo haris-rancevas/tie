@@ -141,3 +141,25 @@ func TestUTF16Columns(t *testing.T) {
 		t.Fatalf("bad row: %d", got)
 	}
 }
+
+func TestWordBounds(t *testing.T) {
+	b := New("say hello_world2 now")
+	a, z := b.WordBounds(Pos{0, 7})
+	if b.Text(a, z) != "hello_world2" {
+		t.Fatalf("word: %q", b.Text(a, z))
+	}
+	a, z = b.WordBounds(Pos{0, 3})
+	if b.Text(a, z) != " " {
+		t.Fatalf("on a space only the space is selected, got %q", b.Text(a, z))
+	}
+}
+
+func TestLineBounds(t *testing.T) {
+	b := New("one\ntwo")
+	if a, z := b.LineBounds(0); b.Text(a, z) != "one\n" {
+		t.Fatalf("first line %q", b.Text(a, z))
+	}
+	if a, z := b.LineBounds(1); b.Text(a, z) != "two" {
+		t.Fatalf("last line %q", b.Text(a, z))
+	}
+}
