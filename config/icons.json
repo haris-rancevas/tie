@@ -1,0 +1,166 @@
+{
+  "folder": {
+    "glyph": "\uf07b",
+    "color": "#dcb67a"
+  },
+  "folderOpen": {
+    "glyph": "\uf07c",
+    "color": "#dcb67a"
+  },
+  "file": {
+    "glyph": "\uf15b",
+    "color": "#8a8f98"
+  },
+  "byName": {
+    "go.mod": {
+      "glyph": "\ue627",
+      "color": "#00add8"
+    },
+    "go.sum": {
+      "glyph": "\ue627",
+      "color": "#00add8"
+    },
+    "makefile": {
+      "glyph": "\ue615",
+      "color": "#6d8086"
+    },
+    "dockerfile": {
+      "glyph": "\uf308",
+      "color": "#2496ed"
+    },
+    ".gitignore": {
+      "glyph": "\ue702",
+      "color": "#f14e32"
+    },
+    "license": {
+      "glyph": "\uf02d",
+      "color": "#cbcb41"
+    }
+  },
+  "byExtension": {
+    ".go": {
+      "glyph": "\ue627",
+      "color": "#00add8"
+    },
+    ".js": {
+      "glyph": "\ue74e",
+      "color": "#f1e05a"
+    },
+    ".mjs": {
+      "glyph": "\ue74e",
+      "color": "#f1e05a"
+    },
+    ".jsx": {
+      "glyph": "\ue7ba",
+      "color": "#61dafb"
+    },
+    ".ts": {
+      "glyph": "\ue628",
+      "color": "#3178c6"
+    },
+    ".tsx": {
+      "glyph": "\ue7ba",
+      "color": "#3178c6"
+    },
+    ".py": {
+      "glyph": "\ue73c",
+      "color": "#ffd43b"
+    },
+    ".rs": {
+      "glyph": "\ue7a8",
+      "color": "#dea584"
+    },
+    ".c": {
+      "glyph": "\ue61e",
+      "color": "#599eff"
+    },
+    ".h": {
+      "glyph": "\ue61e",
+      "color": "#a074c4"
+    },
+    ".cpp": {
+      "glyph": "\ue61d",
+      "color": "#f34b7d"
+    },
+    ".java": {
+      "glyph": "\ue738",
+      "color": "#cc3e44"
+    },
+    ".rb": {
+      "glyph": "\ue739",
+      "color": "#cc342d"
+    },
+    ".php": {
+      "glyph": "\ue73d",
+      "color": "#a074c4"
+    },
+    ".lua": {
+      "glyph": "\ue620",
+      "color": "#51a0cf"
+    },
+    ".sh": {
+      "glyph": "\uf489",
+      "color": "#89e051"
+    },
+    ".zsh": {
+      "glyph": "\uf489",
+      "color": "#89e051"
+    },
+    ".html": {
+      "glyph": "\ue736",
+      "color": "#e44d26"
+    },
+    ".css": {
+      "glyph": "\ue749",
+      "color": "#42a5f5"
+    },
+    ".scss": {
+      "glyph": "\ue749",
+      "color": "#f55385"
+    },
+    ".json": {
+      "glyph": "\ue60b",
+      "color": "#cbcb41"
+    },
+    ".yaml": {
+      "glyph": "\ue615",
+      "color": "#cb171e"
+    },
+    ".yml": {
+      "glyph": "\ue615",
+      "color": "#cb171e"
+    },
+    ".toml": {
+      "glyph": "\ue615",
+      "color": "#9c4221"
+    },
+    ".md": {
+      "glyph": "\uf48a",
+      "color": "#519aba"
+    },
+    ".txt": {
+      "glyph": "\uf15c",
+      "color": "#8a8f98"
+    },
+    ".sql": {
+      "glyph": "\uf1c0",
+      "color": "#dad8d8"
+    },
+    ".lock": {
+      "glyph": "\uf023",
+      "color": "#8a8f98"
+    },
+    ".png": {
+      "glyph": "\uf1c5",
+      "color": "#a074c4"
+    },
+    ".jpg": {
+      "glyph": "\uf1c5",
+      "color": "#a074c4"
+    },
+    ".svg": {
+      "glyph": "\uf1c5",
+      "color": "#ffb13b"
+    }
+  }
+}

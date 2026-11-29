@@ -1,0 +1,164 @@
+package config
+
+import (
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"time"
+)
+
+//go:embed *.json
+var defaults embed.FS
+
+type Settings struct {
+	TabWidth        int    `json:"tabWidth"`
+	SidebarWidth    int    `json:"sidebarWidth"`
+	SyntaxTheme     string `json:"syntaxTheme"`
+	HoverDelayMs    int    `json:"hoverDelayMs"`
+	MultiClickMs    int    `json:"multiClickMs"`
+	MaxFileBytes    int64  `json:"maxFileBytes"`
+	ShowHiddenFiles bool   `json:"showHiddenFiles"`
+}
+
+func (s Settings) HoverDelay() time.Duration { return time.Duration(s.HoverDelayMs) * time.Millisecond }
+func (s Settings) MultiClick() time.Duration { return time.Duration(s.MultiClickMs) * time.Millisecond }
+
+type Theme struct {
+	Background      string `json:"background"`
+	PanelBackground string `json:"panelBackground"`
+	Border          string `json:"border"`
+	Foreground      string `json:"foreground"`
+	Muted           string `json:"muted"`
+	Accent          string `json:"accent"`
+	Selection       string `json:"selection"`
+	SearchMatch     string `json:"searchMatch"`
+	CursorLine      string `json:"cursorLine"`
+	Error           string `json:"error"`
+	Warning         string `json:"warning"`
+	StatusBar       string `json:"statusBar"`
+	BrightText      string `json:"brightText"`
+	DarkText        string `json:"darkText"`
+}
+
+type Icon struct {
+	Glyph string `json:"glyph"`
+	Color string `json:"color"`
+}
+
+type Icons struct {
+	Folder      Icon            `json:"folder"`
+	FolderOpen  Icon            `json:"folderOpen"`
+	File        Icon            `json:"file"`
+	ByName      map[string]Icon `json:"byName"`
+	ByExtension map[string]Icon `json:"byExtension"`
+}
+
+type FileType struct {
+	Server     string `json:"server"`
+	LanguageID string `json:"languageId"`
+}
+
+type Languages struct {
+	Servers    map[string][]string `json:"servers"`
+	Extensions map[string]FileType `json:"extensions"`
+}
+
+type Keymap struct {
+	Global map[string]string `json:"global"`
+	Editor map[string]string `json:"editor"`
+	Tree   map[string]string `json:"tree"`
+}
+
+type Config struct {
+	Settings  Settings
+	Theme     Theme
+	Icons     Icons
+	Languages Languages
+	Keymap    Keymap
+}
+
+func (c *Config) files() map[string]any {
+	return map[string]any{
+		"settings.json":  &c.Settings,
+		"theme.json":     &c.Theme,
+		"icons.json":     &c.Icons,
+		"languages.json": &c.Languages,
+		"keymap.json":    &c.Keymap,
+	}
+}
+
+func Load(userDir string) (*Config, error) {
+	c := &Config{}
+	for name, target := range c.files() {
+		if err := loadDefault(name, target); err != nil {
+			return nil, err
+		}
+		if err := loadUserOverride(userDir, name, target); err != nil {
+			return nil, err
+		}
+	}
+	return c, nil
+}
+
+func Default() *Config {
+	c, err := Load("")
+	if err != nil {
+		panic("embedded config is invalid: " + err.Error())
+	}
+	return c
+}
+
+func loadDefault(name string, target any) error {
+	data, err := defaults.ReadFile(name)
+	if err != nil {
+		return err
+	}
+	return decode(name, data, target)
+}
+
+func loadUserOverride(userDir, name string, target any) error {
+	if userDir == "" {
+		return nil
+	}
+	data, err := os.ReadFile(filepath.Join(userDir, name))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return decode(filepath.Join(userDir, name), data, target)
+}
+
+func decode(source string, data []byte, target any) error {
+	if err := json.Unmarshal(data, target); err != nil {
+		return fmt.Errorf("%s: %w", source, err)
+	}
+	return nil
+}
+
+func SaveSettings(userDir string, s Settings) error {
+	data, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(userDir, 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(userDir, "settings.json"), append(data, '\n'), 0o644)
+}
+
+func UserDir() string {
+	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
+		return filepath.Join(xdg, "ide")
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(home, ".config", "ide")
+}

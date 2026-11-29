@@ -1,0 +1,9 @@
+{
+  "tabWidth": 4,
+  "sidebarWidth": 30,
+  "syntaxTheme": "monokai",
+  "hoverDelayMs": 400,
+  "multiClickMs": 400,
+  "maxFileBytes": 4194304,
+  "showHiddenFiles": false
+}

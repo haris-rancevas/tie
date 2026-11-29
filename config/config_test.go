@@ -1,0 +1,73 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestDefaultsLoad(t *testing.T) {
+	c, err := Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Settings.TabWidth != 4 || c.Theme.Accent == "" || c.Icons.ByExtension[".go"].Glyph == "" {
+		t.Fatalf("defaults not loaded: %+v", c.Settings)
+	}
+	if c.Languages.Extensions[".go"].Server != "go" || c.Languages.Servers["go"][0] != "gopls" {
+		t.Fatal("languages not loaded")
+	}
+	if c.Keymap.Global["ctrl+s"] != "save" || c.Keymap.Editor["ctrl+z"] != "undo" {
+		t.Fatal("keymap not loaded")
+	}
+}
+
+func TestUserFilesOverrideOnlyWhatTheyMention(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"tabWidth": 2}`), 0o644)
+	os.WriteFile(filepath.Join(dir, "icons.json"), []byte(`{"byExtension": {".zz": {"glyph": "Z", "color": "#fff"}}}`), 0o644)
+	c, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Settings.TabWidth != 2 || c.Settings.SidebarWidth != 30 {
+		t.Fatalf("settings merge: %+v", c.Settings)
+	}
+	if c.Icons.ByExtension[".zz"].Glyph != "Z" || c.Icons.ByExtension[".go"].Glyph == "" {
+		t.Fatal("icon maps should merge")
+	}
+}
+
+func TestBrokenUserFileNamesTheFile(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "theme.json"), []byte(`{oops`), 0o644)
+	_, err := Load(dir)
+	if err == nil || !strings.Contains(err.Error(), "theme.json") {
+		t.Fatalf("err %v", err)
+	}
+}
+
+func TestSaveSettingsRoundTrips(t *testing.T) {
+	dir := t.TempDir()
+	c, _ := Load(dir)
+	c.Settings.ShowHiddenFiles = true
+	if err := SaveSettings(dir, c.Settings); err != nil {
+		t.Fatal(err)
+	}
+	again, _ := Load(dir)
+	if !again.Settings.ShowHiddenFiles {
+		t.Fatal("saved setting not loaded back")
+	}
+}
+
+func TestUserDirFollowsXDG(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", "/tmp/xdg")
+	if got := UserDir(); got != "/tmp/xdg/ide" {
+		t.Fatalf("got %s", got)
+	}
+	t.Setenv("XDG_CONFIG_HOME", "")
+	if got := UserDir(); !strings.HasSuffix(got, "/.config/ide") {
+		t.Fatalf("got %s", got)
+	}
+}

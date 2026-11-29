@@ -1,0 +1,28 @@
+{
+  "servers": {
+    "go": ["gopls"],
+    "rust": ["rust-analyzer"],
+    "typescript": ["typescript-language-server", "--stdio"],
+    "python": ["pyright-langserver", "--stdio"],
+    "c": ["clangd"],
+    "lua": ["lua-language-server"],
+    "zig": ["zls"]
+  },
+  "extensions": {
+    ".go": { "server": "go", "languageId": "go" },
+    ".rs": { "server": "rust", "languageId": "rust" },
+    ".ts": { "server": "typescript", "languageId": "typescript" },
+    ".tsx": { "server": "typescript", "languageId": "typescriptreact" },
+    ".js": { "server": "typescript", "languageId": "javascript" },
+    ".jsx": { "server": "typescript", "languageId": "javascriptreact" },
+    ".mjs": { "server": "typescript", "languageId": "javascript" },
+    ".py": { "server": "python", "languageId": "python" },
+    ".c": { "server": "c", "languageId": "c" },
+    ".h": { "server": "c", "languageId": "c" },
+    ".cpp": { "server": "c", "languageId": "cpp" },
+    ".cc": { "server": "c", "languageId": "cpp" },
+    ".hpp": { "server": "c", "languageId": "cpp" },
+    ".lua": { "server": "lua", "languageId": "lua" },
+    ".zig": { "server": "zig", "languageId": "zig" }
+  }
+}
