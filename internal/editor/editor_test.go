@@ -77,8 +77,8 @@ func TestDragSelects(t *testing.T) {
 func TestWheelScrollsWithoutMovingCursor(t *testing.T) {
 	m := newEd(strings.Repeat("line\n", 50))
 	m.Mouse(tea.MouseMsg{Button: tea.MouseButtonWheelDown, Action: tea.MouseActionPress})
-	if m.scrollRow != 3 || m.Buf.Cursor.Row != 0 {
-		t.Fatalf("top %d cursor %v", m.scrollRow, m.Buf.Cursor)
+	if m.top != (vpos{3, 0}) || m.Buf.Cursor.Row != 0 {
+		t.Fatalf("top %v cursor %v", m.top, m.Buf.Cursor)
 	}
 	if !strings.Contains(ansi.Strip(m.View(true)), "4 line") {
 		t.Fatal("view did not scroll")
@@ -295,5 +295,67 @@ func TestSlowClicksOnlyMoveTheCursor(t *testing.T) {
 	clickTimes(m, clock, textX(m, 7), 0, 2, time.Second)
 	if m.Buf.SelectedText() != "" {
 		t.Fatal("slow clicks should not select")
+	}
+}
+
+func narrowEditor(src string, textWidth int) *Model {
+	m := New("a.txt", src, config.Default().Settings, config.Default().Keymap.Editor)
+	m.SetSize(m.GutterWidth()+textWidth, 5)
+	return m
+}
+
+func TestLongLinesWrapInsteadOfHiding(t *testing.T) {
+	m := narrowEditor("abcdefghijKLMNOPQRSTuvwxy\nnext", 10)
+	rows := strings.Split(ansi.Strip(m.View(false)), "\n")
+	for i, want := range []string{"abcdefghij", "KLMNOPQRST", "uvwxy", "next"} {
+		if !strings.Contains(rows[i], want) {
+			t.Fatalf("row %d %q lacks %q", i, rows[i], want)
+		}
+	}
+	if strings.Contains(rows[1], "1") || !strings.Contains(rows[3], "2") {
+		t.Fatalf("line numbers only on a line's first row: %q / %q", rows[1], rows[3])
+	}
+}
+
+func TestCursorOnWrappedRowIsFollowedAndPlaced(t *testing.T) {
+	m := narrowEditor(strings.Repeat("x\n", 4)+strings.Repeat("a", 25), 10)
+	m.Key(key(tea.KeyCtrlEnd))
+	m.View(true)
+	if x, y := m.CursorScreen(); y != 4 || x != m.GutterWidth()+5 {
+		t.Fatalf("cursor screen %d,%d", x, y)
+	}
+}
+
+func TestClickOnWrappedRowMapsIntoTheLine(t *testing.T) {
+	m := narrowEditor("abcdefghijKLMNOPQRST", 10)
+	m.View(true)
+	m.Mouse(press(m.GutterWidth()+2, 1))
+	if m.Buf.Cursor != (buffer.Pos{Row: 0, Col: 12}) {
+		t.Fatalf("cursor %v", m.Buf.Cursor)
+	}
+}
+
+func TestWheelScrollsByVisualRows(t *testing.T) {
+	m := narrowEditor(strings.Repeat("a", 50)+"\nlast", 10)
+	m.Scroll(3)
+	if first := strings.Split(ansi.Strip(m.View(false)), "\n")[0]; !strings.Contains(first, "aaaaaaaaaa") || strings.Contains(first, "1") {
+		t.Fatalf("expected the 4th wrapped row of line 1 at the top, got %q", first)
+	}
+	m.Scroll(100)
+	if first := strings.Split(ansi.Strip(m.View(false)), "\n")[0]; !strings.Contains(first, "last") {
+		t.Fatalf("scrolling past the end stops at the last row, got %q", first)
+	}
+}
+
+func TestWrapBreaksAtSpacesWhenPossible(t *testing.T) {
+	m := narrowEditor("hello world foo\nabcdefghijklmnop", 8)
+	rows := strings.Split(ansi.Strip(m.View(false)), "\n")
+	for i, want := range []string{"hello ", "world ", "foo", "abcdefgh", "ijklmnop"} {
+		if !strings.Contains(rows[i], want) {
+			t.Fatalf("row %d %q lacks %q", i, rows[i], want)
+		}
+	}
+	if strings.Contains(rows[0], "w") {
+		t.Fatalf("word split across rows: %q", rows[0])
 	}
 }

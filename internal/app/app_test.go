@@ -364,3 +364,20 @@ func TestEmptyProjectShowsNothingHereWithDesert(t *testing.T) {
 		t.Fatal("old hint text should be gone")
 	}
 }
+
+func TestSidebarShrinksOnNarrowWindows(t *testing.T) {
+	m := openA(t)
+	m.Update(tea.WindowSizeMsg{Width: 50, Height: 20})
+	if m.sidebarWidth() != 15 {
+		t.Fatalf("sidebar %d at 50 columns", m.sidebarWidth())
+	}
+	for i, line := range strings.Split(m.View(), "\n") {
+		if w := lipgloss.Width(line); w != 50 {
+			t.Fatalf("line %d is %d wide", i, w)
+		}
+	}
+	m.Update(tea.WindowSizeMsg{Width: 200, Height: 20})
+	if m.sidebarWidth() != m.cfg.Settings.SidebarWidth {
+		t.Fatal("wide windows use the configured width")
+	}
+}

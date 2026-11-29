@@ -63,7 +63,11 @@ func New(root string, clip Clipboard, cfg *config.Config) *Model {
 	return &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, draggedTab: -1, openMenuTitle: -1, trashDir: files.TrashDir()}
 }
 
-func (m *Model) sidebarWidth() int { return m.cfg.Settings.SidebarWidth }
+const minSidebarWidth = 12
+
+func (m *Model) sidebarWidth() int {
+	return min(m.cfg.Settings.SidebarWidth, max(minSidebarWidth, m.w*3/10))
+}
 
 func (m *Model) editorX() int { return m.sidebarWidth() + 1 }
 
