@@ -266,37 +266,36 @@ func (b *Buffer) MatchesInLine(row int, q string) []int {
 	return out
 }
 
-// Find returns the next match of q after from (or before it when back), wrapping around.
+// Find returns the next match of q after from (or before it when back), wrapping
+// around; the last pass revisits from's row so a lone match at from is found.
 func (b *Buffer) Find(q string, from Pos, back bool) (Pos, bool) {
-	n := len(b.Lines)
-	for i := 0; i <= n; i++ {
-		row := from.Row + i
-		if back {
-			row = from.Row - i
-		}
-		row = ((row % n) + n) % n
-		ms := b.MatchesInLine(row, q)
-		if back {
-			for j := len(ms) - 1; j >= 0; j-- {
-				if i > 0 || ms[j] < from.Col {
-					return Pos{row, ms[j]}, true
-				}
-			}
-		} else {
-			for _, c := range ms {
-				if i > 0 || c > from.Col {
-					return Pos{row, c}, true
-				}
-			}
-		}
+	n, step := len(b.Lines), 1
+	if back {
+		step = -1
 	}
-	// only match is at from itself
-	if ms := b.MatchesInLine(from.Row, q); len(ms) > 0 {
-		for _, c := range ms {
-			if c == from.Col {
-				return from, true
-			}
+	for i := 0; i <= n; i++ {
+		row := ((from.Row+i*step)%n + n) % n
+		if col, ok := pick(b.MatchesInLine(row, q), from.Col, i == 0, back); ok {
+			return Pos{row, col}, true
 		}
 	}
 	return Pos{}, false
+}
+
+// pick chooses the first match after col (last before col when back); on other rows any match counts.
+func pick(ms []int, col int, sameRow, back bool) (int, bool) {
+	if back {
+		for j := len(ms) - 1; j >= 0; j-- {
+			if !sameRow || ms[j] < col {
+				return ms[j], true
+			}
+		}
+		return 0, false
+	}
+	for _, c := range ms {
+		if !sameRow || c > col {
+			return c, true
+		}
+	}
+	return 0, false
 }

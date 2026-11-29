@@ -63,3 +63,65 @@ func TestFind(t *testing.T) {
 		t.Fatal("found missing")
 	}
 }
+
+func TestFindOnlyMatchIsAtCursor(t *testing.T) {
+	b := New("xx foo xx")
+	if p, ok := b.Find("foo", Pos{0, 3}, false); !ok || p != (Pos{0, 3}) {
+		t.Fatalf("forward: %v %v", p, ok)
+	}
+	if p, ok := b.Find("foo", Pos{0, 3}, true); !ok || p != (Pos{0, 3}) {
+		t.Fatalf("back: %v %v", p, ok)
+	}
+}
+
+func TestTypingMergesIntoOneUndoStepButNewlineSplits(t *testing.T) {
+	b := New("")
+	for _, s := range []string{"a", "b", "\n", "c"} {
+		b.Insert(s)
+	}
+	b.Undo() // "c"
+	if got := b.String(); got != "ab\n" {
+		t.Fatalf("undo c: %q", got)
+	}
+	b.Undo() // "\n"
+	b.Undo() // "ab"
+	if got := b.String(); got != "" || b.Undo() {
+		t.Fatalf("undo all: %q", got)
+	}
+	if !b.Redo() || b.String() != "ab" {
+		t.Fatalf("redo: %q", b.String())
+	}
+}
+
+func TestPrevNextCrossLines(t *testing.T) {
+	b := New("ab\ncd")
+	if p := b.Next(Pos{0, 2}); p != (Pos{1, 0}) {
+		t.Fatalf("next wraps: %v", p)
+	}
+	if p := b.Next(Pos{1, 2}); p != (Pos{1, 2}) {
+		t.Fatalf("next at end: %v", p)
+	}
+	if p := b.Prev(Pos{1, 0}); p != (Pos{0, 2}) {
+		t.Fatalf("prev wraps: %v", p)
+	}
+	if p := b.Prev(Pos{0, 0}); p != (Pos{0, 0}) {
+		t.Fatalf("prev at start: %v", p)
+	}
+}
+
+func TestDeleteForwardAndClamp(t *testing.T) {
+	b := New("ab\ncd")
+	b.MoveTo(Pos{0, 2}, false)
+	b.Delete() // joins lines
+	if got := b.String(); got != "abcd" {
+		t.Fatalf("delete join: %q", got)
+	}
+	b.MoveTo(Pos{9, 9}, false)
+	if b.Cursor != (Pos{0, 4}) {
+		t.Fatalf("clamp: %v", b.Cursor)
+	}
+	b.Redo() // nothing to redo after a fresh edit
+	if b.String() != "abcd" {
+		t.Fatal("redo should be empty")
+	}
+}
