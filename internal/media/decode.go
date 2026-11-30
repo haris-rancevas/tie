@@ -3,7 +3,6 @@ package media
 import (
 	"fmt"
 	"image"
-	"image/draw"
 	"image/gif"
 	_ "image/jpeg"
 	_ "image/png"
@@ -13,6 +12,7 @@ import (
 	"github.com/srwiley/oksvg"
 	"github.com/srwiley/rasterx"
 	_ "golang.org/x/image/bmp"
+	"golang.org/x/image/draw"
 	_ "golang.org/x/image/tiff"
 	_ "golang.org/x/image/webp"
 )
@@ -20,7 +20,8 @@ import (
 const (
 	gifDelayUnit    = 10 * time.Millisecond
 	defaultGIFDelay = 100 * time.Millisecond
-	svgLongestSide  = 1024
+	svgLongestSide  = maxPixelSide
+	maxPixelSide    = 640
 	fullOpacity     = 1.0
 )
 
@@ -40,7 +41,25 @@ func Load(path string) ([]Frame, error) {
 	if !ok {
 		return nil, fmt.Errorf("%s is not an image", path)
 	}
-	return decode(path)
+	return cached(path, decode)
+}
+
+var firstFrameDecoders = map[Kind]func(path string) ([]Frame, error){
+	Still:     decodeStill,
+	Animation: decodeFirstGIFFrame,
+	Vector:    decodeSVG,
+}
+
+func LoadFirst(path string) (image.Image, error) {
+	decode, ok := firstFrameDecoders[KindOf(path)]
+	if !ok {
+		return nil, fmt.Errorf("%s is not an image", path)
+	}
+	frames, err := cached(path+firstFrameKey, func(string) ([]Frame, error) { return decode(path) })
+	if err != nil || len(frames) == 0 {
+		return nil, err
+	}
+	return frames[0].Image, nil
 }
 
 func decodeStill(path string) ([]Frame, error) {
@@ -50,7 +69,23 @@ func decodeStill(path string) ([]Frame, error) {
 	}
 	defer file.Close()
 	img, _, err := image.Decode(file)
-	return []Frame{{Image: img}}, err
+	if err != nil {
+		return nil, err
+	}
+	return []Frame{{Image: shrink(img, draw.ApproxBiLinear)}}, nil
+}
+
+func decodeFirstGIFFrame(path string) ([]Frame, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	img, err := gif.Decode(file)
+	if err != nil {
+		return nil, err
+	}
+	return []Frame{{Image: shrink(img, draw.ApproxBiLinear)}}, nil
 }
 
 func decodeGIF(path string) ([]Frame, error) {
@@ -73,7 +108,7 @@ func composite(animation *gif.GIF) []Frame {
 	for i, paletted := range animation.Image {
 		before := snapshot(canvas)
 		draw.Draw(canvas, paletted.Bounds(), paletted, paletted.Bounds().Min, draw.Over)
-		frames[i] = Frame{Image: snapshot(canvas), Delay: gifDelay(animation.Delay[i])}
+		frames[i] = Frame{Image: shrink(snapshot(canvas), draw.NearestNeighbor), Delay: gifDelay(animation.Delay[i])}
 		dispose(canvas, before, paletted.Bounds(), animation.Disposal, i)
 	}
 	return frames

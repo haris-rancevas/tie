@@ -63,9 +63,15 @@ func TestHalfBlocksPaintTwoPixelsPerCell(t *testing.T) {
 
 func TestKittyPlaceholdersSendTheImageOnceAndFillTheBox(t *testing.T) {
 	img := image.NewRGBA(image.Rect(0, 0, 4, 4))
-	lines := (&kittyPlaceholders{}).Lines(img, 3, 2, 0x010203)
+	k := newKitty()
+	lines := k.Lines(img, 3, 2, 0x010203)
 	if len(lines) != 2 || !strings.HasPrefix(lines[0], "\x1b_G") || strings.Contains(lines[1], "\x1b_G") {
 		t.Fatalf("only the first line transmits the image: %q", lines)
+	}
+	before := k.written.Load()
+	k.Lines(img, 30, 20, 0x010203)
+	if k.written.Load() != before {
+		t.Fatal("resizing reuses the stored image instead of writing it again")
 	}
 	if strings.Count(lines[1], string(kitty.Placeholder)) != 3 || !strings.Contains(lines[1], "38;2;1;2;3") {
 		t.Fatalf("each row has one placeholder per column in the image id color: %q", lines[1])
@@ -120,7 +126,8 @@ func writeGIF(t *testing.T) string {
 }
 
 func TestAnimationsAdvanceOnTheirTimerUntilPaused(t *testing.T) {
-	v, cmd := Open(writeGIF(t), blocks{}, 20, 10)
+	v, load := Open(writeGIF(t), blocks{}, 20, 10)
+	cmd, _ := v.Update(load())
 	if cmd == nil {
 		t.Fatal("an animation schedules its next frame")
 	}
@@ -147,9 +154,12 @@ func TestSVGsAreRasterized(t *testing.T) {
 }
 
 func TestViewerShowsTheImageAndItsFacts(t *testing.T) {
-	v, cmd := Open(writePNG(t, 64, 32), blocks{}, 40, 20)
-	if cmd != nil {
-		t.Fatal("a still image does not tick")
+	v, load := Open(writePNG(t, 64, 32), blocks{}, 40, 20)
+	if len(v.frames) != 0 || load == nil {
+		t.Fatal("images load in the background")
+	}
+	if next, handled := v.Update(load()); !handled || next != nil {
+		t.Fatal("a loaded still image does not tick")
 	}
 	view := v.View(40, 20)
 	if !strings.Contains(view, upperHalfBlock) || !strings.Contains(ansi.Strip(view), "PNG") || !strings.Contains(ansi.Strip(view), "64 × 32") {
@@ -188,5 +198,27 @@ func TestVideosStreamFramesThroughFFmpeg(t *testing.T) {
 	v.TogglePlay()
 	if v.playing {
 		t.Fatal("toggling pauses")
+	}
+}
+
+func TestLargeImagesAreShrunkAndDecodedOnce(t *testing.T) {
+	path := writePNG(t, 2000, 1000)
+	frames, err := Load(path)
+	if err != nil || frames[0].Image.Bounds().Dx() != maxPixelSide || frames[0].Image.Bounds().Dy() != maxPixelSide/2 {
+		t.Fatalf("large images shrink to %d px wide: %v %v", maxPixelSide, frames, err)
+	}
+	again, _ := Load(path)
+	if again[0].Image != frames[0].Image {
+		t.Fatal("an unchanged file is decoded only once")
+	}
+}
+
+func TestMarkdownUsesOnlyTheFirstGIFFrame(t *testing.T) {
+	img, err := LoadFirst(writeGIF(t))
+	if err != nil || img == nil || img.Bounds().Dx() != 4 {
+		t.Fatalf("first frame %v, %v", img, err)
+	}
+	if _, err := LoadFirst("notes.txt"); err == nil {
+		t.Fatal("non-images are refused")
 	}
 }

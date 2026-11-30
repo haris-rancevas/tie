@@ -21,7 +21,12 @@ const (
 )
 
 type (
-	tickMsg  struct{ viewer *Viewer }
+	tickMsg   struct{ viewer *Viewer }
+	loadedMsg struct {
+		viewer *Viewer
+		frames []Frame
+		err    error
+	}
 	videoMsg struct {
 		viewer *Viewer
 		frame  image.Image
@@ -52,8 +57,23 @@ func Open(path string, renderer Renderer, cols, rows int) (*Viewer, tea.Cmd) {
 	if KindOf(path) == Video {
 		return v, v.startVideo(cols, rows-infoRows)
 	}
-	v.frames, v.err = Load(path)
-	return v, v.schedule()
+	return v, v.load()
+}
+
+func (v *Viewer) load() tea.Cmd {
+	path := v.path
+	return func() tea.Msg {
+		frames, err := Load(path)
+		return loadedMsg{v, frames, err}
+	}
+}
+
+func (v *Viewer) loaded(msg loadedMsg) tea.Cmd {
+	if msg.viewer != v {
+		return nil
+	}
+	v.frames, v.err = msg.frames, msg.err
+	return v.schedule()
 }
 
 func (v *Viewer) startVideo(cols, rows int) tea.Cmd {
@@ -87,6 +107,8 @@ func (v *Viewer) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return v.advance(msg.viewer), msg.viewer == v
 	case videoMsg:
 		return v.showVideoFrame(msg), msg.viewer == v
+	case loadedMsg:
+		return v.loaded(msg), msg.viewer == v
 	}
 	return nil, false
 }
@@ -193,11 +215,10 @@ func RenderFile(path string, maxCols, maxRows int) ([]string, bool) {
 	if KindOf(path) == NotMedia || KindOf(path) == Video {
 		return nil, false
 	}
-	frames, err := Load(path)
-	if err != nil || len(frames) == 0 {
+	img, err := LoadFirst(path)
+	if err != nil || img == nil {
 		return nil, false
 	}
-	img := frames[0].Image
 	cols, rows := fit(img.Bounds(), maxCols, maxRows)
 	return DefaultRenderer().Lines(img, cols, rows, ImageID(path)), cols > 0
 }

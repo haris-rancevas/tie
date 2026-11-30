@@ -20,12 +20,14 @@ func detect(getenv func(string) string) Renderer {
 	insideMultiplexer := getenv("TMUX") != "" || strings.HasPrefix(term, "screen")
 	supported := kittyTerminals[program] || getenv("KITTY_WINDOW_ID") != "" || strings.Contains(term, "kitty") || strings.Contains(term, "ghostty")
 	if supported && !insideMultiplexer {
-		return &kittyPlaceholders{}
+		return newKitty()
 	}
 	return blocks{}
 }
 
 var detected = sync.OnceValue(func() Renderer { return detect(os.Getenv) })
+
+func newKitty() *kittyPlaceholders { return &kittyPlaceholders{files: map[image.Image]stored{}} }
 
 func DefaultRenderer() Renderer { return detected() }
 
