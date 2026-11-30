@@ -105,6 +105,38 @@ func TestAnimatedGIFsKeepEveryFrameAndItsDelay(t *testing.T) {
 	}
 }
 
+func writeGIF(t *testing.T) string {
+	t.Helper()
+	palette := color.Palette{color.Black, color.White}
+	animation := &gif.GIF{Delay: []int{1, 1}, Disposal: []byte{0, 0}, Config: image.Config{Width: 4, Height: 4}}
+	for range 2 {
+		animation.Image = append(animation.Image, image.NewPaletted(image.Rect(0, 0, 4, 4), palette))
+	}
+	path := filepath.Join(t.TempDir(), "anim.gif")
+	file, _ := os.Create(path)
+	gif.EncodeAll(file, animation)
+	file.Close()
+	return path
+}
+
+func TestAnimationsAdvanceOnTheirTimerUntilPaused(t *testing.T) {
+	v, cmd := Open(writeGIF(t), blocks{}, 20, 10)
+	if cmd == nil {
+		t.Fatal("an animation schedules its next frame")
+	}
+	if next, handled := v.Update(cmd()); !handled || next == nil || v.current != 1 {
+		t.Fatalf("a tick shows the next frame, current %d", v.current)
+	}
+	other, _ := Open(writeGIF(t), blocks{}, 20, 10)
+	if _, handled := v.Update(tickMsg{other}); handled {
+		t.Fatal("ticks for another viewer are ignored")
+	}
+	v.TogglePlay()
+	if next, _ := v.Update(tickMsg{v}); next != nil || v.current != 1 {
+		t.Fatal("a paused animation stays on its frame")
+	}
+}
+
 func TestSVGsAreRasterized(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "shape.svg")
 	os.WriteFile(path, []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect width="20" height="10" fill="red"/></svg>`), 0o644)
