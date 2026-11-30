@@ -20,7 +20,7 @@ const (
 	none           = -1
 	labelPadding   = "  "
 	scrollColumns  = 4
-	previewGap     = "  "
+	previewGap     = " "
 )
 
 type Click int
