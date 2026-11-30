@@ -95,6 +95,7 @@ type UIIcons struct {
 	Branch   string `json:"branch"`
 	Resize   string `json:"resize"`
 	Grip     string `json:"grip"`
+	Running  string `json:"running"`
 }
 
 type FileType struct {

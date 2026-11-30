@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
+	"ide/internal/editor"
 	"ide/internal/icons"
 	"ide/internal/theme"
 )
@@ -47,7 +48,7 @@ func (m *Model) tabBar() string {
 func (m *Model) tabLabel(i int) string {
 	t := m.tabs[i]
 	style := m.tabStyle(i)
-	name := style.Render(" " + filepath.Base(t.Path) + unsavedMark(t.Buf.Dirty))
+	name := style.Render(" " + filepath.Base(t.Path) + editor.UnsavedMark(t.Buf.Dirty))
 	return " " + icons.For(t.Path, false, false).Render(style.GetBackground()) + name + " " + m.closeMark(i) + "  "
 }
 
@@ -124,13 +125,6 @@ func (m *Model) moveTab(from, to int) {
 	tab := m.tabs[from]
 	m.tabs = slices.Insert(slices.Delete(m.tabs, from, from+1), to, tab)
 	m.active, m.draggedTab = to, to
-}
-
-func unsavedMark(dirty bool) string {
-	if dirty {
-		return "*"
-	}
-	return ""
 }
 
 func (m *Model) firstShownTab(labels []string, width int) int {

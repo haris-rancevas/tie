@@ -18,6 +18,7 @@ import (
 	"ide/internal/palette"
 	"ide/internal/prompt"
 	"ide/internal/settings"
+	"ide/internal/statusbar"
 	"ide/internal/theme"
 )
 
@@ -48,7 +49,7 @@ type Model struct {
 	tabHover             int
 	menuHover            int
 	menuTitleAreas       []tabArea
-	statusAreas          []statusArea
+	statusBar            statusbar.Bar
 	gitBranch            string
 	lastIgnored          map[string]bool
 	openMenuTitle        int

@@ -499,3 +499,12 @@ func (m *Model) placeCursor(p buffer.Pos, extend bool) {
 		m.Buf.Select(p, p)
 	}
 }
+
+const unsavedMarker = "*"
+
+func UnsavedMark(dirty bool) string {
+	if dirty {
+		return unsavedMarker
+	}
+	return ""
+}
