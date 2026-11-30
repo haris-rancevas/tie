@@ -44,7 +44,7 @@ func (s *Set) Toggle(e *editor.Model) {
 	}
 }
 
-func (s *Set) Switch(e *editor.Model, right int, trailing string) string {
+func (s *Set) Switch(e *editor.Model, right int) string {
 	s.switchSpan = ui.Span{}
 	if e == nil || !Supports(e.Path) {
 		return ""
@@ -54,7 +54,7 @@ func (s *Set) Switch(e *editor.Model, right int, trailing string) string {
 	if s.For(e) != nil {
 		rendered, code = on, off
 	}
-	switcher := rendered.Render(button(icons.UI().Preview)) + buttonGap + code.Render(button(icons.UI().Code)) + trailing
+	switcher := rendered.Render(button(icons.UI().Preview)) + buttonGap + code.Render(button(icons.UI().Code))
 	s.switchSpan = ui.Span{Start: right - lipgloss.Width(switcher), End: right}
 	return switcher
 }

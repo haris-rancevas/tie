@@ -3,7 +3,6 @@ package app
 import (
 	"os/exec"
 	"runtime"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -19,7 +18,7 @@ func (m *Model) togglePreview(e *editor.Model) tea.Cmd {
 func (m *Model) preview(e *editor.Model) *preview.Pane { return m.previews.For(e) }
 
 func (m *Model) previewSwitch() string {
-	return m.previews.Switch(m.activeEditor(), m.w, strings.Repeat(" ", barPadding+1))
+	return m.previews.Switch(m.activeEditor(), m.w)
 }
 
 func (m *Model) previewSwitchMouse(msg tea.MouseMsg) bool {

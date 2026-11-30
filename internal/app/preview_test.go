@@ -121,3 +121,10 @@ func TestClickingAWebLinkOpensTheBrowser(t *testing.T) {
 		t.Fatalf("launched %q", opened)
 	}
 }
+
+func TestPreviewSwitchSitsOneColumnFromTheEdge(t *testing.T) {
+	m := openMarkdown(t, "# Hi\n")
+	if top := screenLines(m)[0]; !strings.HasSuffix(top, icons.UI().Code+" ") {
+		t.Fatalf("code icon should end one column from the edge: %q", top[max(0, len(top)-20):])
+	}
+}
