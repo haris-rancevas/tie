@@ -32,7 +32,8 @@ func (m *Model) tabBar() string {
 	m.tabAreas = make([]tabArea, len(m.tabs))
 	var bar strings.Builder
 	x := 0
-	for i := firstVisibleTab(labels, m.active, width); i < len(labels) && x+lipgloss.Width(labels[i]) <= width; i++ {
+	m.tabShownFirst = m.firstShownTab(labels, width)
+	for i := m.tabShownFirst; i < len(labels) && x+lipgloss.Width(labels[i]) <= width; i++ {
 		w := lipgloss.Width(labels[i])
 		m.tabAreas[i] = tabArea{x, x + w}
 		bar.WriteString(labels[i])
@@ -85,6 +86,10 @@ func (m *Model) tabAt(screenX int) (int, bool) {
 }
 
 func (m *Model) tabMouse(msg tea.MouseMsg, pending string) {
+	if isWheel(msg) {
+		m.scrollTabs(wheelStep(msg))
+		return
+	}
 	i, onTab := m.tabAt(msg.X)
 	m.tabHover = i
 	if !onTab || !isClick(msg) {
@@ -120,4 +125,25 @@ func unsavedMark(dirty bool) string {
 		return "*"
 	}
 	return ""
+}
+
+func (m *Model) firstShownTab(labels []string, width int) int {
+	if m.tabFirst < 0 {
+		return firstVisibleTab(labels, m.active, width)
+	}
+	return min(m.tabFirst, len(labels)-1)
+}
+
+func (m *Model) scrollTabs(step int) {
+	if m.tabFirst < 0 {
+		m.tabFirst = m.tabShownFirst
+	}
+	m.tabFirst = max(0, min(m.tabFirst+step, len(m.tabs)-1))
+}
+
+func wheelStep(msg tea.MouseMsg) int {
+	if msg.Button == tea.MouseButtonWheelUp {
+		return -1
+	}
+	return 1
 }

@@ -91,7 +91,7 @@ func TestBarsHaveABlankRowBetweenThemAndTheBody(t *testing.T) {
 func TestTabsShareTheHeaderRowWithTheMenus(t *testing.T) {
 	m := openTwoTabs(t)
 	top := screenLines(m)[0]
-	if !strings.HasPrefix(strings.TrimSpace(top), "File  Edit  View  Go") || !strings.Contains(top, "a.txt") || !strings.Contains(top, "b.txt") {
+	if !strings.HasPrefix(strings.TrimSpace(top), "File    Edit    View    Go") || !strings.Contains(top, "a.txt") || !strings.Contains(top, "b.txt") {
 		t.Fatalf("header %q", top)
 	}
 	if bar := screenLines(m)[1]; strings.Contains(bar, "━") {
@@ -125,4 +125,37 @@ func TestFileMenuShowsShortcuts(t *testing.T) {
 		}
 	}
 	t.Fatalf("Save row lacks ctrl+s:\n%s", strings.Join(screenLines(m), "\n"))
+}
+
+func TestOpeningAFileRevealsItInTheTree(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "pkg", "deep", "x.txt")
+	os.MkdirAll(filepath.Dir(path), 0o755)
+	os.WriteFile(path, []byte("x\n"), 0o644)
+	m.Open(path)
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	if m.tree.Active != path || m.tree.Nodes[m.tree.Cursor].Path != path {
+		t.Fatalf("tree should reveal and mark %s", path)
+	}
+	if !strings.Contains(strings.Join(screenLines(m), "\n"), "x.txt") {
+		t.Fatal("revealed file should be visible in the sidebar")
+	}
+}
+
+func TestTabsScrollWithTheWheel(t *testing.T) {
+	m, dir, _ := setup(t)
+	for _, name := range []string{"one.txt", "two.txt", "three.txt", "four.txt", "five.txt", "six.txt"} {
+		os.WriteFile(filepath.Join(dir, name), []byte("x\n"), 0o644)
+		m.Open(filepath.Join(dir, name))
+	}
+	m.View()
+	if strings.Contains(screenLines(m)[0], "one.txt") {
+		t.Skip("all tabs fit; widen the test")
+	}
+	for range 10 {
+		m.Update(mouseAt(m.tabsX()+2, 0, tea.MouseActionPress, tea.MouseButtonWheelUp))
+	}
+	if !strings.Contains(screenLines(m)[0], "one.txt") {
+		t.Fatalf("wheel up should scroll back to the first tab: %q", screenLines(m)[0])
+	}
 }

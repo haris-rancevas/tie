@@ -1,59 +1,59 @@
 {
   "background": "",
   "panelBackground": "",
-  "border": "#3A3943",
-  "foreground": "#ECEBF0",
-  "muted": "#858392",
-  "accent": "#6B50FF",
-  "selection": "#3331B2",
-  "searchMatch": "#582238",
+  "border": "#2f3136",
+  "foreground": "#d4d4d4",
+  "muted": "#6b6f76",
+  "success": "#73c991",
+  "accent": "#4fa3ff",
+  "selection": "#264f78",
+  "searchMatch": "#6b5a1e",
   "cursorLine": "",
-  "error": "#EB4268",
-  "warning": "#F5EF34",
+  "error": "#f14c4c",
+  "warning": "#cca700",
   "statusBar": "",
-  "brightText": "#FFFAF1",
-  "darkText": "#201F26",
+  "brightText": "#ffffff",
+  "darkText": "#0b0c0e",
   "git": {
     "modified": {
-      "color": "#F5EF34",
+      "color": "#e2c08d",
       "badge": "M"
     },
     "added": {
-      "color": "#00FFB2",
+      "color": "#81b88b",
       "badge": "A"
     },
     "untracked": {
-      "color": "#12C78F",
+      "color": "#73c991",
       "badge": "U"
     },
     "deleted": {
-      "color": "#EB4268",
+      "color": "#c74e39",
       "badge": "D"
     },
     "renamed": {
-      "color": "#12C78F",
+      "color": "#73c991",
       "badge": "R"
     },
     "conflicted": {
-      "color": "#FF388B",
+      "color": "#e4676b",
       "badge": "!"
     }
   },
   "gitGutter": {
     "added": {
-      "color": "#12C78F",
+      "color": "#587c0c",
       "glyph": "▎"
     },
     "modified": {
-      "color": "#6B50FF",
+      "color": "#0c7d9d",
       "glyph": "▎"
     },
     "deletedBelow": {
-      "color": "#EB4268",
+      "color": "#c74e39",
       "glyph": "▁"
     }
   },
   "name": "Default",
-  "syntaxTheme": "catppuccin-mocha",
-  "success": "#12C78F"
+  "syntaxTheme": "monokai"
 }

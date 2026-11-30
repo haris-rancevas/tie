@@ -28,6 +28,7 @@ type Model struct {
 	Cursor       int
 	FirstVisible int
 	Hover        int
+	Active       string
 	expanded     map[string]bool
 	keymap       map[string]string
 	gitStatuses  map[string]git.FileStatus
@@ -264,10 +265,10 @@ func (m *Model) chevron(n Node) string {
 
 func (m *Model) rowStyle(i int, focused bool) (lipgloss.Style, lipgloss.TerminalColor) {
 	switch {
-	case i == m.Cursor && focused:
+	case i == m.Cursor && focused, m.Nodes[i].Path == m.Active:
 		return theme.TreeSel, theme.SelBg
 	case i == m.Cursor || i == m.Hover:
-		return theme.TreeHover, theme.CursorRow
+		return theme.TreeHover, theme.HoverBg
 	default:
 		return lipgloss.NewStyle(), lipgloss.NoColor{}
 	}

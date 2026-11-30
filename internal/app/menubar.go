@@ -22,7 +22,7 @@ func (m *Model) menuBarView() string {
 	x := barPadding
 	bar.WriteString(strings.Repeat(" ", barPadding))
 	for i, menu := range m.cfg.Menus.MenuBar {
-		label := m.menuTitleStyle(i).Render(" " + menu.Title + " ")
+		label := m.menuTitleStyle(i).Render("  " + menu.Title + "  ")
 		m.menuTitleAreas[i] = tabArea{x, x + lipgloss.Width(label)}
 		bar.WriteString(label)
 		x += lipgloss.Width(label)
@@ -33,7 +33,7 @@ func (m *Model) menuBarView() string {
 func (m *Model) menusWidth() int {
 	width := barPadding
 	for _, menu := range m.cfg.Menus.MenuBar {
-		width += lipgloss.Width(menu.Title) + 2
+		width += lipgloss.Width(menu.Title) + 4
 	}
 	return width
 }

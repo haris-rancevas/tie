@@ -133,7 +133,7 @@ func TestThemesAndAutoSyntax(t *testing.T) {
 
 func TestDefaultThemeIsCalledDefault(t *testing.T) {
 	c := Default()
-	if c.Settings.Theme != "default" || c.ActiveTheme().Accent != "#6B50FF" {
+	if c.Settings.Theme != "default" || c.ActiveTheme().Accent != c.Themes["dark"].Accent {
 		t.Fatalf("default theme %q accent %q", c.Settings.Theme, c.ActiveTheme().Accent)
 	}
 }
@@ -159,5 +159,13 @@ func TestDefaultThemePaintsNoBackgroundBands(t *testing.T) {
 	theme := Default().Themes["default"]
 	if theme.CursorLine != "" || theme.PanelBackground != "" {
 		t.Fatalf("cursor line %q panel %q", theme.CursorLine, theme.PanelBackground)
+	}
+}
+
+func TestDefaultThemeIsDarkWithoutABackground(t *testing.T) {
+	c := Default()
+	theme, dark := c.Themes["default"], c.Themes["dark"]
+	if theme.Accent != dark.Accent || theme.Foreground != dark.Foreground || theme.Background != "" {
+		t.Fatalf("default accent %q fg %q bg %q", theme.Accent, theme.Foreground, theme.Background)
 	}
 }

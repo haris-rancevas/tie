@@ -53,6 +53,8 @@ type Model struct {
 	lastIgnored          map[string]bool
 	openMenuTitle        int
 	draggedTab           int
+	tabFirst             int
+	tabShownFirst        int
 	sidebarDrag          int
 	gapHover             bool
 	cfg                  *config.Config
@@ -71,7 +73,7 @@ type Model struct {
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, menuHover: -1, draggedTab: -1, sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, menuHover: -1, draggedTab: -1, tabFirst: -1, sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.ActiveTheme())
 	return m
@@ -223,6 +225,7 @@ func (m *Model) Init() tea.Cmd {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
 	m.syncDocs()
+	m.followActiveTab()
 	return m, cmd
 }
 
@@ -273,4 +276,13 @@ func (m *Model) updateLSP(msg tea.Msg) tea.Cmd {
 		return m.gotDefinition(msg)
 	}
 	return nil
+}
+
+func (m *Model) followActiveTab() {
+	e := m.activeEditor()
+	if e == nil || e.Path == m.tree.Active {
+		return
+	}
+	m.tree.Active, m.tabFirst = e.Path, -1
+	m.tree.Reveal(e.Path)
 }
