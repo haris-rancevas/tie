@@ -136,6 +136,7 @@ type Menus struct {
 	ExplorerItem  []MenuItem `json:"explorerItem"`
 	ExplorerEmpty []MenuItem `json:"explorerEmpty"`
 	ConfirmDelete []MenuItem `json:"confirmDelete"`
+	Palette       []MenuItem `json:"palette"`
 }
 
 type SettingItem struct {

@@ -243,3 +243,14 @@ func TestKeybindingsAreSpacedAndIndentedUnderTheirGroup(t *testing.T) {
 		t.Fatalf("keys should sit %d columns inside their group: %q under %q", bindingInset, lines[first], lines[group])
 	}
 }
+
+func TestSelectingASectionOutsideTheListIsIgnored(t *testing.T) {
+	p := open(t)
+	for _, section := range []int{-1, len(p.schema.Categories), len(p.schema.Categories) + 5} {
+		p.SelectSection(section)
+		p.View(panelWidth, panelHeight, true)
+	}
+	if p.section() != 0 {
+		t.Fatalf("section %d", p.section())
+	}
+}

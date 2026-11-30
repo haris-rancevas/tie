@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/sahilm/fuzzy"
 
+	"ide/internal/icons"
 	"ide/internal/theme"
 )
 
@@ -24,6 +25,8 @@ type Entry struct {
 	Col     int
 	Setting string
 	Value   any
+	Toggle  bool
+	Checked bool
 }
 
 type Sources struct {
@@ -198,6 +201,22 @@ func (p *Model) mouse(msg tea.MouseMsg) (Entry, bool) {
 	}
 }
 
+const checkWidth = 2
+
+func (p *Model) checkColumn(entry Entry) string {
+	if !slices.ContainsFunc(p.matches, func(e Entry) bool { return e.Toggle }) {
+		return ""
+	}
+	mark := ""
+	switch {
+	case entry.Toggle && entry.Checked:
+		mark = icons.UI().Check
+	case entry.Toggle:
+		mark = icons.UI().Unchecked
+	}
+	return mark + strings.Repeat(" ", checkWidth-lipgloss.Width(mark))
+}
+
 func (p *Model) listHeight() int { return max(1, p.h-4-p.hintRows()) }
 
 func (p *Model) hintRows() int {
@@ -235,8 +254,10 @@ func (p *Model) row(i, width int) string {
 		style = style.Background(theme.SelBg)
 	}
 	entry := p.matches[i]
-	hint := style.Foreground(theme.Muted).Render(entry.Hint + " ")
-	label := ansi.Truncate(" "+entry.Label, width-lipgloss.Width(hint)-1, "…")
-	gap := strings.Repeat(" ", max(1, width-lipgloss.Width(label)-lipgloss.Width(hint)))
-	return style.Render(label+gap) + hint
+	muted := style.Foreground(theme.Muted)
+	check := muted.Render(p.checkColumn(entry))
+	hint := muted.Render(entry.Hint + " ")
+	label := ansi.Truncate(" "+entry.Label, width-lipgloss.Width(hint)-lipgloss.Width(check)-1, "…")
+	gap := strings.Repeat(" ", max(1, width-lipgloss.Width(check)-lipgloss.Width(label)-lipgloss.Width(hint)))
+	return style.Render(" ") + check + style.Render(strings.TrimPrefix(label, " ")+gap) + hint
 }

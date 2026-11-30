@@ -106,6 +106,9 @@ const noSelection = -1
 func (p *Panel) section() int { return p.current }
 
 func (p *Panel) SelectSection(section int) {
+	if section < 0 || section >= len(p.schema.Categories) {
+		return
+	}
 	p.current, p.selected, p.top = section, noSelection, 0
 }
 
@@ -254,9 +257,11 @@ func (p *Panel) labelOf(item config.SettingItem, i int) string {
 }
 
 type Option struct {
-	Label string
-	Key   string
-	Value any
+	Label  string
+	Key    string
+	Value  any
+	Toggle bool
+	On     bool
 }
 
 const optionSeparator = ": "
@@ -273,11 +278,11 @@ func (p *Panel) Options() []Option {
 
 func (p *Panel) optionsFor(item config.SettingItem) []Option {
 	if on, isToggle := p.values[item.Key].(bool); isToggle {
-		return []Option{{item.Label + optionSeparator + onOff[!on], item.Key, !on}}
+		return []Option{{Label: item.Label, Key: item.Key, Value: !on, Toggle: true, On: on}}
 	}
 	var options []Option
 	for i, choice := range p.choices(item) {
-		options = append(options, Option{item.Label + optionSeparator + p.labelOf(item, i), item.Key, choice})
+		options = append(options, Option{Label: item.Label + optionSeparator + p.labelOf(item, i), Key: item.Key, Value: choice})
 	}
 	return options
 }

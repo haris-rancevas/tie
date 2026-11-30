@@ -8,6 +8,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
+
+	"ide/internal/icons"
 )
 
 func typeInto(m *Model, text string) {
@@ -79,5 +81,23 @@ func TestRecentlyOpenedFileComesFirst(t *testing.T) {
 	view := ansi.Strip(m.palette.View())
 	if !strings.Contains(view, "recent") || strings.Index(view, "b.txt") > strings.Index(view, "a.txt") {
 		t.Fatalf("the latest file should lead the list:\n%s", view)
+	}
+}
+
+func TestPaletteHasNoMetaEntriesAndShowsToggleState(t *testing.T) {
+	m := openA(t)
+	m.cfg.Settings.ShowHiddenFiles = true
+	m.Update(key(tea.KeyCtrlP))
+	typeInto(m, ">")
+	m.View()
+	for _, entry := range m.paletteCommands() {
+		if entry.Action == "palette" || entry.Action == "goToLine" {
+			t.Errorf("%q opens the palette from the palette", entry.Label)
+		}
+	}
+	typeInto(m, "show hidden")
+	m.View()
+	if view := ansi.Strip(m.palette.View()); !strings.Contains(view, icons.UI().Check+" Show hidden files") {
+		t.Fatalf("toggle should show its state:\n%s", view)
 	}
 }

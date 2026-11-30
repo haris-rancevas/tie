@@ -178,5 +178,91 @@
       "label": "Cancel",
       "action": ""
     }
+  ],
+  "palette": [
+    {
+      "label": "New file",
+      "action": "newFile"
+    },
+    {
+      "label": "New folder",
+      "action": "newFolder"
+    },
+    {
+      "label": "Save",
+      "action": "save"
+    },
+    {
+      "label": "Close tab",
+      "action": "closeTab"
+    },
+    {
+      "label": "Next tab",
+      "action": "nextTab"
+    },
+    {
+      "label": "Undo",
+      "action": "undo"
+    },
+    {
+      "label": "Redo",
+      "action": "redo"
+    },
+    {
+      "label": "Cut",
+      "action": "cut"
+    },
+    {
+      "label": "Copy",
+      "action": "copy"
+    },
+    {
+      "label": "Paste",
+      "action": "paste"
+    },
+    {
+      "label": "Select all",
+      "action": "selectAll"
+    },
+    {
+      "label": "Find in file",
+      "action": "find"
+    },
+    {
+      "label": "Go to definition",
+      "action": "goToDefinition"
+    },
+    {
+      "label": "Show documentation",
+      "action": "hover"
+    },
+    {
+      "label": "Next problem",
+      "action": "nextDiagnostic"
+    },
+    {
+      "label": "Show git diff",
+      "action": "showDiff"
+    },
+    {
+      "label": "Markdown preview",
+      "action": "togglePreview"
+    },
+    {
+      "label": "Windows line endings (CRLF)",
+      "action": "toggleLineEnding"
+    },
+    {
+      "label": "Focus explorer or editor",
+      "action": "toggleTree"
+    },
+    {
+      "label": "Open settings",
+      "action": "settings"
+    },
+    {
+      "label": "Quit",
+      "action": "quit"
+    }
   ]
 }

@@ -477,3 +477,14 @@ func TestSettingsHeaderGoesBack(t *testing.T) {
 		t.Fatal("clicking the header should close settings")
 	}
 }
+
+func TestClickingBelowTheSettingsSectionsDoesNothing(t *testing.T) {
+	m := openA(t)
+	m.Update(key(tea.KeyCtrlO))
+	m.View()
+	m.Update(click(sidebarPadding, treeY(len(m.cfg.Schema.Categories)+1)))
+	m.View()
+	if m.settings == nil {
+		t.Fatal("settings should stay open")
+	}
+}

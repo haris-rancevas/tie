@@ -76,6 +76,9 @@ func (m *Model) closeMenuIfDone(action string, done bool) tea.Cmd {
 
 func (m *Model) menuToggles() map[string]bool {
 	toggles := map[string]bool{"toggleHidden": m.cfg.Settings.ShowHiddenFiles}
+	if e := m.activeEditor(); e != nil {
+		toggles["toggleLineEnding"] = e.Buf.UsesCRLF()
+	}
 	if e := m.activeEditor(); e != nil && preview.Supports(e.Path) {
 		toggles["togglePreview"] = m.preview(e) != nil
 	}

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -22,10 +21,6 @@ const (
 	paletteWidth   = 80
 	paletteHeight  = 18
 )
-
-var commandNames []string
-
-func init() { commandNames = slices.Sorted(maps.Keys(commands)) }
 
 func (m *Model) openPalette(prefix string) tea.Cmd {
 	m.clearHover()
@@ -54,24 +49,14 @@ func (m *Model) skipInPalette(name, path string) bool {
 }
 
 func (m *Model) paletteCommands() []palette.Entry {
+	toggles := m.menuToggles()
 	var entries []palette.Entry
-	add := func(label, action string) {
-		if !slices.ContainsFunc(entries, func(e palette.Entry) bool { return e.Action == action }) {
-			entries = append(entries, palette.Entry{Label: label, Action: action})
-		}
-	}
-	for _, menu := range m.cfg.Menus.MenuBar {
-		for _, item := range menu.Items {
-			if !item.IsSeparator() {
-				add(item.Label, item.Action)
-			}
-		}
-	}
-	for _, action := range commandNames {
-		add(ui.ActionLabel(action), action)
+	for _, item := range m.cfg.Menus.Palette {
+		checked, toggle := toggles[item.Action]
+		entries = append(entries, palette.Entry{Label: item.Label, Action: item.Action, Toggle: toggle, Checked: checked})
 	}
 	for _, option := range settings.New(m.cfg, m.settingChoiceSets()).Options() {
-		entries = append(entries, palette.Entry{Label: option.Label, Hint: settingHint, Setting: option.Key, Value: option.Value})
+		entries = append(entries, palette.Entry{Label: option.Label, Hint: settingHint, Setting: option.Key, Value: option.Value, Toggle: option.Toggle, Checked: option.On})
 	}
 	return entries
 }
@@ -117,6 +102,7 @@ func (m *Model) runPaletteEntry(e palette.Entry) tea.Cmd {
 	case e.Path != "":
 		return m.Open(filepath.Join(m.tree.Root, e.Path))
 	case e.Action != "":
+		m.explorerTarget = m.tree.CurrentPath()
 		return m.runAction(e.Action)
 	case e.Buffer != "":
 		return m.Open(filepath.Join(m.tree.Root, e.Buffer))
