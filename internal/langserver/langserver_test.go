@@ -150,3 +150,27 @@ func TestMissingServerIsMarkedInTheErrorColor(t *testing.T) {
 		t.Fatal("gopls has an install command, so it should count as installable-missing")
 	}
 }
+
+func TestServerInstalledLaterIsPickedUp(t *testing.T) {
+	lsp.Configure(config.Languages{
+		Servers:    map[string][]string{"fake": {"true"}},
+		Extensions: map[string]config.FileType{".zz": {Server: "fake", LanguageID: "zz"}},
+	})
+	defer lsp.Configure(config.Default().Languages)
+	s := New(".")
+	s.servers["fake"] = server{status: unavailable}
+	e := editor.New("x.zz", "x\n", config.Default().ResolvedSettings(), nil)
+	if cmd := s.Opened(e); cmd == nil || s.servers["fake"].status != starting {
+		t.Fatalf("a server that is now on PATH should start, status %d", s.servers["fake"].status)
+	}
+	s.servers["fake"] = server{status: unavailable}
+	if cmd := s.Retry(e); cmd == nil || s.servers["fake"].status != starting {
+		t.Fatal("Retry should start a server that has appeared since")
+	}
+}
+
+func TestRetryWithoutAnEditorDoesNothing(t *testing.T) {
+	if New(".").Retry(nil) != nil {
+		t.Fatal("no editor, nothing to retry")
+	}
+}

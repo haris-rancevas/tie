@@ -44,7 +44,11 @@ func (m *Model) offerInstall(srv lsp.Server) {
 const installQuestion = "%s isn't installed. Install it now?"
 
 func (m *Model) offerInstallForActive() tea.Cmd {
-	if e := m.activeEditor(); m.lsp.Missing(e) {
+	e := m.activeEditor()
+	if cmd := m.lsp.Retry(e); cmd != nil {
+		return cmd
+	}
+	if m.lsp.Missing(e) {
 		srv, _ := lsp.ForPath(e.Path)
 		m.offerInstall(srv)
 	}

@@ -92,8 +92,24 @@ func (s *Session) Opened(e *editor.Model) tea.Cmd {
 		s.didOpen(current.client, srv, e)
 	case notStarted:
 		return s.start(srv)
+	case unavailable:
+		return s.Retry(e)
 	}
 	return nil
+}
+
+func (s *Session) Retry(e *editor.Model) tea.Cmd {
+	if e == nil {
+		return nil
+	}
+	srv, ok := lsp.ForPath(e.Path)
+	if !ok || s.servers[srv.ID].status != unavailable {
+		return nil
+	}
+	if _, err := exec.LookPath(srv.Cmd[0]); err != nil {
+		return nil
+	}
+	return s.start(srv)
 }
 
 func (s *Session) start(srv lsp.Server) tea.Cmd {
