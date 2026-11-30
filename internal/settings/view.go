@@ -12,11 +12,16 @@ import (
 	"ide/internal/ui"
 )
 
-const pageWidth = 72
+const (
+	pageWidth  = 72
+	columnGap  = 3
+	sideMargin = 1
+)
 
 type line struct {
-	text string
-	row  int
+	text  string
+	row   int
+	value bool
 }
 
 type area struct {
@@ -39,7 +44,7 @@ func (p *Panel) View(width, height int, focused bool) string {
 		out[y] = strings.Repeat(" ", width)
 		if i := p.top + y; i < len(p.lines) {
 			out[y] = fit(p.lines[i].text, width)
-			p.addAreas(p.lines[i].row, y, width)
+			p.addAreas(p.lines[i], y, width)
 		}
 	}
 	return strings.Join(out, "\n")
@@ -64,7 +69,7 @@ func (p *Panel) layout(width int, focused bool) []line {
 	section := p.section()
 	category := p.schema.Categories[section]
 	title := " " + icons.Leading(category.Icon, lipgloss.NoColor{}) + muted(category.Name)
-	header := []line{{title, -1}, {"", -1}}
+	header := []line{{title, -1, false}, {"", -1, false}}
 	lines := header
 	for i, r := range p.rows() {
 		if r.section != section {
@@ -73,21 +78,20 @@ func (p *Panel) layout(width int, focused bool) []line {
 		switch r.kind {
 		case rowGroup:
 			if len(lines) > len(header) {
-				lines = append(lines, line{"", -1})
+				lines = append(lines, line{"", -1, false})
 			}
-			lines = append(lines, line{muted(" " + r.title), -1})
+			lines = append(lines, line{muted(" " + r.title), -1, false})
 		case rowSetting:
 			if len(lines) > len(header) {
-				lines = append(lines, line{"", -1})
+				lines = append(lines, line{"", -1, false})
 			}
-			lines = append(lines, line{p.rowStyle(i, focused).Render(p.settingText(r, width)), i})
+			lines = append(lines, p.settingBlock(i, r, width, p.valueColumn(section), focused)...)
+			continue
 		case rowBinding:
-			lines = append(lines, line{p.rowStyle(i, focused).Render(p.bindingText(r, width)), i})
+			lines = append(lines, line{p.bindingText(i, r, width, focused), i, isClickBinding(r.binding)})
 		}
-		for _, text := range strings.Split(ansi.Wordwrap(p.note(i, r), width-2, ""), "\n") {
-			if text != "" {
-				lines = append(lines, line{muted(" " + text), -1})
-			}
+		for _, text := range wrap(p.note(i, r), width-2*sideMargin) {
+			lines = append(lines, line{muted(" " + text), -1, false})
 		}
 	}
 	return lines
@@ -123,16 +127,54 @@ func (p *Panel) rowStyle(i int, focused bool) lipgloss.Style {
 	}
 }
 
-func (p *Panel) settingText(r row, width int) string {
-	return labelAndValue(r.item.Label, p.valueLabel(r.item), width)
+func wrap(text string, width int) []string {
+	if text == "" {
+		return nil
+	}
+	return strings.Split(ansi.Wordwrap(text, width, ""), "\n")
 }
 
-func (p *Panel) bindingText(r row, width int) string {
-	return labelAndValue(ui.ActionLabel(r.binding.action), p.bindingValue(r.binding), width)
+func (p *Panel) valueColumn(section int) int {
+	widest := 0
+	for _, r := range p.rows() {
+		if r.section == section && r.kind == rowSetting {
+			widest = max(widest, lipgloss.Width(p.valueLabel(r.item)))
+		}
+	}
+	return widest
 }
 
-func labelAndValue(label, value string, width int) string {
-	return " " + fit(label, width-lipgloss.Width(value)-3) + " " + value + " "
+func (p *Panel) settingBlock(i int, r row, width, valueWidth int, focused bool) []line {
+	style := p.rowStyle(i, focused)
+	textWidth := width - 2*sideMargin - columnGap - valueWidth
+	texts := []string{style.Render(r.item.Label)}
+	for _, text := range wrap(r.item.Description, textWidth) {
+		texts = append(texts, muted(text))
+	}
+	center := (len(texts) - 1) / 2
+	margin := strings.Repeat(" ", sideMargin)
+	block := make([]line, len(texts))
+	for k, text := range texts {
+		value := strings.Repeat(" ", valueWidth)
+		if k == center {
+			label := p.valueLabel(r.item)
+			value = strings.Repeat(" ", valueWidth-lipgloss.Width(label)) + style.Render(label)
+		}
+		block[k] = line{margin + fit(text, textWidth) + strings.Repeat(" ", columnGap) + value + margin, i, k == center}
+	}
+	return block
+}
+
+func (p *Panel) bindingText(i int, r row, width int, focused bool) string {
+	style := p.rowStyle(i, focused)
+	keyStyle := lipgloss.NewStyle().Foreground(theme.Muted)
+	if i == p.selected {
+		keyStyle = style
+	}
+	value := p.bindingValue(r.binding)
+	label := fit(ui.ActionLabel(r.binding.action), width-lipgloss.Width(value)-2*sideMargin-1)
+	margin := strings.Repeat(" ", sideMargin)
+	return margin + style.Render(label) + " " + keyStyle.Render(value) + margin
 }
 
 func (p *Panel) bindingValue(b binding) string {
@@ -147,12 +189,12 @@ func (p *Panel) bindingValue(b binding) string {
 }
 
 func (p *Panel) scrollToSelection(height int) {
-	at := p.lineOf(p.selected)
+	at, last := p.lineOf(p.selected), p.lastLineOf(p.selected)
+	if last >= p.top+height {
+		p.top = last - height + 1
+	}
 	if at < p.top {
 		p.top = at
-	}
-	if bottom := at + 1; bottom >= p.top+height {
-		p.top = bottom - height + 1
 	}
 	p.top = max(0, min(p.top, len(p.lines)-height))
 }
@@ -166,9 +208,20 @@ func (p *Panel) lineOf(row int) int {
 	return 0
 }
 
+func (p *Panel) lastLineOf(row int) int {
+	last := 0
+	for i, l := range p.lines {
+		if l.row == row {
+			last = i
+		}
+	}
+	return last
+}
+
 func (p *Panel) selectedLineIndex() int { return p.lineOf(p.selected) - p.top }
 
-func (p *Panel) addAreas(i, y, width int) {
+func (p *Panel) addAreas(l line, y, width int) {
+	i := l.row
 	if i < 0 {
 		return
 	}
@@ -178,6 +231,9 @@ func (p *Panel) addAreas(i, y, width int) {
 		selectRow = func() bool { p.selected = i; return p.activate() }
 	}
 	p.areas = append(p.areas, area{0, width, y, selectRow})
+	if !l.value {
+		return
+	}
 	var value string
 	switch {
 	case r.kind == rowSetting:
@@ -188,8 +244,9 @@ func (p *Panel) addAreas(i, y, width int) {
 		return
 	}
 	step := func(by int) func() bool { return func() bool { p.selected = i; return p.change(by) } }
-	valueStart := width - 1 - lipgloss.Width(value)
-	p.areas = append(p.areas, area{valueStart, valueStart + 1, y, step(-1)}, area{width - 2, width - 1, y, step(1)})
+	valueEnd := width - sideMargin
+	valueStart := valueEnd - lipgloss.Width(value)
+	p.areas = append(p.areas, area{valueStart, valueStart + 1, y, step(-1)}, area{valueEnd - 1, valueEnd, y, step(1)})
 }
 
 func (p *Panel) mouse(msg tea.MouseMsg) bool {

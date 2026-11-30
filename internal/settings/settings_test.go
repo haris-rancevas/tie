@@ -11,7 +11,7 @@ import (
 	"ide/config"
 )
 
-const panelWidth, panelHeight = 32, 60
+const panelWidth, panelHeight = pageWidth, 60
 
 func open(t *testing.T) *Panel {
 	t.Helper()
@@ -106,7 +106,7 @@ func TestRightArrowChangesTheValueImmediately(t *testing.T) {
 func TestToggleShowsOnOff(t *testing.T) {
 	p := open(t)
 	before := p.Settings().ShowHiddenFiles
-	for !strings.Contains(selectedLine(p), "Show hidden") {
+	for p.rows()[p.selected].item.Key != "showHiddenFiles" {
 		press(p, key(tea.KeyDown))
 	}
 	press(p, key(tea.KeySpace))
@@ -116,7 +116,14 @@ func TestToggleShowsOnOff(t *testing.T) {
 	}
 }
 
-func selectedLine(p *Panel) string { return screen(p)[p.selectedLineIndex()] }
+func selectedLine(p *Panel) string {
+	for i, l := range p.lines {
+		if l.row == p.selected && l.value {
+			return screen(p)[i-p.top]
+		}
+	}
+	return screen(p)[p.selectedLineIndex()]
+}
 
 func TestClickingTheArrowsChangesTheValue(t *testing.T) {
 	p := open(t)
@@ -185,5 +192,22 @@ func TestOptionsOfferEveryChoiceAndApplyThem(t *testing.T) {
 	}
 	if p.With(light.Key, light.Value).Theme != "light" {
 		t.Fatal("applying an option should change the setting")
+	}
+}
+
+func TestValueSitsBesideItsLabelAndDescriptionBlock(t *testing.T) {
+	p := open(t)
+	lines := screen(p)
+	label := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Theme") && !strings.Contains(l, "Syntax") })
+	value := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "‹ default ›") })
+	descriptionEnd := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Syntax theme") }) - 2
+	if value < label || value > descriptionEnd {
+		t.Fatalf("value row %d should be within the block %d..%d:\n%s", value, label, descriptionEnd, strings.Join(lines, "\n"))
+	}
+	valueColumn := strings.Index(lines[value], "‹")
+	for _, l := range lines[label : descriptionEnd+1] {
+		if text := strings.TrimRight(l, " "); len([]rune(text)) > valueColumn && !strings.Contains(l, "‹") {
+			t.Fatalf("description runs under the value: %q", l)
+		}
 	}
 }

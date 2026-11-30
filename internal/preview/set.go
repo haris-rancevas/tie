@@ -49,9 +49,10 @@ func (s *Set) Switch(e *editor.Model, right int, trailing string) string {
 	if e == nil || !Supports(e.Path) {
 		return ""
 	}
-	rendered, code := theme.Tab, theme.TreeSel
+	off, on := lipgloss.NewStyle().Foreground(theme.Muted), lipgloss.NewStyle().Foreground(theme.Accent).Bold(true)
+	rendered, code := off, on
 	if s.For(e) != nil {
-		rendered, code = theme.TreeSel, theme.Tab
+		rendered, code = on, off
 	}
 	switcher := rendered.Render(button(icons.UI().Preview)) + buttonGap + code.Render(button(icons.UI().Code)) + trailing
 	s.switchSpan = ui.Span{Start: right - lipgloss.Width(switcher), End: right}
