@@ -69,6 +69,7 @@ func (c *Client) initialize(root string) error {
 			"textDocument": map[string]any{
 				"hover":              map[string]any{"contentFormat": []string{"markdown", "plaintext"}},
 				"definition":         map[string]any{"linkSupport": true},
+				"documentSymbol":     map[string]any{"hierarchicalDocumentSymbolSupport": true},
 				"publishDiagnostics": map[string]any{},
 				"synchronization":    map[string]any{"didSave": true},
 			},
@@ -221,6 +222,11 @@ func (c *Client) DidClose(path string) error {
 func (c *Client) Hover(path string, pos Position) (string, error) {
 	raw, err := c.call("textDocument/hover", map[string]any{"textDocument": doc(path), "position": pos})
 	return hoverText(raw), err
+}
+
+func (c *Client) Symbols(path string) ([]Symbol, error) {
+	raw, err := c.call("textDocument/documentSymbol", map[string]any{"textDocument": doc(path)})
+	return symbols(raw), err
 }
 
 func (c *Client) Definition(path string, pos Position) ([]Location, error) {

@@ -63,18 +63,22 @@ func (p *Panel) layout(width int, focused bool) []line {
 	section := p.section()
 	category := p.schema.Categories[section]
 	title := " " + icons.Leading(category.Icon, lipgloss.NoColor{}) + muted(category.Name)
-	lines := []line{{title, -1}, {"", -1}}
+	header := []line{{title, -1}, {"", -1}}
+	lines := header
 	for i, r := range p.rows() {
 		if r.section != section {
 			continue
 		}
 		switch r.kind {
 		case rowGroup:
-			if len(lines) > 2 {
+			if len(lines) > len(header) {
 				lines = append(lines, line{"", -1})
 			}
 			lines = append(lines, line{muted(" " + r.title), -1})
 		case rowSetting:
+			if len(lines) > len(header) {
+				lines = append(lines, line{"", -1})
+			}
 			lines = append(lines, line{p.rowStyle(i, focused).Render(p.settingText(r, width)), i})
 		case rowBinding:
 			lines = append(lines, line{p.rowStyle(i, focused).Render(p.bindingText(r, width)), i})
@@ -92,10 +96,10 @@ func muted(s string) string { return lipgloss.NewStyle().Foreground(theme.Muted)
 
 func (p *Panel) note(i int, r row) string {
 	switch {
-	case i != p.selected:
-		return ""
 	case r.kind == rowSetting:
 		return r.item.Description
+	case i != p.selected:
+		return ""
 	case p.recording:
 		return "Press the new key, or esc to cancel"
 	case p.message != "":

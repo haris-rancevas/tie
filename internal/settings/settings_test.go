@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -83,14 +84,15 @@ func openKeybindings(t *testing.T) *Panel {
 	return p
 }
 
-func TestOnlyTheSelectedSettingShowsItsDescription(t *testing.T) {
+func TestEverySettingShowsItsDescriptionWithSpaceBetween(t *testing.T) {
 	p := open(t)
-	if !shows(p, "Colors for the whole editor") || shows(p, "How many columns") {
-		t.Fatal("only the first setting's description should show")
+	if !shows(p, "Colors for the whole editor") || !shows(p, "Color scheme used to highlight") {
+		t.Fatal("all descriptions should show without selecting")
 	}
-	press(p, key(tea.KeyDown), key(tea.KeyDown))
-	if shows(p, "Colors for the whole editor") || !shows(p, "How many columns") {
-		t.Fatal("description should follow the selection across groups")
+	lines := screen(p)
+	syntax := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Syntax theme") })
+	if strings.TrimSpace(lines[syntax-1]) != "" {
+		t.Fatalf("settings should be separated by a blank line:\n%s", strings.Join(lines, "\n"))
 	}
 }
 
