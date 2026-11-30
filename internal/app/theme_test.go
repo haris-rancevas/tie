@@ -76,3 +76,13 @@ func TestChangingTheThemeRepaintsTheWholeScreen(t *testing.T) {
 	}
 	defer m.applySettings(config.Default().Settings)
 }
+
+func TestDefaultThemeModalsUseTheQuietBorderColor(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+	m := openSettingsModal(t)
+	top := strings.Split(m.View(), "\n")[m.settingsFrame().y]
+	if !strings.Contains(top, "47;49;54") || strings.Contains(top, "79;163;255") {
+		t.Fatal("the Default theme's modal border should be its grey border color, not the blue accent")
+	}
+}

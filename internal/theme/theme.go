@@ -10,7 +10,7 @@ import (
 
 var (
 	Bg, PanelBg, Border, Fg, Muted, Accent lipgloss.Color
-	Success                                lipgloss.Color
+	Success, ModalBorder                   lipgloss.Color
 	SelBg, MatchBg, CursorRow, HoverBg     lipgloss.Color
 	ErrorFg, WarnFg                        lipgloss.Color
 	Gutter, GutterActive                   lipgloss.Style
@@ -27,7 +27,7 @@ func Apply(t config.Theme) {
 	Generation++
 	Bg, PanelBg, Border = lipgloss.Color(t.Background), lipgloss.Color(t.PanelBackground), lipgloss.Color(t.Border)
 	Fg, Muted, Accent = lipgloss.Color(t.Foreground), lipgloss.Color(t.Muted), lipgloss.Color(t.Accent)
-	Success = orAccent(t.Success)
+	Success, ModalBorder = orAccent(t.Success), orAccent(t.ModalBorder)
 	SelBg, MatchBg, CursorRow = lipgloss.Color(t.Selection), lipgloss.Color(t.SearchMatch), lipgloss.Color(t.CursorLine)
 	ErrorFg, WarnFg = lipgloss.Color(t.Error), lipgloss.Color(t.Warning)
 	bright, dark, statusBg := lipgloss.Color(t.BrightText), lipgloss.Color(t.DarkText), lipgloss.Color(t.StatusBar)
@@ -87,5 +87,5 @@ func orAccent(color string) lipgloss.Color {
 }
 
 func Modal() lipgloss.Style {
-	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(Accent)
+	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(ModalBorder)
 }
