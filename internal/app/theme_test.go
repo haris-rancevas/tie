@@ -12,6 +12,7 @@ import (
 	"github.com/muesli/termenv"
 
 	"ide/config"
+	"ide/internal/theme"
 )
 
 func TestChangingSyntaxThemeRecolorsOpenEditors(t *testing.T) {
@@ -82,7 +83,8 @@ func TestDefaultThemeModalsUseTheQuietBorderColor(t *testing.T) {
 	defer lipgloss.SetColorProfile(termenv.Ascii)
 	m := openSettingsModal(t)
 	top := strings.Split(m.View(), "\n")[m.settingsFrame().y]
-	if !strings.Contains(top, "47;49;54") || strings.Contains(top, "79;163;255") {
+	sequence := func(c lipgloss.Color) string { return lipgloss.ColorProfile().Color(string(c)).Sequence(false) }
+	if !strings.Contains(top, sequence(theme.Border)) || strings.Contains(top, sequence(theme.Accent)) {
 		t.Fatal("the Default theme's modal border should be its grey border color, not the blue accent")
 	}
 }
