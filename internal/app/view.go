@@ -129,7 +129,7 @@ const gripHeight = 3
 func (m *Model) handleX() int { return m.sidebarWidth() + paneGap/2 }
 
 func (m *Model) handleTop() int {
-	if m.paletteButtonX() < m.handleX() {
+	if m.settings == nil && m.paletteButtonX() < m.handleX() {
 		return 0
 	}
 	return bodyTop

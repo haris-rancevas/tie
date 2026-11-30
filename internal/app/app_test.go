@@ -519,3 +519,16 @@ func TestSettingsDropdownOverlaysWithoutBreakingLines(t *testing.T) {
 		}
 	}
 }
+
+func TestSettingsHideTheMenuRow(t *testing.T) {
+	m := openA(t)
+	m.Update(key(tea.KeyCtrlO))
+	top := screenLines(m)[0]
+	if strings.Contains(top, "File") || strings.Contains(top, icons.UI().Palette) {
+		t.Fatalf("menu row should be hidden in settings: %q", top)
+	}
+	m.Update(click(3, 0))
+	if m.menu != nil {
+		t.Fatal("clicking where File was should not open a menu")
+	}
+}

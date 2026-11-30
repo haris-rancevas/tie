@@ -20,6 +20,10 @@ const (
 )
 
 func (m *Model) menuBarView() string {
+	if m.settings != nil {
+		m.menuTitleAreas = nil
+		return lipgloss.NewStyle().Background(theme.Bg).Width(m.w).Render("")
+	}
 	var bar strings.Builder
 	m.menuTitleAreas = make([]ui.Span, len(m.cfg.Menus.MenuBar))
 	x := barPadding
@@ -33,9 +37,6 @@ func (m *Model) menuBarView() string {
 	}
 	bar.WriteString(strings.Repeat(" ", m.paletteButtonX()-x) + m.paletteButton())
 	x = m.paletteButtonX() + paletteButtonWidth
-	if m.settings != nil {
-		return bar.String()
-	}
 	return bar.String() + strings.Repeat(" ", max(0, m.tabsX()-x)) + m.tabBar()
 }
 
@@ -47,7 +48,9 @@ const (
 
 func (m *Model) paletteButtonX() int { return m.menusWidth() + paletteButtonGap }
 
-func (m *Model) onPaletteButton(x, y int) bool { return y < menuBarHeight && x == m.paletteButtonX() }
+func (m *Model) onPaletteButton(x, y int) bool {
+	return m.settings == nil && y < menuBarHeight && x == m.paletteButtonX()
+}
 
 func (m *Model) paletteButton() string {
 	color := theme.Muted
@@ -93,6 +96,9 @@ func (m *Model) menuTitleAt(x int) (int, bool) {
 }
 
 func (m *Model) menuBarMouse(msg tea.MouseMsg) tea.Cmd {
+	if m.settings != nil {
+		return nil
+	}
 	if m.onPaletteButton(msg.X, msg.Y) {
 		return m.paletteButtonMouse(msg)
 	}
