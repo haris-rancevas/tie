@@ -17,6 +17,7 @@ var defaults embed.FS
 type Settings struct {
 	TabWidth        int       `json:"tabWidth"`
 	WordWrap        bool      `json:"wordWrap"`
+	MediaQuality    int       `json:"mediaQuality"`
 	SidebarWidth    int       `json:"sidebarWidth"`
 	SyntaxTheme     string    `json:"syntaxTheme"`
 	HoverDelayMs    int       `json:"hoverDelayMs"`

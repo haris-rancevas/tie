@@ -20,8 +20,6 @@ import (
 const (
 	gifDelayUnit    = 10 * time.Millisecond
 	defaultGIFDelay = 100 * time.Millisecond
-	svgLongestSide  = maxPixelSide
-	maxPixelSide    = 640
 	fullOpacity     = 1.0
 )
 
@@ -30,7 +28,7 @@ type Frame struct {
 	Delay time.Duration
 }
 
-var decoders = map[Kind]func(path string) ([]Frame, error){
+var decoders = map[Kind]func(path string, side int) ([]Frame, error){
 	Still:     decodeStill,
 	Animation: decodeGIF,
 	Vector:    decodeSVG,
@@ -44,7 +42,7 @@ func Load(path string) ([]Frame, error) {
 	return cached(path, decode)
 }
 
-var firstFrameDecoders = map[Kind]func(path string) ([]Frame, error){
+var firstFrameDecoders = map[Kind]func(path string, side int) ([]Frame, error){
 	Still:     decodeStill,
 	Animation: decodeFirstGIFFrame,
 	Vector:    decodeSVG,
@@ -55,14 +53,14 @@ func LoadFirst(path string) (image.Image, error) {
 	if !ok {
 		return nil, fmt.Errorf("%s is not an image", path)
 	}
-	frames, err := cached(path+firstFrameKey, func(string) ([]Frame, error) { return decode(path) })
+	frames, err := cached(path+firstFrameKey, func(_ string, side int) ([]Frame, error) { return decode(path, side) })
 	if err != nil || len(frames) == 0 {
 		return nil, err
 	}
 	return frames[0].Image, nil
 }
 
-func decodeStill(path string) ([]Frame, error) {
+func decodeStill(path string, side int) ([]Frame, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -72,10 +70,10 @@ func decodeStill(path string) ([]Frame, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []Frame{{Image: shrink(img, draw.ApproxBiLinear)}}, nil
+	return []Frame{{Image: shrink(img, draw.ApproxBiLinear, side)}}, nil
 }
 
-func decodeFirstGIFFrame(path string) ([]Frame, error) {
+func decodeFirstGIFFrame(path string, side int) ([]Frame, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -85,10 +83,10 @@ func decodeFirstGIFFrame(path string) ([]Frame, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []Frame{{Image: shrink(img, draw.ApproxBiLinear)}}, nil
+	return []Frame{{Image: shrink(img, draw.ApproxBiLinear, side)}}, nil
 }
 
-func decodeGIF(path string) ([]Frame, error) {
+func decodeGIF(path string, side int) ([]Frame, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -98,17 +96,17 @@ func decodeGIF(path string) ([]Frame, error) {
 	if err != nil {
 		return nil, err
 	}
-	return composite(animation), nil
+	return composite(animation, side), nil
 }
 
-func composite(animation *gif.GIF) []Frame {
+func composite(animation *gif.GIF, side int) []Frame {
 	bounds := image.Rect(0, 0, animation.Config.Width, animation.Config.Height)
 	canvas := image.NewRGBA(bounds)
 	frames := make([]Frame, len(animation.Image))
 	for i, paletted := range animation.Image {
 		before := snapshot(canvas)
 		draw.Draw(canvas, paletted.Bounds(), paletted, paletted.Bounds().Min, draw.Over)
-		frames[i] = Frame{Image: shrink(snapshot(canvas), draw.NearestNeighbor), Delay: gifDelay(animation.Delay[i])}
+		frames[i] = Frame{Image: shrink(snapshot(canvas), draw.NearestNeighbor, side), Delay: gifDelay(animation.Delay[i])}
 		dispose(canvas, before, paletted.Bounds(), animation.Disposal, i)
 	}
 	return frames
@@ -139,12 +137,12 @@ func gifDelay(hundredths int) time.Duration {
 	return time.Duration(hundredths) * gifDelayUnit
 }
 
-func decodeSVG(path string) ([]Frame, error) {
+func decodeSVG(path string, side int) ([]Frame, error) {
 	icon, err := oksvg.ReadIcon(path, oksvg.IgnoreErrorMode)
 	if err != nil {
 		return nil, err
 	}
-	w, h := svgSize(icon.ViewBox.W, icon.ViewBox.H)
+	w, h := svgSize(icon.ViewBox.W, icon.ViewBox.H, side)
 	icon.SetTarget(0, 0, float64(w), float64(h))
 	canvas := image.NewRGBA(image.Rect(0, 0, w, h))
 	scanner := rasterx.NewScannerGV(w, h, canvas, canvas.Bounds())
@@ -152,10 +150,10 @@ func decodeSVG(path string) ([]Frame, error) {
 	return []Frame{{Image: canvas}}, nil
 }
 
-func svgSize(w, h float64) (int, int) {
+func svgSize(w, h float64, side int) (int, int) {
 	if w <= 0 || h <= 0 {
-		return svgLongestSide, svgLongestSide
+		return side, side
 	}
-	scale := svgLongestSide / max(w, h)
+	scale := float64(side) / max(w, h)
 	return max(1, int(w*scale)), max(1, int(h*scale))
 }

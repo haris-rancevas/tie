@@ -148,7 +148,7 @@ func TestSVGsAreRasterized(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "shape.svg")
 	os.WriteFile(path, []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect width="20" height="10" fill="red"/></svg>`), 0o644)
 	frames, err := Load(path)
-	if err != nil || frames[0].Image.Bounds().Dx() != svgLongestSide || frames[0].Image.Bounds().Dy() != svgLongestSide/2 {
+	if err != nil || frames[0].Image.Bounds().Dx() != Quality() || frames[0].Image.Bounds().Dy() != Quality()/2 {
 		t.Fatalf("svg decoded %v, %v", frames, err)
 	}
 }
@@ -204,8 +204,8 @@ func TestVideosStreamFramesThroughFFmpeg(t *testing.T) {
 func TestLargeImagesAreShrunkAndDecodedOnce(t *testing.T) {
 	path := writePNG(t, 2000, 1000)
 	frames, err := Load(path)
-	if err != nil || frames[0].Image.Bounds().Dx() != maxPixelSide || frames[0].Image.Bounds().Dy() != maxPixelSide/2 {
-		t.Fatalf("large images shrink to %d px wide: %v %v", maxPixelSide, frames, err)
+	if err != nil || frames[0].Image.Bounds().Dx() != Quality() || frames[0].Image.Bounds().Dy() != Quality()/2 {
+		t.Fatalf("large images shrink to %d px wide: %v %v", Quality(), frames, err)
 	}
 	again, _ := Load(path)
 	if again[0].Image != frames[0].Image {
@@ -220,5 +220,23 @@ func TestMarkdownUsesOnlyTheFirstGIFFrame(t *testing.T) {
 	}
 	if _, err := LoadFirst("notes.txt"); err == nil {
 		t.Fatal("non-images are refused")
+	}
+}
+
+func TestQualitySetsHowLargeMediaIsKept(t *testing.T) {
+	defer SetQuality(Quality())
+	path := writePNG(t, 2000, 1000)
+	for _, side := range []int{320, 1280} {
+		SetQuality(side)
+		frames, err := Load(path)
+		if err != nil || frames[0].Image.Bounds().Dx() != side {
+			t.Fatalf("quality %d: image is %v wide, err %v", side, frames[0].Image.Bounds().Dx(), err)
+		}
+		if first, _ := LoadFirst(path); first.Bounds().Dx() != side {
+			t.Fatalf("quality %d: first frame is %d wide", side, first.Bounds().Dx())
+		}
+		if w, h := videoSize(500, 200); max(w, h) > side {
+			t.Fatalf("quality %d: video decoded at %dx%d", side, w, h)
+		}
 	}
 }

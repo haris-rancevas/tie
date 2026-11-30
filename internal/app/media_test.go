@@ -9,6 +9,9 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"ide/config"
+	"ide/internal/media"
 )
 
 func writeImage(t *testing.T, dir string) string {
@@ -52,5 +55,16 @@ func deliver(m *Model, cmd tea.Cmd) {
 	case nil:
 	default:
 		m.Update(msg)
+	}
+}
+
+func TestMediaQualitySettingReachesTheDecoder(t *testing.T) {
+	m := openA(t)
+	defer media.SetQuality(config.Default().Settings.MediaQuality)
+	s := m.cfg.Settings
+	s.MediaQuality = 480
+	m.applySettings(s)
+	if media.Quality() != 480 {
+		t.Fatalf("media quality %d, want 480", media.Quality())
 	}
 }

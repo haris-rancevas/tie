@@ -1,6 +1,7 @@
 {
   "tabWidth": 4,
   "wordWrap": true,
+  "mediaQuality": 960,
   "sidebarWidth": 0,
   "syntaxTheme": "auto",
   "hoverDelayMs": 400,

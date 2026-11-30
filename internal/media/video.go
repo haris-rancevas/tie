@@ -10,11 +10,10 @@ import (
 )
 
 const (
-	videoFPS          = 15
-	videoFrameDelay   = time.Second / videoFPS
-	bytesPerPixel     = 4
-	ffmpegCommand     = "ffmpeg"
-	videoMaxPixelSide = 960
+	videoFPS        = 15
+	videoFrameDelay = time.Second / videoFPS
+	bytesPerPixel   = 4
+	ffmpegCommand   = "ffmpeg"
 )
 
 var errNoFFmpeg = errors.New("install ffmpeg to play videos")
@@ -44,7 +43,7 @@ func startVideo(path string, cols, rows int) (*video, error) {
 
 func videoSize(cols, rows int) (int, int) {
 	w, h := cols*cellPixelWidth, rows*cellPixelHeight
-	scale := min(1, float64(videoMaxPixelSide)/float64(max(w, h)))
+	scale := min(1, float64(Quality())/float64(max(w, h)))
 	return even(int(float64(w) * scale)), even(int(float64(h) * scale))
 }
 

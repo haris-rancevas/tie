@@ -8,6 +8,7 @@ import (
 
 	"ide/config"
 	"ide/internal/editor"
+	"ide/internal/media"
 	"ide/internal/settings"
 	"ide/internal/theme"
 )
@@ -62,6 +63,7 @@ func repaintIfRecolored(before, after config.Settings) tea.Cmd {
 
 func (m *Model) applySettings(s config.Settings) {
 	m.cfg.Settings = s
+	media.SetQuality(s.MediaQuality)
 	theme.Apply(m.cfg.Theme)
 	for _, e := range m.tabs.Editors {
 		e.ApplySettings(m.cfg.ResolvedSettings())
