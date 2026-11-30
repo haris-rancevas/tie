@@ -3,12 +3,14 @@ package main
 import (
 	"flag"
 	"fmt"
+	"html"
 	"io"
 	"os"
 	"os/exec"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/creack/pty"
 	"github.com/hinshun/vt10x"
@@ -19,14 +21,15 @@ func main() {
 	rows := flag.Int("rows", 30, "terminal height")
 	settle := flag.Duration("settle", 2*time.Second, "wait after each step")
 	backgrounds := flag.Bool("backgrounds", false, "also report how many cells use each background color")
+	svg := flag.String("svg", "", "also write the colored screen to this SVG file")
 	flag.Parse()
-	if err := run(*cols, *rows, *settle, *backgrounds, flag.Args()); err != nil {
+	if err := run(*cols, *rows, *settle, *backgrounds, *svg, flag.Args()); err != nil {
 		fmt.Fprintln(os.Stderr, "ptyshot:", err)
 		os.Exit(1)
 	}
 }
 
-func run(cols, rows int, settle time.Duration, backgrounds bool, args []string) error {
+func run(cols, rows int, settle time.Duration, backgrounds bool, svg string, args []string) error {
 	if len(args) < 1 {
 		return fmt.Errorf("usage: ptyshot [flags] <binary> [arg] [-- step...]; steps: move:X,Y click:X,Y key:TEXT")
 	}
@@ -39,7 +42,7 @@ func run(cols, rows int, settle time.Duration, backgrounds bool, args []string) 
 	}
 	defer cmd.Process.Kill()
 	screen := vt10x.New(vt10x.WithSize(cols, rows))
-	go io.Copy(io.MultiWriter(screen, terminalReplies{tty}), tty)
+	go io.Copy(io.MultiWriter(&wholeRunes{to: screen}, terminalReplies{tty}), tty)
 	time.Sleep(settle)
 	for _, step := range steps {
 		tty.Write(encode(step))
@@ -48,6 +51,9 @@ func run(cols, rows int, settle time.Duration, backgrounds bool, args []string) 
 	fmt.Println(screen.String())
 	if backgrounds {
 		printBackgrounds(screen, cols, rows)
+	}
+	if svg != "" {
+		return os.WriteFile(svg, []byte(renderSVG(screen, cols, rows)), 0o644)
 	}
 	return nil
 }
@@ -110,4 +116,55 @@ func coords(value string) (int, int) {
 	x, _ := strconv.Atoi(xs)
 	y, _ := strconv.Atoi(ys)
 	return x, y
+}
+
+const cellW, cellH = 9, 18
+
+func renderSVG(screen vt10x.Terminal, cols, rows int) string {
+	screen.Lock()
+	defer screen.Unlock()
+	var b strings.Builder
+	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" font-family="Menlo" font-size="14">`, cols*cellW, rows*cellH)
+	for y := 0; y < rows; y++ {
+		for x := 0; x < cols; x++ {
+			g := screen.Cell(x, y)
+			fmt.Fprintf(&b, `<rect x="%d" y="%d" width="%d" height="%d" fill="%s"/>`, x*cellW, y*cellH, cellW+1, cellH+1, cssColor(g.BG, "#1e1f22"))
+			if g.Char != ' ' && g.Char != 0 {
+				fmt.Fprintf(&b, `<text x="%d" y="%d" fill="%s">%s</text>`, x*cellW, y*cellH+14, cssColor(g.FG, "#d4d4d4"), html.EscapeString(string(g.Char)))
+			}
+		}
+	}
+	return b.String() + "</svg>"
+}
+
+func cssColor(c vt10x.Color, fallback string) string {
+	if c >= vt10x.DefaultFG || c < 256 {
+		return fallback
+	}
+	return fmt.Sprintf("#%06x", uint32(c))
+}
+
+type wholeRunes struct {
+	to   io.Writer
+	rest []byte
+}
+
+func (w *wholeRunes) Write(p []byte) (int, error) {
+	data := append(w.rest, p...)
+	complete := len(data) - incompleteTail(data)
+	_, err := w.to.Write(data[:complete])
+	w.rest = append([]byte(nil), data[complete:]...)
+	return len(p), err
+}
+
+func incompleteTail(data []byte) int {
+	for back := 1; back <= min(utf8.UTFMax, len(data)); back++ {
+		if utf8.RuneStart(data[len(data)-back]) {
+			if utf8.FullRune(data[len(data)-back:]) {
+				return 0
+			}
+			return back
+		}
+	}
+	return 0
 }
