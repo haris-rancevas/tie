@@ -9,6 +9,9 @@ type vpos struct{ row, seg int }
 func (a vpos) before(b vpos) bool { return a.row < b.row || a.row == b.row && a.seg < b.seg }
 
 func (m *Model) segments(row int) []visualRow {
+	if !m.settings.WordWrap {
+		return []visualRow{m.window(row)}
+	}
 	line := m.Buf.Lines[row]
 	var segs []visualRow
 	start, x := 0, 0
@@ -23,6 +26,21 @@ func (m *Model) segments(row int) []visualRow {
 		x += w
 	}
 	return append(segs, visualRow{row, start, len(line)})
+}
+
+func (m *Model) window(row int) visualRow {
+	line := m.Buf.Lines[row]
+	start, x := 0, 0
+	for start < len(line) && x < m.left {
+		x += m.cellWidth(line[start], x)
+		start++
+	}
+	end := start
+	for end < len(line) && x+m.cellWidth(line[end], x) <= m.left+m.textWidth() {
+		x += m.cellWidth(line[end], x)
+		end++
+	}
+	return visualRow{row, start, end}
 }
 
 func breakPoint(line []rune, start, overflow int) int {
@@ -102,6 +120,7 @@ func (m *Model) visibleRows() []visualRow {
 }
 
 func (m *Model) follow() {
+	m.followSideways()
 	cursor := m.visualOf(m.Buf.Cursor)
 	if cursor.before(m.top) {
 		m.top = cursor
@@ -113,6 +132,39 @@ func (m *Model) follow() {
 }
 
 func (m *Model) Scroll(d int) { m.top, _ = m.step(m.top, d) }
+
+func (m *Model) followSideways() {
+	if m.settings.WordWrap {
+		return
+	}
+	c := m.Buf.Cursor
+	x := m.widthBetween(m.Buf.Lines[c.Row], 0, c.Col)
+	switch {
+	case x < m.left:
+		m.left = x
+	case x >= m.left+m.textWidth():
+		m.left = x - m.textWidth() + 1
+	}
+}
+
+func (m *Model) ScrollSideways(d int) {
+	if m.settings.WordWrap {
+		return
+	}
+	widest := 0
+	for _, line := range m.Buf.Lines {
+		widest = max(widest, m.widthBetween(line, 0, len(line)))
+	}
+	m.left = max(0, min(m.left+d, widest-m.textWidth()+1))
+}
+
+func (m *Model) offsetIn(seg visualRow, col int) int {
+	line := m.Buf.Lines[seg.row]
+	if col < seg.start {
+		return -m.widthBetween(line, col, seg.start)
+	}
+	return m.widthBetween(line, seg.start, col)
+}
 
 func (m *Model) widthBetween(line []rune, start, end int) int {
 	x := 0
@@ -157,7 +209,7 @@ func (m *Model) CursorScreen() (x, y int) {
 	c := m.Buf.Cursor
 	cursor := m.visualOf(c)
 	seg := m.segmentAt(cursor)
-	return m.GutterWidth() + m.widthBetween(m.Buf.Lines[c.Row], seg.start, c.Col), m.distance(m.top, cursor, m.h)
+	return m.GutterWidth() + m.offsetIn(seg, c.Col), m.distance(m.top, cursor, m.h)
 }
 
 func (m *Model) HiddenAbove() bool { return m.top != (vpos{}) }

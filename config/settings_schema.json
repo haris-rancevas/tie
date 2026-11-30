@@ -5,6 +5,7 @@
     ]},
     { "name": "Editor", "icon": "\uf121", "items": [
       { "key": "tabWidth", "label": "Tab width", "description": "How many columns a tab character takes up.", "choices": [2, 4, 8] },
+      { "key": "wordWrap", "label": "Wrap long lines", "description": "On: long lines wrap to fit the editor. Off: each line stays on one row and scrolls sideways." },
       { "key": "hoverDelayMs", "label": "Hover delay", "description": "How long the pointer rests on code before its documentation appears.", "choices": [200, 400, 700, 1000], "unit": "ms" },
       { "key": "multiClickMs", "label": "Double-click speed", "description": "Longest pause between clicks that still counts as a double or triple click.", "choices": [250, 400, 600], "unit": "ms" }
     ]},

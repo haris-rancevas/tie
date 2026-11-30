@@ -1,5 +1,6 @@
 {
   "tabWidth": 4,
+  "wordWrap": true,
   "sidebarWidth": 0,
   "syntaxTheme": "auto",
   "hoverDelayMs": 400,

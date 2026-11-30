@@ -44,6 +44,7 @@ type Model struct {
 	top         vpos
 	w, h        int
 	settings    config.Settings
+	left        int
 	keymap      map[string]string
 	dragging    bool
 	clicks      clickCounter
@@ -155,8 +156,14 @@ func (m *Model) indent() string {
 	return leadingSpace(m.Buf.Lines[c.Row][:c.Col])
 }
 
+const wheelColumns = 5
+
 func (m *Model) Mouse(msg tea.MouseMsg) {
 	switch {
+	case msg.Button == tea.MouseButtonWheelLeft, msg.Shift && msg.Button == tea.MouseButtonWheelUp:
+		m.ScrollSideways(-wheelColumns)
+	case msg.Button == tea.MouseButtonWheelRight, msg.Shift && msg.Button == tea.MouseButtonWheelDown:
+		m.ScrollSideways(wheelColumns)
 	case msg.Button == tea.MouseButtonWheelUp:
 		m.Scroll(-3)
 	case msg.Button == tea.MouseButtonWheelDown:
@@ -441,7 +448,7 @@ func (m *Model) GoTo(p buffer.Pos) {
 func (m *Model) SetKeymap(keymap map[string]string) { m.keymap = keymap }
 
 func (m *Model) ApplySettings(s config.Settings) {
-	m.settings = s
+	m.settings, m.left, m.top = s, 0, vpos{row: m.top.row}
 	m.highlighter = newHighlighter(m.Path, s.SyntaxTheme)
 }
 
