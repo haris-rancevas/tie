@@ -7,10 +7,11 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"ide/internal/icons"
 	"ide/internal/theme"
 )
 
-const keyColumnWidth = 14
+const pageWidth = 72
 
 type line struct {
 	text string
@@ -28,6 +29,7 @@ func fit(s string, width int) string {
 }
 
 func (p *Panel) View(width, height int, focused bool) string {
+	width = min(width, pageWidth)
 	p.lines = p.layout(width, focused)
 	p.scrollToSelection(height)
 	p.areas = nil
@@ -38,26 +40,54 @@ func (p *Panel) View(width, height int, focused bool) string {
 			out[y] = fit(p.lines[i].text, width)
 			p.addAreas(p.lines[i].row, y, width)
 		}
+		if p.top+y == 0 {
+			p.areas = append(p.areas, area{width - lipgloss.Width(closeLabel()), width, y, p.close})
+		}
 	}
 	return strings.Join(out, "\n")
 }
 
+func (p *Panel) SectionsView(width, height int) string {
+	out := make([]string, height)
+	for y := range out {
+		if y < len(p.schema.Categories) {
+			style := lipgloss.NewStyle().Foreground(theme.Fg)
+			if y == p.section() {
+				style = p.rowStyle(p.selected, true)
+			}
+			category := p.schema.Categories[y]
+			out[y] = icons.Leading(category.Icon, lipgloss.NoColor{}) + style.Render(fit(category.Name, width-icons.LeadingWidth))
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
+func closeLabel() string { return icons.Label(icons.UI().Close, "Close") + " " }
+
 func (p *Panel) layout(width int, focused bool) []line {
-	var lines []line
+	section := p.section()
+	category := p.schema.Categories[section]
+	title := " " + icons.Leading(category.Icon, lipgloss.NoColor{}) + muted(fit(category.Name, width-icons.LeadingWidth-lipgloss.Width(closeLabel())-1))
+	lines := []line{{title + muted(closeLabel()), -1}, {"", -1}}
 	for i, r := range p.rows() {
+		if r.section != section {
+			continue
+		}
 		switch r.kind {
 		case rowGroup:
-			if i > 0 {
+			if len(lines) > 2 {
 				lines = append(lines, line{"", -1})
 			}
-			lines = append(lines, line{muted(r.title), -1})
+			lines = append(lines, line{muted(" " + r.title), -1})
 		case rowSetting:
 			lines = append(lines, line{p.rowStyle(i, focused).Render(p.settingText(r, width)), i})
 		case rowBinding:
 			lines = append(lines, line{p.rowStyle(i, focused).Render(p.bindingText(r, width)), i})
 		}
-		if note := p.note(i, r); note != "" {
-			lines = append(lines, line{muted(" " + ansi.Truncate(note, width-2, "…")), -1})
+		for _, text := range strings.Split(ansi.Wordwrap(p.note(i, r), width-2, ""), "\n") {
+			if text != "" {
+				lines = append(lines, line{muted(" " + text), -1})
+			}
 		}
 	}
 	return lines
@@ -71,8 +101,14 @@ func (p *Panel) note(i int, r row) string {
 		return ""
 	case r.kind == rowSetting:
 		return r.item.Description
-	default:
+	case p.recording:
+		return "Press the new key, or esc to cancel"
+	case p.message != "":
 		return p.message
+	case isClickBinding(r.binding):
+		return "Modifier held while clicking"
+	default:
+		return "Press enter or click to set a new key"
 	}
 }
 
@@ -88,16 +124,26 @@ func (p *Panel) rowStyle(i int, focused bool) lipgloss.Style {
 }
 
 func (p *Panel) settingText(r row, width int) string {
-	value := p.valueLabel(r.item)
-	return " " + fit(r.item.Label, width-lipgloss.Width(value)-3) + " " + value + " "
+	return labelAndValue(r.item.Label, p.valueLabel(r.item), width)
 }
 
 func (p *Panel) bindingText(r row, width int) string {
-	key := r.binding.key
-	if p.recording && r.binding == p.rows()[p.selected].binding {
-		key = "…"
+	return labelAndValue(actionLabel(r.binding.action), p.bindingValue(r.binding), width)
+}
+
+func labelAndValue(label, value string, width int) string {
+	return " " + fit(label, width-lipgloss.Width(value)-3) + " " + value + " "
+}
+
+func (p *Panel) bindingValue(b binding) string {
+	switch {
+	case p.recording && b == p.rows()[p.selected].binding:
+		return "…"
+	case isClickBinding(b):
+		return "‹ " + b.key + " ›"
+	default:
+		return keyLabel(b.key)
 	}
-	return " " + fit(key, keyColumnWidth) + fit(r.binding.action, width-keyColumnWidth-1)
 }
 
 func (p *Panel) scrollToSelection(height int) {
@@ -126,14 +172,23 @@ func (p *Panel) addAreas(i, y, width int) {
 	if i < 0 {
 		return
 	}
-	selectRow := func() bool { p.selected = i; return false }
-	p.areas = append(p.areas, area{0, width, y, selectRow})
 	r := p.rows()[i]
-	if r.kind != rowSetting {
+	selectRow := func() bool { p.selected = i; return false }
+	if r.kind == rowBinding && !isClickBinding(r.binding) {
+		selectRow = func() bool { p.selected = i; return p.activate() }
+	}
+	p.areas = append(p.areas, area{0, width, y, selectRow})
+	var value string
+	switch {
+	case r.kind == rowSetting:
+		value = p.valueLabel(r.item)
+	case isClickBinding(r.binding):
+		value = p.bindingValue(r.binding)
+	default:
 		return
 	}
 	step := func(by int) func() bool { return func() bool { p.selected = i; return p.change(by) } }
-	valueStart := width - 1 - lipgloss.Width(p.valueLabel(r.item))
+	valueStart := width - 1 - lipgloss.Width(value)
 	p.areas = append(p.areas, area{valueStart, valueStart + 1, y, step(-1)}, area{width - 2, width - 1, y, step(1)})
 }
 

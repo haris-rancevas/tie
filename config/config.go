@@ -75,11 +75,26 @@ type Icon struct {
 }
 
 type Icons struct {
-	Folder      Icon            `json:"folder"`
-	FolderOpen  Icon            `json:"folderOpen"`
-	File        Icon            `json:"file"`
-	ByName      map[string]Icon `json:"byName"`
-	ByExtension map[string]Icon `json:"byExtension"`
+	Folder      Icon              `json:"folder"`
+	FolderOpen  Icon              `json:"folderOpen"`
+	File        Icon              `json:"file"`
+	ByName      map[string]Icon   `json:"byName"`
+	ByExtension map[string]Icon   `json:"byExtension"`
+	Actions     map[string]string `json:"actions"`
+	UI          UIIcons           `json:"ui"`
+}
+
+type UIIcons struct {
+	Files    string `json:"files"`
+	Settings string `json:"settings"`
+	Close    string `json:"close"`
+	Palette  string `json:"palette"`
+	Clock    string `json:"clock"`
+	Errors   string `json:"errors"`
+	Warnings string `json:"warnings"`
+	Branch   string `json:"branch"`
+	Resize   string `json:"resize"`
+	Grip     string `json:"grip"`
 }
 
 type FileType struct {
@@ -131,6 +146,7 @@ type SettingCategory struct {
 	Name        string        `json:"name"`
 	Items       []SettingItem `json:"items"`
 	Keybindings bool          `json:"keybindings"`
+	Icon        string        `json:"icon"`
 }
 
 type SettingsSchema struct {

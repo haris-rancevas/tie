@@ -6,6 +6,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
+	"ide/internal/icons"
 	"ide/internal/theme"
 )
 
@@ -19,8 +20,10 @@ func (m *Model) View() string {
 		Render(m.sidebarView(bodyH))
 	main := lipgloss.NewStyle().Width(m.w - m.editorX()).Height(bodyH).MaxWidth(m.w - m.editorX()).MaxHeight(bodyH).
 		Render(m.mainView(bodyH))
-	body := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, m.resizeHandle(bodyH), main)
-	return theme.PaintBackground(m.withOverlay(lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), "", body, "", m.statusView())))
+	gap := lipgloss.NewStyle().Width(paneGap).Height(bodyH).Render("")
+	body := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, gap, main)
+	screen := lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), "", body, "", m.statusView())
+	return theme.PaintBackground(m.withOverlay(overlay(screen, m.resizeHandle(), m.handleX(), m.handleTop())))
 }
 
 func (m *Model) withOverlay(screen string) string {
@@ -37,6 +40,9 @@ func (m *Model) withOverlay(screen string) string {
 }
 
 func (m *Model) mainView(bodyH int) string {
+	if m.settings != nil {
+		return lipgloss.NewStyle().PaddingLeft(sidebarPadding).Render(m.settings.View(m.w-m.editorX()-sidebarPadding, bodyH, true))
+	}
 	e := m.activeEditor()
 	if e == nil {
 		return emptyState(m.w-m.editorX(), bodyH)
@@ -74,24 +80,43 @@ func emptyState(width, height int) string {
 	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, theme.Gutter.Render("Nothing here"))
 }
 
-func (m *Model) sectionLabel(title string, width int) string {
-	rule := strings.Repeat("─", max(0, width-lipgloss.Width(title)-1))
-	return lipgloss.NewStyle().Foreground(theme.Muted).Render(title) + " " + lipgloss.NewStyle().Foreground(theme.Border).Render(rule)
+func sectionLabel(glyph, title string) string {
+	return icons.Leading(glyph, lipgloss.NoColor{}) + lipgloss.NewStyle().Foreground(theme.Muted).Render(title) + strings.Repeat("\n", sidebarHeaderHeight)
 }
 
 func (m *Model) sidebarView(bodyH int) string {
-	width := m.sidebarWidth() - sidebarPadding
 	if m.settings != nil {
-		return m.sectionLabel("Settings", width) + "\n" + m.settings.View(width, bodyH-1, m.focus == focusTree)
+		return sectionLabel(icons.UI().Settings, "Settings") + m.settings.SectionsView(m.sidebarWidth()-sidebarPadding, bodyH-sidebarHeaderHeight)
 	}
-	return m.sectionLabel("Files", width) + "\n" + m.tree.View(m.focus == focusTree)
+	return sectionLabel(icons.UI().Files, "Files") + m.tree.View(m.focus == focusTree)
 }
 
-func (m *Model) resizeHandle(height int) string {
-	color := theme.Border
-	if m.gapHover || m.sidebarDrag >= 0 {
-		color = theme.Accent
+const gripHeight = 3
+
+func (m *Model) handleX() int { return m.sidebarWidth() + paneGap/2 }
+
+func (m *Model) handleTop() int {
+	if m.menusWidth() < m.handleX() {
+		return 0
 	}
-	line := " " + lipgloss.NewStyle().Foreground(color).Render("│") + " "
-	return strings.TrimSuffix(strings.Repeat(line+"\n", height), "\n")
+	return bodyTop
+}
+
+func (m *Model) handleBottom() int { return bodyTop + m.bodyHeight() }
+
+func (m *Model) resizeHandle() string {
+	style := lipgloss.NewStyle().Foreground(theme.Border)
+	if m.gapHover || m.sidebarDrag >= 0 {
+		style = style.Foreground(theme.Accent)
+	}
+	rows := make([]string, m.handleBottom()-m.handleTop())
+	gripTop := (len(rows) - gripHeight) / 2
+	for y := range rows {
+		glyph := icons.UI().Resize
+		if y >= gripTop && y < gripTop+gripHeight {
+			glyph = icons.UI().Grip
+		}
+		rows[y] = style.Render(glyph)
+	}
+	return strings.Join(rows, "\n")
 }

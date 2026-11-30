@@ -22,6 +22,7 @@ const (
 
 type row struct {
 	kind    rowKind
+	section int
 	title   string
 	item    config.SettingItem
 	binding binding
@@ -60,6 +61,7 @@ func copyKeymap(k config.Keymap) config.Keymap {
 }
 
 func (p *Panel) Closed() bool    { return p.closed }
+func (p *Panel) close() bool     { p.closed = true; return false }
 func (p *Panel) Recording() bool { return p.recording }
 
 func (p *Panel) Settings() config.Settings {
@@ -73,30 +75,40 @@ func (p *Panel) Keymap() config.Keymap { return p.keymap }
 
 func (p *Panel) rows() []row {
 	var rows []row
-	for _, category := range p.schema.Categories {
+	for section, category := range p.schema.Categories {
 		if category.Keybindings {
-			rows = append(rows, p.bindingRows()...)
+			rows = append(rows, p.bindingRows(section)...)
 			continue
 		}
-		rows = append(rows, row{kind: rowGroup, title: category.Name})
 		for _, item := range category.Items {
-			rows = append(rows, row{kind: rowSetting, item: item})
+			rows = append(rows, row{kind: rowSetting, section: section, item: item})
 		}
 	}
 	return rows
 }
 
-func (p *Panel) bindingRows() []row {
+func (p *Panel) bindingRows(section int) []row {
 	var rows []row
 	context := ""
 	for _, b := range p.bindings() {
 		if b.context != context {
 			context = b.context
-			rows = append(rows, row{kind: rowGroup, title: contextTitles[context]})
+			rows = append(rows, row{kind: rowGroup, section: section, title: contextTitles[context]})
 		}
-		rows = append(rows, row{kind: rowBinding, binding: b})
+		rows = append(rows, row{kind: rowBinding, section: section, binding: b})
 	}
 	return rows
+}
+
+func (p *Panel) section() int { return p.rows()[p.selected].section }
+
+func (p *Panel) SelectSection(section int) {
+	for i, r := range p.rows() {
+		if r.section == section && r.kind != rowGroup {
+			p.selected, p.top = i, 0
+			return
+		}
+	}
 }
 
 var contextTitles = map[string]string{"global": "Global keys", "editor": "Editor keys", "tree": "Explorer keys"}
@@ -127,11 +139,11 @@ func (p *Panel) key(msg tea.KeyMsg) bool {
 	}
 	switch msg.String() {
 	case "esc":
-		p.closed = true
+		p.close()
 	case "up":
-		p.selected = p.nextSelectable(p.selected, -1)
+		p.selected, p.message = p.nextSelectable(p.selected, -1), ""
 	case "down":
-		p.selected = p.nextSelectable(p.selected, 1)
+		p.selected, p.message = p.nextSelectable(p.selected, 1), ""
 	case "left":
 		return p.change(-1)
 	case "right":
@@ -147,7 +159,7 @@ func (p *Panel) activate() bool {
 		return p.cycleModifier(r.binding, 1)
 	}
 	if p.rows()[p.selected].kind == rowBinding {
-		p.recording, p.message = true, "Press a key"
+		p.recording = true
 		return false
 	}
 	return p.change(1)

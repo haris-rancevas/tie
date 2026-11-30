@@ -7,6 +7,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"ide/config"
+	"ide/internal/icons"
 	"ide/internal/theme"
 )
 
@@ -26,7 +27,7 @@ func New(items []config.MenuItem, shortcuts map[string]string, x, y int) *Model 
 func (m *Model) innerWidth() int {
 	width := 0
 	for _, item := range m.items {
-		width = max(width, lipgloss.Width(item.Label)+m.shortcutWidth(item))
+		width = max(width, lipgloss.Width(item.Label)+icons.LeadingWidth+m.shortcutWidth(item))
 	}
 	return width + 2
 }
@@ -103,8 +104,8 @@ func (m *Model) row(i int, item config.MenuItem) string {
 		style = style.Background(theme.SelBg)
 	}
 	shortcut := lipgloss.NewStyle().Foreground(theme.Muted).Background(style.GetBackground()).Render(m.shortcuts[item.Action])
-	gap := strings.Repeat(" ", max(1, width-2-lipgloss.Width(item.Label)-lipgloss.Width(shortcut)))
-	return style.Render(" " + item.Label + gap + shortcut)
+	gap := strings.Repeat(" ", max(1, width-2-icons.LeadingWidth-lipgloss.Width(item.Label)-lipgloss.Width(shortcut)))
+	return style.Render(" " + icons.Leading(icons.ForAction(item.Action), style.GetBackground()) + item.Label + gap + shortcut)
 }
 
 func (m *Model) shortcutWidth(item config.MenuItem) int {

@@ -2,6 +2,7 @@ package app
 
 import (
 	"ide/config"
+	"ide/internal/icons"
 
 	"os"
 	"path/filepath"
@@ -58,9 +59,9 @@ func TestGapShowsAResizeHandleThatLightsUpOnHover(t *testing.T) {
 }
 func TestSidebarStartsWithAFilesLabel(t *testing.T) {
 	m, _, _ := setup(t)
-	label := screenLines(m)[bodyTop]
-	if !strings.HasPrefix(label, "  Files ─") {
-		t.Fatalf("label row %q", label)
+	lines := screenLines(m)
+	if !strings.Contains(lines[bodyTop], "Files ") || strings.Contains(lines[bodyTop], "─") || strings.TrimSpace(lines[bodyTop+1]) != "│" {
+		t.Fatalf("label row %q followed by %q", lines[bodyTop], lines[bodyTop+1])
 	}
 }
 
@@ -71,7 +72,7 @@ func TestFooterIsQuietText(t *testing.T) {
 	if !strings.Contains(line, "a.txt  Ln 1, Col 1") {
 		t.Fatalf("status %q", line)
 	}
-	for _, clutter := range []string{"•", "⚙", "UTF-8", "Palette"} {
+	for _, clutter := range []string{"•", icons.UI().Settings, "UTF-8", "Palette"} {
 		if strings.Contains(line, clutter) {
 			t.Errorf("footer still shows %q", clutter)
 		}
@@ -157,5 +158,19 @@ func TestTabsScrollWithTheWheel(t *testing.T) {
 	}
 	if !strings.Contains(screenLines(m)[0], "one.txt") {
 		t.Fatalf("wheel up should scroll back to the first tab: %q", screenLines(m)[0])
+	}
+}
+
+func TestResizeHandleRunsFromTheMenuRowWithAGrip(t *testing.T) {
+	m := openA(t)
+	m.cfg.Settings.SidebarWidth = m.menusWidth() + paneGap
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
+	column := ""
+	for _, line := range screenLines(m)[:m.handleBottom()] {
+		column += string([]rune(line)[m.handleX()])
+	}
+	resize, grip := icons.UI().Resize, icons.UI().Grip
+	if !strings.HasPrefix(column, resize) || strings.Count(column, grip) != gripHeight {
+		t.Fatalf("handle column %q", column)
 	}
 }

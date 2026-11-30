@@ -63,11 +63,14 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 	}
 	pending := m.takeConfirmation()
 	m.clearHover()
-	if command, bound := commands[m.cfg.Keymap.Global[msg.String()]]; bound {
+	action := m.cfg.Keymap.Global[msg.String()]
+	if command, bound := commands[action]; bound && (m.settings == nil || actionsOverSettings[action]) {
 		return command(m, m.activeEditor(), pending)
 	}
 	return m.focusedKey(msg)
 }
+
+var actionsOverSettings = map[string]bool{"settings": true, "quit": true, "palette": true}
 
 func (m *Model) modalKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	switch {
@@ -80,7 +83,7 @@ func (m *Model) modalKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	case m.focus == focusFind:
 		m.findKey(msg)
 		return nil, true
-	case m.settings != nil && m.settings.Recording() && m.focus == focusTree:
+	case m.settings != nil && m.settings.Recording():
 		return m.updateSettings(msg), true
 	default:
 		return nil, false
@@ -89,7 +92,7 @@ func (m *Model) modalKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 
 func (m *Model) focusedKey(msg tea.KeyMsg) tea.Cmd {
 	switch {
-	case m.focus == focusTree && m.settings != nil:
+	case m.settings != nil:
 		return m.updateSettings(msg)
 	case m.focus == focusTree:
 		return m.treeKey(msg)
@@ -182,22 +185,25 @@ const (
 	regionEditor
 	regionEmpty
 	regionGap
+	regionSettings
 )
 
 func (m *Model) regionAt(x, y int) region {
 	switch {
 	case y >= m.h-1:
 		return regionStatusBar
-	case y < menuBarHeight && x >= m.tabsX():
+	case x >= m.sidebarWidth() && x < m.editorX() && y >= m.handleTop() && y < m.handleBottom():
+		return regionGap
+	case y < menuBarHeight && x >= m.tabsX() && m.settings == nil:
 		return regionTabBar
 	case y < menuBarHeight:
 		return regionMenuBar
 	case y < bodyTop, y >= m.h-1-footerGap:
 		return regionEmpty
-	case x >= m.sidebarWidth() && x < m.editorX():
-		return regionGap
 	case x < m.editorX():
 		return regionTree
+	case m.settings != nil:
+		return regionSettings
 	case m.activeEditor() != nil:
 		return regionEditor
 	default:
@@ -330,9 +336,12 @@ func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.C
 		m.menuBarMouse(msg)
 	case regionTree:
 		if m.settings != nil {
-			return m.settingsMouse(msg)
+			m.settingsSectionMouse(msg)
+			return nil
 		}
 		return m.treeMouse(msg)
+	case regionSettings:
+		return m.settingsMouse(msg)
 	case regionTabBar:
 		m.tabMouse(msg, pending)
 	case regionGap:

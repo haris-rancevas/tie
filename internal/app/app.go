@@ -90,13 +90,14 @@ func (m *Model) sidebarWidth() int {
 }
 
 const (
-	sidebarPadding = 2
-	paneGap        = 3
-	headerGap      = 1
-	footerGap      = 1
-	bodyTop        = menuBarHeight + headerGap
-	treeTop        = bodyTop + 1
-	editorTop      = bodyTop
+	sidebarPadding      = 2
+	paneGap             = 3
+	headerGap           = 1
+	footerGap           = 1
+	bodyTop             = menuBarHeight + headerGap
+	sidebarHeaderHeight = 2
+	treeTop             = bodyTop + sidebarHeaderHeight
+	editorTop           = bodyTop
 )
 
 func (m *Model) editorX() int { return m.sidebarWidth() + paneGap }
@@ -118,13 +119,14 @@ func (m *Model) setFocus(f focus) {
 }
 
 func (m *Model) resize() {
-	m.tree.SetSize(m.sidebarWidth()-sidebarPadding, m.bodyHeight()-1)
+	m.tree.SetSize(m.sidebarWidth()-sidebarPadding, m.bodyHeight()-sidebarHeaderHeight)
 	for _, t := range m.tabs {
 		t.SetSize(m.w-m.editorX(), m.bodyHeight())
 	}
 }
 
 func (m *Model) Open(path string) tea.Cmd {
+	m.settings = nil
 	for i, t := range m.tabs {
 		if t.Path == path {
 			m.active = i

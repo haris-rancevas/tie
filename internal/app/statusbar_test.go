@@ -1,6 +1,7 @@
 package app
 
 import (
+	"ide/internal/icons"
 	"strings"
 	"testing"
 
@@ -57,7 +58,7 @@ func TestClickingDiagnosticCountJumpsToNextProblem(t *testing.T) {
 	m := openA(t)
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 	m.activeEditor().Diags = []editor.Diag{{Row: 0, Start: 6, End: 9, Severity: editor.SevError, Message: "bad foo"}}
-	clickStatus(t, m, "✖ 1")
+	clickStatus(t, m, icons.Label(icons.UI().Errors, "1"))
 	if m.activeEditor().Buf.Cursor.Col != 6 {
 		t.Fatalf("cursor %v", m.activeEditor().Buf.Cursor)
 	}

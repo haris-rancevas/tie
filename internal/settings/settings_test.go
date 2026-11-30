@@ -47,18 +47,40 @@ func press(p *Panel, keys ...tea.KeyMsg) (changed bool) {
 
 func key(k tea.KeyType) tea.KeyMsg { return tea.KeyMsg{Type: k} }
 
-func TestOneListWithGroupLabelsInsteadOfTabs(t *testing.T) {
+func TestPageShowsOnlyTheSelectedSection(t *testing.T) {
 	p := open(t)
-	for _, want := range []string{"Appearance", "Theme", "‹ default ›", "Editor", "Tab width", "‹ 4 ›", "Files", "Global keys"} {
+	for _, want := range []string{"Appearance", "Theme", "‹ default ›"} {
 		if !shows(p, want) {
 			t.Errorf("missing %q", want)
 		}
 	}
-	for _, gone := range []string{"[ Save ]", "[ Cancel ]", "│"} {
-		if shows(p, gone) {
-			t.Errorf("still shows %q", gone)
-		}
+	if shows(p, "Tab width") {
+		t.Error("the Editor section should not show while Appearance is selected")
 	}
+	press(p, key(tea.KeyDown), key(tea.KeyDown))
+	if !shows(p, "Tab width") || shows(p, "Theme") {
+		t.Fatal("moving past the last setting should turn to the next section")
+	}
+}
+
+func TestSectionListSelectsASection(t *testing.T) {
+	p := open(t)
+	sections := ansi.Strip(p.SectionsView(panelWidth, 10))
+	if !strings.Contains(sections, "Keybindings") || !strings.Contains(sections, "Git") {
+		t.Fatalf("sections:\n%s", sections)
+	}
+	p.SelectSection(len(p.schema.Categories) - 1)
+	if !shows(p, "Global keys") || !shows(p, "Go to definition") {
+		t.Fatal("keybindings section should list readable action names")
+	}
+}
+
+func openKeybindings(t *testing.T) *Panel {
+	t.Helper()
+	p := open(t)
+	p.SelectSection(len(p.schema.Categories) - 1)
+	p.View(panelWidth, panelHeight, true)
+	return p
 }
 
 func TestOnlyTheSelectedSettingShowsItsDescription(t *testing.T) {
@@ -113,6 +135,14 @@ func TestEscCloses(t *testing.T) {
 	}
 }
 
+func TestClickingCloseCloses(t *testing.T) {
+	p := open(t)
+	click(t, p, "Close")
+	if !p.Closed() {
+		t.Fatal("clicking close should close the panel")
+	}
+}
+
 func TestSelectionScrollsIntoView(t *testing.T) {
 	p := open(t)
 	for range 40 {
@@ -125,11 +155,10 @@ func TestSelectionScrollsIntoView(t *testing.T) {
 }
 
 func TestRecordingANewKeybinding(t *testing.T) {
-	p := open(t)
-	click(t, p, "goToDefinition")
-	press(p, key(tea.KeyEnter))
-	if !p.Recording() || !shows(p, "Press a key") {
-		t.Fatal("enter should start recording")
+	p := openKeybindings(t)
+	click(t, p, "Go to definition")
+	if !p.Recording() || !shows(p, "Press the new key") {
+		t.Fatal("clicking a binding should start recording")
 	}
 	if !press(p, key(tea.KeyCtrlT)) {
 		t.Fatal("recording should report a change")
@@ -141,8 +170,7 @@ func TestRecordingANewKeybinding(t *testing.T) {
 }
 
 func TestClickBindingCyclesItsModifier(t *testing.T) {
-	p := open(t)
-	click(t, p, "goToDefinition")
+	p := openKeybindings(t)
 	for !strings.Contains(selectedLine(p), "ctrl+click") {
 		press(p, key(tea.KeyDown))
 	}

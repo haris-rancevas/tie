@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"ide/internal/editor"
+	"ide/internal/icons"
 	"ide/internal/lsp"
 	"ide/internal/theme"
 )
@@ -25,7 +26,7 @@ type statusArea struct {
 }
 
 var segments = map[string]func(m *Model) segment{
-	"settings":    func(m *Model) segment { return segment{"⚙", "settings", theme.Status} },
+	"settings":    func(m *Model) segment { return segment{icons.UI().Settings, "settings", theme.Status} },
 	"file":        (*Model).fileSegment,
 	"cursor":      withActiveEditor(cursorSegment),
 	"diagnostics": withActiveEditor(diagnosticsSegment),
@@ -35,8 +36,10 @@ var segments = map[string]func(m *Model) segment{
 	"language":    withActiveEditor(func(e *editor.Model) segment { return plain(e.Language()) }),
 	"lineEnding":  withActiveEditor(lineEndingSegment),
 	"encoding":    withActiveEditor(func(*editor.Model) segment { return plain("UTF-8") }),
-	"palette":     func(m *Model) segment { return segment{"⌘ Palette", "palette", theme.StatusMuted} },
-	"clock":       func(m *Model) segment { return plain(m.now().Format("15:04")) },
+	"palette": func(m *Model) segment {
+		return segment{icons.Label(icons.UI().Palette, "Palette"), "palette", theme.StatusMuted}
+	},
+	"clock": func(m *Model) segment { return plain(icons.Label(icons.UI().Clock, m.now().Format("15:04"))) },
 }
 
 func plain(text string) segment {
@@ -57,7 +60,7 @@ func (m *Model) fileSegment() segment {
 	if e == nil {
 		return segment{}
 	}
-	return plain(m.rel(e.Path) + unsavedMark(e.Buf.Dirty) + readOnlyMark(e.Buf.ReadOnly))
+	return plain(icons.Label(icons.For(e.Path, false, false).Glyph, m.rel(e.Path)) + unsavedMark(e.Buf.Dirty) + readOnlyMark(e.Buf.ReadOnly))
 }
 
 func readOnlyMark(readOnly bool) string {
@@ -77,7 +80,7 @@ func diagnosticsSegment(e *editor.Model) segment {
 	if errors+warnings == 0 {
 		return segment{}
 	}
-	return segment{fmt.Sprintf("✖ %d ⚠ %d", errors, warnings), "nextDiagnostic", theme.StatusMuted}
+	return segment{icons.Label(icons.UI().Errors, fmt.Sprint(errors)) + " " + icons.Label(icons.UI().Warnings, fmt.Sprint(warnings)), "nextDiagnostic", theme.StatusMuted}
 }
 
 func lineEndingSegment(e *editor.Model) segment {
@@ -92,7 +95,7 @@ func branchLabel(branch string) string {
 	if branch == "" {
 		return ""
 	}
-	return " " + branch
+	return icons.Label(icons.UI().Branch, branch)
 }
 
 func (m *Model) statusMessage() string {

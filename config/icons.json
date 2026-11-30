@@ -162,5 +162,44 @@
       "glyph": "\uf1c5",
       "color": "#ffb13b"
     }
+  },
+  "actions": {
+    "newFile": "\uf016",
+    "newFolder": "\uf114",
+    "save": "\uf0c7",
+    "closeTab": "\uf00d",
+    "settings": "\uf013",
+    "quit": "\uf08b",
+    "undo": "\uf0e2",
+    "redo": "\uf01e",
+    "cut": "\uf0c4",
+    "copy": "\uf0c5",
+    "paste": "\uf0ea",
+    "selectAll": "\uf046",
+    "find": "\uf002",
+    "toggleHidden": "\uf070",
+    "palette": "\uf120",
+    "showDiff": "\uf0ec",
+    "togglePreview": "\uf06e",
+    "goToLine": "\uf0cb",
+    "goToDefinition": "\uf05b",
+    "rename": "\uf040",
+    "delete": "\uf014",
+    "copyPath": "\uf0c1",
+    "copyRelativePath": "\uf0c1",
+    "refresh": "\uf021",
+    "confirmDelete": "\uf1f8"
+  },
+  "ui": {
+    "files": "\uf115",
+    "settings": "\uf013",
+    "close": "\uf00d",
+    "palette": "\uf120",
+    "clock": "\uf017",
+    "errors": "\uf057",
+    "warnings": "\uf071",
+    "branch": "\ue0a0",
+    "resize": "\u2502",
+    "grip": "\u2503"
   }
 }

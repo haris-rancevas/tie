@@ -27,6 +27,10 @@ func (m *Model) menuBarView() string {
 		bar.WriteString(label)
 		x += lipgloss.Width(label)
 	}
+	if m.settings != nil {
+		m.tabAreas = nil
+		return bar.String()
+	}
 	return bar.String() + strings.Repeat(" ", max(0, m.tabsX()-x)) + m.tabBar()
 }
 

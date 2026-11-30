@@ -35,12 +35,15 @@ func (m *Model) updateSettings(msg tea.Msg) tea.Cmd {
 }
 
 func (m *Model) settingsMouse(msg tea.MouseMsg) tea.Cmd {
-	if isClick(msg) {
-		m.setFocus(focusTree)
-	}
-	msg.X -= sidebarPadding
-	msg.Y -= treeTop
+	msg.X -= m.editorX() + sidebarPadding
+	msg.Y -= bodyTop
 	return m.updateSettings(msg)
+}
+
+func (m *Model) settingsSectionMouse(msg tea.MouseMsg) {
+	if isLeftClick(msg) {
+		m.settings.SelectSection(msg.Y - treeTop)
+	}
 }
 
 func (m *Model) applySettings(s config.Settings) {

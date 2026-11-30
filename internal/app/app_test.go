@@ -2,6 +2,7 @@ package app
 
 import (
 	"ide/config"
+	"ide/internal/icons"
 
 	"fmt"
 	"os"
@@ -241,27 +242,26 @@ func TestStatusBarShowsLanguageServerState(t *testing.T) {
 	}
 }
 
-func TestCtrlOOpensSettingsInTheSidebarAndEscClosesIt(t *testing.T) {
+func TestCtrlOOpensSettingsAsAPageAndEscClosesIt(t *testing.T) {
 	m := openA(t)
 	m.Update(key(tea.KeyCtrlO))
 	screen := ansi.Strip(m.View())
-	if !strings.Contains(screen, "Settings ─") || !strings.Contains(screen, "Theme") || !strings.Contains(screen, "hello foo") {
-		t.Fatalf("settings should sit in the sidebar next to the editor:\n%s", screen)
+	if !strings.Contains(screen, "Settings") || !strings.Contains(screen, "Keybindings") || !strings.Contains(screen, "Theme") || strings.Contains(screen, "hello foo") {
+		t.Fatalf("settings should replace the editor, with sections in the sidebar:\n%s", screen)
 	}
 	m.Update(key(tea.KeyEsc))
-	if m.settings != nil || !strings.Contains(ansi.Strip(m.View()), "Files ─") {
-		t.Fatal("esc should bring the file list back")
+	if m.settings != nil || !strings.Contains(ansi.Strip(m.View()), "hello foo") {
+		t.Fatal("esc should bring the editor back")
 	}
 }
 
-func TestEditorStaysUsableWhileSettingsAreOpen(t *testing.T) {
+func TestClickingASectionShowsIt(t *testing.T) {
 	m := openA(t)
 	m.Update(key(tea.KeyCtrlO))
 	m.View()
-	m.Update(click(textCell(m, 0, 0)))
-	m.Update(key(tea.KeyRunes, 'x'))
-	if m.activeEditor().Buf.String() != "xhello foo\n" || m.settings == nil {
-		t.Fatalf("buffer %q, settings open %v", m.activeEditor().Buf.String(), m.settings != nil)
+	m.Update(click(sidebarPadding, treeY(1)))
+	if !strings.Contains(ansi.Strip(m.View()), "Tab width") {
+		t.Fatal("clicking Editor should show its settings")
 	}
 }
 
@@ -385,10 +385,10 @@ func TestSidebarShrinksOnNarrowWindows(t *testing.T) {
 	}
 }
 
-func TestTabsArePlainTextWithoutIcons(t *testing.T) {
+func TestTabsShowTheFileIcon(t *testing.T) {
 	m := openTwoTabs(t)
 	label := ansi.Strip(m.tabLabel(0))
-	if strings.TrimSpace(label) != "a.txt ×" {
+	if strings.TrimSpace(label) != icons.For("a.txt", false, false).Glyph+" a.txt ×" {
 		t.Fatalf("label %q", label)
 	}
 	if m.tabLabel(1) == m.tabLabel(0) {
@@ -510,5 +510,19 @@ func TestCtrlHoverOnAGoImportUnderlinesTheWholePath(t *testing.T) {
 	start, end, ok := m.activeEditor().Link()
 	if !ok || start.Col != 6 || end.Col != 22 {
 		t.Fatalf("link %v-%v %v, want the whole import path", start, end, ok)
+	}
+}
+
+func TestSettingsPageHidesAndLocksTheTabs(t *testing.T) {
+	m := openTwoTabs(t)
+	active := m.active
+	m.Update(key(tea.KeyCtrlO))
+	if strings.Contains(ansi.Strip(m.View()), "a.txt") {
+		t.Fatal("tabs should be hidden on the settings page")
+	}
+	m.Update(key(tea.KeyCtrlW))
+	m.Update(key(tea.KeyCtrlCloseBracket))
+	if len(m.tabs) != 2 || m.active != active {
+		t.Fatalf("tab keys reached hidden tabs: %d tabs, active %d", len(m.tabs), m.active)
 	}
 }

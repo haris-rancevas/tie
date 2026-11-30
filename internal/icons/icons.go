@@ -7,6 +7,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"ide/config"
+	"ide/internal/theme"
 )
 
 type Icon struct {
@@ -38,6 +39,22 @@ func lookup(name string, isDir, open bool) config.Icon {
 		return icon
 	}
 	return table.File
+}
+
+func ForAction(action string) string { return table.Actions[action] }
+
+func UI() config.UIIcons { return table.UI }
+
+func Label(glyph, text string) string { return strings.TrimSpace(glyph + " " + text) }
+
+const (
+	glyphWidth   = 1
+	leadingGap   = 2
+	LeadingWidth = glyphWidth + leadingGap
+)
+
+func Leading(glyph string, bg lipgloss.TerminalColor) string {
+	return lipgloss.NewStyle().Foreground(theme.Muted).Background(bg).Width(LeadingWidth).Render(glyph)
 }
 
 func fromConfig(i config.Icon) Icon { return Icon{i.Glyph, lipgloss.Color(i.Color)} }
