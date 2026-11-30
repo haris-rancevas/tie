@@ -21,9 +21,13 @@ const (
 	starting
 	running
 	unavailable
+	installing
 )
 
-const unavailableLabel = "unavailable"
+const (
+	unavailableLabel = "unavailable"
+	installingLabel  = "installing"
+)
 
 type server struct {
 	status status
@@ -44,6 +48,7 @@ type Effect struct {
 	Status  string
 	Jump    *lsp.Location
 	Symbols *Symbols
+	Missing *lsp.Server
 }
 
 type (
@@ -55,6 +60,12 @@ type (
 	DiagnosticsMsg struct {
 		client *lsp.Client
 		d      lsp.Diagnostics
+	}
+	missingMsg   struct{ srv lsp.Server }
+	installedMsg struct {
+		srv lsp.Server
+		out []byte
+		err error
 	}
 )
 
@@ -91,7 +102,7 @@ func (s *Session) Opened(e *editor.Model) tea.Cmd {
 func (s *Session) start(srv lsp.Server) tea.Cmd {
 	if _, err := exec.LookPath(srv.Cmd[0]); err != nil {
 		s.servers[srv.ID] = server{status: unavailable}
-		return nil
+		return offerInstall(srv)
 	}
 	s.servers[srv.ID] = server{status: starting}
 	root := s.root
@@ -113,6 +124,11 @@ func (s *Session) Update(msg tea.Msg, editors []*editor.Model, active *editor.Mo
 	switch msg := msg.(type) {
 	case startedMsg:
 		cmd, effect := s.started(msg, editors)
+		return cmd, effect, true
+	case missingMsg:
+		return nil, Effect{Missing: &msg.srv}, true
+	case installedMsg:
+		cmd, effect := s.installed(msg)
 		return cmd, effect, true
 	case DiagnosticsMsg:
 		return s.gotDiagnostics(msg, editors), Effect{}, true
@@ -155,7 +171,7 @@ func (s *Session) spin(msg spinner.TickMsg) tea.Cmd {
 
 func (s *Session) anyStarting() bool {
 	for _, srv := range s.servers {
-		if srv.status == starting {
+		if srv.status == starting || srv.status == installing {
 			return true
 		}
 	}
@@ -227,6 +243,8 @@ func (s *Session) Label(e *editor.Model) string {
 	switch s.servers[srv.ID].status {
 	case starting:
 		label = s.spinner.View()
+	case installing:
+		label = s.spinner.View() + " " + installingLabel
 	case running:
 		label = theme.StatusMuted.Foreground(theme.Success).Render(icons.UI().Running)
 	case unavailable:

@@ -5,7 +5,11 @@ import tea "github.com/charmbracelet/bubbletea"
 const wheelLines = 3
 
 func IsWheel(msg tea.MouseMsg) bool {
-	return msg.Button == tea.MouseButtonWheelUp || msg.Button == tea.MouseButtonWheelDown
+	switch msg.Button {
+	case tea.MouseButtonWheelUp, tea.MouseButtonWheelDown, tea.MouseButtonWheelLeft, tea.MouseButtonWheelRight:
+		return true
+	}
+	return false
 }
 
 func IsClick(msg tea.MouseMsg) bool {
@@ -17,10 +21,13 @@ func IsLeftClick(msg tea.MouseMsg) bool {
 }
 
 func WheelStep(msg tea.MouseMsg) int {
-	if msg.Button == tea.MouseButtonWheelUp {
+	switch msg.Button {
+	case tea.MouseButtonWheelUp:
 		return -1
+	case tea.MouseButtonWheelDown:
+		return 1
 	}
-	return 1
+	return 0
 }
 
 func WheelDelta(msg tea.MouseMsg) int { return WheelStep(msg) * wheelLines }

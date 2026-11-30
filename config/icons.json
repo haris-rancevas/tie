@@ -184,6 +184,12 @@
     "dropdown": "\uf0d7",
     "rule": "\u2500",
     "copy": "\uf0c5",
-    "previewTab": "\uf06e"
+    "previewTab": "\uf06e",
+    "refresh": "\uf021",
+    "jump": "\uf06e",
+    "separator": "\u00b7",
+    "ahead": "\u2191",
+    "behind": "\u2193",
+    "changed": "\u25cf"
   }
 }

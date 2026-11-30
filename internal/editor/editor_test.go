@@ -388,8 +388,24 @@ func TestNextDiagnosticWrapsAround(t *testing.T) {
 func TestProblemCountsIgnoreInfoAndHints(t *testing.T) {
 	m := newEd("a")
 	m.Diags = []Diag{{Severity: SevError}, {Severity: SevError}, {Severity: SevWarning}, {Severity: SevInfo}, {Severity: SevHint}}
-	if errors, warnings := m.ProblemCounts(); errors != 2 || warnings != 1 {
+	_, errors := m.ProblemPosition(SevError)
+	_, warnings := m.ProblemPosition(SevWarning)
+	if errors != 2 || warnings != 1 {
 		t.Fatalf("errors %d warnings %d", errors, warnings)
+	}
+}
+
+func TestStepThroughProblemsShowsWhereTheCursorIs(t *testing.T) {
+	m := newEd("aaa\nbbb\nccc")
+	m.Diags = []Diag{{Row: 2, Start: 0, End: 3, Severity: SevError}, {Row: 1, Start: 0, End: 3, Severity: SevInfo}, {Row: 0, Start: 1, End: 2, Severity: SevError}}
+	if index, total := m.ProblemPosition(SevError); index != 0 || total != 2 {
+		t.Fatalf("off a problem: %d/%d", index, total)
+	}
+	for _, want := range []int{1, 2, 1} {
+		m.NextDiagnostic()
+		if index, _ := m.ProblemPosition(SevError); index != want {
+			t.Fatalf("at %v: index %d, want %d", m.Buf.Cursor, index, want)
+		}
 	}
 }
 

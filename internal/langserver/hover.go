@@ -15,6 +15,7 @@ type hover struct {
 	pos       buffer.Pos
 	x, y      int
 	popup     string
+	problems  []editor.Diag
 }
 
 type (
@@ -39,6 +40,7 @@ func (s *Session) HoverAt(e *editor.Model, p buffer.Pos, x, y int, delay time.Du
 	}
 	s.ClearHover()
 	s.hover.path, s.hover.pos, s.hover.x, s.hover.y = e.Path, p, x, y
+	s.hover.problems = e.ProblemsAt(p)
 	requestID := s.hover.requestID
 	return tea.Tick(delay, func(time.Time) tea.Msg { return hoverTickMsg{requestID} })
 }
@@ -71,8 +73,8 @@ func (s *Session) request(e *editor.Model) tea.Cmd {
 }
 
 func (s *Session) gotHover(msg HoverMsg) Effect {
-	if msg.requestID == s.hover.requestID && msg.text != "" {
-		s.hover.popup = s.renderPopup(msg.text)
+	if msg.requestID == s.hover.requestID && (msg.text != "" || len(s.hover.problems) > 0) {
+		s.hover.popup = s.popupFor(s.hover.problems, msg.text)
 	}
 	if msg.err != nil {
 		return Effect{Status: "hover: " + msg.err.Error()}

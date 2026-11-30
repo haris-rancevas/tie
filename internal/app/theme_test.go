@@ -70,9 +70,14 @@ func TestChangingTheThemeRepaintsTheWholeScreen(t *testing.T) {
 	m.Update(key(tea.KeyDown))
 	m.Update(key(tea.KeyEnter))
 	m.View()
-	_, cmd := m.Update(key(tea.KeyDown))
+	before := m.cfg.Settings.SyntaxTheme
+	if _, cmd := m.Update(key(tea.KeyDown)); cmd != nil || m.cfg.Settings.SyntaxTheme != before {
+		t.Fatal("browsing choices should only change the settings preview, not the IDE")
+	}
+	m.View()
+	_, cmd := m.Update(key(tea.KeyEnter))
 	if cmd == nil || fmt.Sprint(cmd()) != fmt.Sprint(tea.ClearScreen()) {
-		t.Fatal("a theme change should clear the screen so unchanged rows repaint")
+		t.Fatal("picking a theme should clear the screen so unchanged rows repaint")
 	}
 	defer m.applySettings(config.Default().Settings)
 }

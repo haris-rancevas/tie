@@ -169,6 +169,16 @@
       "action": "refresh"
     }
   ],
+  "confirmInstall": [
+    {
+      "label": "Install",
+      "action": "installServer"
+    },
+    {
+      "label": "Not now",
+      "action": ""
+    }
+  ],
   "confirmDelete": [
     {
       "label": "Move to Trash",

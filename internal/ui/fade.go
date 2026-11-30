@@ -12,7 +12,7 @@ import (
 
 const (
 	FadeWidth = 4
-	fadeRows  = 3
+	fadeRows  = 1
 )
 
 func fadeTarget() lipgloss.Color {

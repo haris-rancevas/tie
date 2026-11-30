@@ -4,10 +4,13 @@ import (
 	"strings"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
 	"ide/config"
+	"ide/internal/buffer"
 	"ide/internal/editor"
+	"ide/internal/lsp"
 )
 
 func goEditor() *editor.Model {
@@ -77,5 +80,56 @@ func TestHoverPopupIsCompact(t *testing.T) {
 	}
 	if !strings.Contains(box, "func Println(a ...any)") || !strings.Contains(box, "Prints things.") {
 		t.Fatalf("content missing:\n%s", box)
+	}
+}
+
+func missingServer(install ...string) lsp.Server {
+	return lsp.Server{ID: "fake", Cmd: []string{"ide-test-no-such-server"}, Install: install}
+}
+
+func TestMissingServerOffersInstallOnlyWhenItKnowsHow(t *testing.T) {
+	s := New(".")
+	if cmd := s.start(missingServer()); cmd != nil {
+		t.Fatal("no install command, nothing to offer")
+	}
+	_, effect, _ := s.Update(s.start(missingServer("true"))(), nil, nil)
+	if effect.Missing == nil || effect.Missing.ID != "fake" {
+		t.Fatalf("effect %+v", effect)
+	}
+}
+
+func TestInstallReportsFailureAndMissingPath(t *testing.T) {
+	cases := map[string][]string{
+		"installing ide-test-no-such-server failed: boom":              {"sh", "-c", "echo boom; exit 1"},
+		"ide-test-no-such-server installed, but it isn't on your PATH": {"true"},
+	}
+	for want, install := range cases {
+		s := New(".")
+		srv := missingServer(install...)
+		var installed tea.Msg
+		for _, c := range s.Install(srv)().(tea.BatchMsg) {
+			if msg, ok := c().(installedMsg); ok {
+				installed = msg
+			}
+		}
+		_, effect, _ := s.Update(installed, nil, nil)
+		if effect.Status != want || s.servers["fake"].status != unavailable {
+			t.Errorf("got %q status %d, want %q", effect.Status, s.servers["fake"].status, want)
+		}
+	}
+}
+
+func TestHoveringAProblemShowsItsMessageEvenWithoutDocs(t *testing.T) {
+	s, e := New("."), goEditor()
+	e.Diags = []editor.Diag{{Row: 0, Start: 8, End: 9, Severity: editor.SevError, Message: "Cannot find name 'process'."}}
+	s.HoverAt(e, buffer.Pos{Row: 0, Col: 8}, 0, 0, 0)
+	s.Update(HoverMsg{requestID: s.hover.requestID}, nil, e)
+	if !strings.Contains(ansi.Strip(s.hover.popup), "Cannot find name 'process'.") {
+		t.Fatalf("popup %q", ansi.Strip(s.hover.popup))
+	}
+	s.HoverAt(e, buffer.Pos{Row: 0, Col: 2}, 0, 0, 0)
+	s.Update(HoverMsg{requestID: s.hover.requestID}, nil, e)
+	if s.HasPopup() {
+		t.Fatal("no problem and no docs under the mouse, no popup")
 	}
 }

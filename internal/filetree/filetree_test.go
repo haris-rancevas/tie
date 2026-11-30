@@ -224,3 +224,17 @@ func hasItalic(s string) bool {
 	}
 	return false
 }
+
+func TestRefreshShowsNewFilesAndKeepsSelection(t *testing.T) {
+	dir := fixture(t)
+	m := New(dir, false, config.Default().Keymap.Tree)
+	m.Reveal(filepath.Join(dir, "b.go"))
+	os.WriteFile(filepath.Join(dir, "a0.txt"), []byte("x"), 0o644)
+	m.Refresh()
+	if got := names(m); got != "src,a.md,a0.txt,b.go" {
+		t.Fatalf("got %s", got)
+	}
+	if filepath.Base(m.CurrentPath()) != "b.go" {
+		t.Fatalf("selection moved to %s", m.CurrentPath())
+	}
+}

@@ -16,8 +16,8 @@ func (m *Model) statusSources() map[string]statusbar.Source {
 		"settings":    statusbar.Settings,
 		"palette":     statusbar.Palette,
 		"clock":       func() statusbar.Segment { return statusbar.Clock(m.now()) },
-		"message":     func() statusbar.Segment { return statusbar.Plain(m.statusMessage()) },
-		"gitBranch":   func() statusbar.Segment { return statusbar.Branch(m.gitBranch) },
+		"message":     func() statusbar.Segment { return statusbar.Message(m.statusMessage()) },
+		"gitBranch":   func() statusbar.Segment { return statusbar.Branch(m.gitBranch, m.gitAhead, m.gitBehind, m.gitChanged) },
 		"lsp":         func() statusbar.Segment { return statusbar.Plain(m.lsp.Label(m.activeEditor())) },
 		"file":        statusbar.ForEditor(active, func(e *editor.Model) statusbar.Segment { return statusbar.File(e, m.rel(e.Path)) }),
 		"cursor":      statusbar.ForEditor(active, statusbar.Cursor),
@@ -42,18 +42,4 @@ func (m *Model) statusBarMouse(msg tea.MouseMsg) tea.Cmd {
 
 func (m *Model) now() time.Time { return time.Now() }
 
-func (m *Model) statusMessage() string {
-	if m.status != "" {
-		return m.status
-	}
-	return m.cursorDiagnostic()
-}
-
-func (m *Model) cursorDiagnostic() string {
-	e := m.activeEditor()
-	if e == nil {
-		return ""
-	}
-	d, _ := e.DiagAt(e.Buf.Cursor.Row)
-	return d.Message
-}
+func (m *Model) statusMessage() string { return m.status }

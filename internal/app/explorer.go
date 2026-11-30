@@ -24,8 +24,13 @@ var explorerActions = map[string]explorerAction{
 	"confirmDelete":    (*Model).moveToTrash,
 	"copyPath":         func(m *Model, target string) tea.Cmd { return m.copyText(target) },
 	"copyRelativePath": func(m *Model, target string) tea.Cmd { return m.copyText(m.rel(target)) },
-	"refresh":          func(m *Model, _ string) tea.Cmd { m.tree.Refresh(); return m.refreshGit() },
+	"refresh":          func(m *Model, _ string) tea.Cmd { return m.refreshExplorer() },
 	"toggleHidden":     func(m *Model, _ string) tea.Cmd { m.toggleHiddenFiles(); return nil },
+}
+
+func (m *Model) refreshExplorer() tea.Cmd {
+	m.tree.Refresh()
+	return m.refreshGit()
 }
 
 func folderOf(path string) string {

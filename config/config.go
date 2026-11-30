@@ -30,6 +30,7 @@ type Settings struct {
 type StatusBar struct {
 	Left  []string `json:"left"`
 	Right []string `json:"right"`
+	Drop  []string `json:"drop"`
 }
 
 func (s Settings) GitRefresh() time.Duration { return time.Duration(s.GitRefreshMs) * time.Millisecond }
@@ -102,6 +103,12 @@ type UIIcons struct {
 	Rule       string `json:"rule"`
 	Copy       string `json:"copy"`
 	PreviewTab string `json:"previewTab"`
+	Refresh    string `json:"refresh"`
+	Jump       string `json:"jump"`
+	Separator  string `json:"separator"`
+	Ahead      string `json:"ahead"`
+	Behind     string `json:"behind"`
+	Changed    string `json:"changed"`
 }
 
 type FileType struct {
@@ -111,6 +118,7 @@ type FileType struct {
 
 type Languages struct {
 	Servers    map[string][]string `json:"servers"`
+	Install    map[string][]string `json:"install"`
 	Extensions map[string]FileType `json:"extensions"`
 }
 
@@ -133,11 +141,12 @@ type Menu struct {
 }
 
 type Menus struct {
-	MenuBar       []Menu     `json:"menuBar"`
-	ExplorerItem  []MenuItem `json:"explorerItem"`
-	ExplorerEmpty []MenuItem `json:"explorerEmpty"`
-	ConfirmDelete []MenuItem `json:"confirmDelete"`
-	Palette       []MenuItem `json:"palette"`
+	MenuBar        []Menu     `json:"menuBar"`
+	ExplorerItem   []MenuItem `json:"explorerItem"`
+	ExplorerEmpty  []MenuItem `json:"explorerEmpty"`
+	ConfirmDelete  []MenuItem `json:"confirmDelete"`
+	ConfirmInstall []MenuItem `json:"confirmInstall"`
+	Palette        []MenuItem `json:"palette"`
 }
 
 type SettingItem struct {
@@ -198,8 +207,9 @@ func Load(userDir string) (*Config, error) {
 	return c, nil
 }
 
-func (c *Config) ResolvedSettings() Settings {
-	s := c.Settings
+func (c *Config) ResolvedSettings() Settings { return c.Resolve(c.Settings) }
+
+func (c *Config) Resolve(s Settings) Settings {
 	if s.SyntaxTheme == "" || s.SyntaxTheme == "auto" {
 		s.SyntaxTheme = c.Theme.SyntaxTheme
 	}

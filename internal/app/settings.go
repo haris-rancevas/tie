@@ -26,7 +26,7 @@ func (m *Model) openSettings() tea.Cmd {
 
 func (m *Model) codePreview(width int) string {
 	sample := config.PreviewSample()
-	e := editor.New(config.PreviewSampleName, sample, m.cfg.ResolvedSettings(), nil)
+	e := editor.New(config.PreviewSampleName, sample, m.cfg.Resolve(m.settings.Settings()), nil)
 	e.SetSize(width, strings.Count(sample, "\n"))
 	return e.View(false)
 }
@@ -41,7 +41,7 @@ const autoSyntaxTheme = "auto"
 
 func (m *Model) updateSettings(msg tea.Msg) tea.Cmd {
 	var cmd tea.Cmd
-	if m.settings.Update(msg) {
+	if m.settings.Update(msg) && !m.settings.Choosing() {
 		before := m.cfg.Settings
 		m.applyKeymap(m.settings.Keymap())
 		m.applySettings(m.settings.Settings())

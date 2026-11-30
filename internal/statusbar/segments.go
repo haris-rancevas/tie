@@ -2,7 +2,10 @@ package statusbar
 
 import (
 	"fmt"
+	"strings"
 	"time"
+
+	"github.com/charmbracelet/lipgloss"
 
 	"ide/internal/editor"
 	"ide/internal/icons"
@@ -17,6 +20,7 @@ const (
 	nextDiagnosticAction = "nextDiagnostic"
 	lineEndingAction     = "toggleLineEnding"
 	copyPathAction       = "copyFilePath"
+	copyBranchAction     = "copyBranch"
 )
 
 func Settings() Segment {
@@ -31,17 +35,57 @@ func Clock(now time.Time) Segment {
 	return Plain(icons.Label(icons.UI().Clock, now.Format(clockFormat)))
 }
 
-func Branch(name string) Segment {
+func Branch(name string, ahead, behind, changed int) Segment {
 	if name == "" {
 		return Segment{}
 	}
-	return Plain(icons.Label(icons.UI().Branch, name))
+	var counts []Part
+	for _, count := range []struct {
+		glyph, gitColor string
+		n               int
+	}{{icons.UI().Ahead, "added", ahead}, {icons.UI().Behind, "", behind}, {icons.UI().Changed, "modified", changed}} {
+		if count.n > 0 {
+			counts = append(counts, Part{Text: " "}, Part{Text: icons.Label(count.glyph, fmt.Sprint(count.n)), Color: gitColor(count.gitColor)})
+		}
+	}
+	segment := copyable(icons.UI().Branch, name, copyBranchAction, counts...)
+	segment.Shrink = func(overflow int) Segment {
+		if squeezed, ok := squeeze(name, overflow); ok {
+			return Branch(squeezed, ahead, behind, changed)
+		}
+		if len(counts) > 0 {
+			return Branch(name, 0, 0, 0)
+		}
+		return Segment{}
+	}
+	return segment
+}
+
+func gitColor(status string) lipgloss.TerminalColor {
+	if status == "" {
+		return theme.Accent
+	}
+	style, _ := theme.GitStatus(status)
+	return style.GetForeground()
+}
+
+func copyable(glyph, name, action string, after ...Part) Segment {
+	parts := append([]Part{
+		{Text: glyph + " ", HoverText: icons.UI().Copy + " "},
+		{Text: name, Link: true},
+	}, after...)
+	var text strings.Builder
+	for _, p := range parts {
+		text.WriteString(p.Text)
+	}
+	segment := Clickable(text.String(), action, dim())
+	segment.Parts = parts
+	return segment
 }
 
 func File(e *editor.Model, relativePath string) Segment {
-	text := icons.Label(icons.For(e.Path, false, false).Glyph, relativePath) + editor.UnsavedMark(e.Buf.Dirty) + readOnlyMark(e.Buf.ReadOnly)
-	segment := Clickable(text, copyPathAction, Plain("").Style)
-	segment.HoverIcon = icons.UI().Copy
+	segment := copyable(icons.For(e.Path, false, false).Glyph, relativePath, copyPathAction, Part{Text: editor.UnsavedMark(e.Buf.Dirty) + readOnlyMark(e.Buf.ReadOnly)})
+	segment.Shrink = func(int) Segment { return File(e, shorterPath(relativePath)) }
 	return segment
 }
 
@@ -58,12 +102,42 @@ func Cursor(e *editor.Model) Segment {
 }
 
 func Diagnostics(e *editor.Model) Segment {
-	errors, warnings := e.ProblemCounts()
-	if errors+warnings == 0 {
+	kinds := []struct {
+		severity editor.Severity
+		glyph    string
+		color    lipgloss.TerminalColor
+	}{
+		{editor.SevError, icons.UI().Errors, theme.ErrorFg},
+		{editor.SevWarning, icons.UI().Warnings, theme.WarnFg},
+	}
+	var parts []Part
+	var text strings.Builder
+	for _, kind := range kinds {
+		index, total := e.ProblemPosition(kind.severity)
+		if total == 0 {
+			continue
+		}
+		if len(parts) > 0 {
+			parts = append(parts, Part{Text: " "})
+		}
+		parts = append(parts, Part{Text: icons.Label(kind.glyph, problemCount(index, total)), Color: kind.color})
+	}
+	if len(parts) == 0 {
 		return Segment{}
 	}
-	text := icons.Label(icons.UI().Errors, fmt.Sprint(errors)) + " " + icons.Label(icons.UI().Warnings, fmt.Sprint(warnings))
-	return Clickable(text, nextDiagnosticAction, theme.StatusMuted)
+	for _, p := range parts {
+		text.WriteString(p.Text)
+	}
+	segment := Clickable(text.String(), nextDiagnosticAction, theme.StatusMuted)
+	segment.Parts, segment.HoverIcon = parts, icons.UI().Jump
+	return segment
+}
+
+func problemCount(index, total int) string {
+	if index == 0 {
+		return fmt.Sprint(total)
+	}
+	return fmt.Sprintf("%d/%d", index, total)
 }
 
 func LineEnding(e *editor.Model) Segment {

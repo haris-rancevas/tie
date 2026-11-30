@@ -14,6 +14,7 @@ import (
 	"ide/internal/files"
 	"ide/internal/filetree"
 	"ide/internal/langserver"
+	"ide/internal/lsp"
 	"ide/internal/media"
 	"ide/internal/menu"
 	"ide/internal/palette"
@@ -24,6 +25,7 @@ import (
 	"ide/internal/tabs"
 	"ide/internal/theme"
 	"ide/internal/toast"
+	"ide/internal/watch"
 )
 
 type focus int
@@ -52,6 +54,8 @@ type Model struct {
 	menuTitleAreas       []ui.Span
 	statusBar            statusbar.Bar
 	gitBranch            string
+	gitAhead, gitBehind  int
+	gitChanged           int
 	lastIgnored          map[string]bool
 	openMenuTitle        int
 	previews             *preview.Set
@@ -76,12 +80,16 @@ type Model struct {
 	explorerTarget       string
 	trashDir             string
 	lsp                  *langserver.Session
+	watcher              *watch.Watcher
+	refreshButtonHover   bool
+	pendingInstall       lsp.Server
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New()}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.Theme)
+	m.watcher.Watch(m.tree.OpenDirs())
 	return m
 }
 
@@ -257,7 +265,7 @@ func (m *Model) OpenOnStart(path string) {
 }
 
 func (m *Model) Init() tea.Cmd {
-	return tea.Batch(m.startup, m.refreshGit(), m.scheduleGitRefresh())
+	return tea.Batch(m.startup, m.refreshGit(), m.scheduleGitRefresh(), m.watcher.Wait())
 }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -265,6 +273,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.pinEditedPreview()
 	m.lsp.Sync(m.tabs.Editors)
 	m.followActiveTab()
+	m.watcher.Watch(m.tree.OpenDirs())
 	return m, cmd
 }
 
@@ -293,6 +302,9 @@ func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 		m.gotGitStatus(msg)
 	case gitLinesMsg:
 		m.gotGitLines(msg)
+	case watch.ChangedMsg:
+		m.tree.Refresh()
+		return tea.Batch(m.refreshGit(), m.watcher.Wait())
 	case gitTickMsg:
 		return tea.Batch(m.refreshGit(), m.scheduleGitRefresh())
 	case diffMsg:

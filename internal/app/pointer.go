@@ -37,8 +37,10 @@ var regionPointers = map[region]func(m *Model, x, y int) string{
 	},
 	regionTabBar:    func(m *Model, x, _ int) string { return pointerIf(m.tabs.Hovered() >= 0 || m.previews.OnSwitch(x)) },
 	regionStatusBar: func(m *Model, x, _ int) string { return pointerIf(m.statusBar.ActionAt(x) != "") },
-	regionTree:      func(m *Model, _, y int) string { return pointerIf(m.tree.NodeAt(y-treeTop) >= 0) },
-	regionEditor:    func(m *Model, x, y int) string { return m.editorPointer(x, y) },
+	regionTree: func(m *Model, x, y int) string {
+		return pointerIf(m.tree.NodeAt(y-treeTop) >= 0 || m.onRefreshButton(x, y))
+	},
+	regionEditor: func(m *Model, x, y int) string { return m.editorPointer(x, y) },
 }
 
 func (m *Model) editorPointer(x, y int) string {

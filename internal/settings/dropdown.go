@@ -29,6 +29,8 @@ func (p *Panel) openDropdown(i int) {
 	p.dropdown = &dropdown{menu: m, row: i, original: p.values[r.item.Key], shown: m.Cursor()}
 }
 
+func (p *Panel) Choosing() bool { return p.dropdown != nil }
+
 func (p *Panel) dropdownInput(action string, done bool) bool {
 	d := p.dropdown
 	key := p.rows()[d.row].item.Key

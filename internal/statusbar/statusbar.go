@@ -1,11 +1,13 @@
 package statusbar
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
 
 	"ide/config"
+	"ide/internal/icons"
 	"ide/internal/theme"
 	"ide/internal/ui"
 )
@@ -17,6 +19,15 @@ type Segment struct {
 	Action    string
 	Style     lipgloss.Style
 	HoverIcon string
+	Parts     []Part
+	Shrink    func(overflow int) Segment
+}
+
+type Part struct {
+	Text      string
+	Color     lipgloss.TerminalColor
+	HoverText string
+	Link      bool
 }
 
 type Source func() Segment
@@ -38,8 +49,10 @@ func (b *Bar) Hover(x int) { b.hover, b.hovering = x, true }
 
 func (b *Bar) ClearHover() { b.hovering = false }
 
+func dim() lipgloss.Style { return theme.StatusMuted.Foreground(theme.Muted) }
+
 func Plain(text string) Segment {
-	return Segment{Text: text, Style: theme.StatusMuted.Foreground(theme.Muted)}
+	return Segment{Text: text, Style: dim()}
 }
 
 func Clickable(text, action string, style lipgloss.Style) Segment {
@@ -51,11 +64,12 @@ func (b *Bar) View(width int, layout config.StatusBar, sources map[string]Source
 	if b.hovering {
 		hover = b.hover
 	}
-	left, leftClickables := render(layout.Left, sources, padding, hover)
+	segments := fit(resolve(layout, sources), layout, width)
+	left, leftClickables := render(layout.Left, segments, padding, hover)
 	left = theme.StatusMuted.Render(strings.Repeat(" ", padding)) + left
-	unplaced, _ := render(layout.Right, sources, 0, noHover)
+	unplaced, _ := render(layout.Right, segments, 0, noHover)
 	rightWidth := lipgloss.Width(unplaced)
-	right, rightClickables := render(layout.Right, sources, max(lipgloss.Width(left), width-rightWidth), hover)
+	right, rightClickables := render(layout.Right, segments, max(lipgloss.Width(left), width-rightWidth), hover)
 	gap := theme.StatusMuted.Render(strings.Repeat(" ", max(0, width-lipgloss.Width(left)-rightWidth)))
 	b.clickables = append(leftClickables, rightClickables...)
 	return lipgloss.NewStyle().MaxWidth(width).Render(left + gap + right)
@@ -70,30 +84,58 @@ func (b *Bar) ActionAt(x int) string {
 	return ""
 }
 
-func segmentFrom(sources map[string]Source, name string) Segment {
-	if source, known := sources[name]; known {
-		return source()
+func resolve(layout config.StatusBar, sources map[string]Source) map[string]Segment {
+	segments := map[string]Segment{}
+	for _, name := range append(slices.Clone(layout.Left), layout.Right...) {
+		if source, known := sources[name]; known {
+			segments[name] = source()
+		}
 	}
-	return Segment{}
+	return segments
 }
 
 func (s Segment) render(x, hover int) string {
 	width := lipgloss.Width(s.Style.Render(" " + s.Text + " "))
 	hovered := s.Action != "" && hover >= x && hover < x+width
-	rendered := s.Style.Render(" ") + s.Style.Underline(hovered).Render(s.Text) + s.Style.Render(" ")
+	rendered := s.Style.Render(" ") + s.body(hovered) + s.Style.Render(" ")
 	if hovered && s.HoverIcon != "" {
-		rendered += s.Style.Render(s.HoverIcon + " ")
+		rendered += dim().Render(s.HoverIcon + " ")
 	}
 	return rendered
 }
 
-func render(names []string, sources map[string]Source, x, hover int) (string, []clickable) {
+func (s Segment) body(hovered bool) string {
+	if len(s.Parts) == 0 {
+		return s.Style.Underline(hovered).Render(s.Text)
+	}
+	underlineAll := !slices.ContainsFunc(s.Parts, func(p Part) bool { return p.Link })
+	var out strings.Builder
+	for _, p := range s.Parts {
+		style := s.Style.Underline(hovered && (underlineAll || p.Link))
+		if p.Color != nil {
+			style = style.Foreground(p.Color)
+		}
+		text := p.Text
+		if hovered && p.HoverText != "" {
+			text = p.HoverText
+		}
+		out.WriteString(style.Render(text))
+	}
+	return out.String()
+}
+
+func render(names []string, segments map[string]Segment, x, hover int) (string, []clickable) {
 	var out strings.Builder
 	var clickables []clickable
 	for _, name := range names {
-		segment := segmentFrom(sources, name)
+		segment := segments[name]
 		if segment.Text == "" {
 			continue
+		}
+		if out.Len() > 0 {
+			separator := dim().Render(icons.UI().Separator)
+			out.WriteString(separator)
+			x += lipgloss.Width(separator)
 		}
 		rendered := segment.render(x, hover)
 		width := lipgloss.Width(rendered)

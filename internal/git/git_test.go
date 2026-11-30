@@ -92,6 +92,15 @@ func TestAgainstRealRepository(t *testing.T) {
 	if branch := Branch(dir); branch == "" {
 		t.Fatal("branch name missing")
 	}
+	if ahead, behind := AheadBehind(dir); ahead != 0 || behind != 0 {
+		t.Fatalf("no upstream yet: ahead %d behind %d", ahead, behind)
+	}
+	gitRun("branch", "base")
+	gitRun("branch", "--set-upstream-to=base")
+	gitRun("commit", "-qam", "second")
+	if ahead, behind := AheadBehind(dir); ahead != 1 || behind != 0 {
+		t.Fatalf("one commit past upstream: ahead %d behind %d", ahead, behind)
+	}
 	if _, err := Statuses(t.TempDir()); err == nil {
 		t.Fatal("non-repository should report an error")
 	}

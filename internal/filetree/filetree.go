@@ -58,9 +58,23 @@ func (m *Model) SetSize(w, h int) { m.w, m.h = w, h }
 func (m *Model) visibleRows() int { return max(1, m.h) }
 
 func (m *Model) Refresh() {
+	selected := m.CurrentPath()
 	m.Nodes = nil
 	m.walk(m.Root, 0)
+	if i := slices.IndexFunc(m.Nodes, func(n Node) bool { return n.Path == selected }); i >= 0 {
+		m.Cursor = i
+	}
 	m.Cursor = max(0, min(m.Cursor, len(m.Nodes)-1))
+}
+
+func (m *Model) OpenDirs() []string {
+	dirs := []string{m.Root}
+	for _, n := range m.Nodes {
+		if n.Dir && m.expanded[n.Path] {
+			dirs = append(dirs, n.Path)
+		}
+	}
+	return dirs
 }
 
 func (m *Model) walk(dir string, depth int) {

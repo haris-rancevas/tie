@@ -18,6 +18,15 @@
       "gitBranch",
       "language",
       "lsp"
+    ],
+    "drop": [
+      "message",
+      "language",
+      "lsp",
+      "cursor",
+      "gitBranch",
+      "file",
+      "diagnostics"
     ]
   },
   "showIgnoredFiles": false

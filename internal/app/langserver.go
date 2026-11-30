@@ -21,7 +21,26 @@ func (m *Model) applyLSPEffect(effect langserver.Effect) tea.Cmd {
 	if effect.Symbols != nil {
 		m.showSymbols(effect.Symbols)
 	}
+	if effect.Missing != nil {
+		m.offerInstall(*effect.Missing)
+	}
 	return m.jumpTo(effect.Jump)
+}
+
+func (m *Model) offerInstall(srv lsp.Server) {
+	m.status = srv.Cmd[0] + " isn't installed"
+	if m.menu != nil || m.palette != nil || m.settings != nil {
+		return
+	}
+	m.pendingInstall = srv
+	m.openMenu(m.cfg.Menus.ConfirmInstall, nil, "", m.editorX(), editorTop)
+}
+
+func (m *Model) installServer() tea.Cmd {
+	srv := m.pendingInstall
+	m.pendingInstall = lsp.Server{}
+	m.status = "installing " + srv.Cmd[0]
+	return m.lsp.Install(srv)
 }
 
 func (m *Model) jumpTo(target *lsp.Location) tea.Cmd {
@@ -53,4 +72,7 @@ func (m *Model) hoverCursor() tea.Cmd {
 
 func (m *Model) clearHover() { m.lsp.ClearHover() }
 
-func (m *Model) Close() { m.lsp.Close() }
+func (m *Model) Close() {
+	m.lsp.Close()
+	m.watcher.Close()
+}

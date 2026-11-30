@@ -267,7 +267,7 @@ func (m *Model) gutter(vr visualRow) string {
 	return theme.GitGutter(m.GitLines[vr.row].String()) + m.marker(vr.row) + number.Render(fmt.Sprintf("%*d ", m.GutterWidth()-3, vr.row+1))
 }
 
-func severityStyle(s Severity) lipgloss.Style {
+func SeverityStyle(s Severity) lipgloss.Style {
 	switch s {
 	case SevError:
 		return lipgloss.NewStyle().Foreground(theme.ErrorFg)
@@ -282,7 +282,7 @@ func severityStyle(s Severity) lipgloss.Style {
 
 func (m *Model) marker(row int) string {
 	if d, ok := m.DiagAt(row); ok {
-		return severityStyle(d.Severity).Render("●")
+		return SeverityStyle(d.Severity).Render("●")
 	}
 	return " "
 }
@@ -295,6 +295,16 @@ func (m *Model) DiagAt(row int) (Diag, bool) {
 		}
 	}
 	return best, best.Severity != 0
+}
+
+func (m *Model) ProblemsAt(p buffer.Pos) []Diag {
+	var found []Diag
+	for _, d := range m.Diags {
+		if d.Row == p.Row && p.Col >= d.Start && p.Col < max(d.End, d.Start+1) {
+			found = append(found, d)
+		}
+	}
+	return found
 }
 
 func (m *Model) diagMask(row int) map[int]Severity {
@@ -437,21 +447,27 @@ func (m *Model) ApplySettings(s config.Settings) {
 
 func (m *Model) Language() string { return m.highlighter.language() }
 
-func (m *Model) ProblemCounts() (errors, warnings int) {
-	for _, d := range m.Diags {
-		switch d.Severity {
-		case SevError:
-			errors++
-		case SevWarning:
-			warnings++
+func (m *Model) problems() []Diag {
+	diags := slices.DeleteFunc(slices.Clone(m.Diags), func(d Diag) bool { return !d.Severity.isProblem() })
+	slices.SortFunc(diags, func(a, b Diag) int { return cmp.Or(cmp.Compare(a.Row, b.Row), cmp.Compare(a.Start, b.Start)) })
+	return diags
+}
+
+func (m *Model) ProblemPosition(severity Severity) (index, total int) {
+	for _, d := range m.problems() {
+		if d.Severity != severity {
+			continue
+		}
+		total++
+		if index == 0 && slices.Contains(m.ProblemsAt(m.Buf.Cursor), d) {
+			index = total
 		}
 	}
-	return errors, warnings
+	return index, total
 }
 
 func (m *Model) NextDiagnostic() {
-	diags := slices.Clone(m.Diags)
-	slices.SortFunc(diags, func(a, b Diag) int { return cmp.Or(cmp.Compare(a.Row, b.Row), cmp.Compare(a.Start, b.Start)) })
+	diags := m.problems()
 	for _, d := range diags {
 		if p := (buffer.Pos{Row: d.Row, Col: d.Start}); m.Buf.Cursor.Less(p) {
 			m.GoTo(p)

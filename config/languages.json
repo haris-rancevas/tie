@@ -8,6 +8,14 @@
     "lua": ["lua-language-server"],
     "zig": ["zls"]
   },
+  "install": {
+    "go": ["go", "install", "golang.org/x/tools/gopls@latest"],
+    "rust": ["rustup", "component", "add", "rust-analyzer"],
+    "typescript": ["npm", "install", "-g", "typescript-language-server", "typescript"],
+    "python": ["npm", "install", "-g", "pyright"],
+    "lua": ["brew", "install", "lua-language-server"],
+    "zig": ["brew", "install", "zls"]
+  },
   "extensions": {
     ".go": { "server": "go", "languageId": "go" },
     ".rs": { "server": "rust", "languageId": "rust" },

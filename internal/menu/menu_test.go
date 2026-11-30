@@ -98,3 +98,26 @@ func TestLongMenusScrollToKeepTheCursorVisible(t *testing.T) {
 		t.Fatalf("clicked %q", chosen)
 	}
 }
+
+func TestWheelScrollSurvivesRepeatedSizing(t *testing.T) {
+	items := make([]config.MenuItem, 20)
+	for i := range items {
+		items[i] = config.MenuItem{Label: "item", Action: "a"}
+	}
+	m := New(items, nil, 0, 0)
+	m.SetMaxRows(5)
+	m.Mouse(tea.MouseMsg{Button: tea.MouseButtonWheelDown, Action: tea.MouseActionPress})
+	m.SetMaxRows(5)
+	if m.top != 1 {
+		t.Fatalf("top %d, want 1", m.top)
+	}
+}
+
+func TestSidewaysScrollNeitherClosesNorChooses(t *testing.T) {
+	m := New(items, nil, 0, 0)
+	for _, x := range []int{2, 100} {
+		if action, done := m.Mouse(tea.MouseMsg{X: x, Y: 1, Button: tea.MouseButtonWheelLeft, Action: tea.MouseActionPress}); done {
+			t.Fatalf("sideways scroll at x=%d closed the menu with %q", x, action)
+		}
+	}
+}

@@ -37,12 +37,11 @@ func (m *Model) menuBarView() string {
 }
 
 const (
-	paletteButtonGap    = 4
-	paletteButtonWidth  = 1
-	paletteButtonMargin = 2
+	paletteButtonGap   = 4
+	paletteButtonWidth = 1
 )
 
-func (m *Model) paletteButtonX() int { return m.menusWidth() + paletteButtonGap }
+func (m *Model) paletteButtonX() int { return m.refreshButtonX() }
 
 func (m *Model) onPaletteButton(x, y int) bool {
 	return y < menuBarHeight && x == m.paletteButtonX()
@@ -57,7 +56,7 @@ func (m *Model) paletteButton() string {
 }
 
 func (m *Model) minSidebarWidth() int {
-	return m.paletteButtonX() + paletteButtonWidth + paletteButtonMargin - paneGap/2
+	return m.menusWidth() + paletteButtonGap + paletteButtonWidth + refreshButtonMargin
 }
 
 func (m *Model) menusWidth() int {
@@ -69,7 +68,7 @@ func (m *Model) menusWidth() int {
 }
 
 func (m *Model) tabsX() int {
-	return max(m.editorX(), m.paletteButtonX()+paletteButtonWidth+paneGap)
+	return m.editorX()
 }
 
 func (m *Model) menuTitleStyle(i int) lipgloss.Style {

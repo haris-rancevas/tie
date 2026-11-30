@@ -26,6 +26,7 @@ func withEditor(f func(m *Model, e *editor.Model) tea.Cmd) command {
 }
 
 var commands = map[string]command{
+	"installServer": func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.installServer() },
 	"quit": func(m *Model, _ *editor.Model, pending string) tea.Cmd {
 		if m.guard(m.anyDirty(), "quit", pending, "unsaved changes — press ctrl+q again to quit") {
 			return tea.Quit
@@ -60,6 +61,7 @@ var commands = map[string]command{
 	"palette":          func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette("") },
 	"goToLine":         withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
 	"togglePreview":    withEditor((*Model).togglePreview),
+	"copyBranch":       func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.copyText(m.gitBranch) },
 	"copyFilePath": withEditor(func(m *Model, e *editor.Model) tea.Cmd {
 		return m.copyText(m.rel(e.Path))
 	}),
@@ -302,7 +304,7 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		return cmd
 	}
 	pending := m.takePendingConfirmation(msg)
-	m.tree.Hover, m.menuHover, m.gapHover, m.paletteButtonHover = -1, -1, false, false
+	m.tree.Hover, m.menuHover, m.gapHover, m.paletteButtonHover, m.refreshButtonHover = -1, -1, false, false, false
 	m.tabs.ClearHover()
 	m.statusBar.ClearHover()
 	where := m.regionAt(msg.X, msg.Y)
@@ -380,6 +382,13 @@ func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.C
 }
 
 func (m *Model) treeMouse(msg tea.MouseMsg) tea.Cmd {
+	if m.onRefreshButton(msg.X, msg.Y) {
+		m.refreshButtonHover = true
+		if ui.IsLeftClick(msg) {
+			return m.refreshExplorer()
+		}
+		return nil
+	}
 	row := msg.Y - treeTop
 	m.tree.Hover = m.tree.NodeAt(row)
 	switch {

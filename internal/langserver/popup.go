@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"ide/internal/editor"
 	"ide/internal/theme"
 	"ide/internal/ui"
 )
@@ -23,8 +24,21 @@ const (
 
 func popupBox() lipgloss.Style { return theme.Modal().Padding(0, 1) }
 
-func (s *Session) renderPopup(md string) string {
-	lines := strings.Split(s.markdown(md), "\n")
+func (s *Session) renderPopup(md string) string { return s.popupFor(nil, md) }
+
+func (s *Session) popupFor(problems []editor.Diag, md string) string {
+	var lines []string
+	for _, d := range problems {
+		for _, line := range strings.Split(ansi.Wordwrap(d.Message, popupW-popupWrapInset, ""), "\n") {
+			lines = append(lines, editor.SeverityStyle(d.Severity).Render(line))
+		}
+	}
+	if md != "" && len(lines) > 0 {
+		lines = append(lines, "")
+	}
+	if md != "" {
+		lines = append(lines, strings.Split(s.markdown(md), "\n")...)
+	}
 	return popupBox().Render(strings.Join(fitPopup(lines), "\n"))
 }
 

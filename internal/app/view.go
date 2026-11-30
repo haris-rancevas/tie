@@ -105,19 +105,30 @@ func sectionLabel(glyph, title string) string {
 
 func (m *Model) sidebarView(bodyH int) string {
 	gap := strings.Repeat("\n", sidebarHeaderHeight)
-	return sectionLabel(icons.UI().Files, "Files Explorer") + gap + m.tree.View(m.focus == focusTree)
+	return m.sidebarHeader() + gap + m.tree.View(m.focus == focusTree)
+}
+
+const refreshButtonMargin = 1
+
+func (m *Model) refreshButtonX() int { return m.sidebarWidth() - 1 - refreshButtonMargin }
+
+func (m *Model) onRefreshButton(x, y int) bool { return y == bodyTop && x == m.refreshButtonX() }
+
+func (m *Model) sidebarHeader() string {
+	label := sectionLabel(icons.UI().Files, "Files Explorer")
+	color := theme.Muted
+	if m.refreshButtonHover {
+		color = theme.Accent
+	}
+	gap := strings.Repeat(" ", max(1, m.refreshButtonX()-sidebarPadding-lipgloss.Width(label)))
+	return label + gap + lipgloss.NewStyle().Foreground(color).Render(icons.UI().Refresh)
 }
 
 const gripHeight = 3
 
 func (m *Model) handleX() int { return m.sidebarWidth() + paneGap/2 }
 
-func (m *Model) handleTop() int {
-	if m.paletteButtonX() < m.handleX() {
-		return 0
-	}
-	return bodyTop
-}
+func (m *Model) handleTop() int { return 0 }
 
 func (m *Model) handleBottom() int { return bodyTop + m.bodyHeight() }
 

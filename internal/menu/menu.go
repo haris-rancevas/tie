@@ -35,6 +35,9 @@ func New(items []config.MenuItem, shortcuts map[string]string, x, y int) *Model 
 }
 
 func (m *Model) SetMaxRows(rows int) {
+	if max(1, rows) == m.maxRows {
+		return
+	}
 	m.maxRows = max(1, rows)
 	m.reveal()
 }

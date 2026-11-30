@@ -15,6 +15,8 @@ type (
 		statuses map[string]git.FileStatus
 		ignored  map[string]bool
 		branch   string
+		ahead    int
+		behind   int
 		err      error
 	}
 	gitLinesMsg struct {
@@ -32,7 +34,8 @@ func (m *Model) refreshGitStatus() tea.Cmd {
 	root := m.tree.Root
 	return func() tea.Msg {
 		statuses, err := git.Statuses(root)
-		return gitStatusMsg{statuses, git.Ignored(root), git.Branch(root), err}
+		ahead, behind := git.AheadBehind(root)
+		return gitStatusMsg{statuses, git.Ignored(root), git.Branch(root), ahead, behind, err}
 	}
 }
 
@@ -57,6 +60,7 @@ func (m *Model) refreshGit() tea.Cmd {
 
 func (m *Model) gotGitStatus(msg gitStatusMsg) {
 	m.gitBranch = msg.branch
+	m.gitAhead, m.gitBehind, m.gitChanged = msg.ahead, msg.behind, len(msg.statuses)
 	if !maps.Equal(msg.ignored, m.lastIgnored) {
 		m.lastIgnored = msg.ignored
 		m.tree.SetIgnored(msg.ignored)

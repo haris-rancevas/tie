@@ -29,7 +29,7 @@ func TestRowsFadeOnlyOnTheHiddenSide(t *testing.T) {
 	if got = strings.Split(FadeRows(view, false, true, len(lines)-1), "\n"); got[len(got)-1] != "line" {
 		t.Fatal("the kept row (the cursor's) never fades")
 	}
-	if FadeRows("a\nb", true, true, NoRow) != "a\nb" {
+	if FadeRows("a", true, true, NoRow) != "a" {
 		t.Fatal("views too short to fade stay as they are")
 	}
 }

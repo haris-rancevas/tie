@@ -3,6 +3,8 @@ package app
 import (
 	"ide/config"
 	"ide/internal/langserver"
+	"ide/internal/lsp"
+	"slices"
 
 	"os"
 	"os/exec"
@@ -85,5 +87,26 @@ func TestLSPWithGopls(t *testing.T) {
 	}
 	if line := string(m.activeEditor().Buf.Lines[m.activeEditor().Buf.Cursor.Row]); !strings.Contains(line, "func Println") {
 		t.Fatalf("cursor not on definition: %q", line)
+	}
+}
+
+func TestOpeningFileWithMissingServerOffersToInstallIt(t *testing.T) {
+	m, dir, _ := setup(t)
+	marker := filepath.Join(dir, "ran-install")
+	lsp.Configure(config.Languages{
+		Servers:    map[string][]string{"fake": {"ide-test-no-such-server"}},
+		Install:    map[string][]string{"fake": {"touch", marker}},
+		Extensions: map[string]config.FileType{".zz": {Server: "fake", LanguageID: "zz"}},
+	})
+	defer lsp.Configure(config.Default().Languages)
+	path := filepath.Join(dir, "x.zz")
+	os.WriteFile(path, []byte("x\n"), 0o644)
+	drive(t, m, m.Open(path), func(tea.Msg) bool { return m.menu != nil })
+	i := slices.IndexFunc(m.cfg.Menus.ConfirmInstall, func(item config.MenuItem) bool { return item.Action == "installServer" })
+	x, y := m.menu.ItemPosition(i)
+	_, cmd := m.Update(mouseAt(x, y, tea.MouseActionPress, tea.MouseButtonLeft))
+	drive(t, m, cmd, func(tea.Msg) bool { return strings.Contains(m.status, "isn't on your PATH") })
+	if !exists(marker) {
+		t.Fatal("install command did not run")
 	}
 }

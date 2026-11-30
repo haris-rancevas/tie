@@ -150,6 +150,15 @@ func Branch(root string) string {
 	return strings.TrimSpace(out)
 }
 
+func AheadBehind(root string) (ahead, behind int) {
+	out, err := run(root, "rev-list", "--left-right", "--count", "HEAD...@{upstream}")
+	if err != nil {
+		return 0, 0
+	}
+	fmt.Sscan(out, &ahead, &behind)
+	return ahead, behind
+}
+
 func Ignored(root string) map[string]bool {
 	ignored := map[string]bool{}
 	out, err := run(root, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z")

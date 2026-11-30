@@ -55,7 +55,7 @@ func TestFooterIsQuietText(t *testing.T) {
 	m := openA(t)
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 	line := statusLine(m)
-	if !strings.Contains(line, "a.txt  Ln 1, Col 1") {
+	if !strings.Contains(line, "a.txt "+icons.UI().Separator+" Ln 1, Col 1") {
 		t.Fatalf("status %q", line)
 	}
 	for _, clutter := range []string{"•", icons.UI().Settings, "UTF-8", "Palette"} {
@@ -197,7 +197,19 @@ func TestSidebarCannotShrinkPastThePaletteButton(t *testing.T) {
 	m := openA(t)
 	m.cfg.Settings.SidebarWidth = 1
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
-	if m.handleX() <= m.paletteButtonX()+paletteButtonMargin {
-		t.Fatalf("handle at %d crowds the palette button at %d", m.handleX(), m.paletteButtonX())
+	if m.paletteButtonX() < m.menusWidth()+paletteButtonGap {
+		t.Fatalf("palette button at %d crowds the menus ending at %d", m.paletteButtonX(), m.menusWidth())
+	}
+}
+
+func TestPaletteButtonFollowsTheSidebarEdge(t *testing.T) {
+	m := openA(t)
+	for _, width := range []int{m.minSidebarWidth(), m.minSidebarWidth() + 12} {
+		m.cfg.Settings.SidebarWidth = width
+		m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
+		top, header := []rune(screenLines(m)[0]), []rune(screenLines(m)[bodyTop])
+		if string(top[m.paletteButtonX()]) != icons.UI().Palette || string(header[m.refreshButtonX()]) != icons.UI().Refresh || m.paletteButtonX() != m.refreshButtonX() {
+			t.Fatalf("width %d: palette at %d should sit above refresh at %d", width, m.paletteButtonX(), m.refreshButtonX())
+		}
 	}
 }
