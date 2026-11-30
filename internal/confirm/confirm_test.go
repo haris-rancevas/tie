@@ -77,3 +77,21 @@ func locate(t *testing.T, d *Dialog, label string) (x, y int) {
 	t.Fatalf("%q not in dialog", label)
 	return 0, 0
 }
+
+func TestLongDetailsWrapAndButtonsStillWork(t *testing.T) {
+	detail := strings.Repeat("The TypeScript of the workspace provides no tsserver.js. ", 4)
+	d := New("typescript-language-server couldn't start. Try again?", detail, choices)
+	d.Place(200, 40)
+	for _, line := range strings.Split(ansi.Strip(d.View()), "\n") {
+		if w := len([]rune(line)); w > maxTextWidth+8 {
+			t.Fatalf("line is %d wide, should wrap near %d: %q", w, maxTextWidth, line)
+		}
+	}
+	if !strings.Contains(strings.Join(strings.Fields(strings.ReplaceAll(ansi.Strip(d.View()), "│", "")), " "), strings.TrimSpace(detail)) {
+		t.Fatal("wrapping must not lose any of the detail")
+	}
+	x, y := locate(t, d, "Not now")
+	if _, done := d.Mouse(tea.MouseMsg{X: x, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}); !done {
+		t.Fatal("buttons below a wrapped detail should still be clickable")
+	}
+}

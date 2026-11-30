@@ -5,6 +5,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"ide/config"
 	"ide/internal/theme"
@@ -12,12 +13,12 @@ import (
 )
 
 const (
-	yesKey        = "y"
-	noKey         = "n"
-	buttonGap     = "   "
-	contentTop    = 2
-	contentLeft   = 3
-	buttonsOffset = 3
+	yesKey       = "y"
+	noKey        = "n"
+	buttonGap    = "   "
+	contentTop   = 2
+	contentLeft  = 3
+	maxTextWidth = 72
 )
 
 type Dialog struct {
@@ -57,8 +58,19 @@ func (d *Dialog) Mouse(msg tea.MouseMsg) (action string, done bool) {
 	return d.choices[d.hover].Action, true
 }
 
+func (d *Dialog) text() []string {
+	muted := lipgloss.NewStyle().Foreground(theme.Muted)
+	return []string{wrap(d.question), muted.Render(wrap(d.detail)), ""}
+}
+
+func wrap(s string) string { return ansi.Wrap(s, maxTextWidth, " ") }
+
+func (d *Dialog) buttonsRow() int {
+	return d.y + contentTop + lipgloss.Height(strings.Join(d.text(), "\n"))
+}
+
 func (d *Dialog) buttonAt(x, y int) int {
-	if y != d.y+contentTop+buttonsOffset {
+	if y != d.buttonsRow() {
 		return -1
 	}
 	for i, span := range d.buttonSpans() {
@@ -84,8 +96,7 @@ func (d *Dialog) View() string {
 	for i, choice := range d.choices {
 		buttons[i] = d.buttonStyle(i).Render(choice.Label)
 	}
-	muted := lipgloss.NewStyle().Foreground(theme.Muted)
-	body := strings.Join([]string{d.question, muted.Render(d.detail), "", strings.Join(buttons, buttonGap)}, "\n")
+	body := strings.Join(append(d.text(), strings.Join(buttons, buttonGap)), "\n")
 	return theme.Modal().Padding(1, 2).Render(body)
 }
 

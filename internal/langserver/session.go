@@ -1,7 +1,8 @@
 package langserver
 
 import (
-	"os/exec"
+	"cmp"
+	"strings"
 
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
@@ -31,6 +32,7 @@ type server struct {
 	status  status
 	client  *lsp.Client
 	failure string
+	name    string
 }
 
 type Session struct {
@@ -52,9 +54,11 @@ type Effect struct {
 
 type (
 	startedMsg struct {
-		id     string
-		client *lsp.Client
-		err    error
+		srv     lsp.Server
+		tried   int
+		earlier []string
+		client  *lsp.Client
+		err     error
 	}
 	DiagnosticsMsg struct {
 		client *lsp.Client
@@ -129,23 +133,43 @@ func (s *Session) Retry(e *editor.Model) tea.Cmd {
 	if !ok || s.servers[srv.ID].status != unavailable {
 		return nil
 	}
-	if _, err := exec.LookPath(srv.Cmd[0]); err != nil {
-		return nil
+	for _, argv := range candidates(srv) {
+		if _, err := lsp.Resolve(s.root, argv[0]); err == nil {
+			return s.start(srv)
+		}
 	}
-	return s.start(srv)
+	return nil
 }
 
-func (s *Session) start(srv lsp.Server) tea.Cmd {
-	if _, err := exec.LookPath(srv.Cmd[0]); err != nil {
-		s.servers[srv.ID] = server{status: unavailable}
-		return offerInstall(srv)
+func candidates(srv lsp.Server) [][]string {
+	if len(srv.Fallback) == 0 {
+		return [][]string{srv.Cmd}
 	}
-	s.servers[srv.ID] = server{status: starting}
-	root := s.root
-	return tea.Batch(s.spinner.Tick, func() tea.Msg {
-		c, err := lsp.Start(root, srv.Cmd)
-		return startedMsg{srv.ID, c, err}
-	})
+	return [][]string{srv.Cmd, srv.Fallback}
+}
+
+func (s *Session) start(srv lsp.Server) tea.Cmd { return s.launch(srv, 0, nil) }
+
+func (s *Session) launch(srv lsp.Server, from int, earlier []string) tea.Cmd {
+	all := candidates(srv)
+	for i := from; i < len(all); i++ {
+		program, err := lsp.Resolve(s.root, all[i][0])
+		if err != nil {
+			continue
+		}
+		s.servers[srv.ID] = server{status: starting, name: all[i][0]}
+		root, argv := s.root, append([]string{program}, all[i][1:]...)
+		return tea.Batch(s.spinner.Tick, func() tea.Msg {
+			c, err := lsp.Start(root, argv)
+			return startedMsg{srv: srv, tried: i, earlier: earlier, client: c, err: err}
+		})
+	}
+	if len(earlier) > 0 {
+		s.servers[srv.ID] = server{status: failed, failure: strings.Join(earlier, "\n"), name: srv.Cmd[0]}
+		return nil
+	}
+	s.servers[srv.ID] = server{status: unavailable}
+	return offerInstall(srv)
 }
 
 func (s *Session) didOpen(c *lsp.Client, srv lsp.Server, e *editor.Model) {
@@ -184,12 +208,11 @@ func (s *Session) Update(msg tea.Msg, editors []*editor.Model, active *editor.Mo
 
 func (s *Session) started(msg startedMsg, editors []*editor.Model) (tea.Cmd, Effect) {
 	if msg.err != nil {
-		s.servers[msg.id] = server{status: failed, failure: msg.err.Error()}
-		return nil, Effect{}
+		return s.launch(msg.srv, msg.tried+1, append(msg.earlier, msg.err.Error())), Effect{}
 	}
-	s.servers[msg.id] = server{status: running, client: msg.client}
+	s.servers[msg.srv.ID] = server{status: running, client: msg.client, name: s.servers[msg.srv.ID].name}
 	for _, e := range editors {
-		if srv, ok := lsp.ForPath(e.Path); ok && srv.ID == msg.id {
+		if srv, ok := lsp.ForPath(e.Path); ok && srv.ID == msg.srv.ID {
 			s.didOpen(msg.client, srv, e)
 		}
 	}
@@ -276,7 +299,8 @@ func (s *Session) Label(e *editor.Model) string {
 		return ""
 	}
 	var label string
-	switch s.servers[srv.ID].status {
+	current := s.servers[srv.ID]
+	switch current.status {
 	case starting:
 		label = s.spinner.View()
 	case installing:
@@ -288,7 +312,7 @@ func (s *Session) Label(e *editor.Model) string {
 	default:
 		return ""
 	}
-	return srv.Cmd[0] + " " + label
+	return cmp.Or(current.name, srv.Cmd[0]) + " " + label
 }
 
 func (s *Session) Missing(e *editor.Model) bool {

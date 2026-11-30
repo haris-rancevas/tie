@@ -33,7 +33,7 @@ func (s *Session) installed(msg installedMsg) (tea.Cmd, Effect) {
 		s.servers[msg.srv.ID] = server{status: unavailable}
 		return nil, Effect{Status: "installing " + name + " failed: " + lastLine(msg.out, msg.err)}
 	}
-	if _, err := exec.LookPath(name); err != nil {
+	if _, err := lsp.Resolve(s.root, name); err != nil {
 		s.servers[msg.srv.ID] = server{status: unavailable}
 		return nil, Effect{Status: name + " installed, but it isn't on your PATH"}
 	}

@@ -188,7 +188,8 @@ func fakeServerEditor(t *testing.T) *editor.Model {
 
 func TestServerThatFailsToStartIsNotMistakenForMissing(t *testing.T) {
 	s, e := New("."), fakeServerEditor(t)
-	_, effect, _ := s.Update(startedMsg{id: "fake", err: errors.New("could not find tsserver")}, nil, e)
+	srv, _ := lsp.ForPath(e.Path)
+	_, effect, _ := s.Update(startedMsg{srv: srv, err: errors.New("could not find tsserver")}, nil, e)
 	if s.Missing(e) {
 		t.Fatal("an installed server that crashed is not missing")
 	}
@@ -203,5 +204,68 @@ func TestServerThatFailsToStartIsNotMistakenForMissing(t *testing.T) {
 	}
 	if s.Restart(e) == nil || s.servers["fake"].status != starting {
 		t.Fatal("Restart should start it again")
+	}
+}
+
+func serverWith(t *testing.T, primary, fallback []string) *editor.Model {
+	lsp.Configure(config.Languages{
+		Servers:    map[string][]string{"fake": primary},
+		Fallback:   map[string][]string{"fake": fallback},
+		Install:    map[string][]string{"fake": {"true"}},
+		Extensions: map[string]config.FileType{".zz": {Server: "fake", LanguageID: "zz"}},
+	})
+	t.Cleanup(func() { lsp.Configure(config.Default().Languages) })
+	return editor.New("x.zz", "x\n", config.Default().ResolvedSettings(), nil)
+}
+
+func runUntilSettled(t *testing.T, s *Session, cmd tea.Cmd) {
+	t.Helper()
+	for range 4 {
+		msg := findStarted(cmd)
+		if msg == nil {
+			return
+		}
+		cmd, _, _ = s.Update(msg, nil, nil)
+	}
+}
+
+func findStarted(cmd tea.Cmd) tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+	switch msg := cmd().(type) {
+	case startedMsg, missingMsg:
+		return msg
+	case tea.BatchMsg:
+		for _, c := range msg {
+			if found := findStarted(c); found != nil {
+				return found
+			}
+		}
+	}
+	return nil
+}
+
+const crash = "echo boom >&2; exit 1"
+
+func TestFallbackStartsWhenTheMainServerCrashes(t *testing.T) {
+	e := serverWith(t, []string{"sh", "-c", crash}, []string{"false"})
+	s := New(".")
+	runUntilSettled(t, s, s.Opened(e))
+	failure, failed := s.Failure(e)
+	if !failed || !strings.Contains(failure, "sh:") || !strings.Contains(failure, "false:") {
+		t.Fatalf("both attempts should be tried and reported, got %q (failed %v)", failure, failed)
+	}
+}
+
+func TestFallbackIsUsedWhenTheMainServerIsNotInstalled(t *testing.T) {
+	e := serverWith(t, []string{"ide-test-no-such-server"}, []string{"sh", "-c", crash})
+	s := New(".")
+	runUntilSettled(t, s, s.Opened(e))
+	if s.Missing(e) {
+		t.Fatal("with a fallback available, nothing should be offered for install")
+	}
+	if _, failed := s.Failure(e); !failed {
+		t.Fatal("the fallback should have been started (and here, failed)")
 	}
 }

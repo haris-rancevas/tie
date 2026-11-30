@@ -108,7 +108,7 @@ func TestOpeningFileWithMissingServerAsksInADialog(t *testing.T) {
 	path, marker := fakeMissingServer(t, dir)
 	drive(t, m, m.Open(path), func(tea.Msg) bool { return m.confirm != nil })
 	view := ansi.Strip(m.View())
-	if !strings.Contains(view, "ide-test-no-such-server isn't installed") || !strings.Contains(view, "touch "+marker) {
+	if !strings.Contains(view, "ide-test-no-such-server isn't installed") || !strings.Contains(view, "touch") || !strings.Contains(view, "ran-install") {
 		t.Fatalf("dialog should name the server and the command it runs:\n%s", view)
 	}
 	if strings.Contains(statusLine(m), "isn't installed") || strings.Contains(statusLine(m), "unavailable") {

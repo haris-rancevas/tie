@@ -8,6 +8,9 @@
     "lua": ["lua-language-server"],
     "zig": ["zls"]
   },
+  "fallback": {
+    "typescript": ["tsc", "--lsp", "--stdio"]
+  },
   "install": {
     "go": ["go", "install", "golang.org/x/tools/gopls@latest"],
     "rust": ["rustup", "component", "add", "rust-analyzer"],

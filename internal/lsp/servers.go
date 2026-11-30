@@ -8,10 +8,11 @@ import (
 )
 
 type Server struct {
-	ID      string
-	Lang    string
-	Cmd     []string
-	Install []string
+	ID       string
+	Lang     string
+	Cmd      []string
+	Install  []string
+	Fallback []string
 }
 
 var languages config.Languages
@@ -23,6 +24,6 @@ func Configure(l config.Languages) { languages = l }
 func ForPath(path string) (Server, bool) {
 	fileType, ok := languages.Extensions[strings.ToLower(filepath.Ext(path))]
 	command := languages.Servers[fileType.Server]
-	install := languages.Install[fileType.Server]
-	return Server{ID: fileType.Server, Lang: fileType.LanguageID, Cmd: command, Install: install}, ok && len(command) > 0
+	srv := Server{ID: fileType.Server, Lang: fileType.LanguageID, Cmd: command, Install: languages.Install[fileType.Server], Fallback: languages.Fallback[fileType.Server]}
+	return srv, ok && len(command) > 0
 }
