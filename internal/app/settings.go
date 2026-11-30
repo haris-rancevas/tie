@@ -10,28 +10,37 @@ import (
 )
 
 func (m *Model) openSettings() tea.Cmd {
+	if m.settings != nil {
+		m.settings = nil
+		return nil
+	}
 	m.clearHover()
 	m.settings = settings.New(m.cfg, map[string][]string{
 		"syntaxThemes": append([]string{"auto"}, styles.Names()...),
 		"themes":       m.cfg.ThemeNames(),
 	})
+	m.setFocus(focusTree)
 	return nil
 }
 
 func (m *Model) updateSettings(msg tea.Msg) tea.Cmd {
-	cmd := m.settings.Update(msg)
-	if m.settings.Done() {
-		m.closeSettings()
-	}
-	return cmd
-}
-
-func (m *Model) closeSettings() {
-	if m.settings.Saved() {
+	if m.settings.Update(msg) {
 		m.applyKeymap(m.settings.Keymap())
 		m.applySettings(m.settings.Settings())
 	}
-	m.settings = nil
+	if m.settings.Closed() {
+		m.settings = nil
+	}
+	return nil
+}
+
+func (m *Model) settingsMouse(msg tea.MouseMsg) tea.Cmd {
+	if isClick(msg) {
+		m.setFocus(focusTree)
+	}
+	msg.X -= sidebarPadding
+	msg.Y -= treeTop
+	return m.updateSettings(msg)
 }
 
 func (m *Model) applySettings(s config.Settings) {
@@ -67,19 +76,4 @@ func (m *Model) saveSettings(s config.Settings) {
 	if err := config.SaveSettings(m.cfg.Dir, s); err != nil {
 		m.status = "settings not saved: " + err.Error()
 	}
-}
-
-func isBackgroundMsg(msg tea.Msg) bool {
-	switch msg.(type) {
-	case tea.WindowSizeMsg, lspStartedMsg, diagMsg, hoverTickMsg, hoverMsg, defMsg,
-		gitStatusMsg, gitLinesMsg, gitTickMsg, diffMsg:
-		return true
-	}
-	return false
-}
-
-func (m *Model) placeSettings(screen string) string {
-	x, y := 2, menuBarHeight
-	m.settings.SetBounds(x, y, m.w-2*x, m.h-menuBarHeight-1)
-	return overlay(screen, m.settings.View(), x, y)
 }

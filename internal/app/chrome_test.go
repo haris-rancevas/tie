@@ -39,7 +39,6 @@ func TestSpinnerWhileLanguageServerStarts(t *testing.T) {
 	}
 }
 
-
 func TestActiveTabHasAnAccentBarBelowIt(t *testing.T) {
 	m := openTwoTabs(t)
 	lines := screenLines(m)

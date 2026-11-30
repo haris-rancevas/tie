@@ -33,7 +33,7 @@ func TestSyntaxThemeChangedThroughSettingsDialog(t *testing.T) {
 	m := openA(t)
 	m.Update(key(tea.KeyCtrlO))
 	m.View()
-	for _, k := range []tea.KeyType{tea.KeyTab, tea.KeyDown, tea.KeyRight, tea.KeyCtrlS} {
+	for _, k := range []tea.KeyType{tea.KeyDown, tea.KeyRight} {
 		m.Update(key(k))
 		m.View()
 	}

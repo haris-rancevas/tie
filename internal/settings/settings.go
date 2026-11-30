@@ -12,184 +12,171 @@ import (
 	"ide/config"
 )
 
-type pane int
+type rowKind int
 
 const (
-	paneCategories pane = iota
-	paneItems
+	rowGroup rowKind = iota
+	rowSetting
+	rowBinding
 )
 
-type Dialog struct {
+type row struct {
+	kind    rowKind
+	title   string
+	item    config.SettingItem
+	binding binding
+}
+
+type Panel struct {
 	schema     config.SettingsSchema
 	original   config.Settings
 	values     map[string]any
 	keymap     config.Keymap
 	choiceSets map[string][]any
-	category   int
-	item       int
-	pane       pane
-	searching  bool
-	query      string
+	selected   int
+	top        int
 	recording  bool
-	confirming bool
-	dirty      bool
-	done       bool
-	saved      bool
+	closed     bool
 	message    string
-	x, y, w, h int
 	areas      []area
+	lines      []line
 }
 
-func New(cfg *config.Config, choiceSets map[string][]string) *Dialog {
-	d := &Dialog{schema: cfg.Schema, original: cfg.Settings, keymap: copyKeymap(cfg.Keymap), choiceSets: map[string][]any{}}
+func New(cfg *config.Config, choiceSets map[string][]string) *Panel {
+	p := &Panel{schema: cfg.Schema, original: cfg.Settings, keymap: copyKeymap(cfg.Keymap), choiceSets: map[string][]any{}}
 	data, _ := json.Marshal(cfg.Settings)
-	json.Unmarshal(data, &d.values)
+	json.Unmarshal(data, &p.values)
 	for name, set := range choiceSets {
 		for _, choice := range set {
-			d.choiceSets[name] = append(d.choiceSets[name], choice)
+			p.choiceSets[name] = append(p.choiceSets[name], choice)
 		}
 	}
-	return d
+	p.selected = p.nextSelectable(-1, 1)
+	return p
 }
 
 func copyKeymap(k config.Keymap) config.Keymap {
 	return config.Keymap{Global: maps.Clone(k.Global), Editor: maps.Clone(k.Editor), Tree: maps.Clone(k.Tree)}
 }
 
-func (d *Dialog) SetBounds(x, y, w, h int) { d.x, d.y, d.w, d.h = x, y, w, h }
+func (p *Panel) Closed() bool    { return p.closed }
+func (p *Panel) Recording() bool { return p.recording }
 
-func (d *Dialog) Done() bool  { return d.done }
-func (d *Dialog) Saved() bool { return d.saved }
-
-func (d *Dialog) Settings() config.Settings {
-	result := d.original
-	data, _ := json.Marshal(d.values)
+func (p *Panel) Settings() config.Settings {
+	result := p.original
+	data, _ := json.Marshal(p.values)
 	json.Unmarshal(data, &result)
 	return result
 }
 
-func (d *Dialog) Keymap() config.Keymap { return d.keymap }
+func (p *Panel) Keymap() config.Keymap { return p.keymap }
 
-func (d *Dialog) currentCategory() config.SettingCategory { return d.schema.Categories[d.category] }
-
-func (d *Dialog) itemCount() int {
-	if d.currentCategory().Keybindings {
-		return len(d.bindings())
+func (p *Panel) rows() []row {
+	var rows []row
+	for _, category := range p.schema.Categories {
+		if category.Keybindings {
+			rows = append(rows, p.bindingRows()...)
+			continue
+		}
+		rows = append(rows, row{kind: rowGroup, title: category.Name})
+		for _, item := range category.Items {
+			rows = append(rows, row{kind: rowSetting, item: item})
+		}
 	}
-	return len(d.currentCategory().Items)
+	return rows
 }
 
-func (d *Dialog) currentItem() (config.SettingItem, bool) {
-	items := d.currentCategory().Items
-	if d.item >= len(items) {
-		return config.SettingItem{}, false
+func (p *Panel) bindingRows() []row {
+	var rows []row
+	context := ""
+	for _, b := range p.bindings() {
+		if b.context != context {
+			context = b.context
+			rows = append(rows, row{kind: rowGroup, title: contextTitles[context]})
+		}
+		rows = append(rows, row{kind: rowBinding, binding: b})
 	}
-	return items[d.item], true
+	return rows
 }
 
-func (d *Dialog) Update(msg tea.Msg) tea.Cmd {
+var contextTitles = map[string]string{"global": "Global keys", "editor": "Editor keys", "tree": "Explorer keys"}
+
+func (p *Panel) nextSelectable(from, step int) int {
+	rows := p.rows()
+	for i := from + step; i >= 0 && i < len(rows); i += step {
+		if rows[i].kind != rowGroup {
+			return i
+		}
+	}
+	return max(0, from)
+}
+
+func (p *Panel) Update(msg tea.Msg) (changed bool) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
-		d.key(msg)
+		return p.key(msg)
 	case tea.MouseMsg:
-		d.mouse(msg)
+		return p.mouse(msg)
 	}
-	return nil
+	return false
 }
 
-func (d *Dialog) key(msg tea.KeyMsg) {
-	switch {
-	case d.recording:
-		d.record(msg.String())
-	case d.searching:
-		d.searchKey(msg)
-	case msg.String() == "ctrl+s":
-		d.save()
-	case msg.Type == tea.KeyEsc:
-		d.requestClose()
-	case !d.confirming:
-		d.navigate(msg.String())
+func (p *Panel) key(msg tea.KeyMsg) bool {
+	if p.recording {
+		return p.record(msg.String())
 	}
-}
-
-var navigation = map[string]func(d *Dialog){
-	"/":     func(d *Dialog) { d.searching, d.query = true, "" },
-	"tab":   (*Dialog).switchPane,
-	"up":    func(d *Dialog) { d.move(-1) },
-	"down":  func(d *Dialog) { d.move(1) },
-	"left":  func(d *Dialog) { d.adjust(-1) },
-	"right": func(d *Dialog) { d.adjust(1) },
-	" ":     (*Dialog).activate,
-	"enter": (*Dialog).activate,
-}
-
-func (d *Dialog) navigate(key string) {
-	if action, ok := navigation[key]; ok {
-		action(d)
+	switch msg.String() {
+	case "esc":
+		p.closed = true
+	case "up":
+		p.selected = p.nextSelectable(p.selected, -1)
+	case "down":
+		p.selected = p.nextSelectable(p.selected, 1)
+	case "left":
+		return p.change(-1)
+	case "right":
+		return p.change(1)
+	case " ", "enter":
+		return p.activate()
 	}
+	return false
 }
 
-func (d *Dialog) switchPane() {
-	if d.pane == paneCategories {
-		d.pane = paneItems
-		return
+func (p *Panel) activate() bool {
+	if p.rows()[p.selected].kind == rowBinding {
+		p.recording, p.message = true, "Press a key"
+		return false
 	}
-	d.pane = paneCategories
+	return p.change(1)
 }
 
-func (d *Dialog) move(step int) {
-	if d.pane == paneCategories {
-		d.selectCategory(d.category + step)
-		return
+func (p *Panel) change(step int) bool {
+	r := p.rows()[p.selected]
+	if r.kind != rowSetting {
+		return false
 	}
-	d.item = max(0, min(d.item+step, d.itemCount()-1))
-}
-
-func (d *Dialog) selectCategory(i int) {
-	d.category = max(0, min(i, len(d.schema.Categories)-1))
-	d.item = 0
-}
-
-func (d *Dialog) adjust(step int) {
-	if d.pane == paneCategories {
-		d.pane = paneItems
-		return
+	if on, isToggle := p.values[r.item.Key].(bool); isToggle {
+		p.values[r.item.Key] = !on
+		return true
 	}
-	if item, ok := d.currentItem(); ok {
-		d.change(item, step)
+	choices := p.choices(r.item)
+	if len(choices) == 0 {
+		return false
 	}
+	p.values[r.item.Key] = choices[(p.choiceIndex(r.item)+step+len(choices))%len(choices)]
+	return true
 }
 
-func (d *Dialog) activate() {
-	switch {
-	case d.pane == paneCategories:
-		d.pane = paneItems
-	case d.currentCategory().Keybindings:
-		d.startRecording()
-	default:
-		d.adjust(1)
-	}
-}
-
-func (d *Dialog) change(item config.SettingItem, step int) {
-	if on, isToggle := d.values[item.Key].(bool); isToggle {
-		d.values[item.Key] = !on
-	} else if choices := d.choices(item); len(choices) > 0 {
-		d.values[item.Key] = choices[(d.choiceIndex(item)+step+len(choices))%len(choices)]
-	}
-	d.dirty = true
-}
-
-func (d *Dialog) choices(item config.SettingItem) []any {
-	if set, named := d.choiceSets[item.ChoicesFrom]; named {
+func (p *Panel) choices(item config.SettingItem) []any {
+	if set, named := p.choiceSets[item.ChoicesFrom]; named {
 		return set
 	}
 	return item.Choices
 }
 
-func (d *Dialog) choiceIndex(item config.SettingItem) int {
-	current := fmt.Sprint(d.values[item.Key])
-	for i, choice := range d.choices(item) {
+func (p *Panel) choiceIndex(item config.SettingItem) int {
+	current := fmt.Sprint(p.values[item.Key])
+	for i, choice := range p.choices(item) {
 		if fmt.Sprint(choice) == current {
 			return i
 		}
@@ -197,24 +184,19 @@ func (d *Dialog) choiceIndex(item config.SettingItem) int {
 	return 0
 }
 
-func (d *Dialog) valueLabel(item config.SettingItem) string {
-	on, isToggle := d.values[item.Key].(bool)
-	switch {
-	case isToggle && on:
-		return "[x]"
-	case isToggle:
-		return "[ ]"
-	default:
-		return "‹ " + d.choiceLabel(item) + " ›"
+func (p *Panel) valueLabel(item config.SettingItem) string {
+	if on, isToggle := p.values[item.Key].(bool); isToggle {
+		return "‹ " + map[bool]string{true: "on", false: "off"}[on] + " ›"
 	}
+	return "‹ " + p.choiceLabel(item) + " ›"
 }
 
-func (d *Dialog) choiceLabel(item config.SettingItem) string {
-	i := d.choiceIndex(item)
+func (p *Panel) choiceLabel(item config.SettingItem) string {
+	i := p.choiceIndex(item)
 	if i < len(item.Labels) {
 		return item.Labels[i]
 	}
-	return strings.TrimSpace(formatValue(d.values[item.Key]) + " " + item.Unit)
+	return strings.TrimSpace(formatValue(p.values[item.Key]) + " " + item.Unit)
 }
 
 func formatValue(v any) string {
@@ -223,42 +205,3 @@ func formatValue(v any) string {
 	}
 	return fmt.Sprint(v)
 }
-
-func (d *Dialog) searchKey(msg tea.KeyMsg) {
-	switch msg.Type {
-	case tea.KeyEsc:
-		d.searching = false
-	case tea.KeyEnter:
-		d.searching = false
-		d.jumpToMatch()
-	case tea.KeyBackspace:
-		runes := []rune(d.query)
-		d.query = string(runes[:max(0, len(runes)-1)])
-	case tea.KeyRunes, tea.KeySpace:
-		d.query += string(msg.Runes)
-	}
-}
-
-func (d *Dialog) jumpToMatch() {
-	query := strings.ToLower(d.query)
-	for c, category := range d.schema.Categories {
-		for i, item := range category.Items {
-			if strings.Contains(strings.ToLower(item.Label+" "+item.Description), query) {
-				d.category, d.item, d.pane = c, i, paneItems
-				return
-			}
-		}
-	}
-	d.message = "No setting matches " + d.query
-}
-
-func (d *Dialog) requestClose() {
-	if d.dirty {
-		d.confirming = true
-		return
-	}
-	d.done = true
-}
-
-func (d *Dialog) save()    { d.done, d.saved = true, true }
-func (d *Dialog) discard() { d.done = true }

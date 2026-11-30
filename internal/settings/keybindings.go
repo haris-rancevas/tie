@@ -9,21 +9,21 @@ type binding struct{ key, action, context string }
 
 var contexts = []string{"global", "editor", "tree"}
 
-func (d *Dialog) contextMap(context string) map[string]string {
+func (p *Panel) contextMap(context string) map[string]string {
 	switch context {
 	case "editor":
-		return d.keymap.Editor
+		return p.keymap.Editor
 	case "tree":
-		return d.keymap.Tree
+		return p.keymap.Tree
 	default:
-		return d.keymap.Global
+		return p.keymap.Global
 	}
 }
 
-func (d *Dialog) bindings() []binding {
+func (p *Panel) bindings() []binding {
 	var all []binding
 	for _, context := range contexts {
-		for key, action := range d.contextMap(context) {
+		for key, action := range p.contextMap(context) {
 			all = append(all, binding{key, action, context})
 		}
 	}
@@ -34,25 +34,20 @@ func (d *Dialog) bindings() []binding {
 	return all
 }
 
-func (d *Dialog) startRecording() {
-	if bindings := d.bindings(); d.item < len(bindings) {
-		d.recording = true
-		d.message = "Press the new key for " + bindings[d.item].action
-	}
-}
-
-func (d *Dialog) record(key string) {
-	d.recording, d.message = false, ""
+func (p *Panel) record(key string) bool {
+	p.recording, p.message = false, ""
 	if key == "esc" {
-		return
+		return false
 	}
-	old := d.bindings()[d.item]
-	bound := d.contextMap(old.context)
+	old := p.rows()[p.selected].binding
+	bound := p.contextMap(old.context)
 	if replaced := bound[key]; replaced != "" && replaced != old.action {
-		d.message = key + " was bound to " + replaced + "; that binding was replaced"
+		p.message = key + " was bound to " + replaced
 	}
 	delete(bound, old.key)
 	bound[key] = old.action
-	d.dirty = true
-	d.item = slices.Index(d.bindings(), binding{key, old.action, old.context})
+	p.selected = slices.IndexFunc(p.rows(), func(r row) bool {
+		return r.kind == rowBinding && r.binding == binding{key, old.action, old.context}
+	})
+	return true
 }

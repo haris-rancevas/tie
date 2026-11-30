@@ -1,189 +1,159 @@
 package settings
 
 import (
-	"fmt"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/config"
 	"ide/internal/theme"
 )
 
-const categoryWidth = 18
+const keyColumnWidth = 14
+
+type line struct {
+	text string
+	row  int
+}
 
 type area struct {
 	x0, x1, y int
-	run       func()
+	run       func() bool
 }
-
-func (d *Dialog) addArea(col, row, width int, run func()) {
-	d.areas = append(d.areas, area{d.x + 1 + col, d.x + 1 + col + width, d.y + 1 + row, run})
-}
-
-func (d *Dialog) mouse(msg tea.MouseMsg) {
-	switch {
-	case msg.Button == tea.MouseButtonWheelUp:
-		d.move(-1)
-	case msg.Button == tea.MouseButtonWheelDown:
-		d.move(1)
-	case msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft:
-		d.clickAt(msg.X, msg.Y)
-	}
-}
-
-func (d *Dialog) clickAt(x, y int) {
-	for i := len(d.areas) - 1; i >= 0; i-- {
-		if a := d.areas[i]; a.y == y && x >= a.x0 && x < a.x1 {
-			a.run()
-			return
-		}
-	}
-}
-
-func (d *Dialog) innerWidth() int   { return max(20, d.w-2) }
-func (d *Dialog) bodyHeight() int   { return max(3, d.h-4) }
-func (d *Dialog) contentWidth() int { return d.innerWidth() - categoryWidth - 3 }
 
 func fit(s string, width int) string {
 	s = ansi.Truncate(s, width, "…")
 	return s + strings.Repeat(" ", max(0, width-lipgloss.Width(s)))
 }
 
-func (d *Dialog) View() string {
-	d.areas = nil
-	left, right := d.categoryRows(), d.contentRows()
-	lines := make([]string, 0, d.h-2)
-	for row := 0; row < d.bodyHeight(); row++ {
-		lines = append(lines, fit(left[row], categoryWidth)+theme.Gutter.Render(" │ ")+fit(right[row], d.contentWidth()))
+func (p *Panel) View(width, height int, focused bool) string {
+	p.lines = p.layout(width, focused)
+	p.scrollToSelection(height)
+	p.areas = nil
+	out := make([]string, height)
+	for y := range out {
+		out[y] = strings.Repeat(" ", width)
+		if i := p.top + y; i < len(p.lines) {
+			out[y] = fit(p.lines[i].text, width)
+			p.addAreas(p.lines[i].row, y, width)
+		}
 	}
-	lines = append(lines, "", d.footer())
-	frame := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderTop(false).BorderForeground(theme.Accent)
-	return d.titleBorder() + "\n" + frame.Render(strings.Join(lines, "\n"))
+	return strings.Join(out, "\n")
 }
 
-func (d *Dialog) titleBorder() string {
-	border := lipgloss.NewStyle().Foreground(theme.Accent)
-	title := lipgloss.NewStyle().Foreground(theme.Accent).Bold(true).Render(" Settings ")
-	rest := max(0, d.innerWidth()-1-lipgloss.Width(title))
-	return border.Render("╭─") + title + border.Render(strings.Repeat("─", rest)+"╮")
-}
-
-func (d *Dialog) categoryRows() []string {
-	rows := make([]string, d.bodyHeight())
-	for i, category := range d.schema.Categories[:min(len(d.schema.Categories), len(rows))] {
-		rows[i] = d.categoryStyle(i).Render(fit(" "+category.Name, categoryWidth))
-		d.addArea(0, i, categoryWidth, func() { d.selectCategory(i); d.pane = paneCategories })
+func (p *Panel) layout(width int, focused bool) []line {
+	var lines []line
+	for i, r := range p.rows() {
+		switch r.kind {
+		case rowGroup:
+			if i > 0 {
+				lines = append(lines, line{"", -1})
+			}
+			lines = append(lines, line{muted(r.title), -1})
+		case rowSetting:
+			lines = append(lines, line{p.rowStyle(i, focused).Render(p.settingText(r, width)), i})
+		case rowBinding:
+			lines = append(lines, line{p.rowStyle(i, focused).Render(p.bindingText(r, width)), i})
+		}
+		if note := p.note(i, r); note != "" {
+			lines = append(lines, line{muted(" " + ansi.Truncate(note, width-2, "…")), -1})
+		}
 	}
-	return rows
+	return lines
 }
 
-func (d *Dialog) categoryStyle(i int) lipgloss.Style {
+func muted(s string) string { return lipgloss.NewStyle().Foreground(theme.Muted).Render(s) }
+
+func (p *Panel) note(i int, r row) string {
 	switch {
-	case i == d.category && d.pane == paneCategories:
-		return theme.TreeSel
-	case i == d.category:
-		return lipgloss.NewStyle().Foreground(theme.Accent).Bold(true)
+	case i != p.selected:
+		return ""
+	case r.kind == rowSetting:
+		return r.item.Description
+	default:
+		return p.message
+	}
+}
+
+func (p *Panel) rowStyle(i int, focused bool) lipgloss.Style {
+	switch {
+	case i == p.selected && focused:
+		return lipgloss.NewStyle().Background(theme.CursorRow).Foreground(theme.Fg)
+	case i == p.selected:
+		return lipgloss.NewStyle().Foreground(theme.Accent)
 	default:
 		return lipgloss.NewStyle().Foreground(theme.Fg)
 	}
 }
 
-func (d *Dialog) contentRows() []string {
-	rows := make([]string, d.bodyHeight())
-	top := 0
-	if d.searching {
-		rows[0] = theme.Prompt.Render(" Search: " + d.query + "█ ")
-		top = 2
-	}
-	if d.currentCategory().Keybindings {
-		d.bindingRows(rows, top)
-	} else {
-		d.settingRows(rows, top)
-	}
-	return rows
+func (p *Panel) settingText(r row, width int) string {
+	value := p.valueLabel(r.item)
+	return " " + fit(r.item.Label, width-lipgloss.Width(value)-3) + " " + value + " "
 }
 
-func scrollStart(selected, perPage int) int { return max(0, selected-perPage+1) }
-
-func (d *Dialog) settingRows(rows []string, top int) {
-	items := d.currentCategory().Items
-	perPage := max(1, (len(rows)-top)/3)
-	for i := scrollStart(d.item, perPage); i < len(items) && top+2 < len(rows); i++ {
-		d.settingRow(rows, top, i, items[i])
-		top += 3
+func (p *Panel) bindingText(r row, width int) string {
+	key := r.binding.key
+	if p.recording && r.binding == p.rows()[p.selected].binding {
+		key = "…"
 	}
+	return " " + fit(key, keyColumnWidth) + fit(r.binding.action, width-keyColumnWidth-1)
 }
 
-func (d *Dialog) settingRow(rows []string, row, i int, item config.SettingItem) {
-	width, x := d.contentWidth(), categoryWidth+3
-	value := d.valueLabel(item)
-	label := lipgloss.NewStyle().Bold(true).Foreground(theme.Fg).Render(item.Label)
-	rows[row] = d.itemStyle(i).Render(fit(" "+label, width-lipgloss.Width(value)-1) + value + " ")
-	rows[row+1] = theme.Gutter.Render(" " + item.Description)
-	valueX := x + width - lipgloss.Width(value) - 1
-	choose := func(step int) func() { return func() { d.item, d.pane = i, paneItems; d.change(item, step) } }
-	d.addArea(x, row, width, func() { d.item, d.pane = i, paneItems })
-	if _, isToggle := d.values[item.Key].(bool); isToggle {
-		d.addArea(valueX, row, lipgloss.Width(value), choose(1))
+func (p *Panel) scrollToSelection(height int) {
+	at := p.lineOf(p.selected)
+	if at < p.top {
+		p.top = at
+	}
+	if bottom := at + 1; bottom >= p.top+height {
+		p.top = bottom - height + 1
+	}
+	p.top = max(0, min(p.top, len(p.lines)-height))
+}
+
+func (p *Panel) lineOf(row int) int {
+	for i, l := range p.lines {
+		if l.row == row {
+			return i
+		}
+	}
+	return 0
+}
+
+func (p *Panel) selectedLineIndex() int { return p.lineOf(p.selected) - p.top }
+
+func (p *Panel) addAreas(i, y, width int) {
+	if i < 0 {
 		return
 	}
-	d.addArea(valueX, row, 1, choose(-1))
-	d.addArea(x+width-2, row, 1, choose(1))
-}
-
-func (d *Dialog) itemStyle(i int) lipgloss.Style {
-	if i == d.item && d.pane == paneItems {
-		return lipgloss.NewStyle().Background(theme.CursorRow)
+	selectRow := func() bool { p.selected = i; return false }
+	p.areas = append(p.areas, area{0, width, y, selectRow})
+	r := p.rows()[i]
+	if r.kind != rowSetting {
+		return
 	}
-	return lipgloss.NewStyle()
+	step := func(by int) func() bool { return func() bool { p.selected = i; return p.change(by) } }
+	valueStart := width - 1 - lipgloss.Width(p.valueLabel(r.item))
+	p.areas = append(p.areas, area{valueStart, valueStart + 1, y, step(-1)}, area{width - 2, width - 1, y, step(1)})
 }
 
-func (d *Dialog) bindingRows(rows []string, top int) {
-	rows[top] = theme.Gutter.Render(bindingLine("Key", "Action", "Context"))
-	bindings := d.bindings()
-	visible := len(rows) - top - 1
-	for i := scrollStart(d.item, visible); i < len(bindings) && top+1 < len(rows); i++ {
-		top++
-		b := bindings[i]
-		rows[top] = d.itemStyle(i).Render(fit(bindingLine(b.key, b.action, b.context), d.contentWidth()))
-		d.addArea(categoryWidth+3, top, d.contentWidth(), func() { d.item, d.pane = i, paneItems })
+func (p *Panel) mouse(msg tea.MouseMsg) bool {
+	switch {
+	case msg.Button == tea.MouseButtonWheelUp:
+		p.top = max(0, p.top-3)
+	case msg.Button == tea.MouseButtonWheelDown:
+		p.top += 3
+	case msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft:
+		return p.clickAt(msg.X, msg.Y)
 	}
+	return false
 }
 
-func bindingLine(key, action, context string) string {
-	return fmt.Sprintf(" %-16s %-24s %s", key, action, context)
-}
-
-type button struct {
-	label string
-	run   func()
-}
-
-func (d *Dialog) footer() string {
-	buttons := []button{{"[ Save ]", d.save}, {"[ Cancel ]", d.requestClose}}
-	message := theme.Gutter.Render(d.message)
-	if d.confirming {
-		buttons = []button{{"[ Save ]", d.save}, {"[ Discard ]", d.discard}, {"[ Cancel ]", func() { d.confirming = false }}}
-		message = lipgloss.NewStyle().Foreground(theme.WarnFg).Render("Unsaved changes")
+func (p *Panel) clickAt(x, y int) bool {
+	for i := len(p.areas) - 1; i >= 0; i-- {
+		if a := p.areas[i]; a.y == y && x >= a.x0 && x < a.x1 {
+			return a.run()
+		}
 	}
-	left := " " + theme.Gutter.Render("[ User ]") + "  " + message
-	return left + d.buttonRow(buttons, lipgloss.Width(left))
-}
-
-func (d *Dialog) buttonRow(buttons []button, used int) string {
-	labels := make([]string, len(buttons))
-	for i, b := range buttons {
-		labels[i] = b.label
-	}
-	row := strings.Join(labels, " ")
-	x := max(used+1, d.innerWidth()-lipgloss.Width(row)-1)
-	footerRow := d.bodyHeight() + 1
-	for _, b := range buttons {
-		d.addArea(x, footerRow, lipgloss.Width(b.label), b.run)
-		x += lipgloss.Width(b.label) + 1
-	}
-	return strings.Repeat(" ", max(1, d.innerWidth()-used-lipgloss.Width(row)-1)) + lipgloss.NewStyle().Foreground(theme.Fg).Render(row) + " "
+	return false
 }

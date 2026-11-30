@@ -16,7 +16,7 @@ func (m *Model) View() string {
 	bodyH := m.bodyHeight()
 	sidebar := lipgloss.NewStyle().
 		Width(m.editorX()).Height(bodyH).MaxHeight(bodyH).PaddingLeft(sidebarPadding).
-		Render(m.sectionLabel("Files", m.sidebarWidth()-sidebarPadding) + "\n" + m.tree.View(m.focus == focusTree))
+		Render(m.sidebarView(bodyH))
 	main := lipgloss.NewStyle().Width(m.w - m.editorX()).Height(bodyH).MaxWidth(m.w - m.editorX()).MaxHeight(bodyH).
 		Render(m.mainView(bodyH))
 	body := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, main)
@@ -25,8 +25,6 @@ func (m *Model) View() string {
 
 func (m *Model) withOverlay(screen string) string {
 	switch {
-	case m.settings != nil:
-		return m.placeSettings(screen)
 	case m.menu != nil:
 		return overlay(screen, m.menu.View(), m.menu.X, m.menu.Y)
 	case m.palette != nil:
@@ -77,4 +75,12 @@ func emptyState(width, height int) string {
 func (m *Model) sectionLabel(title string, width int) string {
 	rule := strings.Repeat("─", max(0, width-lipgloss.Width(title)-1))
 	return lipgloss.NewStyle().Foreground(theme.Muted).Render(title) + " " + lipgloss.NewStyle().Foreground(theme.Border).Render(rule)
+}
+
+func (m *Model) sidebarView(bodyH int) string {
+	width := m.sidebarWidth() - sidebarPadding
+	if m.settings != nil {
+		return m.sectionLabel("Settings", width) + "\n" + m.settings.View(width, bodyH-1, m.focus == focusTree)
+	}
+	return m.sectionLabel("Files", width) + "\n" + m.tree.View(m.focus == focusTree)
 }

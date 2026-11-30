@@ -75,13 +75,18 @@ func (m *Model) modalKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	case m.focus == focusFind:
 		m.findKey(msg)
 		return nil, true
+	case m.settings != nil && m.settings.Recording() && m.focus == focusTree:
+		return m.updateSettings(msg), true
 	default:
 		return nil, false
 	}
 }
 
 func (m *Model) focusedKey(msg tea.KeyMsg) tea.Cmd {
-	if m.focus == focusTree {
+	switch {
+	case m.focus == focusTree && m.settings != nil:
+		return m.updateSettings(msg)
+	case m.focus == focusTree:
 		return m.treeKey(msg)
 	}
 	m.activeEditor().Key(msg)
@@ -265,6 +270,9 @@ func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.C
 	case regionMenuBar:
 		m.menuBarMouse(msg)
 	case regionTree:
+		if m.settings != nil {
+			return m.settingsMouse(msg)
+		}
 		return m.treeMouse(msg)
 	case regionTabBar:
 		m.tabMouse(msg, pending)

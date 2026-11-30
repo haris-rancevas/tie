@@ -241,15 +241,27 @@ func TestStatusBarShowsLanguageServerState(t *testing.T) {
 	}
 }
 
-func TestCtrlOOpensSettingsAndEscClosesIt(t *testing.T) {
+func TestCtrlOOpensSettingsInTheSidebarAndEscClosesIt(t *testing.T) {
 	m := openA(t)
 	m.Update(key(tea.KeyCtrlO))
-	if !strings.Contains(m.View(), "Settings") {
-		t.Fatal("settings dialog not shown")
+	screen := ansi.Strip(m.View())
+	if !strings.Contains(screen, "Settings ─") || !strings.Contains(screen, "Theme") || !strings.Contains(screen, "hello foo") {
+		t.Fatalf("settings should sit in the sidebar next to the editor:\n%s", screen)
 	}
 	m.Update(key(tea.KeyEsc))
-	if m.settings != nil || strings.Contains(m.View(), "Sidebar width") {
-		t.Fatal("esc should close settings")
+	if m.settings != nil || !strings.Contains(ansi.Strip(m.View()), "Files ─") {
+		t.Fatal("esc should bring the file list back")
+	}
+}
+
+func TestEditorStaysUsableWhileSettingsAreOpen(t *testing.T) {
+	m := openA(t)
+	m.Update(key(tea.KeyCtrlO))
+	m.View()
+	m.Update(click(textCell(m, 0, 0)))
+	m.Update(key(tea.KeyRunes, 'x'))
+	if m.activeEditor().Buf.String() != "xhello foo\n" || m.settings == nil {
+		t.Fatalf("buffer %q, settings open %v", m.activeEditor().Buf.String(), m.settings != nil)
 	}
 }
 
