@@ -115,7 +115,7 @@ func TestThemesAndAutoSyntax(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(c.ThemeNames(), ","); got != "charm,dark,high-contrast,light,mine,nord" {
+	if got := strings.Join(c.ThemeNames(), ","); got != "dark,default,high-contrast,light,mine,nord" {
 		t.Fatalf("themes %s", got)
 	}
 	if c.Themes["mine"].Accent != "#ff00ff" || c.Themes["mine"].Background == "" {
@@ -131,9 +131,9 @@ func TestThemesAndAutoSyntax(t *testing.T) {
 	}
 }
 
-func TestCharmIsTheDefaultTheme(t *testing.T) {
+func TestDefaultThemeIsCalledDefault(t *testing.T) {
 	c := Default()
-	if c.Settings.Theme != "charm" || c.ActiveTheme().Accent != "#6B50FF" {
+	if c.Settings.Theme != "default" || c.ActiveTheme().Accent != "#6B50FF" {
 		t.Fatalf("default theme %q accent %q", c.Settings.Theme, c.ActiveTheme().Accent)
 	}
 }
@@ -148,9 +148,16 @@ func TestMenuLabelsHaveNoEllipsis(t *testing.T) {
 	}
 }
 
-func TestCharmThemeUsesTheTerminalBackground(t *testing.T) {
-	charm := Default().Themes["charm"]
-	if charm.Background != "" || charm.StatusBar != "" {
-		t.Fatalf("background %q status bar %q", charm.Background, charm.StatusBar)
+func TestDefaultThemeUsesTheTerminalBackground(t *testing.T) {
+	theme := Default().Themes["default"]
+	if theme.Background != "" || theme.StatusBar != "" {
+		t.Fatalf("background %q status bar %q", theme.Background, theme.StatusBar)
+	}
+}
+
+func TestDefaultThemePaintsNoBackgroundBands(t *testing.T) {
+	theme := Default().Themes["default"]
+	if theme.CursorLine != "" || theme.PanelBackground != "" {
+		t.Fatalf("cursor line %q panel %q", theme.CursorLine, theme.PanelBackground)
 	}
 }

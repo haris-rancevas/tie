@@ -15,11 +15,11 @@ func (m *Model) View() string {
 	}
 	bodyH := m.bodyHeight()
 	sidebar := lipgloss.NewStyle().
-		Width(m.editorX()).Height(bodyH).MaxHeight(bodyH).PaddingLeft(sidebarPadding).
+		Width(m.sidebarWidth()).Height(bodyH).MaxHeight(bodyH).PaddingLeft(sidebarPadding).
 		Render(m.sidebarView(bodyH))
 	main := lipgloss.NewStyle().Width(m.w - m.editorX()).Height(bodyH).MaxWidth(m.w - m.editorX()).MaxHeight(bodyH).
 		Render(m.mainView(bodyH))
-	body := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, main)
+	body := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, m.resizeHandle(bodyH), main)
 	return theme.PaintBackground(m.withOverlay(lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), "", body, "", m.statusView())))
 }
 
@@ -82,4 +82,13 @@ func (m *Model) sidebarView(bodyH int) string {
 		return m.sectionLabel("Settings", width) + "\n" + m.settings.View(width, bodyH-1, m.focus == focusTree)
 	}
 	return m.sectionLabel("Files", width) + "\n" + m.tree.View(m.focus == focusTree)
+}
+
+func (m *Model) resizeHandle(height int) string {
+	color := theme.Border
+	if m.gapHover || m.sidebarDrag >= 0 {
+		color = theme.Accent
+	}
+	line := " " + lipgloss.NewStyle().Foreground(color).Render("│") + " "
+	return strings.TrimSuffix(strings.Repeat(line+"\n", height), "\n")
 }

@@ -1,13 +1,13 @@
 {
   "background": "",
-  "panelBackground": "#201F26",
+  "panelBackground": "",
   "border": "#3A3943",
   "foreground": "#ECEBF0",
   "muted": "#858392",
   "accent": "#6B50FF",
   "selection": "#3331B2",
   "searchMatch": "#582238",
-  "cursorLine": "#2D2C36",
+  "cursorLine": "",
   "error": "#EB4268",
   "warning": "#F5EF34",
   "statusBar": "",
@@ -53,7 +53,7 @@
       "glyph": "▁"
     }
   },
-  "name": "Charm",
+  "name": "Default",
   "syntaxTheme": "catppuccin-mocha",
   "success": "#12C78F"
 }

@@ -54,6 +54,7 @@ type Model struct {
 	openMenuTitle        int
 	draggedTab           int
 	sidebarDrag          int
+	gapHover             bool
 	cfg                  *config.Config
 	startup              tea.Cmd
 	settings             *settings.Panel

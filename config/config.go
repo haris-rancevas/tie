@@ -201,7 +201,7 @@ func (c *Config) ActiveTheme() Theme {
 	if t, ok := c.Themes[c.Settings.Theme]; ok {
 		return t
 	}
-	return c.Themes["dark"]
+	return c.Themes["default"]
 }
 
 func (c *Config) ResolvedSettings() Settings {

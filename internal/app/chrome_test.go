@@ -41,15 +41,21 @@ func TestSpinnerWhileLanguageServerStarts(t *testing.T) {
 	}
 }
 
-func TestPanesAreSeparatedBySpaceNotALine(t *testing.T) {
+func TestGapShowsAResizeHandleThatLightsUpOnHover(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
 	m := openA(t)
-	for _, line := range screenLines(m)[editorY(0) : m.h-2] {
-		if strings.Contains(line, "│") {
-			t.Fatalf("divider line found: %q", line)
-		}
+	handleX := m.sidebarWidth() + 1
+	line := []rune(screenLines(m)[editorY(2)])
+	if line[handleX] != '│' {
+		t.Fatalf("no handle at column %d: %q", handleX, string(line))
+	}
+	before := m.View()
+	m.Update(mouseAt(handleX, editorY(2), tea.MouseActionMotion, tea.MouseButtonNone))
+	if m.View() == before {
+		t.Fatal("hovering the handle should highlight it")
 	}
 }
-
 func TestSidebarStartsWithAFilesLabel(t *testing.T) {
 	m, _, _ := setup(t)
 	label := screenLines(m)[bodyTop]

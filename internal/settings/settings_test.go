@@ -14,7 +14,7 @@ const panelWidth, panelHeight = 32, 60
 
 func open(t *testing.T) *Panel {
 	t.Helper()
-	p := New(config.Default(), map[string][]string{"syntaxThemes": {"auto", "dracula", "monokai"}, "themes": {"charm", "dark", "light"}})
+	p := New(config.Default(), map[string][]string{"syntaxThemes": {"auto", "dracula", "monokai"}, "themes": {"default", "dark", "light"}})
 	p.View(panelWidth, panelHeight, true)
 	return p
 }
@@ -49,7 +49,7 @@ func key(k tea.KeyType) tea.KeyMsg { return tea.KeyMsg{Type: k} }
 
 func TestOneListWithGroupLabelsInsteadOfTabs(t *testing.T) {
 	p := open(t)
-	for _, want := range []string{"Appearance", "Theme", "‹ charm ›", "Editor", "Tab width", "‹ 4 ›", "Files", "Global keys"} {
+	for _, want := range []string{"Appearance", "Theme", "‹ default ›", "Editor", "Tab width", "‹ 4 ›", "Files", "Global keys"} {
 		if !shows(p, want) {
 			t.Errorf("missing %q", want)
 		}
@@ -100,7 +100,7 @@ func TestClickingTheArrowsChangesTheValue(t *testing.T) {
 		t.Fatalf("› should pick the next theme, got %q", p.Settings().Theme)
 	}
 	click(t, p, "‹")
-	if p.Settings().Theme != "charm" {
+	if p.Settings().Theme != "default" {
 		t.Fatalf("‹ should go back, got %q", p.Settings().Theme)
 	}
 }

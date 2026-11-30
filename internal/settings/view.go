@@ -79,7 +79,7 @@ func (p *Panel) note(i int, r row) string {
 func (p *Panel) rowStyle(i int, focused bool) lipgloss.Style {
 	switch {
 	case i == p.selected && focused:
-		return lipgloss.NewStyle().Background(theme.CursorRow).Foreground(theme.Fg)
+		return lipgloss.NewStyle().Foreground(theme.Accent).Bold(true)
 	case i == p.selected:
 		return lipgloss.NewStyle().Foreground(theme.Accent)
 	default:
