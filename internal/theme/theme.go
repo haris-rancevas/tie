@@ -21,7 +21,7 @@ var (
 
 var Generation int
 
-func init() { Apply(config.Default().ActiveTheme()) }
+func init() { Apply(config.Default().Theme) }
 
 func Apply(t config.Theme) {
 	Generation++

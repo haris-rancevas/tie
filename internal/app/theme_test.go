@@ -35,24 +35,23 @@ func TestSyntaxThemeChangedThroughSettingsDialog(t *testing.T) {
 	m := openA(t)
 	m.Update(key(tea.KeyCtrlO))
 	m.View()
-	for _, k := range []tea.KeyType{tea.KeyDown, tea.KeyDown, tea.KeyRight} {
+	before := m.cfg.Settings.SyntaxTheme
+	for _, k := range []tea.KeyType{tea.KeyDown, tea.KeyRight} {
 		m.Update(key(k))
 		m.View()
 	}
-	if m.cfg.Settings.SyntaxTheme == "monokai" {
-		t.Fatalf("theme still %q", m.cfg.Settings.SyntaxTheme)
+	if m.cfg.Settings.SyntaxTheme == before {
+		t.Fatalf("syntax theme still %q", m.cfg.Settings.SyntaxTheme)
 	}
-	t.Logf("theme now %q", m.cfg.Settings.SyntaxTheme)
 }
 
 func TestThemeBackgroundIsPaintedEverywhere(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
 	m := openA(t)
-	light := m.cfg.Settings
-	light.Theme = "light"
-	m.applySettings(light)
-	defer m.applySettings(config.Default().Settings)
+	m.cfg.Theme.Background = "#ffffff"
+	m.applySettings(m.cfg.Settings)
+	defer theme.Apply(config.Default().Theme)
 	view := m.View()
 	background := "\x1b[48;2;255;255;255m"
 	if !strings.HasPrefix(view, background) {

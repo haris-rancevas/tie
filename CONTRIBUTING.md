@@ -84,7 +84,7 @@ Some older features (the explorer actions, git refresh and the command table in 
 - Show keyboard shortcuts only in menus and settings, never in the status bar.
 - No `...` at the end of menu labels.
 - Design means layout first: spacing, alignment and grouping, then color.
-- Everything should look right in every theme. Read colors from `internal/theme` at render time; never capture them in package-level variables, or they will not change with the theme.
+- Read colors from `internal/theme` at render time; never capture them in package-level variables, or a user's `theme.json` overrides will not apply.
 
 ## Commits
 

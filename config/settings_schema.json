@@ -1,8 +1,7 @@
 {
   "categories": [
     { "name": "Appearance", "preview": true, "icon": "\uf1fc", "items": [
-      { "key": "theme", "label": "Theme", "description": "Colors for the whole editor: menus, explorer, tabs, code and status bar.", "choicesFrom": "themes" },
-      { "key": "syntaxTheme", "label": "Syntax theme", "description": "Color scheme used to highlight code; auto follows the theme.", "choicesFrom": "syntaxThemes" }
+      { "key": "syntaxTheme", "label": "Syntax theme", "description": "Color scheme used to highlight code; auto uses the editor's own scheme.", "choicesFrom": "syntaxThemes" }
     ]},
     { "name": "Editor", "icon": "\uf121", "items": [
       { "key": "tabWidth", "label": "Tab width", "description": "How many columns a tab character takes up.", "choices": [2, 4, 8] },

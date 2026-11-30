@@ -12,7 +12,7 @@ func TestDefaultsLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Settings.TabWidth != 4 || c.ActiveTheme().Accent == "" || c.Icons.ByExtension[".go"].Glyph == "" {
+	if c.Settings.TabWidth != 4 || c.Theme.Accent == "" || c.Icons.ByExtension[".go"].Glyph == "" {
 		t.Fatalf("defaults not loaded: %+v", c.Settings)
 	}
 	if c.Languages.Extensions[".go"].Server != "go" || c.Languages.Servers["go"][0] != "gopls" {
@@ -107,34 +107,22 @@ func TestSaveKeymapRoundTrips(t *testing.T) {
 	}
 }
 
-func TestThemesAndAutoSyntax(t *testing.T) {
+func TestThemeOverridesAndAutoSyntax(t *testing.T) {
 	dir := t.TempDir()
-	os.MkdirAll(filepath.Join(dir, "themes"), 0o755)
-	os.WriteFile(filepath.Join(dir, "themes", "mine.json"), []byte(`{"name": "Mine", "accent": "#ff00ff"}`), 0o644)
+	os.WriteFile(filepath.Join(dir, "theme.json"), []byte(`{"accent": "#ff00ff"}`), 0o644)
 	c, err := Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(c.ThemeNames(), ","); got != "dark,default,high-contrast,light,mine,nord" {
-		t.Fatalf("themes %s", got)
+	if c.Theme.Accent != "#ff00ff" || c.Theme.Foreground != Default().Theme.Foreground {
+		t.Fatal("a user theme.json overrides only what it sets")
 	}
-	if c.Themes["mine"].Accent != "#ff00ff" || c.Themes["mine"].Background == "" {
-		t.Fatal("custom themes start from dark and override what they set")
-	}
-	c.Settings.Theme = "light"
-	if c.ResolvedSettings().SyntaxTheme != "github" {
-		t.Fatalf("auto syntax for light: %q", c.ResolvedSettings().SyntaxTheme)
+	if c.ResolvedSettings().SyntaxTheme != c.Theme.SyntaxTheme {
+		t.Fatalf("auto syntax should use the theme's scheme, got %q", c.ResolvedSettings().SyntaxTheme)
 	}
 	c.Settings.SyntaxTheme = "dracula"
 	if c.ResolvedSettings().SyntaxTheme != "dracula" {
 		t.Fatal("explicit syntax theme wins")
-	}
-}
-
-func TestDefaultThemeIsCalledDefault(t *testing.T) {
-	c := Default()
-	if c.Settings.Theme != "default" || c.ActiveTheme().Accent != c.Themes["dark"].Accent {
-		t.Fatalf("default theme %q accent %q", c.Settings.Theme, c.ActiveTheme().Accent)
 	}
 }
 
@@ -149,23 +137,15 @@ func TestMenuLabelsHaveNoEllipsis(t *testing.T) {
 }
 
 func TestDefaultThemeUsesTheTerminalBackground(t *testing.T) {
-	theme := Default().Themes["default"]
+	theme := Default().Theme
 	if theme.Background != "" || theme.StatusBar != "" {
 		t.Fatalf("background %q status bar %q", theme.Background, theme.StatusBar)
 	}
 }
 
 func TestDefaultThemePaintsNoBackgroundBands(t *testing.T) {
-	theme := Default().Themes["default"]
+	theme := Default().Theme
 	if theme.CursorLine != "" || theme.PanelBackground != "" {
 		t.Fatalf("cursor line %q panel %q", theme.CursorLine, theme.PanelBackground)
-	}
-}
-
-func TestDefaultThemeIsDarkWithoutABackground(t *testing.T) {
-	c := Default()
-	theme, dark := c.Themes["default"], c.Themes["dark"]
-	if theme.Accent != dark.Accent || theme.Foreground != dark.Foreground || theme.Background != "" {
-		t.Fatalf("default accent %q fg %q bg %q", theme.Accent, theme.Foreground, theme.Background)
 	}
 }

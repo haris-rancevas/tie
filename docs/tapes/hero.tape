@@ -12,7 +12,7 @@ Down 14
 Sleep 1.2s
 Ctrl+P
 Sleep 600ms
-Type ">theme: nord"
+Type ">syntax theme: dracula"
 Sleep 900ms
 Enter
 Sleep 2.5s

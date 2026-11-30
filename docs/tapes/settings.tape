@@ -12,23 +12,17 @@ Down
 Sleep 600ms
 Enter
 Sleep 1.2s
-Down
+Down 3
 Sleep 1.3s
-Down
+Down 3
 Sleep 1.3s
-Down
+Down 3
 Sleep 1.3s
 Enter
 Sleep 1.5s
 Down
-Sleep 500ms
-Enter
-Sleep 1s
-Down 3
 Sleep 1.5s
-Escape
-Sleep 1s
-Down 3
+Down 2
 Sleep 2s
 Escape
 Sleep 2s

@@ -6,15 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"maps"
 	"os"
 	"path/filepath"
-	"slices"
-	"strings"
 	"time"
 )
 
-//go:embed *.json themes/*.json samples/*
+//go:embed *.json samples/*
 var defaults embed.FS
 
 type Settings struct {
@@ -26,7 +23,6 @@ type Settings struct {
 	MaxFileBytes    int64     `json:"maxFileBytes"`
 	ShowHiddenFiles bool      `json:"showHiddenFiles"`
 	ShowIgnored     bool      `json:"showIgnoredFiles"`
-	Theme           string    `json:"theme"`
 	GitRefreshMs    int       `json:"gitRefreshMs"`
 	StatusBar       StatusBar `json:"statusBar"`
 }
@@ -169,7 +165,7 @@ type SettingsSchema struct {
 type Config struct {
 	Dir       string
 	Settings  Settings
-	Themes    map[string]Theme
+	Theme     Theme
 	Icons     Icons
 	Languages Languages
 	Keymap    Keymap
@@ -185,6 +181,7 @@ func (c *Config) files() map[string]any {
 		"keymap.json":          &c.Keymap,
 		"menus.json":           &c.Menus,
 		"settings_schema.json": &c.Schema,
+		"theme.json":           &c.Theme,
 	}
 }
 
@@ -198,51 +195,15 @@ func Load(userDir string) (*Config, error) {
 			return nil, err
 		}
 	}
-	themes, err := loadThemes(userDir)
-	c.Themes = themes
-	return c, err
-}
-
-func loadThemes(userDir string) (map[string]Theme, error) {
-	themes := map[string]Theme{}
-	builtIn, _ := fs.Glob(defaults, "themes/*.json")
-	for _, path := range builtIn {
-		var t Theme
-		if err := loadDefault(path, &t); err != nil {
-			return nil, err
-		}
-		themes[themeKey(path)] = t
-	}
-	custom, _ := filepath.Glob(filepath.Join(userDir, "themes", "*.json"))
-	for _, path := range custom {
-		t := themes["dark"]
-		if err := loadUserOverride(filepath.Dir(path), filepath.Base(path), &t); err != nil {
-			return nil, err
-		}
-		themes[themeKey(path)] = t
-	}
-	return themes, nil
-}
-
-func themeKey(path string) string { return strings.TrimSuffix(filepath.Base(path), ".json") }
-
-func (c *Config) ActiveTheme() Theme {
-	if t, ok := c.Themes[c.Settings.Theme]; ok {
-		return t
-	}
-	return c.Themes["default"]
+	return c, nil
 }
 
 func (c *Config) ResolvedSettings() Settings {
 	s := c.Settings
 	if s.SyntaxTheme == "" || s.SyntaxTheme == "auto" {
-		s.SyntaxTheme = c.ActiveTheme().SyntaxTheme
+		s.SyntaxTheme = c.Theme.SyntaxTheme
 	}
 	return s
-}
-
-func (c *Config) ThemeNames() []string {
-	return slices.Sorted(maps.Keys(c.Themes))
 }
 
 func Default() *Config {

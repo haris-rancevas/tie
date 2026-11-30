@@ -81,7 +81,7 @@ type Model struct {
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
 	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
-	theme.Apply(cfg.ActiveTheme())
+	theme.Apply(cfg.Theme)
 	return m
 }
 

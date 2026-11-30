@@ -13,7 +13,6 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/muesli/termenv"
 )
 
 type fakeClip struct{ s string }
@@ -445,10 +444,10 @@ func TestSettingsDropdownOverlaysWithoutBreakingLines(t *testing.T) {
 	m.Update(key(tea.KeyEnter))
 	view := m.View()
 	if _, _, _, open := m.settings.Dropdown(); !open {
-		t.Fatal("enter on Theme should open its dropdown")
+		t.Fatal("enter on Syntax theme should open its dropdown")
 	}
 	lines := strings.Split(view, "\n")
-	if len(lines) != 30 || !strings.Contains(ansi.Strip(view), "high-contrast") {
+	if len(lines) != 30 || !strings.Contains(ansi.Strip(view), "abap") {
 		t.Fatalf("dropdown should overlay the screen:\n%s", ansi.Strip(view))
 	}
 	for i, line := range lines {
@@ -470,7 +469,7 @@ func openSettingsModal(t *testing.T) *Model {
 func TestSettingsOpenAsAModalOverTheAppAndEscClosesIt(t *testing.T) {
 	m := openSettingsModal(t)
 	screen := screenText(m)
-	for _, want := range []string{"File", "Settings", "Keybindings", "Theme", "╭", "╰"} {
+	for _, want := range []string{"File", "Settings", "Keybindings", "Syntax theme", "╭", "╰"} {
 		if !strings.Contains(screen, want) {
 			t.Errorf("missing %q:\n%s", want, screen)
 		}
@@ -520,19 +519,6 @@ func TestSettingsModalLocksTheTabs(t *testing.T) {
 	m.Update(key(tea.KeyCtrlCloseBracket))
 	if len(m.tabs.Editors) != 2 || m.tabs.Active != active {
 		t.Fatalf("tab keys reached the app behind the modal: %d tabs, active %d", len(m.tabs.Editors), m.tabs.Active)
-	}
-}
-
-func TestSettingsModalBorderFollowsTheTheme(t *testing.T) {
-	lipgloss.SetColorProfile(termenv.TrueColor)
-	defer lipgloss.SetColorProfile(termenv.Ascii)
-	m := openSettingsModal(t)
-	defer m.applySettings(config.Default().Settings)
-	nord := m.cfg.Settings
-	nord.Theme = "nord"
-	m.applySettings(nord)
-	if view := m.View(); !strings.Contains(view, "136;192;208") {
-		t.Fatal("the modal border should use the nord accent")
 	}
 }
 

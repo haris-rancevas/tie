@@ -16,7 +16,7 @@ const panelWidth, panelHeight = PageWidth, 60
 
 func open(t *testing.T) *Panel {
 	t.Helper()
-	p := New(config.Default(), map[string][]string{"syntaxThemes": {"auto", "dracula", "monokai"}, "themes": {"default", "dark", "light"}})
+	p := New(config.Default(), map[string][]string{"syntaxThemes": {"auto", "dracula", "monokai"}})
 	p.View(panelWidth, panelHeight, true)
 	return p
 }
@@ -51,7 +51,7 @@ func key(k tea.KeyType) tea.KeyMsg { return tea.KeyMsg{Type: k} }
 
 func TestPageShowsOnlyTheSelectedSection(t *testing.T) {
 	p := open(t)
-	for _, want := range []string{"Appearance", "Theme", dropdownLabel("default")} {
+	for _, want := range []string{"Appearance", "Syntax theme", dropdownLabel("auto")} {
 		if !shows(p, want) {
 			t.Errorf("missing %q", want)
 		}
@@ -59,8 +59,8 @@ func TestPageShowsOnlyTheSelectedSection(t *testing.T) {
 	if shows(p, "Tab width") {
 		t.Error("the Editor section should not show while Appearance is selected")
 	}
-	press(p, key(tea.KeyDown), key(tea.KeyDown), key(tea.KeyDown))
-	if !shows(p, "Tab width") || shows(p, "Theme") {
+	press(p, key(tea.KeyDown), key(tea.KeyDown))
+	if !shows(p, "Tab width") || shows(p, "Syntax theme") {
 		t.Fatal("moving past the last setting should turn to the next section")
 	}
 }
@@ -87,12 +87,13 @@ func openKeybindings(t *testing.T) *Panel {
 
 func TestEverySettingShowsItsDescriptionWithARuleBetween(t *testing.T) {
 	p := open(t)
-	if !shows(p, "Colors for the whole editor") || !shows(p, "Color scheme used to highlight") {
+	p.SelectSection(1)
+	if !shows(p, "How many columns") || !shows(p, "How long the pointer") {
 		t.Fatal("all descriptions should show without selecting")
 	}
 	lines := screen(p)
-	syntax := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Syntax theme") })
-	if !strings.Contains(lines[syntax-1], icons.UI().Rule) || strings.TrimSpace(lines[syntax-2]) == "" {
+	hover := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Hover delay") })
+	if !strings.Contains(lines[hover-1], icons.UI().Rule) || strings.TrimSpace(lines[hover-2]) == "" {
 		t.Fatalf("settings should be separated by just a faint rule:\n%s", strings.Join(lines, "\n"))
 	}
 }
@@ -100,8 +101,8 @@ func TestEverySettingShowsItsDescriptionWithARuleBetween(t *testing.T) {
 func TestRightArrowChangesTheValueImmediately(t *testing.T) {
 	p := open(t)
 	press(p, key(tea.KeyDown))
-	if !press(p, key(tea.KeyRight)) || p.Settings().Theme != "dark" {
-		t.Fatalf("theme %q", p.Settings().Theme)
+	if !press(p, key(tea.KeyRight)) || p.Settings().SyntaxTheme != "dracula" {
+		t.Fatalf("syntax theme %q", p.Settings().SyntaxTheme)
 	}
 }
 
@@ -140,20 +141,20 @@ func TestClickingToggleArrowsFlipsIt(t *testing.T) {
 
 func TestChoiceOpensADropdownThatPreviewsLiveAndEscReverts(t *testing.T) {
 	p := open(t)
-	click(t, p, dropdownLabel("default"))
+	click(t, p, dropdownLabel("auto"))
 	box, _, _, open := p.Dropdown()
-	if !open || !strings.Contains(ansi.Strip(box), "light") || !strings.Contains(ansi.Strip(box), "dark") {
+	if !open || !strings.Contains(ansi.Strip(box), "dracula") || !strings.Contains(ansi.Strip(box), "monokai") {
 		t.Fatalf("clicking the value should open its choices:\n%s", box)
 	}
-	if !press(p, key(tea.KeyDown)) || p.Settings().Theme != "dark" {
-		t.Fatalf("moving through choices should apply them live, theme %q", p.Settings().Theme)
+	if !press(p, key(tea.KeyDown)) || p.Settings().SyntaxTheme != "dracula" {
+		t.Fatalf("moving through choices should apply them live, got %q", p.Settings().SyntaxTheme)
 	}
-	if !press(p, key(tea.KeyEsc)) || p.Settings().Theme != "default" || p.dropdown != nil || p.Closed() {
-		t.Fatalf("esc should close the dropdown and restore, theme %q", p.Settings().Theme)
+	if !press(p, key(tea.KeyEsc)) || p.Settings().SyntaxTheme != "auto" || p.dropdown != nil || p.Closed() {
+		t.Fatalf("esc should close the dropdown and restore, got %q", p.Settings().SyntaxTheme)
 	}
-	click(t, p, dropdownLabel("default"))
+	click(t, p, dropdownLabel("auto"))
 	press(p, key(tea.KeyDown), key(tea.KeyEnter))
-	if p.Settings().Theme != "dark" || p.dropdown != nil {
+	if p.Settings().SyntaxTheme != "dracula" || p.dropdown != nil {
 		t.Fatal("enter should keep the choice")
 	}
 }
@@ -165,7 +166,7 @@ func TestValueColumnDoesNotMoveWhenTheValueChanges(t *testing.T) {
 	after := strings.Join(screen(p), "\n")
 	descriptionAt := func(s string) int {
 		for _, l := range strings.Split(s, "\n") {
-			if i := strings.Index(l, "Colors for the whole"); i >= 0 {
+			if i := strings.Index(l, "Color scheme used"); i >= 0 {
 				return len(strings.TrimRight(l, " "))
 			}
 		}
@@ -226,27 +227,28 @@ func TestOptionsOfferEveryChoiceAndApplyThem(t *testing.T) {
 	for _, option := range p.Options() {
 		labels[option.Label] = option
 	}
-	light, ok := labels["Theme: light"]
+	monokai, ok := labels["Syntax theme: monokai"]
 	if !ok || labels["Tab width: 2"].Key != "tabWidth" || labels["Largest file to open: 16 MB"].Key != "maxFileBytes" {
 		t.Fatalf("options %v", labels)
 	}
-	if p.With(light.Key, light.Value).Theme != "light" {
+	if p.With(monokai.Key, monokai.Value).SyntaxTheme != "monokai" {
 		t.Fatal("applying an option should change the setting")
 	}
 }
 
 func TestValueSitsBesideItsLabelAndDescriptionBlock(t *testing.T) {
 	p := open(t)
+	p.SelectSection(1)
 	lines := screen(p)
-	label := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Theme") && !strings.Contains(l, "Syntax") })
-	value := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "default") && !strings.Contains(l, "Theme") })
-	descriptionEnd := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Syntax theme") }) - 2
+	label := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Hover delay") })
+	descriptionEnd := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Double-click speed") }) - 2
+	value := label + slices.IndexFunc(lines[label:], func(l string) bool { return strings.Contains(l, "400 ms") })
 	if value < label || value > descriptionEnd {
 		t.Fatalf("value row %d should be within the block %d..%d:\n%s", value, label, descriptionEnd, strings.Join(lines, "\n"))
 	}
-	valueColumn := len([]rune(lines[value][:strings.Index(lines[value], "default")]))
+	valueColumn := len([]rune(lines[value][:strings.Index(lines[value], "400 ms")]))
 	for _, l := range lines[label : descriptionEnd+1] {
-		if text := strings.TrimRight(l, " "); len([]rune(text)) > valueColumn && !strings.Contains(l, "default") {
+		if text := strings.TrimRight(l, " "); len([]rune(text)) > valueColumn && !strings.Contains(l, "400 ms") {
 			t.Fatalf("description runs under the value: %q", l)
 		}
 	}
@@ -297,11 +299,11 @@ func TestNarrowPagesStackTheDescriptionUnderTheTitleAndValue(t *testing.T) {
 	p := open(t)
 	const narrow = 40
 	lines := strings.Split(ansi.Strip(p.View(narrow, panelHeight, true)), "\n")
-	title := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Theme") && !strings.Contains(l, "Syntax") })
-	if !strings.Contains(lines[title], "default") {
+	title := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Syntax theme") })
+	if !strings.Contains(lines[title], "auto") {
 		t.Fatalf("value should share the title line when narrow: %q", lines[title])
 	}
-	if !strings.Contains(strings.Join(lines, "\n"), "Colors for the whole editor") {
+	if !strings.Contains(strings.Join(lines, "\n"), "Color scheme used to highlight") {
 		t.Fatalf("description should wrap at full width:\n%s", strings.Join(lines, "\n"))
 	}
 }

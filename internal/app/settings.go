@@ -34,7 +34,6 @@ func (m *Model) codePreview(width int) string {
 func (m *Model) settingChoiceSets() map[string][]string {
 	return map[string][]string{
 		"syntaxThemes": append([]string{autoSyntaxTheme}, styles.Names()...),
-		"themes":       m.cfg.ThemeNames(),
 	}
 }
 
@@ -55,7 +54,7 @@ func (m *Model) updateSettings(msg tea.Msg) tea.Cmd {
 }
 
 func repaintIfRecolored(before, after config.Settings) tea.Cmd {
-	if before.Theme != after.Theme || before.SyntaxTheme != after.SyntaxTheme {
+	if before.SyntaxTheme != after.SyntaxTheme {
 		return tea.ClearScreen
 	}
 	return nil
@@ -63,7 +62,7 @@ func repaintIfRecolored(before, after config.Settings) tea.Cmd {
 
 func (m *Model) applySettings(s config.Settings) {
 	m.cfg.Settings = s
-	theme.Apply(m.cfg.ActiveTheme())
+	theme.Apply(m.cfg.Theme)
 	for _, e := range m.tabs.Editors {
 		e.ApplySettings(m.cfg.ResolvedSettings())
 	}

@@ -2,7 +2,7 @@
 
 A terminal IDE written in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and the Charm libraries. It is inspired by [Fresh](https://github.com/sinelaw/fresh), and deliberately has no AI features: it is a fast, mouse-friendly editor that lives in your terminal.
 
-![Opening a Bun API project, jumping to a file from the palette, switching to the Nord theme and opening the rendered README](docs/media/hero.gif)
+![Opening a Bun API project, jumping to a file from the palette, switching the syntax theme and opening the rendered README](docs/media/hero.gif)
 
 ## Features
 
@@ -18,8 +18,8 @@ A terminal IDE written in Go with [Bubble Tea](https://github.com/charmbracelet/
   - `:` go to line
 - **Markdown and JSON preview** rendered with Glamour; these files open rendered and switch to code with one click, and their links open files or your browser.
 - **Git**: file and line change markers, current branch in the footer, and a diff view (`ctrl+g`).
-- **Settings modal** (`ctrl+o`) with live theme preview, a code sample, and editable keybindings.
-- **Themes**: Default, Dark, Light, Nord and High Contrast, plus any Chroma syntax theme.
+- **Settings modal** (`ctrl+o`) with live syntax theme preview, a code sample, and editable keybindings.
+- **Syntax themes**: any Chroma style, previewed live.
 - Footer path you can click to copy, a resize handle for the explorer, and pointer shapes in terminals that support them.
 
 ### Command palette
@@ -36,9 +36,9 @@ Hover documentation and go to definition, here with `typescript-language-server`
 
 ### Settings
 
-Themes apply live while you browse them, with a code sample to compare syntax colors.
+Syntax themes apply live while you browse them, with a code sample to compare colors.
 
-![Opening settings, previewing themes from the dropdown and comparing syntax themes](docs/media/settings.gif)
+![Opening settings and previewing syntax themes from the dropdown](docs/media/settings.gif)
 
 ### Markdown preview
 
@@ -107,18 +107,18 @@ Your settings live in `~/.config/ide/` (or `$XDG_CONFIG_HOME/ide/`). The setting
 
 | File | Holds |
 |---|---|
-| `settings.json` | theme, syntax theme, tab width, explorer width, hover delay, status bar layout, … |
+| `settings.json` | syntax theme, tab width, explorer width, hover delay, status bar layout, … |
 | `keymap.json` | keybindings for global, editor and explorer contexts |
 | `icons.json` | file icons by name and extension, and every interface glyph |
 | `languages.json` | language servers and which file extensions use them |
 | `menus.json` | menu bar, right-click menus and the command palette's command list |
-| `themes/*.json` | your own themes; they start from the Dark theme and override what they set |
+| `theme.json` | the editor colors; set only the colors you want to change |
 
 ## Project layout
 
 ```
 cmd/ide          entry point
-config           built-in configuration, themes and loading/saving
+config           built-in configuration, colors and loading/saving
 internal/
   app            the shell: layout, focus, mouse routing and the update loop
   buffer         text buffer, cursor, selection, undo
@@ -136,7 +136,7 @@ internal/
   settings       settings modal and keybinding editor
   statusbar      the footer
   tabs           the tab strip
-  theme          the active theme's colors and styles
+  theme          the editor's colors and styles
   toast          short floating messages
   ui             shared helpers: hit areas, mouse, overlays, labels
 tools/
