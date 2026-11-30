@@ -13,8 +13,9 @@ import (
 )
 
 const (
-	menuBarHeight = 1
-	barPadding    = 1
+	menuBarHeight    = 1
+	barPadding       = 1
+	menuTitlePadding = 2
 )
 
 func (m *Model) menuBarView() string {
@@ -23,7 +24,8 @@ func (m *Model) menuBarView() string {
 	x := barPadding
 	bar.WriteString(strings.Repeat(" ", barPadding))
 	for i, menu := range m.cfg.Menus.MenuBar {
-		label := m.menuTitleStyle(i).Render("  " + menu.Title + "  ")
+		pad := strings.Repeat(" ", menuTitlePadding)
+		label := m.menuTitleStyle(i).Render(pad + menu.Title + pad)
 		m.menuTitleAreas[i] = ui.Span{Start: x, End: x + lipgloss.Width(label)}
 		bar.WriteString(label)
 		x += lipgloss.Width(label)
@@ -37,7 +39,7 @@ func (m *Model) menuBarView() string {
 func (m *Model) menusWidth() int {
 	width := barPadding
 	for _, menu := range m.cfg.Menus.MenuBar {
-		width += lipgloss.Width(menu.Title) + 4
+		width += lipgloss.Width(menu.Title) + 2*menuTitlePadding
 	}
 	return width
 }

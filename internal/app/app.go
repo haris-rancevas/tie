@@ -17,6 +17,7 @@ import (
 	"ide/internal/filetree"
 	"ide/internal/menu"
 	"ide/internal/palette"
+	"ide/internal/preview"
 	"ide/internal/prompt"
 	"ide/internal/settings"
 	"ide/internal/statusbar"
@@ -52,8 +53,7 @@ type Model struct {
 	gitBranch            string
 	lastIgnored          map[string]bool
 	openMenuTitle        int
-	previews             map[*editor.Model]*preview
-	previewSwitchArea    ui.Span
+	previews             *preview.Set
 	sidebarDrag          int
 	gapHover             bool
 	cfg                  *config.Config
@@ -72,7 +72,7 @@ type Model struct {
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabs: tabs.New(), menuHover: -1, previews: map[*editor.Model]*preview{}, sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.ActiveTheme())
 	return m
@@ -87,7 +87,7 @@ func (m *Model) sidebarWidth() int {
 }
 
 const (
-	sidebarPadding      = 2
+	sidebarPadding      = barPadding + menuTitlePadding
 	paneGap             = 3
 	headerGap           = 1
 	footerGap           = 1
@@ -151,7 +151,9 @@ func (m *Model) load(path string) error {
 	if bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0 {
 		return fmt.Errorf("%s looks binary, not opened", filepath.Base(path))
 	}
-	m.tabs.Add(editor.New(path, string(data), m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor))
+	e := editor.New(path, string(data), m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
+	m.tabs.Add(e)
+	m.previews.Opened(e)
 	m.resize()
 	m.setFocus(focusEditor)
 	return nil
@@ -184,7 +186,7 @@ func (m *Model) closeTab(i int, pending string) {
 		return
 	}
 	m.forget(m.tabs.Editors[i])
-	delete(m.previews, m.tabs.Editors[i])
+	m.previews.Forget(m.tabs.Editors[i])
 	m.tabs.Remove(i)
 	m.setFocus(m.focus)
 }

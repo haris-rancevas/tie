@@ -81,7 +81,7 @@
       "title": "View",
       "items": [
         {
-          "label": "Toggle Hidden Files",
+          "label": "Hidden Files",
           "action": "toggleHidden"
         },
         {

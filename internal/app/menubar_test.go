@@ -6,6 +6,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
+
+	"ide/internal/icons"
 )
 
 func clickMenuTitle(t *testing.T, m *Model, title string) {
@@ -53,4 +55,18 @@ func TestClickingOpenTitleAgainClosesMenu(t *testing.T) {
 		t.Fatal("second click on the same title should close it")
 	}
 	m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+}
+
+func TestToggleItemShowsACheckAndKeepsTheMenuOpen(t *testing.T) {
+	m, _, _ := setup(t)
+	before := m.cfg.Settings.ShowHiddenFiles
+	clickMenuTitle(t, m, "View")
+	hasCheck := func() bool { return strings.Contains(ansi.Strip(m.menu.View()), icons.UI().Check) }
+	if hasCheck() != before {
+		t.Fatal("the check should mirror the current setting")
+	}
+	chooseMenuItem(t, m, m.cfg.Menus.MenuBar[2].Items, "Hidden Files")
+	if m.menu == nil || m.cfg.Settings.ShowHiddenFiles == before || hasCheck() == before {
+		t.Fatal("toggling should flip the setting and its check while the menu stays open")
+	}
 }

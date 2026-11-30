@@ -48,7 +48,7 @@ func (m *Model) mainView(bodyH int) string {
 		return emptyState(m.w-m.editorX(), bodyH)
 	}
 	if p := m.preview(e); p != nil {
-		return p.view(e, m.w-m.editorX(), bodyH)
+		return p.View(e, m.w-m.editorX(), bodyH)
 	}
 	return e.View(m.focus != focusTree)
 }
@@ -88,7 +88,7 @@ func (m *Model) sidebarView(bodyH int) string {
 	if m.settings != nil {
 		return sectionLabel(icons.UI().Settings, "Settings") + m.settings.SectionsView(m.sidebarWidth()-sidebarPadding, bodyH-sidebarHeaderHeight)
 	}
-	return sectionLabel(icons.UI().Files, "Files") + m.tree.View(m.focus == focusTree)
+	return sectionLabel(icons.UI().Files, "Files Explorer") + m.tree.View(m.focus == focusTree)
 }
 
 const gripHeight = 3

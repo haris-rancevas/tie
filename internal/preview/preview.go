@@ -1,0 +1,114 @@
+package preview
+
+import (
+	"bytes"
+	"encoding/json"
+	"path/filepath"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/glamour"
+	glamouransi "github.com/charmbracelet/glamour/ansi"
+	"github.com/charmbracelet/glamour/styles"
+	"github.com/charmbracelet/lipgloss"
+
+	"ide/internal/editor"
+	"ide/internal/ui"
+)
+
+const (
+	wrapMargin = 2
+	jsonIndent = "  "
+	farAway    = 1 << 30
+)
+
+var renderers = map[string]func(text string) string{
+	".md":       func(text string) string { return text },
+	".markdown": func(text string) string { return text },
+	".json":     jsonAsMarkdown,
+}
+
+func Supports(path string) bool {
+	_, ok := renderers[strings.ToLower(filepath.Ext(path))]
+	return ok
+}
+
+func jsonAsMarkdown(text string) string {
+	var pretty bytes.Buffer
+	if json.Indent(&pretty, []byte(text), "", jsonIndent) == nil {
+		text = pretty.String()
+	}
+	return "```json\n" + text + "\n```\n"
+}
+
+type Pane struct {
+	top      int
+	lines    []string
+	version  int
+	width    int
+	rendered bool
+}
+
+func (p *Pane) render(e *editor.Model, width int) {
+	if p.rendered && p.version == e.Buf.Version && p.width == width {
+		return
+	}
+	source := renderers[strings.ToLower(filepath.Ext(e.Path))](e.Buf.String())
+	text := source
+	renderer, err := glamour.NewTermRenderer(glamour.WithStyles(style()), glamour.WithWordWrap(width-wrapMargin), glamour.WithColorProfile(lipgloss.ColorProfile()))
+	if err == nil {
+		text, err = renderer.Render(source)
+	}
+	if err != nil {
+		text = e.Buf.String()
+	}
+	p.lines = strings.Split(strings.TrimRight(text, "\n"), "\n")
+	p.version, p.width, p.rendered = e.Buf.Version, width, true
+}
+
+func (p *Pane) View(e *editor.Model, width, height int) string {
+	p.render(e, width)
+	p.scroll(0, height)
+	out := make([]string, height)
+	for y := range out {
+		if i := p.top + y; i < len(p.lines) {
+			out[y] = p.lines[i]
+		}
+	}
+	return lipgloss.NewStyle().Width(width).MaxWidth(width).Render(strings.Join(out, "\n"))
+}
+
+func (p *Pane) scroll(by, height int) {
+	p.top = max(0, min(p.top+by, len(p.lines)-height))
+}
+
+var scrollKeys = map[string]func(height int) int{
+	"up":     func(int) int { return -1 },
+	"down":   func(int) int { return 1 },
+	"pgup":   func(h int) int { return -h },
+	"pgdown": func(h int) int { return h },
+	"home":   func(int) int { return -farAway },
+	"end":    func(int) int { return farAway },
+}
+
+func (p *Pane) Key(msg tea.KeyMsg, e *editor.Model, width, height int) {
+	p.render(e, width)
+	if step, ok := scrollKeys[msg.String()]; ok {
+		p.scroll(step(height), height)
+	}
+}
+
+func (p *Pane) Mouse(msg tea.MouseMsg, e *editor.Model, width, height int) {
+	p.render(e, width)
+	if ui.IsWheel(msg) {
+		p.scroll(ui.WheelDelta(msg), height)
+	}
+}
+
+func style() glamouransi.StyleConfig {
+	config := styles.DarkStyleConfig
+	for _, heading := range []*glamouransi.StyleBlock{&config.H2, &config.H3, &config.H4, &config.H5, &config.H6} {
+		heading.Prefix = ""
+	}
+	return config
+}

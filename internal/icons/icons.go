@@ -41,8 +41,6 @@ func lookup(name string, isDir, open bool) config.Icon {
 	return table.File
 }
 
-func ForAction(action string) string { return table.Actions[action] }
-
 func UI() config.UIIcons { return table.UI }
 
 func Label(glyph, text string) string { return strings.TrimSpace(glyph + " " + text) }

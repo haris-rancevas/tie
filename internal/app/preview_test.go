@@ -20,31 +20,41 @@ func openMarkdown(t *testing.T, text string) *Model {
 
 func screenText(m *Model) string { return strings.Join(screenLines(m), "\n") }
 
-func TestMarkdownTogglesBetweenCodeAndPreview(t *testing.T) {
+func TestMarkdownOpensRenderedAndTogglesToCode(t *testing.T) {
 	m := openMarkdown(t, "# Title\n\nSome **bold** words.\n")
-	if !strings.Contains(screenText(m), "# Title") {
-		t.Fatal("markdown opens as code")
-	}
-	m.Update(key(tea.KeyCtrlE))
 	if strings.Contains(screenText(m), "# Title") || strings.Contains(screenText(m), "**bold**") || !strings.Contains(screenText(m), "Title") {
-		t.Fatalf("preview should render the markdown:\n%s", screenText(m))
+		t.Fatalf("markdown should open rendered:\n%s", screenText(m))
 	}
 	m.Update(key(tea.KeyCtrlE))
 	if !strings.Contains(screenText(m), "# Title") {
-		t.Fatal("toggling again returns to code")
+		t.Fatal("toggling shows the code")
+	}
+	m.Update(key(tea.KeyCtrlE))
+	if strings.Contains(screenText(m), "# Title") {
+		t.Fatal("toggling again returns to the preview")
+	}
+}
+
+func TestJSONOpensPrettyPrinted(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "data.json")
+	os.WriteFile(path, []byte(`{"name":"ide","tags":["go"]}`), 0o644)
+	m.Open(path)
+	if text := screenText(m); strings.Contains(text, `{"name"`) || !strings.Contains(text, `"name": "ide"`) {
+		t.Fatalf("json should open as an indented preview:\n%s", text)
 	}
 }
 
 func TestHeaderOffersCodeAndPreviewOnlyForMarkdown(t *testing.T) {
 	m := openMarkdown(t, "# Title\n")
 	header := screenLines(m)[0]
-	x := strings.Index(header, "Preview")
-	if x < 0 || !strings.Contains(header, "Code") {
+	x := strings.Index(header, "Code")
+	if x < 0 || !strings.Contains(header, "Preview") {
 		t.Fatalf("header %q", header)
 	}
 	m.Update(click(len([]rune(header[:x]))+1, 0))
-	if strings.Contains(screenText(m), "# Title") {
-		t.Fatal("clicking Preview should switch to the preview")
+	if !strings.Contains(screenText(m), "# Title") {
+		t.Fatal("clicking Code should switch to the code")
 	}
 	m.Open(filepath.Join(m.tree.Root, "a.txt"))
 	m.View()
@@ -55,7 +65,6 @@ func TestHeaderOffersCodeAndPreviewOnlyForMarkdown(t *testing.T) {
 
 func TestPreviewIsReadOnlyAndScrolls(t *testing.T) {
 	m := openMarkdown(t, "# Top\n\n"+strings.Repeat("paragraph\n\n", 40))
-	m.Update(key(tea.KeyCtrlE))
 	m.Update(key(tea.KeyRunes, 'x'))
 	if strings.HasPrefix(m.activeEditor().Buf.String(), "x") {
 		t.Fatal("typing must not edit the file in preview")

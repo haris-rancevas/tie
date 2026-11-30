@@ -1,6 +1,7 @@
 package app
 
 import (
+	"ide/internal/preview"
 	"os"
 	"path/filepath"
 	"strings"
@@ -37,6 +38,7 @@ func folderOf(path string) string {
 func (m *Model) openMenu(items []config.MenuItem, shortcuts map[string]string, target string, x, y int) {
 	m.explorerTarget = target
 	m.menu = menu.New(items, shortcuts, x, y)
+	m.menu.SetChecked(m.menuToggles())
 	m.menu.X = max(0, min(x, m.w-m.menu.Width()))
 	m.menu.Y = max(0, min(y, m.h-1-m.menu.Height()))
 }
@@ -63,8 +65,21 @@ func (m *Model) closeMenuIfDone(action string, done bool) tea.Cmd {
 	if !done {
 		return nil
 	}
+	if m.menu.IsToggle(action) {
+		cmd := m.runAction(action)
+		m.menu.SetChecked(m.menuToggles())
+		return cmd
+	}
 	m.menu, m.openMenuTitle = nil, -1
 	return m.runAction(action)
+}
+
+func (m *Model) menuToggles() map[string]bool {
+	toggles := map[string]bool{"toggleHidden": m.cfg.Settings.ShowHiddenFiles}
+	if e := m.activeEditor(); e != nil && preview.Supports(e.Path) {
+		toggles["togglePreview"] = m.preview(e) != nil
+	}
+	return toggles
 }
 
 func (m *Model) runAction(action string) tea.Cmd {

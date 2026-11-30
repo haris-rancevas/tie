@@ -11,9 +11,16 @@ import (
 	"ide/internal/theme"
 )
 
+const (
+	sidePadding    = 2
+	minShortcutGap = 4
+	checkWidth     = 2
+)
+
 type Model struct {
 	items     []config.MenuItem
 	shortcuts map[string]string
+	checked   map[string]bool
 	cursor    int
 	X, Y      int
 }
@@ -24,12 +31,35 @@ func New(items []config.MenuItem, shortcuts map[string]string, x, y int) *Model 
 	return m
 }
 
+func (m *Model) SetChecked(checked map[string]bool) { m.checked = checked }
+
+func (m *Model) IsToggle(action string) bool {
+	_, toggle := m.checked[action]
+	return toggle
+}
+
+func (m *Model) hasToggles() bool {
+	for _, item := range m.items {
+		if m.IsToggle(item.Action) {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *Model) checkColumn() int {
+	if m.hasToggles() {
+		return checkWidth
+	}
+	return 0
+}
+
 func (m *Model) innerWidth() int {
 	width := 0
 	for _, item := range m.items {
-		width = max(width, lipgloss.Width(item.Label)+icons.LeadingWidth+m.shortcutWidth(item))
+		width = max(width, lipgloss.Width(item.Label)+m.shortcutWidth(item))
 	}
-	return width + 2
+	return width + m.checkColumn() + 2*sidePadding
 }
 
 func (m *Model) Width() int  { return m.innerWidth() + 2 }
@@ -104,13 +134,25 @@ func (m *Model) row(i int, item config.MenuItem) string {
 		style = style.Background(theme.SelBg)
 	}
 	shortcut := lipgloss.NewStyle().Foreground(theme.Muted).Background(style.GetBackground()).Render(m.shortcuts[item.Action])
-	gap := strings.Repeat(" ", max(1, width-2-icons.LeadingWidth-lipgloss.Width(item.Label)-lipgloss.Width(shortcut)))
-	return style.Render(" " + icons.Leading(icons.ForAction(item.Action), style.GetBackground()) + item.Label + gap + shortcut)
+	padding := strings.Repeat(" ", sidePadding)
+	gap := strings.Repeat(" ", max(1, width-2*sidePadding-m.checkColumn()-lipgloss.Width(item.Label)-lipgloss.Width(shortcut)))
+	return style.Render(padding + m.check(item) + item.Label + gap + shortcut + padding)
+}
+
+func (m *Model) check(item config.MenuItem) string {
+	if !m.hasToggles() {
+		return ""
+	}
+	mark := ""
+	if m.checked[item.Action] {
+		mark = icons.UI().Check
+	}
+	return mark + strings.Repeat(" ", checkWidth-lipgloss.Width(mark))
 }
 
 func (m *Model) shortcutWidth(item config.MenuItem) int {
 	if key := m.shortcuts[item.Action]; key != "" {
-		return lipgloss.Width(key) + 3
+		return lipgloss.Width(key) + minShortcutGap
 	}
 	return 0
 }

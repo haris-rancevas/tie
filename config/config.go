@@ -80,7 +80,6 @@ type Icons struct {
 	File        Icon              `json:"file"`
 	ByName      map[string]Icon   `json:"byName"`
 	ByExtension map[string]Icon   `json:"byExtension"`
-	Actions     map[string]string `json:"actions"`
 	UI          UIIcons           `json:"ui"`
 }
 
@@ -97,6 +96,7 @@ type UIIcons struct {
 	Grip     string `json:"grip"`
 	Running  string `json:"running"`
 	TabClose string `json:"tabClose"`
+	Check    string `json:"check"`
 }
 
 type FileType struct {
