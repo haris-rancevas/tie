@@ -291,3 +291,16 @@ func TestSelectingASectionOutsideTheListIsIgnored(t *testing.T) {
 		t.Fatalf("section %d", p.section())
 	}
 }
+
+func TestNarrowPagesStackTheDescriptionUnderTheTitleAndValue(t *testing.T) {
+	p := open(t)
+	const narrow = 40
+	lines := strings.Split(ansi.Strip(p.View(narrow, panelHeight, true)), "\n")
+	title := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Theme") && !strings.Contains(l, "Syntax") })
+	if !strings.Contains(lines[title], "default") {
+		t.Fatalf("value should share the title line when narrow: %q", lines[title])
+	}
+	if !strings.Contains(strings.Join(lines, "\n"), "Colors for the whole editor") {
+		t.Fatalf("description should wrap at full width:\n%s", strings.Join(lines, "\n"))
+	}
+}

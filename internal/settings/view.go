@@ -196,9 +196,14 @@ func (p *Panel) valueColumn(section int) int {
 	return widest
 }
 
+const minTextColumn = 32
+
 func (p *Panel) settingBlock(i int, r row, width, valueWidth int, focused bool) []line {
 	style := p.rowStyle(i, focused)
 	textWidth := width - 2*sideMargin - columnGap - valueWidth
+	if textWidth < minTextColumn {
+		return p.stackedBlock(i, r, width, style)
+	}
 	texts := []string{style.Render(r.item.Label), ""}
 	for _, text := range wrap(r.item.Description, textWidth) {
 		texts = append(texts, muted(text))
@@ -213,6 +218,18 @@ func (p *Panel) settingBlock(i int, r row, width, valueWidth int, focused bool) 
 			value = strings.Repeat(" ", valueWidth-lipgloss.Width(label)) + style.Render(label)
 		}
 		block[k] = line{margin + fit(text, textWidth) + strings.Repeat(" ", columnGap) + value + margin, i, k == center}
+	}
+	return block
+}
+
+func (p *Panel) stackedBlock(i int, r row, width int, style lipgloss.Style) []line {
+	margin := strings.Repeat(" ", sideMargin)
+	value := p.valueLabel(r.item)
+	labelWidth := max(0, width-2*sideMargin-columnGap-lipgloss.Width(value))
+	block := []line{{margin + style.Render(fit(r.item.Label, labelWidth)) + strings.Repeat(" ", columnGap) + style.Render(value) + margin, i, true}}
+	block = append(block, line{"", i, false})
+	for _, text := range wrap(r.item.Description, width-2*sideMargin) {
+		block = append(block, line{margin + muted(text), i, false})
 	}
 	return block
 }
