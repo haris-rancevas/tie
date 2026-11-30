@@ -455,3 +455,46 @@ func TestSavedKeybindingsApplyToEditorTreeAndFile(t *testing.T) {
 		t.Fatalf("keymap not saved: %v", err)
 	}
 }
+
+func goFileOpen(t *testing.T) *Model {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "x.go")
+	os.WriteFile(path, []byte("package x\n\nfunc Hello() {}\n"), 0o644)
+	m.Open(path)
+	m.View()
+	return m
+}
+
+func moveWith(m *Model, x, y int, modifier string) {
+	msg := mouseAt(x, y, tea.MouseActionMotion, tea.MouseButtonNone)
+	msg.Ctrl, msg.Alt = modifier == "ctrl", modifier == "alt"
+	m.Update(msg)
+}
+
+func TestHoldingCtrlOverAnIdentifierUnderlinesIt(t *testing.T) {
+	m := goFileOpen(t)
+	x, y := textCell(m, 7, 2)
+	moveWith(m, x, y, "ctrl")
+	if start, end, ok := m.activeEditor().Link(); !ok || start.Col != 5 || end.Col != 10 {
+		t.Fatalf("link %v-%v %v, want Hello", start, end, ok)
+	}
+	moveWith(m, x, y, "")
+	if _, _, ok := m.activeEditor().Link(); ok {
+		t.Fatal("releasing ctrl should drop the underline")
+	}
+}
+
+func TestDefinitionModifierIsAKeybinding(t *testing.T) {
+	m := goFileOpen(t)
+	delete(m.cfg.Keymap.Editor, "ctrl+click")
+	m.cfg.Keymap.Editor["alt+click"] = "goToDefinition"
+	x, y := textCell(m, 7, 2)
+	moveWith(m, x, y, "ctrl")
+	if _, _, ok := m.activeEditor().Link(); ok {
+		t.Fatal("ctrl is no longer the modifier")
+	}
+	moveWith(m, x, y, "alt")
+	if _, _, ok := m.activeEditor().Link(); !ok {
+		t.Fatal("alt should now underline")
+	}
+}

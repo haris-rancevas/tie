@@ -139,3 +139,14 @@ func TestRecordingANewKeybinding(t *testing.T) {
 		t.Fatalf("global keymap %v", global)
 	}
 }
+
+func TestClickBindingCyclesItsModifier(t *testing.T) {
+	p := open(t)
+	click(t, p, "goToDefinition")
+	for !strings.Contains(selectedLine(p), "ctrl+click") {
+		press(p, key(tea.KeyDown))
+	}
+	if !press(p, key(tea.KeyRight)) || p.Keymap().Editor["alt+click"] != "goToDefinition" || p.Keymap().Editor["ctrl+click"] != "" {
+		t.Fatalf("editor keymap %v", p.Keymap().Editor)
+	}
+}

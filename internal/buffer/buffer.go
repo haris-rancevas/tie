@@ -396,3 +396,9 @@ func (b *Buffer) replaceAll(text string) {
 	b.Cursor = b.Clamp(b.Cursor)
 	b.HasSel = false
 }
+
+func (b *Buffer) WordAt(p Pos) (start, end Pos, ok bool) {
+	start, end = b.WordBounds(p)
+	line := b.Lines[p.Row]
+	return start, end, p.Col < len(line) && isWordRune(line[p.Col])
+}

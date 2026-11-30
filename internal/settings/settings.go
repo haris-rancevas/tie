@@ -143,6 +143,9 @@ func (p *Panel) key(msg tea.KeyMsg) bool {
 }
 
 func (p *Panel) activate() bool {
+	if r := p.rows()[p.selected]; r.kind == rowBinding && isClickBinding(r.binding) {
+		return p.cycleModifier(r.binding, 1)
+	}
 	if p.rows()[p.selected].kind == rowBinding {
 		p.recording, p.message = true, "Press a key"
 		return false
@@ -152,6 +155,9 @@ func (p *Panel) activate() bool {
 
 func (p *Panel) change(step int) bool {
 	r := p.rows()[p.selected]
+	if r.kind == rowBinding && isClickBinding(r.binding) {
+		return p.cycleModifier(r.binding, step)
+	}
 	if r.kind != rowSetting {
 		return false
 	}

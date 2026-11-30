@@ -33,6 +33,7 @@ type Diag struct {
 }
 
 type Model struct {
+	link     link
 	Buf      *buffer.Buffer
 	Path     string
 	Query    string
@@ -184,9 +185,21 @@ func (m *Model) FindNext(q string, back bool) bool {
 }
 
 type cell struct {
-	fg                    lipgloss.Color
-	sel, match, cur, line bool
-	diag                  Severity
+	fg                          lipgloss.Color
+	sel, match, cur, line, link bool
+	diag                        Severity
+}
+
+type link struct {
+	start, end buffer.Pos
+	on         bool
+}
+
+func (m *Model) SetLink(start, end buffer.Pos) { m.link = link{start, end, true} }
+func (m *Model) ClearLink()                    { m.link = link{} }
+
+func (m *Model) Link() (start, end buffer.Pos, ok bool) {
+	return m.link.start, m.link.end, m.link.on
 }
 
 var styleCache = struct {
@@ -205,7 +218,7 @@ func (c cell) style() lipgloss.Style {
 		Foreground(c.fg).
 		Background(c.background()).
 		Reverse(c.cur).
-		Underline(c.diag.isProblem())
+		Underline(c.diag.isProblem() || c.link)
 	styleCache.styles[c] = s
 	return s
 }
@@ -334,6 +347,7 @@ func (l lineCtx) cellAt(col int) cell {
 		cur:   l.focused && p == l.m.Buf.Cursor,
 		line:  l.curRow,
 		diag:  l.diags[col],
+		link:  l.m.link.on && !p.Less(l.m.link.start) && p.Less(l.m.link.end),
 	}
 }
 

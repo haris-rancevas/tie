@@ -6,7 +6,9 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 
 	"ide/config"
 	"ide/internal/buffer"
@@ -388,5 +390,20 @@ func TestProblemCountsIgnoreInfoAndHints(t *testing.T) {
 	m.Diags = []Diag{{Severity: SevError}, {Severity: SevError}, {Severity: SevWarning}, {Severity: SevInfo}, {Severity: SevHint}}
 	if errors, warnings := m.ProblemCounts(); errors != 2 || warnings != 1 {
 		t.Fatalf("errors %d warnings %d", errors, warnings)
+	}
+}
+
+func TestDefinitionLinkIsUnderlined(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+	m := newEd("hello world\n")
+	plain := m.View(true)
+	m.SetLink(buffer.Pos{Row: 0, Col: 6}, buffer.Pos{Row: 0, Col: 11})
+	if m.View(true) == plain || !strings.Contains(m.View(true), "4m") {
+		t.Fatal("link should be underlined")
+	}
+	m.ClearLink()
+	if m.View(true) != plain {
+		t.Fatal("clearing the link restores the line")
 	}
 }

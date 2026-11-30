@@ -1,10 +1,13 @@
 package app
 
 import (
+	"strings"
+
 	tea "github.com/charmbracelet/bubbletea"
 
 	"ide/internal/buffer"
 	"ide/internal/editor"
+	"ide/internal/lsp"
 )
 
 type command func(m *Model, e *editor.Model, pending string) tea.Cmd
@@ -205,8 +208,27 @@ func isLeftClick(msg tea.MouseMsg) bool {
 	return isClick(msg) && msg.Button == tea.MouseButtonLeft
 }
 
-func isDefinitionClick(msg tea.MouseMsg) bool {
-	return isLeftClick(msg) && (msg.Ctrl || msg.Alt)
+func (m *Model) isDefinitionClick(msg tea.MouseMsg) bool {
+	return isLeftClick(msg) && m.definitionModifierHeld(msg)
+}
+
+func (m *Model) definitionModifierHeld(msg tea.MouseMsg) bool {
+	held := map[string]bool{"ctrl": msg.Ctrl, "alt": msg.Alt, "shift": msg.Shift}
+	for key, action := range m.cfg.Keymap.Editor {
+		if modifier, isClick := strings.CutSuffix(key, "+click"); isClick && action == "goToDefinition" && held[modifier] {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *Model) showDefinitionLink(e *editor.Model, p buffer.Pos) {
+	if _, hasServer := lsp.ForPath(e.Path); !hasServer {
+		return
+	}
+	if start, end, isWord := e.Buf.WordAt(p); isWord {
+		e.SetLink(start, end)
+	}
 }
 
 func isPointerMove(msg tea.MouseMsg) bool {
@@ -309,12 +331,16 @@ func (m *Model) treeMouse(msg tea.MouseMsg) tea.Cmd {
 func (m *Model) editorMouse(e *editor.Model, msg tea.MouseMsg) tea.Cmd {
 	local := m.local(msg)
 	p, onText := e.TextPosAt(local.X, local.Y)
+	e.ClearLink()
 	switch {
+	case isPointerMove(msg) && onText && m.definitionModifierHeld(msg):
+		m.clearHover()
+		m.showDefinitionLink(e, p)
 	case isPointerMove(msg) && onText:
 		return m.hoverAt(e, p, msg.X, msg.Y)
 	case isPointerMove(msg):
 		m.clearHover()
-	case isDefinitionClick(msg) && onText:
+	case m.isDefinitionClick(msg) && onText:
 		m.clearHover()
 		return m.jumpToDefinitionFromClick(e, p)
 	default:
