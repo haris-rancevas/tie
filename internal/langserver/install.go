@@ -20,7 +20,7 @@ func (s *Session) Install(srv lsp.Server) tea.Cmd {
 	if len(srv.Install) == 0 {
 		return nil
 	}
-	s.servers[srv.ID] = server{status: installing}
+	s.servers[srv.Key()] = server{status: installing}
 	return tea.Batch(s.spinner.Tick, func() tea.Msg {
 		out, err := exec.Command(srv.Install[0], srv.Install[1:]...).CombinedOutput()
 		return installedMsg{srv, out, err}
@@ -30,11 +30,11 @@ func (s *Session) Install(srv lsp.Server) tea.Cmd {
 func (s *Session) installed(msg installedMsg) (tea.Cmd, Effect) {
 	name := msg.srv.Cmd[0]
 	if msg.err != nil {
-		s.servers[msg.srv.ID] = server{status: unavailable}
+		s.servers[msg.srv.Key()] = server{status: unavailable}
 		return nil, Effect{Status: "installing " + name + " failed: " + lastLine(msg.out, msg.err)}
 	}
-	if _, err := lsp.Resolve(s.root, name); err != nil {
-		s.servers[msg.srv.ID] = server{status: unavailable}
+	if _, err := lsp.Resolve(msg.srv.Root, name); err != nil {
+		s.servers[msg.srv.Key()] = server{status: unavailable}
 		return nil, Effect{Status: name + " installed, but it isn't on your PATH"}
 	}
 	return s.start(msg.srv), Effect{}

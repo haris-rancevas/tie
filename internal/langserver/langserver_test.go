@@ -2,6 +2,8 @@ package langserver
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -26,7 +28,7 @@ func TestLabelShowsTheServerState(t *testing.T) {
 	s, e := New("."), goEditor()
 	cases := map[status]string{running: "gopls ●", unavailable: "gopls ●", notStarted: ""}
 	for state, want := range cases {
-		s.servers["go"] = server{status: state}
+		s.servers[keyOf(s, e)] = server{status: state}
 		if got := ansi.Strip(s.Label(e)); got != want {
 			t.Errorf("status %d: label %q, want %q", state, got, want)
 		}
@@ -35,7 +37,7 @@ func TestLabelShowsTheServerState(t *testing.T) {
 
 func TestSpinnerAnimatesWhileTheServerStarts(t *testing.T) {
 	s, e := New("."), goEditor()
-	s.servers["go"] = server{status: starting}
+	s.servers[keyOf(s, e)] = server{status: starting}
 	first := s.Label(e)
 	s.Update(s.spinner.Tick(), nil, nil)
 	if s.Label(e) == first || !strings.Contains(s.Label(e), "gopls") {
@@ -118,8 +120,8 @@ func TestInstallReportsFailureAndMissingPath(t *testing.T) {
 			}
 		}
 		_, effect, _ := s.Update(installed, nil, nil)
-		if effect.Status != want || s.servers["fake"].status != unavailable {
-			t.Errorf("got %q status %d, want %q", effect.Status, s.servers["fake"].status, want)
+		if effect.Status != want || s.servers[srv.Key()].status != unavailable {
+			t.Errorf("got %q status %d, want %q", effect.Status, s.servers[srv.Key()].status, want)
 		}
 	}
 }
@@ -143,7 +145,7 @@ func TestMissingServerIsMarkedInTheErrorColor(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
 	s, e := New("."), goEditor()
-	s.servers["go"] = server{status: unavailable}
+	s.servers[keyOf(s, e)] = server{status: unavailable}
 	if label := s.Label(e); !strings.Contains(label, lipgloss.NewStyle().Foreground(theme.ErrorFg).Render(icons.UI().Running)) {
 		t.Fatalf("label %q should carry a red dot", label)
 	}
@@ -159,13 +161,13 @@ func TestServerInstalledLaterIsPickedUp(t *testing.T) {
 	})
 	defer lsp.Configure(config.Default().Languages)
 	s := New(".")
-	s.servers["fake"] = server{status: unavailable}
 	e := editor.New("x.zz", "x\n", config.Default().ResolvedSettings(), nil)
-	if cmd := s.Opened(e); cmd == nil || s.servers["fake"].status != starting {
-		t.Fatalf("a server that is now on PATH should start, status %d", s.servers["fake"].status)
+	s.servers[keyOf(s, e)] = server{status: unavailable}
+	if cmd := s.Opened(e); cmd == nil || s.servers[keyOf(s, e)].status != starting {
+		t.Fatalf("a server that is now on PATH should start, status %d", s.servers[keyOf(s, e)].status)
 	}
-	s.servers["fake"] = server{status: unavailable}
-	if cmd := s.Retry(e); cmd == nil || s.servers["fake"].status != starting {
+	s.servers[keyOf(s, e)] = server{status: unavailable}
+	if cmd := s.Retry(e); cmd == nil || s.servers[keyOf(s, e)].status != starting {
 		t.Fatal("Retry should start a server that has appeared since")
 	}
 }
@@ -188,7 +190,7 @@ func fakeServerEditor(t *testing.T) *editor.Model {
 
 func TestServerThatFailsToStartIsNotMistakenForMissing(t *testing.T) {
 	s, e := New("."), fakeServerEditor(t)
-	srv, _ := lsp.ForPath(e.Path)
+	srv, _ := s.serverFor(e)
 	_, effect, _ := s.Update(startedMsg{srv: srv, err: errors.New("could not find tsserver")}, nil, e)
 	if s.Missing(e) {
 		t.Fatal("an installed server that crashed is not missing")
@@ -202,7 +204,7 @@ func TestServerThatFailsToStartIsNotMistakenForMissing(t *testing.T) {
 	if !strings.Contains(s.Label(e), "true") || s.Opened(e) != nil || s.Retry(e) != nil {
 		t.Fatal("a failed server shows in the footer and is only restarted on request")
 	}
-	if s.Restart(e) == nil || s.servers["fake"].status != starting {
+	if s.Restart(e) == nil || s.servers[keyOf(s, e)].status != starting {
 		t.Fatal("Restart should start it again")
 	}
 }
@@ -268,4 +270,33 @@ func TestFallbackIsUsedWhenTheMainServerIsNotInstalled(t *testing.T) {
 	if _, failed := s.Failure(e); !failed {
 		t.Fatal("the fallback should have been started (and here, failed)")
 	}
+}
+
+func TestEachProjectGetsItsOwnServer(t *testing.T) {
+	open := t.TempDir()
+	for _, project := range []string{"api", "web"} {
+		os.MkdirAll(filepath.Join(open, project), 0o755)
+		os.WriteFile(filepath.Join(open, project, "package.json"), []byte("{}"), 0o644)
+	}
+	lsp.Configure(config.Languages{
+		Servers:    map[string][]string{"fake": {"sh", "-c", "sleep 5"}},
+		Roots:      map[string][]string{"fake": {"package.json"}},
+		Extensions: map[string]config.FileType{".zz": {Server: "fake", LanguageID: "zz"}},
+	})
+	t.Cleanup(func() { lsp.Configure(config.Default().Languages) })
+	s := New(open)
+	api := editor.New(filepath.Join(open, "api", "a.zz"), "x\n", config.Default().ResolvedSettings(), nil)
+	web := editor.New(filepath.Join(open, "web", "b.zz"), "x\n", config.Default().ResolvedSettings(), nil)
+	if s.Opened(api) == nil || s.Opened(web) == nil {
+		t.Fatal("a file in a second project should start a second server")
+	}
+	apiServer, _ := s.serverFor(api)
+	if apiServer.Root != filepath.Join(open, "api") {
+		t.Fatalf("server root %s, want the api project", apiServer.Root)
+	}
+}
+
+func keyOf(s *Session, e *editor.Model) string {
+	srv, _ := s.serverFor(e)
+	return srv.Key()
 }

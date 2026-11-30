@@ -83,17 +83,17 @@ func New(root string) *Session {
 }
 
 func (s *Session) client(e *editor.Model) *lsp.Client {
-	srv, _ := lsp.ForPath(e.Path)
-	return s.servers[srv.ID].client
+	srv, _ := s.serverFor(e)
+	return s.servers[srv.Key()].client
 }
 
 func (s *Session) Opened(e *editor.Model) tea.Cmd {
 	applyDiags(e, s.diags[e.Path])
-	srv, ok := lsp.ForPath(e.Path)
+	srv, ok := s.serverFor(e)
 	if !ok {
 		return nil
 	}
-	switch current := s.servers[srv.ID]; current.status {
+	switch current := s.servers[srv.Key()]; current.status {
 	case running:
 		s.didOpen(current.client, srv, e)
 	case notStarted:
@@ -106,7 +106,7 @@ func (s *Session) Opened(e *editor.Model) tea.Cmd {
 
 func (s *Session) Failure(e *editor.Model) (string, bool) {
 	srv, ok := s.serverFor(e)
-	current := s.servers[srv.ID]
+	current := s.servers[srv.Key()]
 	return current.failure, ok && current.status == failed
 }
 
@@ -122,19 +122,21 @@ func (s *Session) serverFor(e *editor.Model) (lsp.Server, bool) {
 	if e == nil {
 		return lsp.Server{}, false
 	}
-	return lsp.ForPath(e.Path)
+	srv, ok := lsp.ForPath(e.Path)
+	srv.Root = lsp.ProjectRoot(e.Path, s.root, srv.Markers)
+	return srv, ok
 }
 
 func (s *Session) Retry(e *editor.Model) tea.Cmd {
 	if e == nil {
 		return nil
 	}
-	srv, ok := lsp.ForPath(e.Path)
-	if !ok || s.servers[srv.ID].status != unavailable {
+	srv, ok := s.serverFor(e)
+	if !ok || s.servers[srv.Key()].status != unavailable {
 		return nil
 	}
 	for _, argv := range candidates(srv) {
-		if _, err := lsp.Resolve(s.root, argv[0]); err == nil {
+		if _, err := lsp.Resolve(srv.Root, argv[0]); err == nil {
 			return s.start(srv)
 		}
 	}
@@ -153,22 +155,22 @@ func (s *Session) start(srv lsp.Server) tea.Cmd { return s.launch(srv, 0, nil) }
 func (s *Session) launch(srv lsp.Server, from int, earlier []string) tea.Cmd {
 	all := candidates(srv)
 	for i := from; i < len(all); i++ {
-		program, err := lsp.Resolve(s.root, all[i][0])
+		program, err := lsp.Resolve(srv.Root, all[i][0])
 		if err != nil {
 			continue
 		}
-		s.servers[srv.ID] = server{status: starting, name: all[i][0]}
-		root, argv := s.root, append([]string{program}, all[i][1:]...)
+		s.servers[srv.Key()] = server{status: starting, name: all[i][0]}
+		root, argv := srv.Root, append([]string{program}, all[i][1:]...)
 		return tea.Batch(s.spinner.Tick, func() tea.Msg {
 			c, err := lsp.Start(root, argv)
 			return startedMsg{srv: srv, tried: i, earlier: earlier, client: c, err: err}
 		})
 	}
 	if len(earlier) > 0 {
-		s.servers[srv.ID] = server{status: failed, failure: strings.Join(earlier, "\n"), name: srv.Cmd[0]}
+		s.servers[srv.Key()] = server{status: failed, failure: strings.Join(earlier, "\n"), name: srv.Cmd[0]}
 		return nil
 	}
-	s.servers[srv.ID] = server{status: unavailable}
+	s.servers[srv.Key()] = server{status: unavailable}
 	return offerInstall(srv)
 }
 
@@ -210,9 +212,9 @@ func (s *Session) started(msg startedMsg, editors []*editor.Model) (tea.Cmd, Eff
 	if msg.err != nil {
 		return s.launch(msg.srv, msg.tried+1, append(msg.earlier, msg.err.Error())), Effect{}
 	}
-	s.servers[msg.srv.ID] = server{status: running, client: msg.client, name: s.servers[msg.srv.ID].name}
+	s.servers[msg.srv.Key()] = server{status: running, client: msg.client, name: s.servers[msg.srv.Key()].name}
 	for _, e := range editors {
-		if srv, ok := lsp.ForPath(e.Path); ok && srv.ID == msg.srv.ID {
+		if srv, ok := s.serverFor(e); ok && srv.ID == msg.srv.ID {
 			s.didOpen(msg.client, srv, e)
 		}
 	}
@@ -294,12 +296,12 @@ func (s *Session) Label(e *editor.Model) string {
 	if e == nil {
 		return ""
 	}
-	srv, ok := lsp.ForPath(e.Path)
+	srv, ok := s.serverFor(e)
 	if !ok {
 		return ""
 	}
 	var label string
-	current := s.servers[srv.ID]
+	current := s.servers[srv.Key()]
 	switch current.status {
 	case starting:
 		label = s.spinner.View()
@@ -319,8 +321,8 @@ func (s *Session) Missing(e *editor.Model) bool {
 	if e == nil {
 		return false
 	}
-	srv, ok := lsp.ForPath(e.Path)
-	return ok && len(srv.Install) > 0 && s.servers[srv.ID].status == unavailable
+	srv, ok := s.serverFor(e)
+	return ok && len(srv.Install) > 0 && s.servers[srv.Key()].status == unavailable
 }
 
 func (s *Session) Close() {

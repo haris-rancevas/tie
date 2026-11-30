@@ -22,3 +22,25 @@ func TestProjectToolsComeBeforePATH(t *testing.T) {
 		t.Fatal("a program found nowhere should be an error")
 	}
 }
+
+func TestProjectRootIsTheNearestFolderWithAMarker(t *testing.T) {
+	open := t.TempDir()
+	app := filepath.Join(open, "examples", "api")
+	os.MkdirAll(filepath.Join(app, "src", "deep"), 0o755)
+	os.WriteFile(filepath.Join(app, "package.json"), []byte("{}"), 0o644)
+	markers := []string{"tsconfig.json", "package.json"}
+	cases := map[string]string{
+		filepath.Join(app, "src", "deep", "x.ts"): app,
+		filepath.Join(app, "index.ts"):            app,
+		filepath.Join(open, "loose.ts"):           open,
+	}
+	for file, want := range cases {
+		if got := ProjectRoot(file, open, markers); got != want {
+			t.Errorf("%s: root %s, want %s", file, got, want)
+		}
+	}
+	os.WriteFile(filepath.Join(filepath.Dir(open), "package.json"), []byte("{}"), 0o644)
+	if got := ProjectRoot(filepath.Join(open, "loose.ts"), open, markers); got != open {
+		t.Fatalf("never climb above the opened folder, got %s", got)
+	}
+}

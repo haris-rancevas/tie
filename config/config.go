@@ -122,6 +122,7 @@ type Languages struct {
 	Servers    map[string][]string `json:"servers"`
 	Install    map[string][]string `json:"install"`
 	Fallback   map[string][]string `json:"fallback"`
+	Roots      map[string][]string `json:"roots"`
 	Extensions map[string]FileType `json:"extensions"`
 }
 

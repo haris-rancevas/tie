@@ -8,6 +8,15 @@
     "lua": ["lua-language-server"],
     "zig": ["zls"]
   },
+  "roots": {
+    "go": ["go.mod"],
+    "rust": ["Cargo.toml"],
+    "typescript": ["tsconfig.json", "package.json"],
+    "python": ["pyproject.toml", "setup.py", "requirements.txt"],
+    "c": ["compile_commands.json", "CMakeLists.txt"],
+    "lua": [".luarc.json"],
+    "zig": ["build.zig"]
+  },
   "fallback": {
     "typescript": ["tsc", "--lsp", "--stdio"]
   },
