@@ -89,7 +89,7 @@ func sectionLabel(glyph, title string) string {
 func (m *Model) sidebarView(bodyH int) string {
 	gap := strings.Repeat("\n", sidebarHeaderHeight)
 	if m.settings != nil {
-		return sectionLabel(icons.UI().Settings, "Settings") + gap + m.settings.SectionsView(m.sidebarWidth()-sidebarPadding, bodyH-sidebarHeaderHeight)
+		return m.settingsHeader() + gap + m.settings.SectionsView(m.sidebarWidth()-sidebarPadding, bodyH-sidebarHeaderHeight)
 	}
 	return m.filesHeader() + gap + m.tree.View(m.focus == focusTree)
 }
@@ -103,6 +103,20 @@ func (m *Model) filesHeader() string {
 	button := lipgloss.NewStyle().Foreground(color).Render(icons.UI().Palette)
 	room := m.paletteButtonX() - sidebarPadding - lipgloss.Width(label)
 	return ansi.Truncate(label, m.paletteButtonX()-sidebarPadding-1, "…") + strings.Repeat(" ", max(1, room)) + button
+}
+
+func (m *Model) settingsHeader() string {
+	style := lipgloss.NewStyle().Foreground(theme.Muted)
+	if m.settingsBackHover {
+		style = style.Foreground(theme.Accent)
+	}
+	return style.Render(icons.Leading(icons.UI().Back, lipgloss.NoColor{}) + settingsTitle)
+}
+
+const settingsTitle = "Settings"
+
+func (m *Model) onSettingsBack(x, y int) bool {
+	return m.settings != nil && y == bodyTop && x >= sidebarPadding && x < sidebarPadding+icons.LeadingWidth+lipgloss.Width(settingsTitle)
 }
 
 func (m *Model) paletteButtonX() int { return m.sidebarWidth() - 1 }

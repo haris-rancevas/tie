@@ -40,9 +40,6 @@ func (p *Panel) View(width, height int, focused bool) string {
 			out[y] = fit(p.lines[i].text, width)
 			p.addAreas(p.lines[i].row, y, width)
 		}
-		if p.top+y == 0 {
-			p.areas = append(p.areas, area{width - lipgloss.Width(closeLabel()), width, y, p.close})
-		}
 	}
 	return strings.Join(out, "\n")
 }
@@ -62,13 +59,11 @@ func (p *Panel) SectionsView(width, height int) string {
 	return strings.Join(out, "\n")
 }
 
-func closeLabel() string { return icons.Label(icons.UI().Close, "Close") + " " }
-
 func (p *Panel) layout(width int, focused bool) []line {
 	section := p.section()
 	category := p.schema.Categories[section]
-	title := " " + icons.Leading(category.Icon, lipgloss.NoColor{}) + muted(fit(category.Name, width-icons.LeadingWidth-lipgloss.Width(closeLabel())-1))
-	lines := []line{{title + muted(closeLabel()), -1}, {"", -1}}
+	title := " " + icons.Leading(category.Icon, lipgloss.NoColor{}) + muted(category.Name)
+	lines := []line{{title, -1}, {"", -1}}
 	for i, r := range p.rows() {
 		if r.section != section {
 			continue

@@ -41,8 +41,14 @@ func (m *Model) settingsMouse(msg tea.MouseMsg) tea.Cmd {
 	return m.updateSettings(msg)
 }
 
-func (m *Model) settingsSectionMouse(msg tea.MouseMsg) {
-	if ui.IsLeftClick(msg) {
+func (m *Model) settingsSidebarMouse(msg tea.MouseMsg) {
+	onBack := m.onSettingsBack(msg.X, msg.Y)
+	m.settingsBackHover = onBack
+	switch {
+	case !ui.IsLeftClick(msg):
+	case onBack:
+		m.settings = nil
+	default:
 		m.settings.SelectSection(msg.Y - treeTop)
 	}
 }

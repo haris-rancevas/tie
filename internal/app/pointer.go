@@ -25,7 +25,7 @@ func (m *Model) pointerAt(x, y int) string {
 	case regionStatusBar:
 		return pointerIf(m.statusBar.ActionAt(x) != "")
 	case regionTree:
-		return pointerIf(m.onPaletteButton(x, y) || m.sidebarItemAt(y))
+		return pointerIf(m.onPaletteButton(x, y) || m.onSettingsBack(x, y) || m.sidebarItemAt(y))
 	case regionSettings:
 		return pointerIf(m.settings.ClickableAt(x-m.editorX()-sidebarPadding, y-bodyTop))
 	case regionEditor:

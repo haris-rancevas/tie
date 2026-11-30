@@ -465,3 +465,15 @@ func TestSettingsPageHidesAndLocksTheTabs(t *testing.T) {
 		t.Fatalf("tab keys reached hidden tabs: %d tabs, active %d", len(m.tabs.Editors), m.tabs.Active)
 	}
 }
+
+func TestSettingsHeaderGoesBack(t *testing.T) {
+	m := openA(t)
+	m.Update(key(tea.KeyCtrlO))
+	if !strings.Contains(screenLines(m)[bodyTop], icons.UI().Back+"  Settings") {
+		t.Fatalf("header %q", screenLines(m)[bodyTop])
+	}
+	m.Update(click(sidebarPadding, bodyTop))
+	if m.settings != nil {
+		t.Fatal("clicking the header should close settings")
+	}
+}

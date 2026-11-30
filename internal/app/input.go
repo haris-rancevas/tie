@@ -274,7 +274,7 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		return cmd
 	}
 	pending := m.takePendingConfirmation(msg)
-	m.tree.Hover, m.menuHover, m.gapHover, m.paletteButtonHover = -1, -1, false, false
+	m.tree.Hover, m.menuHover, m.gapHover, m.paletteButtonHover, m.settingsBackHover = -1, -1, false, false, false
 	m.tabs.ClearHover()
 	where := m.regionAt(msg.X, msg.Y)
 	if where != regionEditor {
@@ -334,7 +334,7 @@ func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.C
 		m.menuBarMouse(msg)
 	case regionTree:
 		if m.settings != nil {
-			m.settingsSectionMouse(msg)
+			m.settingsSidebarMouse(msg)
 			return nil
 		}
 		if m.onPaletteButton(msg.X, msg.Y) {

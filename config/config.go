@@ -100,6 +100,7 @@ type UIIcons struct {
 	Unchecked string `json:"unchecked"`
 	Preview   string `json:"preview"`
 	Code      string `json:"code"`
+	Back      string `json:"back"`
 }
 
 type FileType struct {

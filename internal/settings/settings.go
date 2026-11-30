@@ -61,7 +61,7 @@ func copyKeymap(k config.Keymap) config.Keymap {
 }
 
 func (p *Panel) Closed() bool    { return p.closed }
-func (p *Panel) close() bool     { p.closed = true; return false }
+func (p *Panel) close()          { p.closed = true }
 func (p *Panel) Recording() bool { return p.recording }
 
 func (p *Panel) Settings() config.Settings {

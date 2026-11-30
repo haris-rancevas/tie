@@ -56,6 +56,7 @@ type Model struct {
 	sidebarDrag          int
 	gapHover             bool
 	paletteButtonHover   bool
+	settingsBackHover    bool
 	pointer              string
 	cfg                  *config.Config
 	startup              tea.Cmd

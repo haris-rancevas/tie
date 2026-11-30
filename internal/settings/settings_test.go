@@ -135,14 +135,6 @@ func TestEscCloses(t *testing.T) {
 	}
 }
 
-func TestClickingCloseCloses(t *testing.T) {
-	p := open(t)
-	click(t, p, "Close")
-	if !p.Closed() {
-		t.Fatal("clicking close should close the panel")
-	}
-}
-
 func TestSelectionScrollsIntoView(t *testing.T) {
 	p := open(t)
 	for range 40 {
