@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
@@ -47,21 +48,12 @@ func linkAt(line string, x int, links []link) string {
 }
 
 func covers(line, word []rune, x int) bool {
-	if len(word) == 0 {
-		return false
-	}
-	text := string(line)
-	for offset := 0; ; {
-		i := strings.Index(text[offset:], string(word))
-		if i < 0 {
-			return false
-		}
-		start := len([]rune(text[:offset+i]))
-		if x >= start && x < start+len(word) {
+	for start := max(0, x-len(word)+1); start <= x && start+len(word) <= len(line); start++ {
+		if len(word) > 0 && slices.Equal(line[start:start+len(word)], word) {
 			return true
 		}
-		offset += i + len(string(word))
 	}
+	return false
 }
 
 func IsExternal(target string) bool {
