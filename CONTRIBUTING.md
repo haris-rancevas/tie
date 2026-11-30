@@ -36,6 +36,16 @@ Steps after `--` are `key:TEXT`, `click:X,Y` and `move:X,Y`. Nerd Font icons may
 
 Running ptyshot against `./ide` uses your real config folder. Point `XDG_CONFIG_HOME` at a temporary folder if the steps change settings.
 
+## Demo recordings
+
+The GIFs in the README are recorded with [VHS](https://github.com/charmbracelet/vhs) (`brew install vhs`) from the scripts in `docs/tapes/`, against the demo project in `examples/bun-api` (which needs [Bun](https://bun.sh)). `docs/tapes/shared.tape` holds the common window size, font and setup; each other tape is one recording.
+
+```sh
+make demos   # rebuild ./ide and re-record every tape into docs/media
+```
+
+VHS can only send keys, so demos are keyboard driven. Recordings use a fresh config folder (`/tmp/ide-demo-config`), so your own settings never show up in them. Re-record after changing anything visible.
+
 ## Code health checks
 
 ```sh

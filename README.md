@@ -2,6 +2,8 @@
 
 A terminal IDE written in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and the Charm libraries. It is inspired by [Fresh](https://github.com/sinelaw/fresh), and deliberately has no AI features: it is a fast, mouse-friendly editor that lives in your terminal.
 
+![Opening a Bun API project, jumping to a file from the palette, switching to the Nord theme and opening the rendered README](docs/media/hero.gif)
+
 ## Features
 
 - **Editor** with syntax highlighting (Chroma), soft wrap, undo/redo, find, mouse selection and double/triple click.
@@ -14,11 +16,37 @@ A terminal IDE written in Go with [Bubble Tea](https://github.com/charmbracelet/
   - `#` open tabs
   - `@` symbols in the current file
   - `:` go to line
-- **Markdown and JSON preview** rendered with Glamour; these files open rendered and switch to code with one click.
+- **Markdown and JSON preview** rendered with Glamour; these files open rendered and switch to code with one click, and their links open files or your browser.
 - **Git**: file and line change markers, current branch in the footer, and a diff view (`ctrl+g`).
 - **Settings modal** (`ctrl+o`) with live theme preview, a code sample, and editable keybindings.
 - **Themes**: Default, Dark, Light, Nord and High Contrast, plus any Chroma syntax theme.
 - Footer path you can click to copy, a resize handle for the explorer, and pointer shapes in terminals that support them.
+
+### Command palette
+
+Find files, run commands, change settings and jump to symbols without leaving the keyboard.
+
+![Finding the router, browsing settings commands and jumping to a symbol with @](docs/media/palette.gif)
+
+### Language servers
+
+Hover documentation and go to definition, here with `typescript-language-server`.
+
+![Hover documentation for userRoutes, then jumping to its definition](docs/media/lsp.gif)
+
+### Settings
+
+Themes apply live while you browse them, with a code sample to compare syntax colors.
+
+![Opening settings, previewing themes from the dropdown and comparing syntax themes](docs/media/settings.gif)
+
+### Markdown preview
+
+Markdown and JSON open rendered; one key switches between the preview and the code.
+
+![The demo API README rendered, scrolled, then toggled to code and back](docs/media/markdown.gif)
+
+The recordings use the small Bun + SQLite API in [`examples/bun-api`](examples/bun-api). They are made with [VHS](https://github.com/charmbracelet/vhs) from the scripts in [`docs/tapes`](docs/tapes); run `make demos` to record them again.
 
 ## Requirements
 
