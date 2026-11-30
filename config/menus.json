@@ -91,6 +91,10 @@
         {
           "label": "Show Git Diff",
           "action": "showDiff"
+        },
+        {
+          "label": "Markdown Preview",
+          "action": "togglePreview"
         }
       ]
     },

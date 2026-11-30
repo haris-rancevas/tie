@@ -1,0 +1,76 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+)
+
+func openMarkdown(t *testing.T, text string) *Model {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "README.md")
+	os.WriteFile(path, []byte(text), 0o644)
+	m.Open(path)
+	m.View()
+	return m
+}
+
+func screenText(m *Model) string { return strings.Join(screenLines(m), "\n") }
+
+func TestMarkdownTogglesBetweenCodeAndPreview(t *testing.T) {
+	m := openMarkdown(t, "# Title\n\nSome **bold** words.\n")
+	if !strings.Contains(screenText(m), "# Title") {
+		t.Fatal("markdown opens as code")
+	}
+	m.Update(key(tea.KeyCtrlE))
+	if strings.Contains(screenText(m), "# Title") || strings.Contains(screenText(m), "**bold**") || !strings.Contains(screenText(m), "Title") {
+		t.Fatalf("preview should render the markdown:\n%s", screenText(m))
+	}
+	m.Update(key(tea.KeyCtrlE))
+	if !strings.Contains(screenText(m), "# Title") {
+		t.Fatal("toggling again returns to code")
+	}
+}
+
+func TestHeaderOffersCodeAndPreviewOnlyForMarkdown(t *testing.T) {
+	m := openMarkdown(t, "# Title\n")
+	header := screenLines(m)[0]
+	x := strings.Index(header, "Preview")
+	if x < 0 || !strings.Contains(header, "Code") {
+		t.Fatalf("header %q", header)
+	}
+	m.Update(click(len([]rune(header[:x]))+1, 0))
+	if strings.Contains(screenText(m), "# Title") {
+		t.Fatal("clicking Preview should switch to the preview")
+	}
+	m.Open(filepath.Join(m.tree.Root, "a.txt"))
+	m.View()
+	if strings.Contains(screenLines(m)[0], "Preview") {
+		t.Fatal("non-markdown files have no preview switch")
+	}
+}
+
+func TestPreviewIsReadOnlyAndScrolls(t *testing.T) {
+	m := openMarkdown(t, "# Top\n\n"+strings.Repeat("paragraph\n\n", 40))
+	m.Update(key(tea.KeyCtrlE))
+	m.Update(key(tea.KeyRunes, 'x'))
+	if strings.HasPrefix(m.activeEditor().Buf.String(), "x") {
+		t.Fatal("typing must not edit the file in preview")
+	}
+	for range 5 {
+		m.Update(key(tea.KeyPgDown))
+	}
+	if strings.Contains(screenText(m), "Top") {
+		t.Fatal("page down should scroll the preview")
+	}
+	m.Update(mouseAt(m.editorX()+5, editorY(2), tea.MouseActionPress, tea.MouseButtonWheelUp))
+	for range 40 {
+		m.Update(mouseAt(m.editorX()+5, editorY(2), tea.MouseActionPress, tea.MouseButtonWheelUp))
+	}
+	if !strings.Contains(screenText(m), "Top") {
+		t.Fatal("wheel up should scroll back to the top")
+	}
+}

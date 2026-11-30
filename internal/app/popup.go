@@ -45,7 +45,7 @@ func (m *Model) markdownRenderer() (*glamour.TermRenderer, error) {
 		return m.md, nil
 	}
 	var err error
-	m.md, err = glamour.NewTermRenderer(glamour.WithStyles(compactMarkdownStyle()), glamour.WithWordWrap(popupW-6))
+	m.md, err = glamour.NewTermRenderer(glamour.WithStyles(compactMarkdownStyle()), glamour.WithWordWrap(popupW-6), glamour.WithColorProfile(lipgloss.ColorProfile()))
 	return m.md, err
 }
 

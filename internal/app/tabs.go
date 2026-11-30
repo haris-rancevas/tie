@@ -24,7 +24,8 @@ func (m *Model) tabBar() string {
 		m.tabAreas = nil
 		return ""
 	}
-	width := m.w - m.tabsX()
+	switcher := m.previewSwitch()
+	width := m.w - m.tabsX() - lipgloss.Width(switcher)
 	labels := make([]string, len(m.tabs))
 	for i := range m.tabs {
 		labels[i] = m.tabLabel(i)
@@ -39,7 +40,7 @@ func (m *Model) tabBar() string {
 		bar.WriteString(labels[i])
 		x += w
 	}
-	return bar.String() + strings.Repeat(" ", max(0, width-x))
+	return bar.String() + strings.Repeat(" ", max(0, width-x)) + switcher
 }
 
 func (m *Model) tabLabel(i int) string {
@@ -86,6 +87,9 @@ func (m *Model) tabAt(screenX int) (int, bool) {
 }
 
 func (m *Model) tabMouse(msg tea.MouseMsg, pending string) {
+	if m.previewSwitchMouse(msg) {
+		return
+	}
 	if isWheel(msg) {
 		m.scrollTabs(wheelStep(msg))
 		return

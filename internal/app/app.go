@@ -54,6 +54,8 @@ type Model struct {
 	openMenuTitle        int
 	draggedTab           int
 	tabFirst             int
+	previews             map[*editor.Model]*preview
+	previewSwitchArea    tabArea
 	tabShownFirst        int
 	sidebarDrag          int
 	gapHover             bool
@@ -73,7 +75,7 @@ type Model struct {
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, menuHover: -1, draggedTab: -1, tabFirst: -1, sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, menuHover: -1, draggedTab: -1, tabFirst: -1, previews: map[*editor.Model]*preview{}, sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.ActiveTheme())
 	return m
@@ -189,6 +191,7 @@ func (m *Model) closeTab(i int, pending string) {
 		return
 	}
 	m.forget(m.tabs[i])
+	delete(m.previews, m.tabs[i])
 	m.tabs = append(m.tabs[:i], m.tabs[i+1:]...)
 	if m.active >= i {
 		m.active = max(0, m.active-1)

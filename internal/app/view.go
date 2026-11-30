@@ -41,6 +41,9 @@ func (m *Model) mainView(bodyH int) string {
 	if e == nil {
 		return emptyState(m.w-m.editorX(), bodyH)
 	}
+	if p := m.preview(e); p != nil {
+		return p.view(e, m.w-m.editorX(), bodyH)
+	}
 	return e.View(m.focus != focusTree)
 }
 

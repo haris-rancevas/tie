@@ -1,6 +1,7 @@
 package app
 
 import (
+	"regexp"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -52,6 +53,7 @@ var commands = map[string]command{
 	"toggleLineEnding": withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.Buf.SetCRLF(!e.Buf.UsesCRLF()); return nil }),
 	"palette":          func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette("") },
 	"goToLine":         withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
+	"togglePreview":    withEditor((*Model).togglePreview),
 	"goToDefinition":   withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
 }
 
@@ -91,6 +93,9 @@ func (m *Model) focusedKey(msg tea.KeyMsg) tea.Cmd {
 		return m.updateSettings(msg)
 	case m.focus == focusTree:
 		return m.treeKey(msg)
+	case m.preview(m.activeEditor()) != nil:
+		m.previewKey(m.preview(m.activeEditor()), msg)
+		return nil
 	}
 	m.activeEditor().Key(msg)
 	return nil
@@ -226,9 +231,35 @@ func (m *Model) showDefinitionLink(e *editor.Model, p buffer.Pos) {
 	if _, hasServer := lsp.ForPath(e.Path); !hasServer {
 		return
 	}
+	if start, end, isImport := importPathAt(e.Buf.Lines[p.Row], p); isImport {
+		e.SetLink(start, end)
+		return
+	}
 	if start, end, isWord := e.Buf.WordAt(p); isWord {
 		e.SetLink(start, end)
 	}
+}
+
+var importLine = regexp.MustCompile(`^\s*(import\b.*|[\w.]+\s+)?["'` + "`" + `]`)
+
+func importPathAt(line []rune, p buffer.Pos) (start, end buffer.Pos, ok bool) {
+	text := string(line)
+	if !importLine.MatchString(text) && !strings.Contains(text, " from ") {
+		return p, p, false
+	}
+	open := -1
+	for i, r := range line {
+		switch {
+		case !strings.ContainsRune(`"'`+"`", r):
+		case open < 0:
+			open = i
+		case r == line[open] && open < p.Col && p.Col < i:
+			return buffer.Pos{Row: p.Row, Col: open + 1}, buffer.Pos{Row: p.Row, Col: i}, true
+		case r == line[open]:
+			open = -1
+		}
+	}
+	return p, p, false
 }
 
 func isPointerMove(msg tea.MouseMsg) bool {
@@ -308,6 +339,10 @@ func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.C
 		m.gapHover = true
 		m.startSidebarDrag(msg)
 	case regionEditor:
+		if p := m.preview(m.activeEditor()); p != nil {
+			m.previewMouse(p, msg)
+			return nil
+		}
 		return m.editorMouse(m.activeEditor(), msg)
 	}
 	return nil

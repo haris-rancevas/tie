@@ -13,7 +13,8 @@
     "ctrl+d": "goToDefinition",
     "ctrl+o": "settings",
     "ctrl+p": "palette",
-    "ctrl+g": "showDiff"
+    "ctrl+g": "showDiff",
+    "ctrl+e": "togglePreview"
   },
   "editor": {
     "up": "cursorUp", "shift+up": "selectUp",

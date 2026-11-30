@@ -498,3 +498,17 @@ func TestDefinitionModifierIsAKeybinding(t *testing.T) {
 		t.Fatal("alt should now underline")
 	}
 }
+
+func TestCtrlHoverOnAGoImportUnderlinesTheWholePath(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "x.go")
+	os.WriteFile(path, []byte("package x\n\nimport (\n\t\"fmt\"\n\tstr \"github.com/a/b-c\"\n)\n"), 0o644)
+	m.Open(path)
+	m.View()
+	x, y := textCell(m, 18, 4)
+	moveWith(m, x, y, "ctrl")
+	start, end, ok := m.activeEditor().Link()
+	if !ok || start.Col != 6 || end.Col != 22 {
+		t.Fatalf("link %v-%v %v, want the whole import path", start, end, ok)
+	}
+}
