@@ -56,16 +56,20 @@ func (p *Pane) render(e *editor.Model, width int) {
 	}
 	source := renderers[strings.ToLower(filepath.Ext(e.Path))](e.Buf.String())
 	p.links = findLinks(source)
+	p.lines = renderWithImages(source, e.Path, width)
+	p.version, p.width, p.rendered = e.Buf.Version, width, true
+}
+
+func markdownLines(source string, width int) []string {
 	text := source
 	renderer, err := glamour.NewTermRenderer(glamour.WithStyles(style()), glamour.WithWordWrap(width-wrapMargin), glamour.WithColorProfile(lipgloss.ColorProfile()))
 	if err == nil {
 		text, err = renderer.Render(source)
 	}
 	if err != nil {
-		text = e.Buf.String()
+		text = source
 	}
-	p.lines = strings.Split(strings.TrimRight(text, "\n"), "\n")
-	p.version, p.width, p.rendered = e.Buf.Version, width, true
+	return strings.Split(strings.TrimRight(text, "\n"), "\n")
 }
 
 func (p *Pane) View(e *editor.Model, width, height int) string {

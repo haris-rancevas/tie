@@ -1,0 +1,48 @@
+package app
+
+import (
+	tea "github.com/charmbracelet/bubbletea"
+
+	"ide/internal/editor"
+	"ide/internal/media"
+)
+
+const playPauseKey = " "
+
+func (m *Model) openMedia(path string, preview bool) tea.Cmd {
+	e := editor.New(path, "", m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
+	e.Buf.ReadOnly = true
+	viewer, cmd := media.Open(path, media.DefaultRenderer(), m.w-m.editorX(), m.bodyHeight())
+	m.viewers[e] = viewer
+	m.addTab(e, preview)
+	m.resize()
+	m.setFocus(focusEditor)
+	return cmd
+}
+
+func (m *Model) viewer(e *editor.Model) *media.Viewer { return m.viewers[e] }
+
+func (m *Model) updateMedia(msg tea.Msg) (tea.Cmd, bool) {
+	for _, v := range m.viewers {
+		if cmd, handled := v.Update(msg); handled {
+			return cmd, true
+		}
+	}
+	return nil, false
+}
+
+func (m *Model) mediaKey(v *media.Viewer, msg tea.KeyMsg) tea.Cmd {
+	if msg.String() == playPauseKey {
+		return v.TogglePlay()
+	}
+	return nil
+}
+
+func (m *Model) forget(e *editor.Model) {
+	m.lsp.Forget(e)
+	m.previews.Forget(e)
+	if v := m.viewers[e]; v != nil {
+		v.Close()
+		delete(m.viewers, e)
+	}
+}

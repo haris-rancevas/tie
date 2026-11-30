@@ -105,6 +105,8 @@ func (m *Model) focusedKey(msg tea.KeyMsg) tea.Cmd {
 		return m.updateSettings(msg)
 	case m.focus == focusTree:
 		return m.treeKey(msg)
+	case m.viewer(m.activeEditor()) != nil:
+		return m.mediaKey(m.viewer(m.activeEditor()), msg)
 	case m.preview(m.activeEditor()) != nil:
 		m.previewKey(m.preview(m.activeEditor()), msg)
 		return nil

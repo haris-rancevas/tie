@@ -14,6 +14,7 @@ import (
 	"ide/internal/files"
 	"ide/internal/filetree"
 	"ide/internal/langserver"
+	"ide/internal/media"
 	"ide/internal/menu"
 	"ide/internal/palette"
 	"ide/internal/preview"
@@ -63,6 +64,7 @@ type Model struct {
 	toast                toast.Toast
 	treeClicks           ui.DoubleClick
 	launch               func(target string) error
+	viewers              map[*editor.Model]*media.Viewer
 	tabClicks            ui.DoubleClick
 	cfg                  *config.Config
 	startup              tea.Cmd
@@ -77,7 +79,7 @@ type Model struct {
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), launch: launchWithSystem}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.ActiveTheme())
 	return m
@@ -137,27 +139,31 @@ func (m *Model) open(path string, preview bool) tea.Cmd {
 		m.rememberRecent(path)
 		return nil
 	}
-	if err := m.load(path, preview); err != nil {
+	loaded, err := m.load(path, preview)
+	if err != nil {
 		m.status = err.Error()
 		return nil
 	}
 	m.rememberRecent(path)
 	m.status = ""
 	e := m.activeEditor()
-	return tea.Batch(m.lsp.Opened(e), refreshGitLines(e))
+	return tea.Batch(m.lsp.Opened(e), refreshGitLines(e), loaded)
 }
 
-func (m *Model) load(path string, preview bool) error {
+func (m *Model) load(path string, preview bool) (tea.Cmd, error) {
+	if media.IsMedia(path) {
+		return m.openMedia(path, preview), nil
+	}
 	data, err := m.readOpenable(path)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	e := editor.New(path, string(data), m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
 	m.addTab(e, preview)
 	m.previews.Opened(e)
 	m.resize()
 	m.setFocus(focusEditor)
-	return nil
+	return nil, nil
 }
 
 const binarySniffBytes = 8000
@@ -187,8 +193,7 @@ func (m *Model) addTab(e *editor.Model, preview bool) {
 		return
 	}
 	if replaced := m.tabs.AddPreview(e); replaced != nil {
-		m.lsp.Forget(replaced)
-		m.previews.Forget(replaced)
+		m.forget(replaced)
 	}
 }
 
@@ -224,8 +229,7 @@ func (m *Model) closeTab(i int, pending string) {
 	if !m.guard(m.tabs.Editors[i].Buf.Dirty, "close:"+m.tabs.Editors[i].Path, pending, "unsaved changes — close again to discard") {
 		return
 	}
-	m.lsp.Forget(m.tabs.Editors[i])
-	m.previews.Forget(m.tabs.Editors[i])
+	m.forget(m.tabs.Editors[i])
 	m.tabs.Remove(i)
 	m.setFocus(m.focus)
 }
@@ -280,6 +284,9 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 	if m.toast.Update(msg) {
 		return nil
+	}
+	if cmd, handled := m.updateMedia(msg); handled {
+		return cmd
 	}
 	switch msg := msg.(type) {
 	case gitStatusMsg:

@@ -1,0 +1,160 @@
+package media
+
+import (
+	"image"
+	"image/color"
+	"image/gif"
+	"image/png"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/charmbracelet/x/ansi"
+	"github.com/charmbracelet/x/ansi/kitty"
+)
+
+func writePNG(t *testing.T, w, h int) string {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for x := range w {
+		img.Set(x, 0, color.RGBA{255, 0, 0, 255})
+	}
+	path := filepath.Join(t.TempDir(), "picture.png")
+	file, _ := os.Create(path)
+	png.Encode(file, img)
+	file.Close()
+	return path
+}
+
+func TestKindsComeFromTheExtension(t *testing.T) {
+	cases := map[string]Kind{"a.PNG": Still, "b.gif": Animation, "c.svg": Vector, "d.mp4": Video, "e.go": NotMedia}
+	for path, want := range cases {
+		if KindOf(path) != want {
+			t.Errorf("%s: %v, want %v", path, KindOf(path), want)
+		}
+	}
+}
+
+func TestFitKeepsTheAspectRatioWithinTheBox(t *testing.T) {
+	cols, rows := fit(image.Rect(0, 0, 1600, 800), 40, 40)
+	if cols != 40 || rows != 10 {
+		t.Fatalf("wide image fit %dx%d", cols, rows)
+	}
+	cols, rows = fit(image.Rect(0, 0, 400, 1600), 80, 20)
+	if rows != 20 || cols != 10 {
+		t.Fatalf("tall image fit %dx%d", cols, rows)
+	}
+	if cols, rows = fit(image.Rect(0, 0, 16, 16), 80, 40); cols != 2 || rows != 1 {
+		t.Fatalf("small images are not blown up, got %dx%d", cols, rows)
+	}
+}
+
+func TestHalfBlocksPaintTwoPixelsPerCell(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	img.Set(0, 0, color.RGBA{255, 0, 0, 255})
+	img.Set(0, 1, color.RGBA{0, 0, 255, 255})
+	lines := blocks{}.Lines(img, 2, 1, 1)
+	if len(lines) != 1 || ansi.StringWidth(lines[0]) != 2 || !strings.Contains(lines[0], "38;2;255;0;0") || !strings.Contains(lines[0], "48;2;0;0;255") {
+		t.Fatalf("lines %q", lines)
+	}
+}
+
+func TestKittyPlaceholdersSendTheImageOnceAndFillTheBox(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	lines := (&kittyPlaceholders{}).Lines(img, 3, 2, 0x010203)
+	if len(lines) != 2 || !strings.HasPrefix(lines[0], "\x1b_G") || strings.Contains(lines[1], "\x1b_G") {
+		t.Fatalf("only the first line transmits the image: %q", lines)
+	}
+	if strings.Count(lines[1], string(kitty.Placeholder)) != 3 || !strings.Contains(lines[1], "38;2;1;2;3") {
+		t.Fatalf("each row has one placeholder per column in the image id color: %q", lines[1])
+	}
+	if ansi.StringWidth(lines[1]) != 3 {
+		t.Fatalf("a placeholder row is %d cells wide", ansi.StringWidth(lines[1]))
+	}
+}
+
+func TestDetectionPrefersKittyOnlyWhereSupported(t *testing.T) {
+	env := func(values map[string]string) func(string) string { return func(k string) string { return values[k] } }
+	if _, ok := detect(env(map[string]string{"TERM_PROGRAM": "ghostty"})).(*kittyPlaceholders); !ok {
+		t.Error("ghostty supports kitty graphics")
+	}
+	if _, ok := detect(env(map[string]string{"TERM_PROGRAM": "ghostty", "TMUX": "1"})).(blocks); !ok {
+		t.Error("inside tmux use half blocks")
+	}
+	if _, ok := detect(env(map[string]string{"TERM_PROGRAM": "Apple_Terminal"})).(blocks); !ok {
+		t.Error("other terminals use half blocks")
+	}
+}
+
+func TestAnimatedGIFsKeepEveryFrameAndItsDelay(t *testing.T) {
+	palette := color.Palette{color.Black, color.White}
+	animation := &gif.GIF{Delay: []int{5, 0}, Disposal: []byte{0, 0}}
+	for range 2 {
+		animation.Image = append(animation.Image, image.NewPaletted(image.Rect(0, 0, 4, 4), palette))
+	}
+	animation.Config = image.Config{Width: 4, Height: 4}
+	path := filepath.Join(t.TempDir(), "anim.gif")
+	file, _ := os.Create(path)
+	gif.EncodeAll(file, animation)
+	file.Close()
+	frames, err := Load(path)
+	if err != nil || len(frames) != 2 || frames[0].Delay != 5*gifDelayUnit || frames[1].Delay != defaultGIFDelay {
+		t.Fatalf("frames %d err %v", len(frames), err)
+	}
+}
+
+func TestSVGsAreRasterized(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "shape.svg")
+	os.WriteFile(path, []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect width="20" height="10" fill="red"/></svg>`), 0o644)
+	frames, err := Load(path)
+	if err != nil || frames[0].Image.Bounds().Dx() != svgLongestSide || frames[0].Image.Bounds().Dy() != svgLongestSide/2 {
+		t.Fatalf("svg decoded %v, %v", frames, err)
+	}
+}
+
+func TestViewerShowsTheImageAndItsFacts(t *testing.T) {
+	v, cmd := Open(writePNG(t, 64, 32), blocks{}, 40, 20)
+	if cmd != nil {
+		t.Fatal("a still image does not tick")
+	}
+	view := v.View(40, 20)
+	if !strings.Contains(view, upperHalfBlock) || !strings.Contains(ansi.Strip(view), "PNG") || !strings.Contains(ansi.Strip(view), "64 × 32") {
+		t.Fatalf("view:\n%s", ansi.Strip(view))
+	}
+}
+
+func TestRenderFileGivesLinesForImagesOnly(t *testing.T) {
+	if lines, ok := RenderFile(writePNG(t, 32, 32), 20, 10); !ok || len(lines) == 0 {
+		t.Fatal("images render")
+	}
+	if _, ok := RenderFile("clip.mp4", 20, 10); ok {
+		t.Fatal("videos are not rendered inline")
+	}
+}
+
+func TestVideosStreamFramesThroughFFmpeg(t *testing.T) {
+	if _, err := exec.LookPath(ffmpegCommand); err != nil {
+		t.Skip("ffmpeg not installed")
+	}
+	path := filepath.Join(t.TempDir(), "clip.mp4")
+	if err := exec.Command(ffmpegCommand, "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=64x48:rate=10:duration=1", "-pix_fmt", "yuv420p", path).Run(); err != nil {
+		t.Skipf("could not make a test clip: %v", err)
+	}
+	v, cmd := Open(path, blocks{}, 20, 12)
+	defer v.Close()
+	if cmd == nil {
+		t.Fatal("a video should start streaming")
+	}
+	if next, handled := v.Update(cmd()); !handled || next == nil || len(v.frames) != 1 {
+		t.Fatal("a streamed frame should show and request the next one")
+	}
+	if !strings.Contains(v.View(20, 12), upperHalfBlock) {
+		t.Fatal("the frame should render")
+	}
+	v.TogglePlay()
+	if v.playing {
+		t.Fatal("toggling pauses")
+	}
+}

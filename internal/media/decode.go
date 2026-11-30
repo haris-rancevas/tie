@@ -1,0 +1,126 @@
+package media
+
+import (
+	"fmt"
+	"image"
+	"image/draw"
+	"image/gif"
+	_ "image/jpeg"
+	_ "image/png"
+	"os"
+	"time"
+
+	"github.com/srwiley/oksvg"
+	"github.com/srwiley/rasterx"
+	_ "golang.org/x/image/bmp"
+	_ "golang.org/x/image/tiff"
+	_ "golang.org/x/image/webp"
+)
+
+const (
+	gifDelayUnit    = 10 * time.Millisecond
+	defaultGIFDelay = 100 * time.Millisecond
+	svgLongestSide  = 1024
+	fullOpacity     = 1.0
+)
+
+type Frame struct {
+	Image image.Image
+	Delay time.Duration
+}
+
+var decoders = map[Kind]func(path string) ([]Frame, error){
+	Still:     decodeStill,
+	Animation: decodeGIF,
+	Vector:    decodeSVG,
+}
+
+func Load(path string) ([]Frame, error) {
+	decode, ok := decoders[KindOf(path)]
+	if !ok {
+		return nil, fmt.Errorf("%s is not an image", path)
+	}
+	return decode(path)
+}
+
+func decodeStill(path string) ([]Frame, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	img, _, err := image.Decode(file)
+	return []Frame{{Image: img}}, err
+}
+
+func decodeGIF(path string) ([]Frame, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	animation, err := gif.DecodeAll(file)
+	if err != nil {
+		return nil, err
+	}
+	return composite(animation), nil
+}
+
+func composite(animation *gif.GIF) []Frame {
+	bounds := image.Rect(0, 0, animation.Config.Width, animation.Config.Height)
+	canvas := image.NewRGBA(bounds)
+	frames := make([]Frame, len(animation.Image))
+	for i, paletted := range animation.Image {
+		before := snapshot(canvas)
+		draw.Draw(canvas, paletted.Bounds(), paletted, paletted.Bounds().Min, draw.Over)
+		frames[i] = Frame{Image: snapshot(canvas), Delay: gifDelay(animation.Delay[i])}
+		dispose(canvas, before, paletted.Bounds(), animation.Disposal, i)
+	}
+	return frames
+}
+
+func dispose(canvas, before *image.RGBA, area image.Rectangle, disposal []byte, i int) {
+	if i >= len(disposal) {
+		return
+	}
+	switch disposal[i] {
+	case gif.DisposalBackground:
+		draw.Draw(canvas, area, image.Transparent, image.Point{}, draw.Src)
+	case gif.DisposalPrevious:
+		draw.Draw(canvas, canvas.Bounds(), before, image.Point{}, draw.Src)
+	}
+}
+
+func snapshot(canvas *image.RGBA) *image.RGBA {
+	copied := image.NewRGBA(canvas.Bounds())
+	copy(copied.Pix, canvas.Pix)
+	return copied
+}
+
+func gifDelay(hundredths int) time.Duration {
+	if hundredths <= 0 {
+		return defaultGIFDelay
+	}
+	return time.Duration(hundredths) * gifDelayUnit
+}
+
+func decodeSVG(path string) ([]Frame, error) {
+	icon, err := oksvg.ReadIcon(path, oksvg.IgnoreErrorMode)
+	if err != nil {
+		return nil, err
+	}
+	w, h := svgSize(icon.ViewBox.W, icon.ViewBox.H)
+	icon.SetTarget(0, 0, float64(w), float64(h))
+	canvas := image.NewRGBA(image.Rect(0, 0, w, h))
+	scanner := rasterx.NewScannerGV(w, h, canvas, canvas.Bounds())
+	icon.Draw(rasterx.NewDasher(w, h, scanner), fullOpacity)
+	return []Frame{{Image: canvas}}, nil
+}
+
+func svgSize(w, h float64) (int, int) {
+	if w <= 0 || h <= 0 {
+		return svgLongestSide, svgLongestSide
+	}
+	scale := svgLongestSide / max(w, h)
+	return max(1, int(w*scale)), max(1, int(h*scale))
+}

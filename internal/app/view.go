@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"ide/internal/editor"
 	"ide/internal/icons"
 	"ide/internal/theme"
 )
@@ -55,8 +56,15 @@ func (m *Model) mainView(bodyH int) string {
 	if e == nil {
 		return emptyState(m.w-m.editorX(), bodyH)
 	}
-	if p := m.preview(e); p != nil {
-		return p.View(e, m.w-m.editorX(), bodyH)
+	return m.editorArea(e, m.w-m.editorX(), bodyH)
+}
+
+func (m *Model) editorArea(e *editor.Model, width, height int) string {
+	switch {
+	case m.viewer(e) != nil:
+		return m.viewer(e).View(width, height)
+	case m.preview(e) != nil:
+		return m.preview(e).View(e, width, height)
 	}
 	return e.View(m.focus != focusTree)
 }

@@ -1,6 +1,13 @@
 package preview
 
-import "testing"
+import (
+	"image"
+	"image/png"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 func TestLinksAreFoundInMarkdown(t *testing.T) {
 	links := findLinks("See [the guide](./docs/guide.md#setup) and <https://go.dev> or https://example.com/x.")
@@ -29,5 +36,30 @@ func TestTargetsResolveToFilesOrStayExternal(t *testing.T) {
 	}
 	if got := ResolvePath("../guide.md#intro", "/repo/docs/readme.md"); got != "/repo/guide.md" {
 		t.Fatalf("resolved %q", got)
+	}
+}
+
+func TestImagesOnTheirOwnLineRenderInline(t *testing.T) {
+	dir := t.TempDir()
+	img := image.NewRGBA(image.Rect(0, 0, 40, 20))
+	file, _ := os.Create(filepath.Join(dir, "shot.png"))
+	png.Encode(file, img)
+	file.Close()
+	source := "# Title\n\n![a screenshot](./shot.png)\n\nText after.\n\n```md\n![inside a fence](./shot.png)\n```\n"
+	parts := splitImages(source, filepath.Join(dir, "README.md"), 60)
+	images := 0
+	for _, part := range parts {
+		if part.image != nil {
+			images++
+		}
+	}
+	if images != 1 || len(parts) != 3 {
+		t.Fatalf("expected text, one image, text; got %d parts with %d images", len(parts), images)
+	}
+	if !strings.Contains(parts[2].text, "inside a fence") {
+		t.Fatal("images inside code fences stay as code")
+	}
+	if _, ok := imageAt("![remote](https://example.com/x.png)", filepath.Join(dir, "README.md"), 60); ok {
+		t.Fatal("remote images are not fetched")
 	}
 }
