@@ -49,6 +49,12 @@ type Model struct {
 	dragging    bool
 	clicks      clickCounter
 	now         func() time.Time
+	lastWheel   wheelEvent
+}
+
+type wheelEvent struct {
+	sideways bool
+	at       time.Time
 }
 
 func New(path, content string, settings config.Settings, keymap map[string]string) *Model {
@@ -156,7 +162,10 @@ func (m *Model) indent() string {
 	return leadingSpace(m.Buf.Lines[c.Row][:c.Col])
 }
 
-const wheelColumns = 5
+const (
+	wheelColumns = 5
+	axisLock     = 200 * time.Millisecond
+)
 
 func (m *Model) Mouse(msg tea.MouseMsg) {
 	switch {
@@ -174,6 +183,9 @@ func (m *Model) Mouse(msg tea.MouseMsg) {
 
 func (m *Model) wheel(msg tea.MouseMsg) {
 	sideways := msg.Shift || msg.Button == tea.MouseButtonWheelLeft || msg.Button == tea.MouseButtonWheelRight
+	if m.otherAxisMidGesture(sideways) {
+		return
+	}
 	back := msg.Button == tea.MouseButtonWheelUp || msg.Button == tea.MouseButtonWheelLeft
 	switch {
 	case sideways && back:
@@ -185,6 +197,18 @@ func (m *Model) wheel(msg tea.MouseMsg) {
 	default:
 		m.Scroll(3)
 	}
+}
+
+func (m *Model) otherAxisMidGesture(sideways bool) bool {
+	if sideways && m.settings.WordWrap {
+		return true
+	}
+	now := m.now()
+	if sideways != m.lastWheel.sideways && now.Sub(m.lastWheel.at) < axisLock {
+		return true
+	}
+	m.lastWheel = wheelEvent{sideways, now}
+	return false
 }
 
 func (m *Model) FindNext(q string, back bool) bool {
@@ -273,7 +297,7 @@ func (m *Model) emptyRow() string {
 }
 
 func (m *Model) gutter(vr visualRow) string {
-	if vr.start > 0 {
+	if vr.continued {
 		return strings.Repeat(" ", m.GutterWidth())
 	}
 	number := theme.Gutter

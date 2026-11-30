@@ -1,8 +1,10 @@
 package editor
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
@@ -74,4 +76,47 @@ func TestSwitchingWrapKeepsTheViewValid(t *testing.T) {
 	s.WordWrap = true
 	m.ApplySettings(s)
 	m.View(true)
+}
+
+func TestEveryRowKeepsItsLineNumberWhenScrolledSideways(t *testing.T) {
+	m := noWrapEd(longLine + "\nshort\n\n" + longLine + "\n" + longLine)
+	for range 3 {
+		m.ScrollSideways(wheelColumns)
+	}
+	for i, row := range screenRows(m) {
+		if !strings.HasPrefix(strings.TrimSpace(row), fmt.Sprint(i+1)) {
+			t.Fatalf("row %d lost its line number: %q", i+1, row)
+		}
+	}
+}
+
+func TestWrappedContinuationRowsStayUnnumbered(t *testing.T) {
+	rows := screenRows(newEd(longLine + longLine))
+	if strings.TrimSpace(rows[1][:newEd("x").GutterWidth()]) != "" {
+		t.Fatalf("a wrapped continuation should not repeat the number: %q", rows[1])
+	}
+}
+
+func TestScrollingLocksToOneAxisPerGesture(t *testing.T) {
+	m := noWrapEd(strings.Repeat(longLine+"\n", 20))
+	clock := &fakeClock{now: time.Unix(0, 0)}
+	m.now = func() time.Time { return clock.now }
+	wheel := func(b tea.MouseButton) { m.Mouse(tea.MouseMsg{Button: b, Action: tea.MouseActionPress}) }
+	wheel(tea.MouseButtonWheelRight)
+	clock.advance(20 * time.Millisecond)
+	wheel(tea.MouseButtonWheelDown)
+	if m.HiddenAbove() {
+		t.Fatal("a vertical nudge during a sideways swipe should be ignored")
+	}
+	clock.advance(axisLock)
+	wheel(tea.MouseButtonWheelDown)
+	if !m.HiddenAbove() {
+		t.Fatal("after a pause, vertical scrolling should work again")
+	}
+	clock.advance(20 * time.Millisecond)
+	before := screenRows(m)[0]
+	wheel(tea.MouseButtonWheelLeft)
+	if screenRows(m)[0] != before {
+		t.Fatal("a sideways nudge during a vertical scroll should be ignored")
+	}
 }

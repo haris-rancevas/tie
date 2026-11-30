@@ -2,7 +2,10 @@ package editor
 
 import "ide/internal/buffer"
 
-type visualRow struct{ row, start, end int }
+type visualRow struct {
+	row, start, end int
+	continued       bool
+}
 
 type vpos struct{ row, seg int }
 
@@ -19,13 +22,13 @@ func (m *Model) segments(row int) []visualRow {
 		w := m.cellWidth(r, x)
 		if x+w > m.textWidth() && col > start {
 			end := breakPoint(line, start, col)
-			segs = append(segs, visualRow{row, start, end})
+			segs = append(segs, visualRow{row, start, end, len(segs) > 0})
 			start, x = end, m.widthBetween(line, end, col)
 			w = m.cellWidth(r, x)
 		}
 		x += w
 	}
-	return append(segs, visualRow{row, start, len(line)})
+	return append(segs, visualRow{row, start, len(line), len(segs) > 0})
 }
 
 func (m *Model) window(row int) visualRow {
@@ -40,7 +43,7 @@ func (m *Model) window(row int) visualRow {
 		x += m.cellWidth(line[end], x)
 		end++
 	}
-	return visualRow{row, start, end}
+	return visualRow{row: row, start: start, end: end}
 }
 
 func breakPoint(line []rune, start, overflow int) int {
