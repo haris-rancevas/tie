@@ -42,21 +42,33 @@ func (m *Model) settingChoiceSets() map[string][]string {
 const autoSyntaxTheme = "auto"
 
 func (m *Model) updateSettings(msg tea.Msg) tea.Cmd {
+	var cmd tea.Cmd
 	if m.settings.Update(msg) {
+		before := m.cfg.Settings
 		m.applyKeymap(m.settings.Keymap())
 		m.applySettings(m.settings.Settings())
+		cmd = repaintIfRecolored(before, m.cfg.Settings)
 	}
 	if m.settings.Closed() {
 		m.settings = nil
+	}
+	return cmd
+}
+
+func repaintIfRecolored(before, after config.Settings) tea.Cmd {
+	if before.Theme != after.Theme || before.SyntaxTheme != after.SyntaxTheme {
+		return tea.ClearScreen
 	}
 	return nil
 }
 
 func (m *Model) settingsMouse(msg tea.MouseMsg) tea.Cmd {
-	msg.X -= m.editorX() + sidebarPadding
+	msg.X -= m.settingsPageX()
 	msg.Y -= bodyTop
 	return m.updateSettings(msg)
 }
+
+func (m *Model) settingsPageX() int { return m.editorX() + sidebarPadding }
 
 func (m *Model) settingsSidebarMouse(msg tea.MouseMsg) {
 	onBack := m.onSettingsBack(msg.X, msg.Y)

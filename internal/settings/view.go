@@ -49,12 +49,10 @@ func (p *Panel) View(width, height int, focused bool) string {
 			p.addAreas(p.lines[i], y, width)
 		}
 	}
-	screen := strings.Join(out, "\n")
 	if a, shown := p.anchors[p.dropdownRow()]; shown && p.dropdown != nil {
-		p.placeDropdown(min(a.x, width-p.dropdown.menu.Width()), a.y+1, height)
-		screen = ui.Overlay(screen, p.dropdown.menu.View(), p.dropdown.menu.X, p.dropdown.menu.Y)
+		p.placeDropdown(max(0, min(a.x, width-p.dropdown.menu.Width())), a.y+1, height)
 	}
-	return screen
+	return strings.Join(out, "\n")
 }
 
 func (p *Panel) SectionsView(width, height int) string {
@@ -328,6 +326,14 @@ func (p *Panel) addAreas(l line, y, width int) {
 		return
 	}
 	p.areas = append(p.areas, area{valueStart, valueStart + 1, y, step(-1)}, area{valueEnd - 1, valueEnd, y, step(1)})
+}
+
+func (p *Panel) Dropdown() (view string, x, y int, open bool) {
+	if _, shown := p.anchors[p.dropdownRow()]; !shown || p.dropdown == nil {
+		return "", 0, 0, false
+	}
+	d := p.dropdown.menu
+	return d.View(), d.X, d.Y, true
 }
 
 func (p *Panel) dropdownRow() int {

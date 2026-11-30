@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -60,4 +61,18 @@ func TestThemeBackgroundIsPaintedEverywhere(t *testing.T) {
 	if strings.Count(inner, "\x1b[0m") != strings.Count(inner, "\x1b[0m"+background) {
 		t.Fatal("every reset inside the screen must restore the theme background")
 	}
+}
+
+func TestChangingTheThemeRepaintsTheWholeScreen(t *testing.T) {
+	m := openA(t)
+	m.Update(key(tea.KeyCtrlO))
+	m.View()
+	m.Update(key(tea.KeyDown))
+	m.Update(key(tea.KeyEnter))
+	m.View()
+	_, cmd := m.Update(key(tea.KeyDown))
+	if cmd == nil || fmt.Sprint(cmd()) != fmt.Sprint(tea.ClearScreen()) {
+		t.Fatal("a theme change should clear the screen so unchanged rows repaint")
+	}
+	defer m.applySettings(config.Default().Settings)
 }

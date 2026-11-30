@@ -498,3 +498,24 @@ func TestSettingsHideTheFooter(t *testing.T) {
 		t.Fatalf("footer should be hidden in settings: %q", statusLine(m))
 	}
 }
+
+func TestSettingsDropdownOverlaysWithoutBreakingLines(t *testing.T) {
+	m := openA(t)
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	m.Update(key(tea.KeyCtrlO))
+	m.Update(key(tea.KeyDown))
+	m.Update(key(tea.KeyEnter))
+	view := m.View()
+	if _, _, _, open := m.settings.Dropdown(); !open {
+		t.Fatal("enter on Theme should open its dropdown")
+	}
+	lines := strings.Split(view, "\n")
+	if len(lines) != 30 || !strings.Contains(ansi.Strip(view), "high-contrast") {
+		t.Fatalf("dropdown should overlay the screen:\n%s", ansi.Strip(view))
+	}
+	for i, line := range lines {
+		if w := lipgloss.Width(line); w != 100 {
+			t.Fatalf("line %d is %d wide", i, w)
+		}
+	}
+}

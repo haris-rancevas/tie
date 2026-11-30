@@ -34,6 +34,11 @@ func (m *Model) withOverlay(screen string) string {
 		return ui.Overlay(screen, m.menu.View(), m.menu.X, m.menu.Y)
 	case m.palette != nil:
 		return m.placePalette(screen)
+	case m.settings != nil:
+		if box, x, y, open := m.settings.Dropdown(); open {
+			return ui.Overlay(screen, box, min(m.settingsPageX()+x, m.w-lipgloss.Width(box)), bodyTop+y)
+		}
+		return screen
 	case m.lsp.HasPopup():
 		return m.lsp.PlacePopup(screen, m.w, menuBarHeight, m.h-1-footerGap)
 	default:
@@ -57,7 +62,7 @@ func (m *Model) mainView(bodyH int) string {
 
 func (m *Model) statusView() string {
 	if m.settings != nil {
-		return strings.Repeat(" ", m.w)
+		return lipgloss.NewStyle().Background(theme.Bg).Width(m.w).Render("")
 	}
 	if m.prompt != nil {
 		return m.prompt.View(m.w)

@@ -107,7 +107,9 @@ func (m *Model) runPaletteEntry(e palette.Entry) tea.Cmd {
 	case e.Buffer != "":
 		return m.Open(filepath.Join(m.tree.Root, e.Buffer))
 	case e.Setting != "":
+		before := m.cfg.Settings
 		m.applySettings(settings.New(m.cfg, m.settingChoiceSets()).With(e.Setting, e.Value))
+		return repaintIfRecolored(before, m.cfg.Settings)
 	case e.Line > 0:
 		m.goTo(e.Line, e.Col)
 	}

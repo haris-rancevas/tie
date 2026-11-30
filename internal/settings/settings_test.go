@@ -141,8 +141,9 @@ func TestClickingToggleArrowsFlipsIt(t *testing.T) {
 func TestChoiceOpensADropdownThatPreviewsLiveAndEscReverts(t *testing.T) {
 	p := open(t)
 	click(t, p, dropdownLabel("default"))
-	if p.dropdown == nil || !shows(p, "monokai") && !shows(p, "light") {
-		t.Fatalf("clicking the value should open its choices:\n%s", strings.Join(screen(p), "\n"))
+	box, _, _, open := p.Dropdown()
+	if !open || !strings.Contains(ansi.Strip(box), "light") || !strings.Contains(ansi.Strip(box), "dark") {
+		t.Fatalf("clicking the value should open its choices:\n%s", box)
 	}
 	if !press(p, key(tea.KeyDown)) || p.Settings().Theme != "dark" {
 		t.Fatalf("moving through choices should apply them live, theme %q", p.Settings().Theme)
