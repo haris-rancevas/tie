@@ -160,14 +160,8 @@ const wheelColumns = 5
 
 func (m *Model) Mouse(msg tea.MouseMsg) {
 	switch {
-	case msg.Button == tea.MouseButtonWheelLeft, msg.Shift && msg.Button == tea.MouseButtonWheelUp:
-		m.ScrollSideways(-wheelColumns)
-	case msg.Button == tea.MouseButtonWheelRight, msg.Shift && msg.Button == tea.MouseButtonWheelDown:
-		m.ScrollSideways(wheelColumns)
-	case msg.Button == tea.MouseButtonWheelUp:
-		m.Scroll(-3)
-	case msg.Button == tea.MouseButtonWheelDown:
-		m.Scroll(3)
+	case tea.MouseEvent(msg).IsWheel():
+		m.wheel(msg)
 	case msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft:
 		m.press(m.posAtPoint(msg.X, msg.Y), msg.Shift)
 	case msg.Action == tea.MouseActionMotion && m.dragging:
@@ -175,6 +169,21 @@ func (m *Model) Mouse(msg tea.MouseMsg) {
 		m.follow()
 	case msg.Action == tea.MouseActionRelease:
 		m.dragging = false
+	}
+}
+
+func (m *Model) wheel(msg tea.MouseMsg) {
+	sideways := msg.Shift || msg.Button == tea.MouseButtonWheelLeft || msg.Button == tea.MouseButtonWheelRight
+	back := msg.Button == tea.MouseButtonWheelUp || msg.Button == tea.MouseButtonWheelLeft
+	switch {
+	case sideways && back:
+		m.ScrollSideways(-wheelColumns)
+	case sideways:
+		m.ScrollSideways(wheelColumns)
+	case back:
+		m.Scroll(-3)
+	default:
+		m.Scroll(3)
 	}
 }
 
