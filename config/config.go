@@ -50,6 +50,7 @@ type Theme struct {
 	Foreground      string            `json:"foreground"`
 	Muted           string            `json:"muted"`
 	Accent          string            `json:"accent"`
+	Secondary       string            `json:"secondary"`
 	Selection       string            `json:"selection"`
 	SearchMatch     string            `json:"searchMatch"`
 	CursorLine      string            `json:"cursorLine"`

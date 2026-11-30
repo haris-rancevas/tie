@@ -58,3 +58,20 @@ func TestSpinnerWhileLanguageServerStarts(t *testing.T) {
 		t.Fatalf("spinner should animate: %q -> %q", first, statusLine(m))
 	}
 }
+
+func TestHeaderDiagonalsFadeFromAccentToSecondary(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+	m, _, _ := setup(t)
+	header := m.menuBarView()
+	first := header[:strings.Index(header, "╱")]
+	last := header[:strings.LastIndex(header, "╱")]
+	if colorBefore(first) == colorBefore(last) {
+		t.Fatal("diagonals should be a gradient, not one color")
+	}
+}
+
+func colorBefore(s string) string {
+	code := s[strings.LastIndex(s, "38;2;"):]
+	return code[:strings.Index(code, "m")]
+}

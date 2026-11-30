@@ -48,7 +48,7 @@ func shows(d *Dialog, text string) bool { return strings.Contains(strings.Join(s
 
 func TestShowsCategoriesSettingsAndButtons(t *testing.T) {
 	d := open(t)
-	if !shows(d, "Theme") || !shows(d, "‹ dark ›") || !shows(d, "‹ auto ›") {
+	if !shows(d, "Theme") || !shows(d, "‹ charm ›") || !shows(d, "‹ auto ›") {
 		t.Fatal("Appearance comes first with the theme pickers")
 	}
 	click(t, d, "Editor")

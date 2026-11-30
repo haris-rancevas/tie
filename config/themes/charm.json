@@ -1,0 +1,59 @@
+{
+  "background": "#201F26",
+  "panelBackground": "#201F26",
+  "border": "#3A3943",
+  "foreground": "#ECEBF0",
+  "muted": "#858392",
+  "accent": "#6B50FF",
+  "selection": "#3331B2",
+  "searchMatch": "#582238",
+  "cursorLine": "#2D2C36",
+  "error": "#EB4268",
+  "warning": "#F5EF34",
+  "statusBar": "#201F26",
+  "brightText": "#FFFAF1",
+  "darkText": "#201F26",
+  "git": {
+    "modified": {
+      "color": "#F5EF34",
+      "badge": "M"
+    },
+    "added": {
+      "color": "#00FFB2",
+      "badge": "A"
+    },
+    "untracked": {
+      "color": "#12C78F",
+      "badge": "U"
+    },
+    "deleted": {
+      "color": "#EB4268",
+      "badge": "D"
+    },
+    "renamed": {
+      "color": "#12C78F",
+      "badge": "R"
+    },
+    "conflicted": {
+      "color": "#FF388B",
+      "badge": "!"
+    }
+  },
+  "gitGutter": {
+    "added": {
+      "color": "#12C78F",
+      "glyph": "▎"
+    },
+    "modified": {
+      "color": "#6B50FF",
+      "glyph": "▎"
+    },
+    "deletedBelow": {
+      "color": "#EB4268",
+      "glyph": "▁"
+    }
+  },
+  "name": "Charm",
+  "syntaxTheme": "catppuccin-mocha",
+  "secondary": "#FF60FF"
+}

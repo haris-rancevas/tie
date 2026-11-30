@@ -24,7 +24,7 @@ func (m *Model) menuBarView() string {
 	}
 	crumb := m.breadcrumb()
 	fill := max(0, m.w-x-lipgloss.Width(crumb)-2)
-	return bar.String() + theme.TabBar.Render(" ") + theme.Diagonals.Render(strings.Repeat("╱", fill)) + theme.TabBar.Render(" ") + crumb
+	return bar.String() + theme.TabBar.Render(" ") + theme.Gradient(strings.Repeat("╱", fill)) + theme.TabBar.Render(" ") + crumb
 }
 
 func (m *Model) breadcrumb() string {

@@ -115,7 +115,7 @@ func TestThemesAndAutoSyntax(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(c.ThemeNames(), ","); got != "dark,high-contrast,light,mine,nord" {
+	if got := strings.Join(c.ThemeNames(), ","); got != "charm,dark,high-contrast,light,mine,nord" {
 		t.Fatalf("themes %s", got)
 	}
 	if c.Themes["mine"].Accent != "#ff00ff" || c.Themes["mine"].Background == "" {
@@ -128,5 +128,12 @@ func TestThemesAndAutoSyntax(t *testing.T) {
 	c.Settings.SyntaxTheme = "dracula"
 	if c.ResolvedSettings().SyntaxTheme != "dracula" {
 		t.Fatal("explicit syntax theme wins")
+	}
+}
+
+func TestCharmIsTheDefaultTheme(t *testing.T) {
+	c := Default()
+	if c.Settings.Theme != "charm" || c.ActiveTheme().Accent != "#6B50FF" {
+		t.Fatalf("default theme %q accent %q", c.Settings.Theme, c.ActiveTheme().Accent)
 	}
 }
