@@ -39,7 +39,9 @@ var segments = map[string]func(m *Model) segment{
 	"clock":       func(m *Model) segment { return plain(m.now().Format("15:04")) },
 }
 
-func plain(text string) segment { return segment{text: text, style: theme.StatusMuted} }
+func plain(text string) segment {
+	return segment{text: text, style: theme.StatusMuted.Foreground(theme.Muted)}
+}
 
 func withActiveEditor(f func(e *editor.Model) segment) func(m *Model) segment {
 	return func(m *Model) segment {
@@ -145,10 +147,6 @@ func (m *Model) renderSegments(names []string, x int) (string, []statusArea) {
 		if seg.text == "" {
 			continue
 		}
-		if len(areas) > 0 {
-			out.WriteString(theme.StatusSeparator.Render("•"))
-			x++
-		}
 		rendered := seg.style.Render(" " + seg.text + " ")
 		areas = append(areas, statusArea{tabArea{x, x + lipgloss.Width(rendered)}, seg.action})
 		out.WriteString(rendered)
@@ -159,7 +157,8 @@ func (m *Model) renderSegments(names []string, x int) (string, []statusArea) {
 
 func (m *Model) statusBarView() string {
 	layout := m.cfg.Settings.StatusBar
-	left, leftAreas := m.renderSegments(layout.Left, 0)
+	left, leftAreas := m.renderSegments(layout.Left, barPadding)
+	left = theme.StatusMuted.Render(strings.Repeat(" ", barPadding)) + left
 	rightWidth := lipgloss.Width(m.rightSegments())
 	right, rightAreas := m.renderSegments(layout.Right, max(lipgloss.Width(left), m.w-rightWidth))
 	gap := theme.StatusMuted.Render(strings.Repeat(" ", max(0, m.w-lipgloss.Width(left)-rightWidth)))

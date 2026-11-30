@@ -58,13 +58,13 @@ func TestRightClickRenameFile(t *testing.T) {
 
 func TestRightClickEmptySpaceCreatesFolderAndFile(t *testing.T) {
 	m, dir, _ := setup(t)
-	rightClick(m, 3, treeY(15))
+	rightClick(m, 3, treeY(12))
 	chooseMenuItem(t, m, m.cfg.Menus.ExplorerEmpty, "New Folder")
 	answerPrompt(t, m, "lib")
 	if !exists(filepath.Join(dir, "lib")) {
 		t.Fatal("folder not created")
 	}
-	rightClick(m, 3, treeY(15))
+	rightClick(m, 3, treeY(12))
 	chooseMenuItem(t, m, m.cfg.Menus.ExplorerEmpty, "New File")
 	answerPrompt(t, m, "lib/x.go")
 	created := filepath.Join(dir, "lib", "x.go")

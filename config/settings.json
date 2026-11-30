@@ -9,7 +9,6 @@
   "gitRefreshMs": 3000,
   "statusBar": {
     "left": [
-      "settings",
       "file",
       "cursor",
       "diagnostics",
@@ -17,12 +16,8 @@
     ],
     "right": [
       "gitBranch",
-      "lsp",
       "language",
-      "lineEnding",
-      "encoding",
-      "palette",
-      "clock"
+      "lsp"
     ]
   },
   "showIgnoredFiles": false,

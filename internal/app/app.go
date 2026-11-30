@@ -85,13 +85,16 @@ const (
 	sidebarPadding = 2
 	paneGap        = 3
 	tabBarHeight   = 2
-	treeTop        = menuBarHeight + 1
-	editorTop      = menuBarHeight + tabBarHeight
+	headerGap      = 1
+	footerGap      = 1
+	bodyTop        = menuBarHeight + headerGap
+	treeTop        = bodyTop + 1
+	editorTop      = bodyTop + tabBarHeight
 )
 
 func (m *Model) editorX() int { return m.sidebarWidth() + paneGap }
 
-func (m *Model) bodyHeight() int { return m.h - menuBarHeight - 1 }
+func (m *Model) bodyHeight() int { return m.h - bodyTop - footerGap - 1 }
 
 func (m *Model) activeEditor() *editor.Model {
 	if len(m.tabs) == 0 {

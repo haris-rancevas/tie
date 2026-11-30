@@ -14,18 +14,6 @@ import (
 
 func screenLines(m *Model) []string { return strings.Split(ansi.Strip(m.View()), "\n") }
 
-func TestHeaderShowsBreadcrumbWithoutProjectName(t *testing.T) {
-	m, dir, _ := setup(t)
-	os.MkdirAll(filepath.Join(dir, "pkg", "util"), 0o755)
-	path := filepath.Join(dir, "pkg", "util", "strings.go")
-	os.WriteFile(path, []byte("package util\n"), 0o644)
-	m.Open(path)
-	top := screenLines(m)[0]
-	if !strings.Contains(top, "pkg › util › strings.go") || strings.Contains(top, filepath.Base(dir)) {
-		t.Fatalf("header %q", top)
-	}
-}
-
 func TestHoveringAMenuTitleHighlightsIt(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
@@ -34,14 +22,6 @@ func TestHoveringAMenuTitleHighlightsIt(t *testing.T) {
 	m.Update(mouseAt(2, 0, tea.MouseActionMotion, tea.MouseButtonNone))
 	if m.menuBarView() == before {
 		t.Fatal("hovered title should be highlighted")
-	}
-}
-
-func TestFooterSegmentsAreSeparated(t *testing.T) {
-	m := openA(t)
-	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
-	if line := statusLine(m); !strings.Contains(line, "a.txt • Ln 1, Col 1") {
-		t.Fatalf("status %q", line)
 	}
 }
 
@@ -59,22 +39,6 @@ func TestSpinnerWhileLanguageServerStarts(t *testing.T) {
 	}
 }
 
-func TestHeaderDiagonalsFadeFromAccentToSecondary(t *testing.T) {
-	lipgloss.SetColorProfile(termenv.TrueColor)
-	defer lipgloss.SetColorProfile(termenv.Ascii)
-	m, _, _ := setup(t)
-	header := m.menuBarView()
-	first := header[:strings.Index(header, "╱")]
-	last := header[:strings.LastIndex(header, "╱")]
-	if colorBefore(first) == colorBefore(last) {
-		t.Fatal("diagonals should be a gradient, not one color")
-	}
-}
-
-func colorBefore(s string) string {
-	code := s[strings.LastIndex(s, "38;2;"):]
-	return code[:strings.Index(code, "m")]
-}
 
 func TestActiveTabHasAnAccentBarBelowIt(t *testing.T) {
 	m := openTwoTabs(t)
@@ -93,7 +57,7 @@ func TestActiveTabHasAnAccentBarBelowIt(t *testing.T) {
 
 func TestPanesAreSeparatedBySpaceNotALine(t *testing.T) {
 	m := openA(t)
-	for _, line := range screenLines(m)[editorY(0) : m.h-1] {
+	for _, line := range screenLines(m)[editorY(0) : m.h-2] {
 		if strings.Contains(line, "│") {
 			t.Fatalf("divider line found: %q", line)
 		}
@@ -102,8 +66,39 @@ func TestPanesAreSeparatedBySpaceNotALine(t *testing.T) {
 
 func TestSidebarStartsWithAFilesLabel(t *testing.T) {
 	m, _, _ := setup(t)
-	label := screenLines(m)[menuBarHeight]
+	label := screenLines(m)[bodyTop]
 	if !strings.HasPrefix(label, "  Files ─") {
 		t.Fatalf("label row %q", label)
+	}
+}
+
+func TestHeaderIsJustTheMenuWords(t *testing.T) {
+	m := openA(t)
+	if top := strings.TrimSpace(screenLines(m)[0]); top != "File  Edit  View  Go  Help" {
+		t.Fatalf("header %q", top)
+	}
+}
+
+func TestFooterIsQuietText(t *testing.T) {
+	m := openA(t)
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
+	line := statusLine(m)
+	if !strings.Contains(line, "a.txt  Ln 1, Col 1") {
+		t.Fatalf("status %q", line)
+	}
+	for _, clutter := range []string{"•", "⚙", "UTF-8", "Palette"} {
+		if strings.Contains(line, clutter) {
+			t.Errorf("footer still shows %q", clutter)
+		}
+	}
+}
+
+func TestBarsHaveABlankRowBetweenThemAndTheBody(t *testing.T) {
+	m := openA(t)
+	lines := screenLines(m)
+	for _, row := range []int{menuBarHeight, m.h - 2} {
+		if strings.TrimSpace(lines[row]) != "" {
+			t.Errorf("row %d should be blank: %q", row, lines[row])
+		}
 	}
 }

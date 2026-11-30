@@ -20,7 +20,7 @@ func (m *Model) View() string {
 	main := lipgloss.NewStyle().Width(m.w - m.editorX()).Height(bodyH).MaxWidth(m.w - m.editorX()).MaxHeight(bodyH).
 		Render(m.mainView(bodyH))
 	body := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, main)
-	return theme.PaintBackground(m.withOverlay(lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), body, m.statusView())))
+	return theme.PaintBackground(m.withOverlay(lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), "", body, "", m.statusView())))
 }
 
 func (m *Model) withOverlay(screen string) string {

@@ -176,6 +176,8 @@ func (m *Model) regionAt(x, y int) region {
 		return regionStatusBar
 	case y < menuBarHeight:
 		return regionMenuBar
+	case y < bodyTop, y >= m.h-1-footerGap:
+		return regionEmpty
 	case x < m.editorX():
 		return regionTree
 	case y < editorTop:

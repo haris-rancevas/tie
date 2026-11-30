@@ -4,20 +4,18 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/lucasb-eyer/go-colorful"
 
 	"ide/config"
 )
 
 var (
 	Bg, PanelBg, Border, Fg, Muted, Accent lipgloss.Color
-	Secondary, Success                     lipgloss.Color
+	Success                                lipgloss.Color
 	SelBg, MatchBg, CursorRow              lipgloss.Color
 	ErrorFg, WarnFg                        lipgloss.Color
 	Gutter, GutterActive                   lipgloss.Style
 	TreeSel, TreeHover                     lipgloss.Style
 	TabBar, Tab, TabActive, TabHover       lipgloss.Style
-	StatusSeparator                        lipgloss.Style
 	Status, StatusMuted, Prompt            lipgloss.Style
 )
 
@@ -29,7 +27,7 @@ func Apply(t config.Theme) {
 	Generation++
 	Bg, PanelBg, Border = lipgloss.Color(t.Background), lipgloss.Color(t.PanelBackground), lipgloss.Color(t.Border)
 	Fg, Muted, Accent = lipgloss.Color(t.Foreground), lipgloss.Color(t.Muted), lipgloss.Color(t.Accent)
-	Secondary, Success = orAccent(t.Secondary), orAccent(t.Success)
+	Success = orAccent(t.Success)
 	SelBg, MatchBg, CursorRow = lipgloss.Color(t.Selection), lipgloss.Color(t.SearchMatch), lipgloss.Color(t.CursorLine)
 	ErrorFg, WarnFg = lipgloss.Color(t.Error), lipgloss.Color(t.Warning)
 	bright, dark, statusBg := lipgloss.Color(t.BrightText), lipgloss.Color(t.DarkText), lipgloss.Color(t.StatusBar)
@@ -44,7 +42,6 @@ func Apply(t config.Theme) {
 	TabHover = lipgloss.NewStyle().Foreground(Fg)
 	Status = lipgloss.NewStyle().Background(Accent).Foreground(dark)
 	StatusMuted = lipgloss.NewStyle().Background(statusBg).Foreground(Fg)
-	StatusSeparator = StatusMuted.Foreground(Border)
 	Prompt = lipgloss.NewStyle().Background(statusBg).Foreground(bright)
 	git, gitGutter = t.Git, t.GitGutter
 }
@@ -73,18 +70,6 @@ func PaintBackground(screen string) string {
 	}
 	background := "\x1b[" + sequence + "m"
 	return background + strings.ReplaceAll(screen, reset, reset+background) + reset
-}
-
-func Gradient(text string) string {
-	from, _ := colorful.Hex(string(Accent))
-	to, _ := colorful.Hex(string(Secondary))
-	runes := []rune(text)
-	var out strings.Builder
-	for i, r := range runes {
-		step := float64(i) / float64(max(1, len(runes)-1))
-		out.WriteString(TabBar.Foreground(lipgloss.Color(from.BlendHcl(to, step).Clamped().Hex())).Render(string(r)))
-	}
-	return out.String()
 }
 
 func orAccent(color string) lipgloss.Color {

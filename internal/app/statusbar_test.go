@@ -29,7 +29,7 @@ func TestStatusBarShowsFileFacts(t *testing.T) {
 	m := openA(t)
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 	line := statusLine(m)
-	for _, want := range []string{"a.txt", "Ln 1, Col 1", "UTF-8", "LF", "plaintext"} {
+	for _, want := range []string{"a.txt", "Ln 1, Col 1", "plaintext"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("status bar %q lacks %q", line, want)
 		}
@@ -38,6 +38,7 @@ func TestStatusBarShowsFileFacts(t *testing.T) {
 
 func TestClickingLineEndingConvertsToCRLF(t *testing.T) {
 	m := openA(t)
+	m.cfg.Settings.StatusBar.Right = append(m.cfg.Settings.StatusBar.Right, "lineEnding")
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 	clickStatus(t, m, " LF ")
 	if got := m.activeEditor().Buf.String(); got != "hello foo\r\n" {

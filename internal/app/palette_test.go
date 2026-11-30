@@ -34,16 +34,11 @@ func TestPaletteRunsCommands(t *testing.T) {
 	}
 }
 
-func TestPaletteButtonAndGoToLine(t *testing.T) {
+func TestGoToLine(t *testing.T) {
 	m, dir, _ := setup(t)
 	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("1\n2\n3\n"), 0o644)
 	m.Update(key(tea.KeyEnter))
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
-	clickStatus(t, m, "Palette")
-	if m.palette == nil {
-		t.Fatal("palette button should open the palette")
-	}
-	m.Update(key(tea.KeyEsc))
 	m.runAction("goToLine")
 	typeInto(m, "3")
 	m.Update(key(tea.KeyEnter))

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"path/filepath"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -10,30 +9,23 @@ import (
 	"ide/internal/theme"
 )
 
-const menuBarHeight = 1
+const (
+	menuBarHeight = 1
+	barPadding    = 1
+)
 
 func (m *Model) menuBarView() string {
 	var bar strings.Builder
 	m.menuTitleAreas = make([]tabArea, len(m.cfg.Menus.MenuBar))
-	x := 0
+	x := barPadding
+	bar.WriteString(strings.Repeat(" ", barPadding))
 	for i, menu := range m.cfg.Menus.MenuBar {
 		label := m.menuTitleStyle(i).Render(" " + menu.Title + " ")
 		m.menuTitleAreas[i] = tabArea{x, x + lipgloss.Width(label)}
 		bar.WriteString(label)
 		x += lipgloss.Width(label)
 	}
-	crumb := m.breadcrumb()
-	fill := max(0, m.w-x-lipgloss.Width(crumb)-2)
-	return bar.String() + theme.TabBar.Render(" ") + theme.Gradient(strings.Repeat("╱", fill)) + theme.TabBar.Render(" ") + crumb
-}
-
-func (m *Model) breadcrumb() string {
-	e := m.activeEditor()
-	if e == nil {
-		return ""
-	}
-	parts := strings.Split(filepath.ToSlash(m.rel(e.Path)), "/")
-	return theme.TabBar.Foreground(theme.Muted).Render(strings.Join(parts, " › ") + " ")
+	return bar.String() + strings.Repeat(" ", max(0, m.w-x))
 }
 
 func (m *Model) menuTitleStyle(i int) lipgloss.Style {
@@ -41,9 +33,9 @@ func (m *Model) menuTitleStyle(i int) lipgloss.Style {
 	case m.openMenuTitle:
 		return theme.TreeSel
 	case m.menuHover:
-		return theme.TreeHover.Foreground(theme.Fg)
+		return theme.Tab.Foreground(theme.Fg)
 	}
-	return theme.Tab.Foreground(theme.Fg)
+	return theme.Tab
 }
 
 func (m *Model) menuTitleAt(x int) (int, bool) {

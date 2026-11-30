@@ -19,7 +19,7 @@ type fakeClip struct{ s string }
 func (f *fakeClip) ReadAll() (string, error) { return f.s, nil }
 func (f *fakeClip) WriteAll(s string) error  { f.s = s; return nil }
 
-const tabBarY = menuBarHeight
+const tabBarY = bodyTop
 
 func treeY(row int) int { return treeTop + row }
 
@@ -250,15 +250,6 @@ func TestCtrlOOpensSettingsAndEscClosesIt(t *testing.T) {
 	m.Update(key(tea.KeyEsc))
 	if m.settings != nil || strings.Contains(m.View(), "Sidebar width") {
 		t.Fatal("esc should close settings")
-	}
-}
-
-func TestClickingGearOpensSettings(t *testing.T) {
-	m := openA(t)
-	m.View()
-	m.Update(mouseAt(1, 19, tea.MouseActionPress, tea.MouseButtonLeft))
-	if m.settings == nil {
-		t.Fatal("gear click should open settings")
 	}
 }
 
