@@ -1,6 +1,8 @@
 package app
 
 import (
+	"time"
+
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
@@ -20,6 +22,9 @@ func (m *Model) tabMouse(msg tea.MouseMsg, pending string) {
 	case tabs.CloseRequested:
 		m.closeTab(i, pending)
 	case tabs.Selected:
+		if m.tabClicks.Register(i, time.Now(), m.cfg.Settings.MultiClick()) {
+			m.tabs.Pin(i)
+		}
 		m.setFocus(focusEditor)
 	}
 }

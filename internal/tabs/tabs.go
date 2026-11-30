@@ -35,13 +35,14 @@ type Bar struct {
 	Active  int
 	hover   int
 	dragged int
+	preview int
 	offset  int
 	follow  bool
 	width   int
 	spans   []ui.Span
 }
 
-func New() *Bar { return &Bar{hover: none, dragged: none, follow: true} }
+func New() *Bar { return &Bar{hover: none, dragged: none, preview: none, follow: true} }
 
 func (b *Bar) Current() *editor.Model {
 	if len(b.Editors) == 0 {
@@ -55,6 +56,26 @@ func (b *Bar) Add(e *editor.Model) {
 	b.Active = len(b.Editors) - 1
 }
 
+func (b *Bar) AddPreview(e *editor.Model) (replaced *editor.Model) {
+	if b.preview == none {
+		b.Add(e)
+		b.preview = b.Active
+		return nil
+	}
+	replaced = b.Editors[b.preview]
+	b.Editors[b.preview] = e
+	b.Active = b.preview
+	return replaced
+}
+
+func (b *Bar) IsPreview(i int) bool { return i == b.preview && i != none }
+
+func (b *Bar) Pin(i int) {
+	if b.IsPreview(i) {
+		b.preview = none
+	}
+}
+
 func (b *Bar) Find(path string) (int, bool) {
 	i := slices.IndexFunc(b.Editors, func(e *editor.Model) bool { return e.Path == path })
 	return i, i >= 0
@@ -62,6 +83,12 @@ func (b *Bar) Find(path string) (int, bool) {
 
 func (b *Bar) Remove(i int) {
 	b.Editors = slices.Delete(b.Editors, i, i+1)
+	switch {
+	case b.preview == i:
+		b.preview = none
+	case b.preview > i:
+		b.preview--
+	}
 	if b.Active >= i {
 		b.Active = max(0, b.Active-1)
 	}
@@ -115,6 +142,9 @@ func (b *Bar) Label(i int) string {
 	e := b.Editors[i]
 	style := b.style(i)
 	name := style.Render(" " + filepath.Base(e.Path) + editor.UnsavedMark(e.Buf.Dirty))
+	if b.IsPreview(i) {
+		name += lipgloss.NewStyle().Foreground(theme.Muted).Render(" " + icons.UI().PreviewTab)
+	}
 	return " " + icons.For(e.Path, false, false).Render(style.GetBackground()) + name + " " + b.closeMark(i) + labelPadding
 }
 
@@ -179,6 +209,11 @@ func (b *Bar) Drag(msg tea.MouseMsg, x int) {
 }
 
 func (b *Bar) move(from, to int) {
+	if b.preview == from {
+		b.preview = to
+	} else if b.preview != none {
+		b.preview = slices.Index(slices.Insert(slices.Delete(slices.Clone(b.Editors), from, from+1), to, b.Editors[from]), b.Editors[b.preview])
+	}
 	e := b.Editors[from]
 	b.Editors = slices.Insert(slices.Delete(b.Editors, from, from+1), to, e)
 	b.Active, b.dragged, b.follow = to, to, true

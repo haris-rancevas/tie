@@ -59,10 +59,15 @@ func TestOpenEditSaveQuitGuard(t *testing.T) {
 	}
 }
 
+func keepFromTree(m *Model, row int) {
+	m.Update(click(3, treeY(row)))
+	m.Update(click(3, treeY(row)))
+}
+
 func TestMouseTreeAndTabs(t *testing.T) {
 	m, _, _ := setup(t)
-	m.Update(click(3, treeY(0)))
-	m.Update(click(3, treeY(1)))
+	keepFromTree(m, 0)
+	keepFromTree(m, 1)
 	if len(m.tabs.Editors) != 2 || m.tabs.Active != 1 {
 		t.Fatalf("tabs %d active %d", len(m.tabs.Editors), m.tabs.Active)
 	}
@@ -255,8 +260,8 @@ func TestGlobalShortcutsComeFromKeymap(t *testing.T) {
 
 func openTwoTabs(t *testing.T) *Model {
 	m, _, _ := setup(t)
-	m.Update(click(3, treeY(0)))
-	m.Update(click(3, treeY(1)))
+	keepFromTree(m, 0)
+	keepFromTree(m, 1)
 	m.View()
 	return m
 }
@@ -528,5 +533,41 @@ func TestSettingsModalBorderFollowsTheTheme(t *testing.T) {
 	m.applySettings(nord)
 	if view := m.View(); !strings.Contains(view, "136;192;208") {
 		t.Fatal("the modal border should use the nord accent")
+	}
+}
+
+func TestSingleClicksInTheTreeShareOnePreviewTab(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(click(3, treeY(0)))
+	m.Update(click(3, treeY(1)))
+	if len(m.tabs.Editors) != 1 || !m.tabs.IsPreview(0) || filepath.Base(m.activeEditor().Path) != "b.txt" {
+		t.Fatalf("tabs %s, preview %v", tabNames(m), m.tabs.IsPreview(0))
+	}
+	m.View()
+	if !strings.Contains(screenLines(m)[0], icons.UI().PreviewTab) {
+		t.Fatal("the preview tab shows its icon")
+	}
+}
+
+func TestDoubleClickingAPreviewTabKeepsIt(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(click(3, treeY(0)))
+	m.View()
+	m.Update(click(tabCenter(m, 0), tabBarY))
+	m.Update(click(tabCenter(m, 0), tabBarY))
+	m.Update(click(3, treeY(1)))
+	if len(m.tabs.Editors) != 2 {
+		t.Fatalf("double-clicking the tab should keep it: %s", tabNames(m))
+	}
+}
+
+func TestTypingKeepsThePreviewTab(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(click(3, treeY(0)))
+	m.Update(click(textCell(m, 0, 0)))
+	m.Update(key(tea.KeyRunes, 'x'))
+	m.Update(click(3, treeY(1)))
+	if len(m.tabs.Editors) != 2 || m.tabs.IsPreview(0) {
+		t.Fatalf("an edited preview should become a normal tab: %s", tabNames(m))
 	}
 }

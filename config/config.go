@@ -85,26 +85,27 @@ type Icons struct {
 }
 
 type UIIcons struct {
-	Files     string `json:"files"`
-	Settings  string `json:"settings"`
-	Close     string `json:"close"`
-	Palette   string `json:"palette"`
-	Clock     string `json:"clock"`
-	Errors    string `json:"errors"`
-	Warnings  string `json:"warnings"`
-	Branch    string `json:"branch"`
-	Resize    string `json:"resize"`
-	Grip      string `json:"grip"`
-	Running   string `json:"running"`
-	TabClose  string `json:"tabClose"`
-	Check     string `json:"check"`
-	Unchecked string `json:"unchecked"`
-	Preview   string `json:"preview"`
-	Code      string `json:"code"`
-	Back      string `json:"back"`
-	Dropdown  string `json:"dropdown"`
-	Rule      string `json:"rule"`
-	Copy      string `json:"copy"`
+	Files      string `json:"files"`
+	Settings   string `json:"settings"`
+	Close      string `json:"close"`
+	Palette    string `json:"palette"`
+	Clock      string `json:"clock"`
+	Errors     string `json:"errors"`
+	Warnings   string `json:"warnings"`
+	Branch     string `json:"branch"`
+	Resize     string `json:"resize"`
+	Grip       string `json:"grip"`
+	Running    string `json:"running"`
+	TabClose   string `json:"tabClose"`
+	Check      string `json:"check"`
+	Unchecked  string `json:"unchecked"`
+	Preview    string `json:"preview"`
+	Code       string `json:"code"`
+	Back       string `json:"back"`
+	Dropdown   string `json:"dropdown"`
+	Rule       string `json:"rule"`
+	Copy       string `json:"copy"`
+	PreviewTab string `json:"previewTab"`
 }
 
 type FileType struct {

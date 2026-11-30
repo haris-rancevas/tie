@@ -61,6 +61,8 @@ type Model struct {
 	pointer              string
 	recent               []string
 	toast                toast.Toast
+	treeClicks           ui.DoubleClick
+	tabClicks            ui.DoubleClick
 	cfg                  *config.Config
 	startup              tea.Cmd
 	settings             *settings.Panel
@@ -119,15 +121,22 @@ func (m *Model) resize() {
 	}
 }
 
-func (m *Model) Open(path string) tea.Cmd {
+func (m *Model) Open(path string) tea.Cmd { return m.open(path, false) }
+
+func (m *Model) openPreview(path string) tea.Cmd { return m.open(path, true) }
+
+func (m *Model) open(path string, preview bool) tea.Cmd {
 	m.settings = nil
 	if i, open := m.tabs.Find(path); open {
 		m.tabs.Active = i
+		if !preview {
+			m.tabs.Pin(i)
+		}
 		m.setFocus(focusEditor)
 		m.rememberRecent(path)
 		return nil
 	}
-	if err := m.load(path); err != nil {
+	if err := m.load(path, preview); err != nil {
 		m.status = err.Error()
 		return nil
 	}
@@ -137,7 +146,7 @@ func (m *Model) Open(path string) tea.Cmd {
 	return tea.Batch(m.lsp.Opened(e), refreshGitLines(e))
 }
 
-func (m *Model) load(path string) error {
+func (m *Model) load(path string, preview bool) error {
 	info, err := os.Stat(path)
 	if err != nil {
 		return err
@@ -153,11 +162,28 @@ func (m *Model) load(path string) error {
 		return fmt.Errorf("%s looks binary, not opened", filepath.Base(path))
 	}
 	e := editor.New(path, string(data), m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
-	m.tabs.Add(e)
+	if replaced := m.addTab(e, preview); replaced != nil {
+		m.lsp.Forget(replaced)
+		m.previews.Forget(replaced)
+	}
 	m.previews.Opened(e)
 	m.resize()
 	m.setFocus(focusEditor)
 	return nil
+}
+
+func (m *Model) addTab(e *editor.Model, preview bool) (replaced *editor.Model) {
+	if preview {
+		return m.tabs.AddPreview(e)
+	}
+	m.tabs.Add(e)
+	return nil
+}
+
+func (m *Model) pinEditedPreview() {
+	if e := m.activeEditor(); e != nil && e.Buf.Dirty {
+		m.tabs.Pin(m.tabs.Active)
+	}
 }
 
 func (m *Model) save(e *editor.Model) tea.Cmd {
@@ -220,6 +246,7 @@ func (m *Model) Init() tea.Cmd {
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
+	m.pinEditedPreview()
 	m.lsp.Sync(m.tabs.Editors)
 	m.followActiveTab()
 	return m, cmd

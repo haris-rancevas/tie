@@ -2,6 +2,7 @@ package tabs
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 
 	"ide/config"
 	"ide/internal/editor"
+	"ide/internal/icons"
 )
 
 const barWidth = 40
@@ -54,5 +56,41 @@ func TestScrollStopsAtTheEdges(t *testing.T) {
 	}
 	if view := ansi.Strip(b.View(barWidth)); !strings.Contains(view, "file00.go") || len([]rune(view)) != barWidth {
 		t.Fatalf("scrolling far left should stop at the first tab: %q", view)
+	}
+}
+
+func newEditor(name string) *editor.Model {
+	return editor.New(name, "", config.Default().ResolvedSettings(), nil)
+}
+
+func TestPreviewTabIsReplacedUntilPinned(t *testing.T) {
+	b := barWithTabs(1)
+	first := newEditor("a.go")
+	if replaced := b.AddPreview(first); replaced != nil || !b.IsPreview(b.Active) {
+		t.Fatal("the first preview opens a new tab")
+	}
+	if !strings.Contains(b.Label(b.Active), icons.UI().PreviewTab) || strings.Contains(b.Label(0), icons.UI().PreviewTab) {
+		t.Fatal("only the preview tab shows the preview icon")
+	}
+	if replaced := b.AddPreview(newEditor("b.go")); replaced != first || len(b.Editors) != 2 {
+		t.Fatalf("the next preview replaces it, %d tabs", len(b.Editors))
+	}
+	b.Pin(b.Active)
+	b.AddPreview(newEditor("c.go"))
+	if len(b.Editors) != 3 {
+		t.Fatal("after pinning, a new preview gets its own tab")
+	}
+}
+
+func TestPreviewIndexFollowsClosedTabs(t *testing.T) {
+	b := barWithTabs(2)
+	b.AddPreview(newEditor("p.go"))
+	b.Remove(0)
+	if !b.IsPreview(1) || filepath.Base(b.Editors[1].Path) != "p.go" {
+		t.Fatal("closing a tab before the preview keeps the preview marked")
+	}
+	b.Remove(1)
+	if b.IsPreview(0) {
+		t.Fatal("closing the preview clears it")
 	}
 }

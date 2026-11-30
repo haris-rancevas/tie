@@ -1,6 +1,8 @@
 package app
 
 import (
+	"time"
+
 	"ide/internal/ui"
 	"regexp"
 	"strings"
@@ -362,7 +364,11 @@ func (m *Model) treeMouse(msg tea.MouseMsg) tea.Cmd {
 		m.openExplorerMenu(msg)
 	case ui.IsLeftClick(msg):
 		m.setFocus(focusTree)
-		return m.openIfFile(m.tree.Activate(m.tree.NodeAt(row)))
+		node := m.tree.NodeAt(row)
+		double := m.treeClicks.Register(node, time.Now(), m.cfg.Settings.MultiClick())
+		if path := m.tree.Activate(node); path != "" {
+			return m.open(path, !double)
+		}
 	}
 	return nil
 }
