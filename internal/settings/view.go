@@ -91,9 +91,7 @@ func (p *Panel) layout(width int, focused bool) []line {
 			afterGroup = true
 		case rowSetting:
 			if len(lines) > len(header) {
-				lines = append(lines, blankLines(itemGap)...)
 				lines = append(lines, p.rule(width))
-				lines = append(lines, blankLines(itemGap)...)
 			}
 			lines = append(lines, p.settingBlock(i, r, width, p.valueColumn(section), focused)...)
 			continue
@@ -202,7 +200,7 @@ func (p *Panel) settingBlock(i int, r row, width, valueWidth int, focused bool) 
 	if textWidth < minTextColumn {
 		return p.stackedBlock(i, r, width, style)
 	}
-	texts := []string{style.Render(r.item.Label), ""}
+	texts := []string{style.Render(r.item.Label)}
 	for _, text := range wrap(r.item.Description, textWidth) {
 		texts = append(texts, muted(text))
 	}
@@ -225,7 +223,6 @@ func (p *Panel) stackedBlock(i int, r row, width int, style lipgloss.Style) []li
 	value := p.valueLabel(r.item)
 	labelWidth := max(0, width-2*sideMargin-columnGap-lipgloss.Width(value))
 	block := []line{{margin + style.Render(fit(r.item.Label, labelWidth)) + strings.Repeat(" ", columnGap) + style.Render(value) + margin, i, true}}
-	block = append(block, line{"", i, false})
 	for _, text := range wrap(r.item.Description, width-2*sideMargin) {
 		block = append(block, line{margin + muted(text), i, false})
 	}

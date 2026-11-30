@@ -85,15 +85,15 @@ func openKeybindings(t *testing.T) *Panel {
 	return p
 }
 
-func TestEverySettingShowsItsDescriptionWithSpaceBetween(t *testing.T) {
+func TestEverySettingShowsItsDescriptionWithARuleBetween(t *testing.T) {
 	p := open(t)
 	if !shows(p, "Colors for the whole editor") || !shows(p, "Color scheme used to highlight") {
 		t.Fatal("all descriptions should show without selecting")
 	}
 	lines := screen(p)
 	syntax := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Syntax theme") })
-	if strings.TrimSpace(lines[syntax-1]) != "" {
-		t.Fatalf("settings should be separated by a blank line:\n%s", strings.Join(lines, "\n"))
+	if !strings.Contains(lines[syntax-1], icons.UI().Rule) || strings.TrimSpace(lines[syntax-2]) == "" {
+		t.Fatalf("settings should be separated by just a faint rule:\n%s", strings.Join(lines, "\n"))
 	}
 }
 
@@ -240,7 +240,7 @@ func TestValueSitsBesideItsLabelAndDescriptionBlock(t *testing.T) {
 	lines := screen(p)
 	label := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Theme") && !strings.Contains(l, "Syntax") })
 	value := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "default") && !strings.Contains(l, "Theme") })
-	descriptionEnd := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Syntax theme") }) - 2*itemGap - 2
+	descriptionEnd := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Syntax theme") }) - 2
 	if value < label || value > descriptionEnd {
 		t.Fatalf("value row %d should be within the block %d..%d:\n%s", value, label, descriptionEnd, strings.Join(lines, "\n"))
 	}
