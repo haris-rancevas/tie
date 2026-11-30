@@ -159,3 +159,16 @@ func (m *Model) CursorScreen() (x, y int) {
 	seg := m.segmentAt(cursor)
 	return m.GutterWidth() + m.widthBetween(m.Buf.Lines[c.Row], seg.start, c.Col), m.distance(m.top, cursor, m.h)
 }
+
+func (m *Model) HiddenAbove() bool { return m.top != (vpos{}) }
+
+func (m *Model) HiddenBelow() bool {
+	v, shown := m.top, 1
+	for next, ok := m.next(v); ok; next, ok = m.next(v) {
+		if shown == m.h {
+			return true
+		}
+		v, shown = next, shown+1
+	}
+	return false
+}

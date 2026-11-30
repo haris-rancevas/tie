@@ -84,6 +84,10 @@ func (p *Pane) View(e *editor.Model, width, height int) string {
 	return lipgloss.NewStyle().Width(width).MaxWidth(width).Render(strings.Join(out, "\n"))
 }
 
+func (p *Pane) HiddenAbove() bool { return p.top > 0 }
+
+func (p *Pane) HiddenBelow(height int) bool { return p.top+height < len(p.lines) }
+
 func (p *Pane) scroll(by, height int) {
 	p.top = max(0, min(p.top+by, len(p.lines)-height))
 }

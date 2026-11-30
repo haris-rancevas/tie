@@ -127,7 +127,7 @@ func (b *Bar) View(width int) string {
 	}
 	visible := ansi.Cut(strip.String(), b.offset, b.offset+b.width)
 	visible += strings.Repeat(" ", max(0, b.width-lipgloss.Width(visible)))
-	return fadeEdges(visible, b.width, b.offset > 0, b.offset+b.width < x)
+	return ui.FadeEdges(visible, b.width, b.offset > 0, b.offset+b.width < x)
 }
 
 func (b *Bar) keepInView(total int) {

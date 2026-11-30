@@ -7,12 +7,14 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
+
+	"ide/internal/ui"
 )
 
 func TestEdgesFadeOnlyWhereTabsAreHidden(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
-	faintest, _ := fadeColor(0)
+	faintest, _ := ui.FadeColor(0, ui.FadeWidth)
 	mark := lipgloss.NewStyle().Foreground(faintest).Render("x")
 	sequence := mark[:strings.Index(mark, "x")]
 	faded := func(view string) (left, right bool) {

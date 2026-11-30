@@ -407,3 +407,20 @@ func TestDefinitionLinkIsUnderlined(t *testing.T) {
 		t.Fatal("clearing the link restores the line")
 	}
 }
+
+func TestHiddenAboveAndBelowFollowTheScroll(t *testing.T) {
+	m := New("a.txt", strings.Repeat("line\n", 30), config.Default().Settings, config.Default().Keymap.Editor)
+	m.SetSize(40, 10)
+	if m.HiddenAbove() || !m.HiddenBelow() {
+		t.Fatal("at the top only the end is hidden")
+	}
+	m.Scroll(100)
+	if !m.HiddenAbove() || m.HiddenBelow() {
+		t.Fatal("at the bottom only the start is hidden")
+	}
+	short := New("b.txt", "one\ntwo\n", config.Default().Settings, config.Default().Keymap.Editor)
+	short.SetSize(40, 10)
+	if short.HiddenAbove() || short.HiddenBelow() {
+		t.Fatal("a file that fits hides nothing")
+	}
+}

@@ -64,9 +64,12 @@ func (m *Model) editorArea(e *editor.Model, width, height int) string {
 	case m.viewer(e) != nil:
 		return m.viewer(e).View(width, height)
 	case m.preview(e) != nil:
-		return m.preview(e).View(e, width, height)
+		p := m.preview(e)
+		view := p.View(e, width, height)
+		return ui.FadeRows(view, p.HiddenAbove(), p.HiddenBelow(height), ui.NoRow)
 	}
-	return e.View(m.focus != focusTree)
+	_, cursorRow := e.CursorScreen()
+	return ui.FadeRows(e.View(m.focus != focusTree), e.HiddenAbove(), e.HiddenBelow(), cursorRow)
 }
 
 func (m *Model) statusView() string {
