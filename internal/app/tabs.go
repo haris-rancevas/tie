@@ -20,7 +20,11 @@ func (a tabArea) contains(x int) bool { return x >= a.start && x < a.end }
 func (a tabArea) isCloseArea(x int) bool { return x >= a.end-closeAreaWidth }
 
 func (m *Model) tabBar() string {
-	width := m.w - m.editorX()
+	if len(m.tabs) == 0 {
+		m.tabAreas = nil
+		return ""
+	}
+	width := m.w - m.tabsX()
 	labels := make([]string, len(m.tabs))
 	for i := range m.tabs {
 		labels[i] = m.tabLabel(i)
@@ -34,15 +38,7 @@ func (m *Model) tabBar() string {
 		bar.WriteString(labels[i])
 		x += w
 	}
-	return bar.String() + strings.Repeat(" ", width-x) + "\n" + m.accentBar(width)
-}
-
-func (m *Model) accentBar(width int) string {
-	active := m.tabAreas[m.active]
-	nameWidth := active.end - active.start - closeAreaWidth
-	return strings.Repeat(" ", active.start) +
-		lipgloss.NewStyle().Foreground(theme.Accent).Render(strings.Repeat("━", nameWidth)) +
-		strings.Repeat(" ", max(0, width-active.start-nameWidth))
+	return bar.String() + strings.Repeat(" ", max(0, width-x))
 }
 
 func (m *Model) tabLabel(i int) string {
@@ -79,7 +75,7 @@ func firstVisibleTab(labels []string, active, width int) int {
 }
 
 func (m *Model) tabAt(screenX int) (int, bool) {
-	x := screenX - m.editorX()
+	x := screenX - m.tabsX()
 	for i, area := range m.tabAreas {
 		if area.contains(x) {
 			return i, true
@@ -95,7 +91,7 @@ func (m *Model) tabMouse(msg tea.MouseMsg, pending string) {
 		return
 	}
 	switch {
-	case msg.Button == tea.MouseButtonMiddle, m.tabAreas[i].isCloseArea(msg.X - m.editorX()):
+	case msg.Button == tea.MouseButtonMiddle, m.tabAreas[i].isCloseArea(msg.X - m.tabsX()):
 		m.closeTab(i, pending)
 	case msg.Button == tea.MouseButtonLeft:
 		m.active, m.draggedTab = i, i

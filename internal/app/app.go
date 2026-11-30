@@ -53,6 +53,7 @@ type Model struct {
 	lastIgnored          map[string]bool
 	openMenuTitle        int
 	draggedTab           int
+	sidebarDrag          int
 	cfg                  *config.Config
 	startup              tea.Cmd
 	settings             *settings.Panel
@@ -69,7 +70,7 @@ type Model struct {
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, menuHover: -1, draggedTab: -1, openMenuTitle: -1, trashDir: files.TrashDir(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, menuHover: -1, draggedTab: -1, sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.ActiveTheme())
 	return m
@@ -77,19 +78,20 @@ func New(root string, clip Clipboard, cfg *config.Config) *Model {
 
 const minSidebarWidth = 12
 
+const minEditorWidth = 30
+
 func (m *Model) sidebarWidth() int {
-	return min(m.cfg.Settings.SidebarWidth, max(minSidebarWidth, m.w*3/10))
+	return max(minSidebarWidth, min(m.cfg.Settings.SidebarWidth, m.w-paneGap-minEditorWidth))
 }
 
 const (
 	sidebarPadding = 2
 	paneGap        = 3
-	tabBarHeight   = 2
 	headerGap      = 1
 	footerGap      = 1
 	bodyTop        = menuBarHeight + headerGap
 	treeTop        = bodyTop + 1
-	editorTop      = bodyTop + tabBarHeight
+	editorTop      = bodyTop
 )
 
 func (m *Model) editorX() int { return m.sidebarWidth() + paneGap }
@@ -113,7 +115,7 @@ func (m *Model) setFocus(f focus) {
 func (m *Model) resize() {
 	m.tree.SetSize(m.sidebarWidth()-sidebarPadding, m.bodyHeight()-1)
 	for _, t := range m.tabs {
-		t.SetSize(m.w-m.editorX(), m.bodyHeight()-tabBarHeight)
+		t.SetSize(m.w-m.editorX(), m.bodyHeight())
 	}
 }
 

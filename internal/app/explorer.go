@@ -34,9 +34,9 @@ func folderOf(path string) string {
 	return filepath.Dir(path)
 }
 
-func (m *Model) openMenu(items []config.MenuItem, target string, x, y int) {
+func (m *Model) openMenu(items []config.MenuItem, shortcuts map[string]string, target string, x, y int) {
 	m.explorerTarget = target
-	m.menu = menu.New(items, x, y)
+	m.menu = menu.New(items, shortcuts, x, y)
 	m.menu.X = max(0, min(x, m.w-m.menu.Width()))
 	m.menu.Y = max(0, min(y, m.h-1-m.menu.Height()))
 }
@@ -44,11 +44,11 @@ func (m *Model) openMenu(items []config.MenuItem, target string, x, y int) {
 func (m *Model) openExplorerMenu(msg tea.MouseMsg) {
 	i := m.tree.NodeAt(msg.Y - treeTop)
 	if i < 0 {
-		m.openMenu(m.cfg.Menus.ExplorerEmpty, m.tree.Root, msg.X, msg.Y)
+		m.openMenu(m.cfg.Menus.ExplorerEmpty, m.shortcuts(m.cfg.Keymap.Tree), m.tree.Root, msg.X, msg.Y)
 		return
 	}
 	m.tree.Cursor = i
-	m.openMenu(m.cfg.Menus.ExplorerItem, m.tree.Nodes[i].Path, msg.X, msg.Y)
+	m.openMenu(m.cfg.Menus.ExplorerItem, m.shortcuts(m.cfg.Keymap.Tree), m.tree.Nodes[i].Path, msg.X, msg.Y)
 }
 
 func (m *Model) menuKey(msg tea.KeyMsg) tea.Cmd {
@@ -118,7 +118,7 @@ func (m *Model) askRename(target string) tea.Cmd {
 
 func (m *Model) askDelete(target string) tea.Cmd {
 	x, y := m.sidebarWidth()/2, treeTop+m.tree.CursorRow()
-	m.openMenu(m.cfg.Menus.ConfirmDelete, target, x, y)
+	m.openMenu(m.cfg.Menus.ConfirmDelete, nil, target, x, y)
 	return nil
 }
 

@@ -11,13 +11,14 @@ import (
 )
 
 type Model struct {
-	items  []config.MenuItem
-	cursor int
-	X, Y   int
+	items     []config.MenuItem
+	shortcuts map[string]string
+	cursor    int
+	X, Y      int
 }
 
-func New(items []config.MenuItem, x, y int) *Model {
-	m := &Model{items: items, X: x, Y: y, cursor: -1}
+func New(items []config.MenuItem, shortcuts map[string]string, x, y int) *Model {
+	m := &Model{items: items, shortcuts: shortcuts, X: x, Y: y, cursor: -1}
 	m.move(1)
 	return m
 }
@@ -25,7 +26,7 @@ func New(items []config.MenuItem, x, y int) *Model {
 func (m *Model) innerWidth() int {
 	width := 0
 	for _, item := range m.items {
-		width = max(width, lipgloss.Width(item.Label))
+		width = max(width, lipgloss.Width(item.Label)+m.shortcutWidth(item))
 	}
 	return width + 2
 }
@@ -101,5 +102,14 @@ func (m *Model) row(i int, item config.MenuItem) string {
 	if i == m.cursor {
 		style = style.Background(theme.SelBg)
 	}
-	return style.Render(" " + item.Label)
+	shortcut := lipgloss.NewStyle().Foreground(theme.Muted).Background(style.GetBackground()).Render(m.shortcuts[item.Action])
+	gap := strings.Repeat(" ", max(1, width-2-lipgloss.Width(item.Label)-lipgloss.Width(shortcut)))
+	return style.Render(" " + item.Label + gap + shortcut)
+}
+
+func (m *Model) shortcutWidth(item config.MenuItem) int {
+	if key := m.shortcuts[item.Action]; key != "" {
+		return lipgloss.Width(key) + 3
+	}
+	return 0
 }

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"ide/config"
+
 	"os"
 	"path/filepath"
 	"strings"
@@ -39,21 +41,6 @@ func TestSpinnerWhileLanguageServerStarts(t *testing.T) {
 	}
 }
 
-func TestActiveTabHasAnAccentBarBelowIt(t *testing.T) {
-	m := openTwoTabs(t)
-	lines := screenLines(m)
-	names, bar := lines[tabBarY], lines[tabBarY+1]
-	barRunes := []rune(bar)
-	activeCol := len([]rune(names[:strings.Index(names, "b.txt")]))
-	if barRunes[activeCol] != '━' || barRunes[activeCol+4] != '━' {
-		t.Fatalf("accent bar missing under the active tab:\n%s\n%s", names, bar)
-	}
-	inactiveCol := len([]rune(names[:strings.Index(names, "a.txt ×")]))
-	if barRunes[inactiveCol] == '━' {
-		t.Fatal("inactive tabs have no accent bar")
-	}
-}
-
 func TestPanesAreSeparatedBySpaceNotALine(t *testing.T) {
 	m := openA(t)
 	for _, line := range screenLines(m)[editorY(0) : m.h-2] {
@@ -68,13 +55,6 @@ func TestSidebarStartsWithAFilesLabel(t *testing.T) {
 	label := screenLines(m)[bodyTop]
 	if !strings.HasPrefix(label, "  Files ─") {
 		t.Fatalf("label row %q", label)
-	}
-}
-
-func TestHeaderIsJustTheMenuWords(t *testing.T) {
-	m := openA(t)
-	if top := strings.TrimSpace(screenLines(m)[0]); top != "File  Edit  View  Go  Help" {
-		t.Fatalf("header %q", top)
 	}
 }
 
@@ -100,4 +80,43 @@ func TestBarsHaveABlankRowBetweenThemAndTheBody(t *testing.T) {
 			t.Errorf("row %d should be blank: %q", row, lines[row])
 		}
 	}
+}
+
+func TestTabsShareTheHeaderRowWithTheMenus(t *testing.T) {
+	m := openTwoTabs(t)
+	top := screenLines(m)[0]
+	if !strings.HasPrefix(strings.TrimSpace(top), "File  Edit  View  Go") || !strings.Contains(top, "a.txt") || !strings.Contains(top, "b.txt") {
+		t.Fatalf("header %q", top)
+	}
+	if bar := screenLines(m)[1]; strings.Contains(bar, "━") {
+		t.Fatalf("no accent bar under tabs: %q", bar)
+	}
+}
+
+func TestDraggingTheGapResizesTheSidebar(t *testing.T) {
+	m := openA(t)
+	m.cfg.Dir = t.TempDir()
+	before := m.sidebarWidth()
+	gap := before + 1
+	m.Update(mouseAt(gap, editorY(3), tea.MouseActionPress, tea.MouseButtonLeft))
+	m.Update(mouseAt(gap+8, editorY(3), tea.MouseActionMotion, tea.MouseButtonLeft))
+	m.Update(mouseAt(gap+8, editorY(3), tea.MouseActionRelease, tea.MouseButtonLeft))
+	if m.sidebarWidth() != before+8 {
+		t.Fatalf("width %d, want %d", m.sidebarWidth(), before+8)
+	}
+	saved, _ := config.Load(m.cfg.Dir)
+	if saved.Settings.SidebarWidth != before+8 {
+		t.Fatalf("saved width %d", saved.Settings.SidebarWidth)
+	}
+}
+
+func TestFileMenuShowsShortcuts(t *testing.T) {
+	m := openA(t)
+	clickMenuTitle(t, m, "File")
+	for _, line := range screenLines(m) {
+		if strings.Contains(line, "Save") && strings.Contains(line, "ctrl+s") {
+			return
+		}
+	}
+	t.Fatalf("Save row lacks ctrl+s:\n%s", strings.Join(screenLines(m), "\n"))
 }

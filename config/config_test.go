@@ -137,3 +137,20 @@ func TestCharmIsTheDefaultTheme(t *testing.T) {
 		t.Fatalf("default theme %q accent %q", c.Settings.Theme, c.ActiveTheme().Accent)
 	}
 }
+
+func TestMenuLabelsHaveNoEllipsis(t *testing.T) {
+	for _, menu := range Default().Menus.MenuBar {
+		for _, item := range menu.Items {
+			if strings.Contains(item.Label, "...") || strings.Contains(item.Label, "…") {
+				t.Errorf("%s › %q", menu.Title, item.Label)
+			}
+		}
+	}
+}
+
+func TestCharmThemeUsesTheTerminalBackground(t *testing.T) {
+	charm := Default().Themes["charm"]
+	if charm.Background != "" || charm.StatusBar != "" {
+		t.Fatalf("background %q status bar %q", charm.Background, charm.StatusBar)
+	}
+}

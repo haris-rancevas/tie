@@ -39,10 +39,9 @@ func (m *Model) withOverlay(screen string) string {
 func (m *Model) mainView(bodyH int) string {
 	e := m.activeEditor()
 	if e == nil {
-		m.tabAreas = nil
 		return emptyState(m.w-m.editorX(), bodyH)
 	}
-	return m.tabBar() + "\n" + e.View(m.focus != focusTree)
+	return e.View(m.focus != focusTree)
 }
 
 func (m *Model) statusView() string {

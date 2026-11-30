@@ -1,6 +1,8 @@
 package app
 
 import (
+	"maps"
+	"slices"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -25,8 +27,18 @@ func (m *Model) menuBarView() string {
 		bar.WriteString(label)
 		x += lipgloss.Width(label)
 	}
-	return bar.String() + strings.Repeat(" ", max(0, m.w-x))
+	return bar.String() + strings.Repeat(" ", max(0, m.tabsX()-x)) + m.tabBar()
 }
+
+func (m *Model) menusWidth() int {
+	width := barPadding
+	for _, menu := range m.cfg.Menus.MenuBar {
+		width += lipgloss.Width(menu.Title) + 2
+	}
+	return width
+}
+
+func (m *Model) tabsX() int { return max(m.editorX(), m.menusWidth()+paneGap) }
 
 func (m *Model) menuTitleStyle(i int) lipgloss.Style {
 	switch i {
@@ -56,7 +68,7 @@ func (m *Model) menuBarMouse(msg tea.MouseMsg) {
 }
 
 func (m *Model) openMenuBar(i int) {
-	m.openMenu(m.cfg.Menus.MenuBar[i].Items, m.tree.CurrentPath(), m.menuTitleAreas[i].start, menuBarHeight)
+	m.openMenu(m.cfg.Menus.MenuBar[i].Items, m.shortcuts(m.cfg.Keymap.Global, m.cfg.Keymap.Editor), m.tree.CurrentPath(), m.menuTitleAreas[i].start, menuBarHeight)
 	m.openMenuTitle = i
 }
 
@@ -70,4 +82,16 @@ func (m *Model) switchMenuBar(msg tea.MouseMsg) {
 	if i, onTitle := m.menuTitleAt(msg.X); onTitle && i != previous {
 		m.openMenuBar(i)
 	}
+}
+
+func (m *Model) shortcuts(keymaps ...map[string]string) map[string]string {
+	shortcuts := map[string]string{}
+	for i := len(keymaps) - 1; i >= 0; i-- {
+		keys := slices.Sorted(maps.Keys(keymaps[i]))
+		slices.Reverse(keys)
+		for _, key := range keys {
+			shortcuts[keymaps[i][key]] = key
+		}
+	}
+	return shortcuts
 }

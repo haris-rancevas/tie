@@ -64,6 +64,9 @@ func GitGutter(name string) string {
 const reset = "\x1b[0m"
 
 func PaintBackground(screen string) string {
+	if Bg == "" {
+		return screen
+	}
 	sequence := lipgloss.ColorProfile().Color(string(Bg)).Sequence(true)
 	if sequence == "" {
 		return screen

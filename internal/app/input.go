@@ -173,20 +173,23 @@ const (
 	regionTabBar
 	regionEditor
 	regionEmpty
+	regionGap
 )
 
 func (m *Model) regionAt(x, y int) region {
 	switch {
 	case y >= m.h-1:
 		return regionStatusBar
+	case y < menuBarHeight && x >= m.tabsX():
+		return regionTabBar
 	case y < menuBarHeight:
 		return regionMenuBar
 	case y < bodyTop, y >= m.h-1-footerGap:
 		return regionEmpty
+	case x >= m.sidebarWidth() && x < m.editorX():
+		return regionGap
 	case x < m.editorX():
 		return regionTree
-	case y < editorTop:
-		return regionTabBar
 	case m.activeEditor() != nil:
 		return regionEditor
 	default:
@@ -248,6 +251,9 @@ func (m *Model) continueDrag(msg tea.MouseMsg) bool {
 	case m.draggedTab >= 0:
 		m.dragTab(msg)
 		return true
+	case m.sidebarDrag >= 0:
+		m.dragSidebar(msg)
+		return true
 	case e != nil && e.Dragging():
 		e.Mouse(m.local(msg))
 		return true
@@ -276,6 +282,8 @@ func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.C
 		return m.treeMouse(msg)
 	case regionTabBar:
 		m.tabMouse(msg, pending)
+	case regionGap:
+		m.startSidebarDrag(msg)
 	case regionEditor:
 		return m.editorMouse(m.activeEditor(), msg)
 	}
@@ -350,5 +358,21 @@ func (m *Model) toggleTreeFocus() {
 		m.setFocus(focusEditor)
 	} else {
 		m.setFocus(focusTree)
+	}
+}
+
+func (m *Model) startSidebarDrag(msg tea.MouseMsg) {
+	if isLeftClick(msg) {
+		m.sidebarDrag = msg.X - m.sidebarWidth()
+	}
+}
+
+func (m *Model) dragSidebar(msg tea.MouseMsg) {
+	m.cfg.Settings.SidebarWidth = msg.X - m.sidebarDrag
+	m.cfg.Settings.SidebarWidth = m.sidebarWidth()
+	m.resize()
+	if msg.Action == tea.MouseActionRelease {
+		m.sidebarDrag = -1
+		m.saveSettings(m.cfg.Settings)
 	}
 }

@@ -24,7 +24,7 @@ func mouse(x, y int, action tea.MouseAction, button tea.MouseButton) tea.MouseMs
 }
 
 func TestKeyboardSkipsSeparatorsAndChooses(t *testing.T) {
-	m := New(items, 10, 5)
+	m := New(items, nil, 10, 5)
 	m.Key(key(tea.KeyDown))
 	if chosen, done := m.Key(key(tea.KeyEnter)); !done || chosen != "rename" {
 		t.Fatalf("chose %q done %v", chosen, done)
@@ -32,14 +32,14 @@ func TestKeyboardSkipsSeparatorsAndChooses(t *testing.T) {
 }
 
 func TestEscClosesWithoutChoice(t *testing.T) {
-	m := New(items, 0, 0)
+	m := New(items, nil, 0, 0)
 	if chosen, done := m.Key(key(tea.KeyEsc)); !done || chosen != "" {
 		t.Fatal("esc should close without a choice")
 	}
 }
 
 func TestClickingAnItemChoosesIt(t *testing.T) {
-	m := New(items, 10, 5)
+	m := New(items, nil, 10, 5)
 	x, y := m.ItemPosition(3)
 	if chosen, done := m.Mouse(mouse(x, y, tea.MouseActionPress, tea.MouseButtonLeft)); !done || chosen != "delete" {
 		t.Fatalf("chose %q", chosen)
@@ -47,7 +47,7 @@ func TestClickingAnItemChoosesIt(t *testing.T) {
 }
 
 func TestHoverHighlightsAndOutsideClickCloses(t *testing.T) {
-	m := New(items, 10, 5)
+	m := New(items, nil, 10, 5)
 	x, y := m.ItemPosition(2)
 	m.Mouse(mouse(x, y, tea.MouseActionMotion, tea.MouseButtonNone))
 	if m.cursor != 2 {
@@ -62,8 +62,16 @@ func TestHoverHighlightsAndOutsideClickCloses(t *testing.T) {
 }
 
 func TestViewListsLabelsOnly(t *testing.T) {
-	view := ansi.Strip(New(items, 0, 0).View())
+	view := ansi.Strip(New(items, nil, 0, 0).View())
 	if !strings.Contains(view, "New File") || !strings.Contains(view, "Delete") || strings.Contains(view, "newFile") {
 		t.Fatalf("view:\n%s", view)
+	}
+}
+
+func TestShortcutsAreRightAlignedAndDim(t *testing.T) {
+	view := ansi.Strip(New(items, map[string]string{"newFile": "ctrl+n"}, 0, 0).View())
+	row := strings.Split(view, "\n")[1]
+	if !strings.Contains(row, "New File") || !strings.HasSuffix(strings.TrimRight(row, "│ "), "ctrl+n") {
+		t.Fatalf("row %q", row)
 	}
 }

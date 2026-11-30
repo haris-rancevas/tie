@@ -1,63 +1,178 @@
 {
   "menuBar": [
-    { "title": "File", "items": [
-      { "label": "New File", "action": "newFile" },
-      { "label": "New Folder", "action": "newFolder" },
-      { "label": "-" },
-      { "label": "Save", "action": "save" },
-      { "label": "Close Tab", "action": "closeTab" },
-      { "label": "-" },
-      { "label": "Quit", "action": "quit" }
-    ]},
-    { "title": "Edit", "items": [
-      { "label": "Undo", "action": "undo" },
-      { "label": "Redo", "action": "redo" },
-      { "label": "-" },
-      { "label": "Cut", "action": "cut" },
-      { "label": "Copy", "action": "copy" },
-      { "label": "Paste", "action": "paste" },
-      { "label": "Select All", "action": "selectAll" },
-      { "label": "-" },
-      { "label": "Find", "action": "find" },
-      { "label": "-" },
-      { "label": "Settings...", "action": "settings" }
-    ]},
-    { "title": "View", "items": [
-      { "label": "Toggle Explorer Focus", "action": "toggleTree" },
-      { "label": "Toggle Hidden Files", "action": "toggleHidden" },
-      { "label": "Command Palette", "action": "palette" },
-      { "label": "Show Git Diff", "action": "showDiff" }
-    ]},
-    { "title": "Go", "items": [
-      { "label": "Go to File...", "action": "palette" },
-      { "label": "Go to Line...", "action": "goToLine" },
-      { "label": "Go to Definition", "action": "goToDefinition" },
-      { "label": "Show Hover Info", "action": "hover" },
-      { "label": "Next Tab", "action": "nextTab" }
-    ]},
-    { "title": "Help", "items": [
-      { "label": "Keyboard Shortcuts", "action": "settings" }
-    ]}
+    {
+      "title": "File",
+      "items": [
+        {
+          "label": "New File",
+          "action": "newFile"
+        },
+        {
+          "label": "New Folder",
+          "action": "newFolder"
+        },
+        {
+          "label": "-"
+        },
+        {
+          "label": "Save",
+          "action": "save"
+        },
+        {
+          "label": "Close Tab",
+          "action": "closeTab"
+        },
+        {
+          "label": "-"
+        },
+        {
+          "label": "Settings",
+          "action": "settings"
+        },
+        {
+          "label": "-"
+        },
+        {
+          "label": "Quit",
+          "action": "quit"
+        }
+      ]
+    },
+    {
+      "title": "Edit",
+      "items": [
+        {
+          "label": "Undo",
+          "action": "undo"
+        },
+        {
+          "label": "Redo",
+          "action": "redo"
+        },
+        {
+          "label": "-"
+        },
+        {
+          "label": "Cut",
+          "action": "cut"
+        },
+        {
+          "label": "Copy",
+          "action": "copy"
+        },
+        {
+          "label": "Paste",
+          "action": "paste"
+        },
+        {
+          "label": "Select All",
+          "action": "selectAll"
+        },
+        {
+          "label": "-"
+        },
+        {
+          "label": "Find",
+          "action": "find"
+        }
+      ]
+    },
+    {
+      "title": "View",
+      "items": [
+        {
+          "label": "Toggle Hidden Files",
+          "action": "toggleHidden"
+        },
+        {
+          "label": "Command Palette",
+          "action": "palette"
+        },
+        {
+          "label": "Show Git Diff",
+          "action": "showDiff"
+        }
+      ]
+    },
+    {
+      "title": "Go",
+      "items": [
+        {
+          "label": "Go to File",
+          "action": "palette"
+        },
+        {
+          "label": "Go to Line",
+          "action": "goToLine"
+        },
+        {
+          "label": "Go to Definition",
+          "action": "goToDefinition"
+        }
+      ]
+    }
   ],
   "explorerItem": [
-    { "label": "New File", "action": "newFile" },
-    { "label": "New Folder", "action": "newFolder" },
-    { "label": "-" },
-    { "label": "Rename", "action": "rename" },
-    { "label": "Delete", "action": "delete" },
-    { "label": "-" },
-    { "label": "Copy Full Path", "action": "copyPath" },
-    { "label": "Copy Relative Path", "action": "copyRelativePath" },
-    { "label": "-" },
-    { "label": "Refresh", "action": "refresh" }
+    {
+      "label": "New File",
+      "action": "newFile"
+    },
+    {
+      "label": "New Folder",
+      "action": "newFolder"
+    },
+    {
+      "label": "-"
+    },
+    {
+      "label": "Rename",
+      "action": "rename"
+    },
+    {
+      "label": "Delete",
+      "action": "delete"
+    },
+    {
+      "label": "-"
+    },
+    {
+      "label": "Copy Full Path",
+      "action": "copyPath"
+    },
+    {
+      "label": "Copy Relative Path",
+      "action": "copyRelativePath"
+    },
+    {
+      "label": "-"
+    },
+    {
+      "label": "Refresh",
+      "action": "refresh"
+    }
   ],
   "explorerEmpty": [
-    { "label": "New File", "action": "newFile" },
-    { "label": "New Folder", "action": "newFolder" },
-    { "label": "Refresh", "action": "refresh" }
+    {
+      "label": "New File",
+      "action": "newFile"
+    },
+    {
+      "label": "New Folder",
+      "action": "newFolder"
+    },
+    {
+      "label": "Refresh",
+      "action": "refresh"
+    }
   ],
   "confirmDelete": [
-    { "label": "Move to Trash", "action": "confirmDelete" },
-    { "label": "Cancel", "action": "" }
+    {
+      "label": "Move to Trash",
+      "action": "confirmDelete"
+    },
+    {
+      "label": "Cancel",
+      "action": ""
+    }
   ]
 }

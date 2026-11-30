@@ -1,5 +1,5 @@
 {
-  "background": "#201F26",
+  "background": "",
   "panelBackground": "#201F26",
   "border": "#3A3943",
   "foreground": "#ECEBF0",
@@ -10,7 +10,7 @@
   "cursorLine": "#2D2C36",
   "error": "#EB4268",
   "warning": "#F5EF34",
-  "statusBar": "#201F26",
+  "statusBar": "",
   "brightText": "#FFFAF1",
   "darkText": "#201F26",
   "git": {

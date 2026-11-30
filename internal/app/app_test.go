@@ -19,7 +19,7 @@ type fakeClip struct{ s string }
 func (f *fakeClip) ReadAll() (string, error) { return f.s, nil }
 func (f *fakeClip) WriteAll(s string) error  { f.s = s; return nil }
 
-const tabBarY = bodyTop
+const tabBarY = 0
 
 func treeY(row int) int { return treeTop + row }
 
@@ -371,7 +371,7 @@ func TestEmptyProjectJustSaysNothingHere(t *testing.T) {
 func TestSidebarShrinksOnNarrowWindows(t *testing.T) {
 	m := openA(t)
 	m.Update(tea.WindowSizeMsg{Width: 50, Height: 20})
-	if m.sidebarWidth() != 15 {
+	if m.sidebarWidth() != 50-paneGap-minEditorWidth {
 		t.Fatalf("sidebar %d at 50 columns", m.sidebarWidth())
 	}
 	for i, line := range strings.Split(m.View(), "\n") {

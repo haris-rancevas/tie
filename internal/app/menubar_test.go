@@ -20,7 +20,7 @@ func clickMenuTitle(t *testing.T, m *Model, title string) {
 func TestMenuBarShowsTitlesOnTopRow(t *testing.T) {
 	m, _, _ := setup(t)
 	top := ansi.Strip(strings.Split(m.View(), "\n")[0])
-	for _, title := range []string{"File", "Edit", "View", "Go", "Help"} {
+	for _, title := range []string{"File", "Edit", "View", "Go"} {
 		if !strings.Contains(top, title) {
 			t.Errorf("top row %q lacks %s", top, title)
 		}
