@@ -46,8 +46,9 @@ func (m *Model) statusMessage() string { return m.status }
 
 func (m *Model) lspSegment() statusbar.Segment {
 	label := m.lsp.Label(m.activeEditor())
-	if m.lsp.Missing(m.activeEditor()) {
-		return statusbar.Clickable(label, "offerInstall", statusbar.Plain("").Style)
+	_, failed := m.lsp.Failure(m.activeEditor())
+	if failed || m.lsp.Missing(m.activeEditor()) {
+		return statusbar.Clickable(label, "explainServer", statusbar.Plain("").Style)
 	}
 	return statusbar.Plain(label)
 }

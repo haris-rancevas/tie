@@ -148,3 +148,25 @@ func TestInstallDialogStaysCenteredWhenTheWindowResizes(t *testing.T) {
 		t.Fatalf("dialog at %d,%d is not centered in 160x40", x, y)
 	}
 }
+
+func TestClickingAFailedServerExplainsWhyAndOffersARetry(t *testing.T) {
+	m, dir, _ := setup(t)
+	lsp.Configure(config.Languages{
+		Servers:    map[string][]string{"fake": {"sh", "-c", "echo 'Could not find a valid TypeScript installation' >&2; exit 1"}},
+		Extensions: map[string]config.FileType{".zz": {Server: "fake", LanguageID: "zz"}},
+	})
+	t.Cleanup(func() { lsp.Configure(config.Default().Languages) })
+	path := filepath.Join(dir, "x.zz")
+	os.WriteFile(path, []byte("x\n"), 0o644)
+	drive(t, m, m.Open(path), func(tea.Msg) bool { _, failed := m.lsp.Failure(m.activeEditor()); return failed })
+	line := statusLine(m)
+	x := len([]rune(line[:strings.Index(line, "sh ")]))
+	m.Update(mouseAt(x, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
+	if m.confirm == nil || !strings.Contains(ansi.Strip(m.View()), "sh couldn't start") {
+		t.Fatalf("clicking the red dot should explain the failure:\n%s", ansi.Strip(m.View()))
+	}
+	_, cmd := m.Update(key(tea.KeyRunes, 'y'))
+	if cmd == nil || m.confirm != nil {
+		t.Fatal("y should close the dialog and start the server again")
+	}
+}

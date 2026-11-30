@@ -1,6 +1,7 @@
 package langserver
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -172,5 +173,35 @@ func TestServerInstalledLaterIsPickedUp(t *testing.T) {
 func TestRetryWithoutAnEditorDoesNothing(t *testing.T) {
 	if New(".").Retry(nil) != nil {
 		t.Fatal("no editor, nothing to retry")
+	}
+}
+
+func fakeServerEditor(t *testing.T) *editor.Model {
+	lsp.Configure(config.Languages{
+		Servers:    map[string][]string{"fake": {"true"}},
+		Install:    map[string][]string{"fake": {"true"}},
+		Extensions: map[string]config.FileType{".zz": {Server: "fake", LanguageID: "zz"}},
+	})
+	t.Cleanup(func() { lsp.Configure(config.Default().Languages) })
+	return editor.New("x.zz", "x\n", config.Default().ResolvedSettings(), nil)
+}
+
+func TestServerThatFailsToStartIsNotMistakenForMissing(t *testing.T) {
+	s, e := New("."), fakeServerEditor(t)
+	_, effect, _ := s.Update(startedMsg{id: "fake", err: errors.New("could not find tsserver")}, nil, e)
+	if s.Missing(e) {
+		t.Fatal("an installed server that crashed is not missing")
+	}
+	if failure, failed := s.Failure(e); !failed || failure != "could not find tsserver" {
+		t.Fatalf("failure %q %v", failure, failed)
+	}
+	if effect.Status != "" {
+		t.Fatalf("the footer should not spell out the error: %q", effect.Status)
+	}
+	if !strings.Contains(s.Label(e), "true") || s.Opened(e) != nil || s.Retry(e) != nil {
+		t.Fatal("a failed server shows in the footer and is only restarted on request")
+	}
+	if s.Restart(e) == nil || s.servers["fake"].status != starting {
+		t.Fatal("Restart should start it again")
 	}
 }

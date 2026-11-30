@@ -169,6 +169,16 @@
       "action": "refresh"
     }
   ],
+  "serverFailed": [
+    {
+      "label": "Try again",
+      "action": "restartServer"
+    },
+    {
+      "label": "Close",
+      "action": ""
+    }
+  ],
   "confirmInstall": [
     {
       "label": "Install",

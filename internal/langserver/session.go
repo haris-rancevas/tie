@@ -22,13 +22,15 @@ const (
 	running
 	unavailable
 	installing
+	failed
 )
 
 const installingLabel = "installing"
 
 type server struct {
-	status status
-	client *lsp.Client
+	status  status
+	client  *lsp.Client
+	failure string
 }
 
 type Session struct {
@@ -98,6 +100,27 @@ func (s *Session) Opened(e *editor.Model) tea.Cmd {
 	return nil
 }
 
+func (s *Session) Failure(e *editor.Model) (string, bool) {
+	srv, ok := s.serverFor(e)
+	current := s.servers[srv.ID]
+	return current.failure, ok && current.status == failed
+}
+
+func (s *Session) Restart(e *editor.Model) tea.Cmd {
+	if _, failed := s.Failure(e); !failed {
+		return nil
+	}
+	srv, _ := s.serverFor(e)
+	return s.start(srv)
+}
+
+func (s *Session) serverFor(e *editor.Model) (lsp.Server, bool) {
+	if e == nil {
+		return lsp.Server{}, false
+	}
+	return lsp.ForPath(e.Path)
+}
+
 func (s *Session) Retry(e *editor.Model) tea.Cmd {
 	if e == nil {
 		return nil
@@ -161,10 +184,10 @@ func (s *Session) Update(msg tea.Msg, editors []*editor.Model, active *editor.Mo
 
 func (s *Session) started(msg startedMsg, editors []*editor.Model) (tea.Cmd, Effect) {
 	if msg.err != nil {
-		s.servers[msg.id] = server{status: unavailable}
-		return nil, Effect{Status: msg.err.Error()}
+		s.servers[msg.id] = server{status: failed, failure: msg.err.Error()}
+		return nil, Effect{}
 	}
-	s.servers[msg.id] = server{running, msg.client}
+	s.servers[msg.id] = server{status: running, client: msg.client}
 	for _, e := range editors {
 		if srv, ok := lsp.ForPath(e.Path); ok && srv.ID == msg.id {
 			s.didOpen(msg.client, srv, e)
@@ -260,7 +283,7 @@ func (s *Session) Label(e *editor.Model) string {
 		label = s.spinner.View() + " " + installingLabel
 	case running:
 		label = theme.StatusMuted.Foreground(theme.Success).Render(icons.UI().Running)
-	case unavailable:
+	case unavailable, failed:
 		label = theme.StatusMuted.Foreground(theme.ErrorFg).Render(icons.UI().Running)
 	default:
 		return ""

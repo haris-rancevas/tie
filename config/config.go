@@ -148,6 +148,7 @@ type Menus struct {
 	ExplorerEmpty  []MenuItem `json:"explorerEmpty"`
 	ConfirmDelete  []MenuItem `json:"confirmDelete"`
 	ConfirmInstall []MenuItem `json:"confirmInstall"`
+	ServerFailed   []MenuItem `json:"serverFailed"`
 	Palette        []MenuItem `json:"palette"`
 }
 

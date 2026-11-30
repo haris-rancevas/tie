@@ -41,16 +41,23 @@ func (m *Model) offerInstall(srv lsp.Server) {
 	m.confirm.Place(m.w, m.h)
 }
 
-const installQuestion = "%s isn't installed. Install it now?"
+const (
+	installQuestion = "%s isn't installed. Install it now?"
+	failedQuestion  = "%s couldn't start. Try again?"
+)
 
-func (m *Model) offerInstallForActive() tea.Cmd {
+func (m *Model) explainServer() tea.Cmd {
 	e := m.activeEditor()
 	if cmd := m.lsp.Retry(e); cmd != nil {
 		return cmd
 	}
+	srv, _ := lsp.ForPath(e.Path)
 	if m.lsp.Missing(e) {
-		srv, _ := lsp.ForPath(e.Path)
 		m.offerInstall(srv)
+	}
+	if failure, failed := m.lsp.Failure(e); failed {
+		m.confirm = confirm.New(fmt.Sprintf(failedQuestion, srv.Cmd[0]), failure, m.cfg.Menus.ServerFailed)
+		m.confirm.Place(m.w, m.h)
 	}
 	return nil
 }
