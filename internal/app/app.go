@@ -220,8 +220,7 @@ func (m *Model) save(e *editor.Model) tea.Cmd {
 		m.status = "save failed: " + err.Error()
 		return nil
 	}
-	e.Buf.Dirty = false
-	m.status = "saved " + m.rel(e.Path)
+	e.Buf.Dirty, m.status = false, ""
 	return m.refreshGit()
 }
 

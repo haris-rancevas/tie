@@ -38,8 +38,7 @@ func (m *Model) offerInstall(srv lsp.Server) {
 
 func (m *Model) installServer() tea.Cmd {
 	srv := m.pendingInstall
-	m.pendingInstall = lsp.Server{}
-	m.status = "installing " + srv.Cmd[0]
+	m.pendingInstall, m.status = lsp.Server{}, ""
 	return m.lsp.Install(srv)
 }
 

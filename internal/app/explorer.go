@@ -4,12 +4,14 @@ import (
 	"ide/internal/preview"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
 	"ide/config"
 	"ide/internal/files"
+	"ide/internal/filetree"
 	"ide/internal/menu"
 	"ide/internal/prompt"
 )
@@ -17,15 +19,17 @@ import (
 type explorerAction func(m *Model, target string) tea.Cmd
 
 var explorerActions = map[string]explorerAction{
-	"newFile":          (*Model).askNewFile,
-	"newFolder":        (*Model).askNewFolder,
-	"rename":           (*Model).askRename,
-	"delete":           (*Model).askDelete,
-	"confirmDelete":    (*Model).moveToTrash,
-	"copyPath":         func(m *Model, target string) tea.Cmd { return m.copyText(target) },
-	"copyRelativePath": func(m *Model, target string) tea.Cmd { return m.copyText(m.rel(target)) },
-	"refresh":          func(m *Model, _ string) tea.Cmd { return m.refreshExplorer() },
-	"toggleHidden":     func(m *Model, _ string) tea.Cmd { m.toggleHiddenFiles(); return nil },
+	"newFile":       (*Model).askNewFile,
+	"newFolder":     (*Model).askNewFolder,
+	"rename":        (*Model).askRename,
+	"delete":        (*Model).askDelete,
+	"confirmDelete": (*Model).moveToTrash,
+	"copyPath":      func(m *Model, target string) tea.Cmd { return m.copyFromTree(copiedFullPath, target, target) },
+	"copyRelativePath": func(m *Model, target string) tea.Cmd {
+		return m.copyFromTree(copiedRelativePath, m.rel(target), target)
+	},
+	"refresh":      func(m *Model, _ string) tea.Cmd { return m.refreshExplorer() },
+	"toggleHidden": func(m *Model, _ string) tea.Cmd { m.toggleHiddenFiles(); return nil },
 }
 
 func (m *Model) refreshExplorer() tea.Cmd {
@@ -191,19 +195,36 @@ func (m *Model) moveToTrash(target string) tea.Cmd {
 		return nil
 	}
 	m.tree.Refresh()
-	m.status = "moved " + filepath.Base(target) + " to the trash"
+	m.status = ""
 	return m.refreshGit()
 }
 
-func (m *Model) copyText(text string) tea.Cmd {
+const (
+	copiedFullPath     = "Copied full path"
+	copiedRelativePath = "Copied relative path"
+	copiedBranch       = "Copied branch name"
+)
+
+func (m *Model) copyText(label, text string, x, y int) tea.Cmd {
 	if err := m.clip.WriteAll(text); err != nil {
 		m.status = "copy failed: " + err.Error()
 		return nil
 	}
-	return m.toast.Show(copiedPrefix + text)
+	return m.toast.Show(label, x, y)
 }
 
-const copiedPrefix = "Copied "
+func (m *Model) copyFromTree(label, text, target string) tea.Cmd {
+	row := max(0, slices.IndexFunc(m.tree.Nodes, func(n filetree.Node) bool { return n.Path == target }))
+	return m.copyText(label, text, sidebarPadding, treeTop+row-m.tree.FirstVisible)
+}
+
+func (m *Model) copyFromFooter(label, text, action string) tea.Cmd {
+	span, shown := m.statusBar.SpanOf(action)
+	if !shown {
+		return m.copyText(label, text, barPadding, m.h-1)
+	}
+	return m.copyText(label, text, span.Start+1, m.h-1)
+}
 
 func (m *Model) toggleHiddenFiles() {
 	s := m.cfg.Settings

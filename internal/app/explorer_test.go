@@ -96,10 +96,33 @@ func TestCopyPathFromContextMenu(t *testing.T) {
 	if clip.s != "b.txt" {
 		t.Fatalf("clipboard %q", clip.s)
 	}
+	if row, _ := toastAt(m, "Copied relative path"); row != treeY(1)-2 {
+		t.Fatalf("toast should sit right above b.txt's row, found at row %d", row)
+	}
 	rightClick(m, 3, treeY(1))
 	chooseMenuItem(t, m, m.cfg.Menus.ExplorerItem, "Copy Full Path")
 	if clip.s != filepath.Join(dir, "b.txt") {
 		t.Fatalf("clipboard %q", clip.s)
+	}
+	if row, _ := toastAt(m, "Copied full path"); row != treeY(1)-2 {
+		t.Fatalf("full path toast at row %d", row)
+	}
+}
+
+func TestSuccessfulActionsStayQuiet(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.trashDir = t.TempDir()
+	m.Update(key(tea.KeyEnter))
+	m.Update(key(tea.KeyRunes, '!'))
+	m.status = "save failed: disk full"
+	m.Update(key(tea.KeyCtrlS))
+	if m.status != "" {
+		t.Fatalf("a successful save should clear the old message, got %q", m.status)
+	}
+	m.status = "earlier error"
+	m.moveToTrash(filepath.Join(dir, "b.txt"))
+	if m.status != "" {
+		t.Fatalf("trashing should not leave a message, got %q", m.status)
 	}
 }
 

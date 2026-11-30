@@ -7,8 +7,8 @@ import (
 
 func TestToastDisappearsWhenItsTimerFires(t *testing.T) {
 	var toast Toast
-	first := toast.Show("copied a.txt")
-	second := toast.Show("copied b.txt")
+	first := toast.Show("copied a.txt", 0, 0)
+	second := toast.Show("copied b.txt", 0, 0)
 	if !toast.Visible() || !strings.Contains(toast.View(), "b.txt") {
 		t.Fatal("the latest toast should show")
 	}

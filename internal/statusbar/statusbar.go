@@ -75,6 +75,15 @@ func (b *Bar) View(width int, layout config.StatusBar, sources map[string]Source
 	return lipgloss.NewStyle().MaxWidth(width).Render(left + gap + right)
 }
 
+func (b *Bar) SpanOf(action string) (ui.Span, bool) {
+	for _, c := range b.clickables {
+		if c.action == action {
+			return c.span, true
+		}
+	}
+	return ui.Span{}, false
+}
+
 func (b *Bar) ActionAt(x int) string {
 	for _, c := range b.clickables {
 		if c.span.Contains(x) {

@@ -61,9 +61,11 @@ var commands = map[string]command{
 	"palette":          func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette("") },
 	"goToLine":         withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
 	"togglePreview":    withEditor((*Model).togglePreview),
-	"copyBranch":       func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.copyText(m.gitBranch) },
+	"copyBranch": func(m *Model, _ *editor.Model, _ string) tea.Cmd {
+		return m.copyFromFooter(copiedBranch, m.gitBranch, "copyBranch")
+	},
 	"copyFilePath": withEditor(func(m *Model, e *editor.Model) tea.Cmd {
-		return m.copyText(m.rel(e.Path))
+		return m.copyFromFooter(copiedRelativePath, m.rel(e.Path), "copyFilePath")
 	}),
 	"goToDefinition": withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
 }

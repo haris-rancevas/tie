@@ -92,7 +92,17 @@ func TestClickingTheFilePathCopiesItAndHoverUnderlinesIt(t *testing.T) {
 	if clip.s != "a.txt" {
 		t.Fatalf("clipboard %q", clip.s)
 	}
-	if view := ansi.Strip(m.View()); !strings.Contains(view, "Copied a.txt") || strings.Contains(statusLine(m), "Copied") {
-		t.Fatalf("a floating toast, not the footer, should confirm the copy:\n%s", view)
+	toast, col := toastAt(m, "Copied relative path")
+	if toast != m.h-1-2 || col < x-6 || col > x {
+		t.Fatalf("toast should sit right above the path (row %d, col ~%d), found row %d col %d:\n%s", m.h-3, x, toast, col, ansi.Strip(m.View()))
 	}
+}
+
+func toastAt(m *Model, text string) (row, col int) {
+	for y, line := range strings.Split(ansi.Strip(m.View()), "\n") {
+		if i := strings.Index(line, text); i >= 0 {
+			return y, len([]rune(line[:i]))
+		}
+	}
+	return -1, -1
 }

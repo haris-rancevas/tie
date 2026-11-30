@@ -37,7 +37,7 @@ func (s *Session) installed(msg installedMsg) (tea.Cmd, Effect) {
 		s.servers[msg.srv.ID] = server{status: unavailable}
 		return nil, Effect{Status: name + " installed, but it isn't on your PATH"}
 	}
-	return s.start(msg.srv), Effect{Status: name + " installed"}
+	return s.start(msg.srv), Effect{}
 }
 
 func lastLine(out []byte, err error) string {

@@ -35,7 +35,8 @@ func (m *Model) withToast(screen string) string {
 		return screen
 	}
 	box := m.toast.View()
-	return ui.Overlay(screen, box, barPadding, m.h-1-footerGap-lipgloss.Height(box))
+	x, y := m.toast.Anchor()
+	return ui.Overlay(screen, box, max(0, min(x, m.w-lipgloss.Width(box))), max(0, y-lipgloss.Height(box)))
 }
 
 func (m *Model) withOverlay(screen string) string {
