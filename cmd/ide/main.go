@@ -8,6 +8,7 @@ import (
 
 	"github.com/atotto/clipboard"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 
 	"ide/config"
 	"ide/internal/app"
@@ -38,6 +39,7 @@ func run() error {
 	defer m.Close()
 	m.OpenOnStart(file)
 	_, err = tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseAllMotion()).Run()
+	fmt.Print(ansi.SetPointerShape(""))
 	return err
 }
 

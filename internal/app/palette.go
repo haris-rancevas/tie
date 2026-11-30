@@ -21,6 +21,14 @@ func (m *Model) openPalette(prefix string) tea.Cmd {
 	return nil
 }
 
+func (m *Model) paletteButtonMouse(msg tea.MouseMsg) tea.Cmd {
+	m.paletteButtonHover = true
+	if ui.IsLeftClick(msg) {
+		return m.openPalette("")
+	}
+	return nil
+}
+
 func (m *Model) projectFiles() []string {
 	var found []string
 	filepath.WalkDir(m.tree.Root, func(path string, entry fs.DirEntry, err error) error {

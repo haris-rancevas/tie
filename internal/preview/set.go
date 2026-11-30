@@ -5,15 +5,12 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"ide/internal/editor"
+	"ide/internal/icons"
 	"ide/internal/theme"
 	"ide/internal/ui"
 )
 
-const (
-	codeLabel   = "Code"
-	switchLabel = "Preview"
-	labelGap    = "  "
-)
+const buttonGap = " "
 
 type Set struct {
 	panes      map[*editor.Model]*Pane
@@ -52,22 +49,26 @@ func (s *Set) Switch(e *editor.Model, right int, trailing string) string {
 	if e == nil || !Supports(e.Path) {
 		return ""
 	}
-	code, rendered := theme.TabActive, theme.Tab
+	rendered, code := theme.Tab, theme.TreeSel
 	if s.For(e) != nil {
-		code, rendered = theme.Tab, theme.TabActive
+		rendered, code = theme.TreeSel, theme.Tab
 	}
-	switcher := code.Render(codeLabel) + labelGap + rendered.Render(switchLabel) + trailing
+	switcher := rendered.Render(button(icons.UI().Preview)) + buttonGap + code.Render(button(icons.UI().Code)) + trailing
 	s.switchSpan = ui.Span{Start: right - lipgloss.Width(switcher), End: right}
 	return switcher
 }
 
+func button(glyph string) string { return " " + glyph + " " }
+
+func (s *Set) OnSwitch(x int) bool { return s.switchSpan.Width() > 0 && s.switchSpan.Contains(x) }
+
 func (s *Set) SwitchMouse(msg tea.MouseMsg, e *editor.Model) bool {
-	if s.switchSpan.Width() == 0 || !s.switchSpan.Contains(msg.X) {
+	if !s.OnSwitch(msg.X) {
 		return false
 	}
 	if ui.IsLeftClick(msg) {
-		previewStart := s.switchSpan.Start + lipgloss.Width(codeLabel+labelGap)
-		if wantPreview := msg.X >= previewStart; wantPreview != (s.For(e) != nil) {
+		codeStart := s.switchSpan.Start + lipgloss.Width(button(icons.UI().Preview)+buttonGap)
+		if wantPreview := msg.X < codeStart; wantPreview != (s.For(e) != nil) {
 			s.Toggle(e)
 		}
 	}

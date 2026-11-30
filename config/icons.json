@@ -177,6 +177,8 @@
     "running": "\u25cf",
     "tabClose": "\u00d7",
     "check": "\uf14a",
-    "unchecked": "\uf096"
+    "unchecked": "\uf096",
+    "preview": "\uf06e",
+    "code": "\uf121"
   }
 }

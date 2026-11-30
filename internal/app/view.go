@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"ide/internal/icons"
 	"ide/internal/theme"
@@ -24,7 +25,7 @@ func (m *Model) View() string {
 	gap := lipgloss.NewStyle().Width(paneGap).Height(bodyH).Render("")
 	body := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, gap, main)
 	screen := lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), "", body, "", m.statusView())
-	return theme.PaintBackground(m.withOverlay(ui.Overlay(screen, m.resizeHandle(), m.handleX(), m.handleTop())))
+	return theme.PaintBackground(m.withOverlay(ui.Overlay(screen, m.resizeHandle(), m.handleX(), m.handleTop())) + ansi.SetPointerShape(m.pointer))
 }
 
 func (m *Model) withOverlay(screen string) string {
@@ -82,14 +83,32 @@ func emptyState(width, height int) string {
 }
 
 func sectionLabel(glyph, title string) string {
-	return icons.Leading(glyph, lipgloss.NoColor{}) + lipgloss.NewStyle().Foreground(theme.Muted).Render(title) + strings.Repeat("\n", sidebarHeaderHeight)
+	return icons.Leading(glyph, lipgloss.NoColor{}) + lipgloss.NewStyle().Foreground(theme.Muted).Render(title)
 }
 
 func (m *Model) sidebarView(bodyH int) string {
+	gap := strings.Repeat("\n", sidebarHeaderHeight)
 	if m.settings != nil {
-		return sectionLabel(icons.UI().Settings, "Settings") + m.settings.SectionsView(m.sidebarWidth()-sidebarPadding, bodyH-sidebarHeaderHeight)
+		return sectionLabel(icons.UI().Settings, "Settings") + gap + m.settings.SectionsView(m.sidebarWidth()-sidebarPadding, bodyH-sidebarHeaderHeight)
 	}
-	return sectionLabel(icons.UI().Files, "Files Explorer") + m.tree.View(m.focus == focusTree)
+	return m.filesHeader() + gap + m.tree.View(m.focus == focusTree)
+}
+
+func (m *Model) filesHeader() string {
+	label := sectionLabel(icons.UI().Files, "Files Explorer")
+	color := theme.Muted
+	if m.paletteButtonHover {
+		color = theme.Accent
+	}
+	button := lipgloss.NewStyle().Foreground(color).Render(icons.UI().Palette)
+	room := m.paletteButtonX() - sidebarPadding - lipgloss.Width(label)
+	return ansi.Truncate(label, m.paletteButtonX()-sidebarPadding-1, "…") + strings.Repeat(" ", max(1, room)) + button
+}
+
+func (m *Model) paletteButtonX() int { return m.sidebarWidth() - 1 }
+
+func (m *Model) onPaletteButton(x, y int) bool {
+	return m.settings == nil && y == bodyTop && x == m.paletteButtonX()
 }
 
 const gripHeight = 3

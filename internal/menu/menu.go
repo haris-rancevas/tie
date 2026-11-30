@@ -73,6 +73,11 @@ func (m *Model) itemAt(x, y int) (int, bool) {
 	return i, inside
 }
 
+func (m *Model) HasItemAt(x, y int) bool {
+	i, inside := m.itemAt(x, y)
+	return inside && !m.items[i].IsSeparator()
+}
+
 func (m *Model) move(step int) {
 	for i := m.cursor + step; i >= 0 && i < len(m.items); i += step {
 		if !m.items[i].IsSeparator() {

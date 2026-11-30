@@ -160,3 +160,33 @@ func TestResizeHandleRunsFromTheMenuRowWithAGrip(t *testing.T) {
 		t.Fatalf("handle column %q", column)
 	}
 }
+
+func TestPointerShapeFollowsWhatIsUnderTheMouse(t *testing.T) {
+	m := openA(t)
+	textX, textY := textCell(m, 0, 0)
+	cases := []struct {
+		x, y int
+		want string
+	}{
+		{sidebarPadding + 1, treeY(0), pointerHand},
+		{m.handleX(), editorY(2), pointerResize},
+		{textX, textY, pointerText},
+	}
+	for _, c := range cases {
+		m.Update(mouseAt(c.x, c.y, tea.MouseActionMotion, tea.MouseButtonNone))
+		if m.pointer != c.want {
+			t.Errorf("at %d,%d pointer %q, want %q", c.x, c.y, m.pointer, c.want)
+		}
+	}
+}
+
+func TestPaletteButtonInTheFilesHeaderOpensThePalette(t *testing.T) {
+	m := openA(t)
+	if !strings.Contains(screenLines(m)[bodyTop], icons.UI().Palette) {
+		t.Fatalf("header %q lacks the palette button", screenLines(m)[bodyTop])
+	}
+	m.Update(click(m.paletteButtonX(), bodyTop))
+	if m.palette == nil {
+		t.Fatal("clicking the button should open the palette")
+	}
+}

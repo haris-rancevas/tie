@@ -98,6 +98,8 @@ type UIIcons struct {
 	TabClose  string `json:"tabClose"`
 	Check     string `json:"check"`
 	Unchecked string `json:"unchecked"`
+	Preview   string `json:"preview"`
+	Code      string `json:"code"`
 }
 
 type FileType struct {

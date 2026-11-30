@@ -204,6 +204,17 @@ func (p *Panel) mouse(msg tea.MouseMsg) bool {
 	return false
 }
 
+func (p *Panel) ClickableAt(x, y int) bool {
+	for _, a := range p.areas {
+		if a.y == y && x >= a.x0 && x < a.x1 {
+			return true
+		}
+	}
+	return false
+}
+
+func (p *Panel) SectionCount() int { return len(p.schema.Categories) }
+
 func (p *Panel) clickAt(x, y int) bool {
 	for i := len(p.areas) - 1; i >= 0; i-- {
 		if a := p.areas[i]; a.y == y && x >= a.x0 && x < a.x1 {

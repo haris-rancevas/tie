@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"ide/internal/icons"
 )
 
 func openMarkdown(t *testing.T, text string) *Model {
@@ -48,9 +50,10 @@ func TestJSONOpensPrettyPrinted(t *testing.T) {
 func TestHeaderOffersCodeAndPreviewOnlyForMarkdown(t *testing.T) {
 	m := openMarkdown(t, "# Title\n")
 	header := screenLines(m)[0]
-	x := strings.Index(header, "Code")
-	if x < 0 || !strings.Contains(header, "Preview") {
-		t.Fatalf("header %q", header)
+	x := strings.Index(header, icons.UI().Code)
+	previewAt := strings.Index(header, icons.UI().Preview)
+	if x < 0 || previewAt < 0 || previewAt > x || strings.Contains(header, "Code") {
+		t.Fatalf("header should show preview then code as icons: %q", header)
 	}
 	m.Update(click(len([]rune(header[:x]))+1, 0))
 	if !strings.Contains(screenText(m), "# Title") {
@@ -58,7 +61,7 @@ func TestHeaderOffersCodeAndPreviewOnlyForMarkdown(t *testing.T) {
 	}
 	m.Open(filepath.Join(m.tree.Root, "a.txt"))
 	m.View()
-	if strings.Contains(screenLines(m)[0], "Preview") {
+	if strings.Contains(screenLines(m)[0], icons.UI().Preview) {
 		t.Fatal("non-markdown files have no preview switch")
 	}
 }

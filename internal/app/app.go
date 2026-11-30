@@ -55,6 +55,8 @@ type Model struct {
 	previews             *preview.Set
 	sidebarDrag          int
 	gapHover             bool
+	paletteButtonHover   bool
+	pointer              string
 	cfg                  *config.Config
 	startup              tea.Cmd
 	settings             *settings.Panel

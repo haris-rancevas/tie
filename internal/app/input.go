@@ -269,11 +269,12 @@ func isPointerMove(msg tea.MouseMsg) bool {
 }
 
 func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
+	defer func() { m.pointer = m.pointerAt(msg.X, msg.Y) }()
 	if cmd, handled := m.modalMouse(msg); handled {
 		return cmd
 	}
 	pending := m.takePendingConfirmation(msg)
-	m.tree.Hover, m.menuHover, m.gapHover = -1, -1, false
+	m.tree.Hover, m.menuHover, m.gapHover, m.paletteButtonHover = -1, -1, false, false
 	m.tabs.ClearHover()
 	where := m.regionAt(msg.X, msg.Y)
 	if where != regionEditor {
@@ -335,6 +336,9 @@ func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.C
 		if m.settings != nil {
 			m.settingsSectionMouse(msg)
 			return nil
+		}
+		if m.onPaletteButton(msg.X, msg.Y) {
+			return m.paletteButtonMouse(msg)
 		}
 		return m.treeMouse(msg)
 	case regionSettings:
