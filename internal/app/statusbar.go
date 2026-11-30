@@ -110,7 +110,6 @@ func (m *Model) cursorDiagnostic() string {
 }
 
 var serverStateLabels = map[serverStatus]string{
-	serverStarting:    "starting…",
 	serverRunning:     "✓",
 	serverUnavailable: "unavailable",
 }
@@ -121,7 +120,11 @@ func (m *Model) serverState() string {
 		return ""
 	}
 	srv, ok := lsp.ForPath(e.Path)
-	label, known := serverStateLabels[m.lsp.servers[srv.ID].status]
+	status := m.lsp.servers[srv.ID].status
+	label, known := serverStateLabels[status]
+	if status == serverStarting {
+		label, known = m.spinner.View(), true
+	}
 	if !ok || !known {
 		return ""
 	}
@@ -139,6 +142,10 @@ func (m *Model) renderSegments(names []string, x int) (string, []statusArea) {
 		seg := provide(m)
 		if seg.text == "" {
 			continue
+		}
+		if len(areas) > 0 {
+			out.WriteString(theme.StatusSeparator.Render("•"))
+			x++
 		}
 		rendered := seg.style.Render(" " + seg.text + " ")
 		areas = append(areas, statusArea{tabArea{x, x + lipgloss.Width(rendered)}, seg.action})

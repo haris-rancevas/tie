@@ -1,6 +1,7 @@
 package app
 
 import (
+	"path/filepath"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -21,12 +22,26 @@ func (m *Model) menuBarView() string {
 		bar.WriteString(label)
 		x += lipgloss.Width(label)
 	}
-	return bar.String() + theme.TabBar.Render(strings.Repeat(" ", max(0, m.w-x)))
+	crumb := m.breadcrumb()
+	fill := max(0, m.w-x-lipgloss.Width(crumb)-2)
+	return bar.String() + theme.TabBar.Render(" ") + theme.Diagonals.Render(strings.Repeat("╱", fill)) + theme.TabBar.Render(" ") + crumb
+}
+
+func (m *Model) breadcrumb() string {
+	e := m.activeEditor()
+	if e == nil {
+		return ""
+	}
+	parts := strings.Split(filepath.ToSlash(m.rel(e.Path)), "/")
+	return theme.TabBar.Foreground(theme.Muted).Render(strings.Join(parts, " › ") + " ")
 }
 
 func (m *Model) menuTitleStyle(i int) lipgloss.Style {
-	if i == m.openMenuTitle {
+	switch i {
+	case m.openMenuTitle:
 		return theme.TreeSel
+	case m.menuHover:
+		return theme.TreeHover.Foreground(theme.Fg)
 	}
 	return theme.Tab.Foreground(theme.Fg)
 }
@@ -41,7 +56,9 @@ func (m *Model) menuTitleAt(x int) (int, bool) {
 }
 
 func (m *Model) menuBarMouse(msg tea.MouseMsg) {
-	if i, onTitle := m.menuTitleAt(msg.X); onTitle && isLeftClick(msg) {
+	i, onTitle := m.menuTitleAt(msg.X)
+	m.menuHover = i
+	if onTitle && isLeftClick(msg) {
 		m.openMenuBar(i)
 	}
 }

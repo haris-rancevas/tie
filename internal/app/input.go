@@ -208,7 +208,7 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		return cmd
 	}
 	pending := m.takePendingConfirmation(msg)
-	m.tree.Hover, m.tabHover = -1, -1
+	m.tree.Hover, m.tabHover, m.menuHover = -1, -1, -1
 	where := m.regionAt(msg.X, msg.Y)
 	if where != regionEditor {
 		m.clearHover()

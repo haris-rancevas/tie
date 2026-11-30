@@ -15,6 +15,7 @@ var (
 	Gutter, GutterActive                   lipgloss.Style
 	TreeSel, TreeHover                     lipgloss.Style
 	TabBar, Tab, TabActive, TabHover       lipgloss.Style
+	Diagonals, StatusSeparator             lipgloss.Style
 	Status, StatusMuted, Prompt            lipgloss.Style
 )
 
@@ -36,10 +37,12 @@ func Apply(t config.Theme) {
 	TreeHover = lipgloss.NewStyle().Background(CursorRow)
 	TabBar = lipgloss.NewStyle().Background(PanelBg)
 	Tab = lipgloss.NewStyle().Foreground(Muted)
-	TabActive = lipgloss.NewStyle().Foreground(bright).Bold(true).Underline(true)
+	TabActive = lipgloss.NewStyle().Foreground(Accent).Bold(true).Underline(true)
 	TabHover = lipgloss.NewStyle().Foreground(Fg)
+	Diagonals = TabBar.Foreground(Border)
 	Status = lipgloss.NewStyle().Background(Accent).Foreground(dark)
 	StatusMuted = lipgloss.NewStyle().Background(statusBg).Foreground(Fg)
+	StatusSeparator = StatusMuted.Foreground(Border)
 	Prompt = lipgloss.NewStyle().Background(statusBg).Foreground(bright)
 	git, gitGutter = t.Git, t.GitGutter
 }

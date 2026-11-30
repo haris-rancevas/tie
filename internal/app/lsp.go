@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/charmbracelet/bubbles/spinner"
 	"os/exec"
 	"time"
 
@@ -92,10 +93,28 @@ func (m *Model) startServer(srv lsp.Server) tea.Cmd {
 	}
 	m.lsp.servers[srv.ID] = languageServer{status: serverStarting}
 	root := m.tree.Root
-	return func() tea.Msg {
+	return tea.Batch(m.spinner.Tick, func() tea.Msg {
 		c, err := lsp.Start(root, srv.Cmd)
 		return lspStartedMsg{srv.ID, c, err}
+	})
+}
+
+func (m *Model) spin(msg spinner.TickMsg) tea.Cmd {
+	if !m.anyServerStarting() {
+		return nil
 	}
+	var cmd tea.Cmd
+	m.spinner, cmd = m.spinner.Update(msg)
+	return cmd
+}
+
+func (m *Model) anyServerStarting() bool {
+	for _, server := range m.lsp.servers {
+		if server.status == serverStarting {
+			return true
+		}
+	}
+	return false
 }
 
 func (m *Model) didOpen(c *lsp.Client, srv lsp.Server, e *editor.Model) {

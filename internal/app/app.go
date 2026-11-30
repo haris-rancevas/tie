@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/glamour"
 
@@ -45,6 +46,7 @@ type Model struct {
 	w, h                 int
 	tabAreas             []tabArea
 	tabHover             int
+	menuHover            int
 	menuTitleAreas       []tabArea
 	statusAreas          []statusArea
 	gitBranch            string
@@ -63,10 +65,11 @@ type Model struct {
 	lsp                  lspState
 	hover                hoverState
 	md                   *glamour.TermRenderer
+	spinner              spinner.Model
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, draggedTab: -1, openMenuTitle: -1, trashDir: files.TrashDir()}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, menuHover: -1, draggedTab: -1, openMenuTitle: -1, trashDir: files.TrashDir(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.ActiveTheme())
 	return m
@@ -235,6 +238,8 @@ func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 		return tea.Batch(m.refreshGit(), m.scheduleGitRefresh())
 	case diffMsg:
 		m.gotDiff(msg)
+	case spinner.TickMsg:
+		return m.spin(msg)
 	default:
 		return m.updateLSP(msg)
 	}

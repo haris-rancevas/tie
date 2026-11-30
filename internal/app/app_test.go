@@ -230,7 +230,6 @@ func TestStatusBarShowsLanguageServerState(t *testing.T) {
 	os.WriteFile(path, []byte("package x\n"), 0o644)
 	m.Open(path)
 	cases := map[serverStatus]string{
-		serverStarting:    "gopls starting…",
 		serverRunning:     "gopls ✓",
 		serverUnavailable: "gopls unavailable",
 	}
@@ -412,6 +411,7 @@ func TestHoverPopupIsCompact(t *testing.T) {
 func TestHoverPopupNeverCoversTheHoveredLineOrBars(t *testing.T) {
 	m := openA(t)
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 24})
+	bare := strings.Split(ansi.Strip(m.View()), "\n")
 	m.hover.popup = m.renderPopup(strings.Repeat("line of docs\n\n", 12))
 	for _, anchor := range []int{2, 10, 21} {
 		m.hover.x, m.hover.y = 40, anchor
@@ -420,7 +420,7 @@ func TestHoverPopupNeverCoversTheHoveredLineOrBars(t *testing.T) {
 		if strings.ContainsAny(fromPopupColumn(anchor), "│╭╰─") {
 			t.Errorf("anchor %d covered: %q", anchor, lines[anchor])
 		}
-		if strings.ContainsAny(fromPopupColumn(0), "│╭╰─") || strings.ContainsAny(fromPopupColumn(len(lines)-1), "│╭╰─") {
+		if lines[0] != bare[0] || lines[len(lines)-1] != bare[len(bare)-1] {
 			t.Errorf("anchor %d: menu or status bar covered", anchor)
 		}
 		if strings.Count(strings.Join(lines, "\n"), "╭") != 1 || strings.Count(strings.Join(lines, "\n"), "╰") != 1 {
