@@ -1,0 +1,98 @@
+package confirm
+
+import (
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+
+	"ide/config"
+	"ide/internal/theme"
+	"ide/internal/ui"
+)
+
+const (
+	yesKey        = "y"
+	noKey         = "n"
+	buttonGap     = "   "
+	contentTop    = 2
+	contentLeft   = 3
+	buttonsOffset = 3
+)
+
+type Dialog struct {
+	question, detail string
+	choices          []config.MenuItem
+	x, y             int
+	hover            int
+}
+
+func New(question, detail string, choices []config.MenuItem) *Dialog {
+	return &Dialog{question: question, detail: detail, choices: choices, hover: -1}
+}
+
+func (d *Dialog) Place(screenW, screenH int) {
+	box := d.View()
+	d.x = max(0, (screenW-lipgloss.Width(box))/2)
+	d.y = max(0, (screenH-lipgloss.Height(box))/2)
+}
+
+func (d *Dialog) Position() (x, y int) { return d.x, d.y }
+
+func (d *Dialog) Key(msg tea.KeyMsg) (action string, done bool) {
+	switch msg.String() {
+	case yesKey, "enter":
+		return d.choices[0].Action, true
+	case noKey, "esc":
+		return "", true
+	}
+	return "", false
+}
+
+func (d *Dialog) Mouse(msg tea.MouseMsg) (action string, done bool) {
+	d.hover = d.buttonAt(msg.X, msg.Y)
+	if !ui.IsLeftClick(msg) || d.hover < 0 {
+		return "", false
+	}
+	return d.choices[d.hover].Action, true
+}
+
+func (d *Dialog) buttonAt(x, y int) int {
+	if y != d.y+contentTop+buttonsOffset {
+		return -1
+	}
+	for i, span := range d.buttonSpans() {
+		if span.Contains(x) {
+			return i
+		}
+	}
+	return -1
+}
+
+func (d *Dialog) buttonSpans() []ui.Span {
+	spans := make([]ui.Span, len(d.choices))
+	x := d.x + contentLeft
+	for i, choice := range d.choices {
+		spans[i] = ui.Span{Start: x, End: x + lipgloss.Width(choice.Label)}
+		x = spans[i].End + len(buttonGap)
+	}
+	return spans
+}
+
+func (d *Dialog) View() string {
+	buttons := make([]string, len(d.choices))
+	for i, choice := range d.choices {
+		buttons[i] = d.buttonStyle(i).Render(choice.Label)
+	}
+	muted := lipgloss.NewStyle().Foreground(theme.Muted)
+	body := strings.Join([]string{d.question, muted.Render(d.detail), "", strings.Join(buttons, buttonGap)}, "\n")
+	return theme.Modal().Padding(1, 2).Render(body)
+}
+
+func (d *Dialog) buttonStyle(i int) lipgloss.Style {
+	style := lipgloss.NewStyle().Foreground(theme.Muted)
+	if i == 0 {
+		style = lipgloss.NewStyle().Foreground(theme.Accent).Bold(true)
+	}
+	return style.Underline(i == d.hover)
+}

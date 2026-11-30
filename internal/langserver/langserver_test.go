@@ -5,12 +5,16 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 
 	"ide/config"
 	"ide/internal/buffer"
 	"ide/internal/editor"
+	"ide/internal/icons"
 	"ide/internal/lsp"
+	"ide/internal/theme"
 )
 
 func goEditor() *editor.Model {
@@ -19,7 +23,7 @@ func goEditor() *editor.Model {
 
 func TestLabelShowsTheServerState(t *testing.T) {
 	s, e := New("."), goEditor()
-	cases := map[status]string{running: "gopls ●", unavailable: "gopls unavailable", notStarted: ""}
+	cases := map[status]string{running: "gopls ●", unavailable: "gopls ●", notStarted: ""}
 	for state, want := range cases {
 		s.servers["go"] = server{status: state}
 		if got := ansi.Strip(s.Label(e)); got != want {
@@ -131,5 +135,18 @@ func TestHoveringAProblemShowsItsMessageEvenWithoutDocs(t *testing.T) {
 	s.Update(HoverMsg{requestID: s.hover.requestID}, nil, e)
 	if s.HasPopup() {
 		t.Fatal("no problem and no docs under the mouse, no popup")
+	}
+}
+
+func TestMissingServerIsMarkedInTheErrorColor(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+	s, e := New("."), goEditor()
+	s.servers["go"] = server{status: unavailable}
+	if label := s.Label(e); !strings.Contains(label, lipgloss.NewStyle().Foreground(theme.ErrorFg).Render(icons.UI().Running)) {
+		t.Fatalf("label %q should carry a red dot", label)
+	}
+	if !s.Missing(e) {
+		t.Fatal("gopls has an install command, so it should count as installable-missing")
 	}
 }

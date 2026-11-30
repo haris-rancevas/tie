@@ -1,0 +1,79 @@
+package confirm
+
+import (
+	"strings"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+
+	"ide/config"
+)
+
+var choices = []config.MenuItem{{Label: "Install", Action: "installServer"}, {Label: "Not now", Action: ""}}
+
+func dialog() *Dialog {
+	d := New("gopls isn't installed. Install it now?", "go install golang.org/x/tools/gopls@latest", choices)
+	d.Place(100, 30)
+	return d
+}
+
+func keyPress(s string) tea.KeyMsg {
+	switch s {
+	case "enter":
+		return tea.KeyMsg{Type: tea.KeyEnter}
+	case "esc":
+		return tea.KeyMsg{Type: tea.KeyEsc}
+	}
+	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)}
+}
+
+func TestKeysAnswerTheQuestion(t *testing.T) {
+	cases := map[string]struct {
+		action string
+		done   bool
+	}{
+		"y": {"installServer", true}, "enter": {"installServer", true},
+		"n": {"", true}, "esc": {"", true},
+		"x": {"", false},
+	}
+	for key, want := range cases {
+		if action, done := dialog().Key(keyPress(key)); action != want.action || done != want.done {
+			t.Errorf("%s: got (%q, %v), want (%q, %v)", key, action, done, want.action, want.done)
+		}
+	}
+}
+
+func TestViewShowsTheQuestionTheCommandAndBothButtons(t *testing.T) {
+	view := ansi.Strip(dialog().View())
+	for _, want := range []string{"gopls isn't installed. Install it now?", "go install golang.org/x/tools/gopls@latest", "Install", "Not now"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("missing %q in\n%s", want, view)
+		}
+	}
+}
+
+func TestClickingAButtonAnswers(t *testing.T) {
+	for label, want := range map[string]string{"Install": "installServer", "Not now": ""} {
+		d := dialog()
+		x, y := locate(t, d, label)
+		if action, done := d.Mouse(tea.MouseMsg{X: x, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}); !done || action != want {
+			t.Errorf("click %s: got (%q, %v)", label, action, done)
+		}
+	}
+	if _, done := dialog().Mouse(tea.MouseMsg{X: 0, Y: 0, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}); done {
+		t.Error("a click outside the dialog should not answer it")
+	}
+}
+
+func locate(t *testing.T, d *Dialog, label string) (x, y int) {
+	t.Helper()
+	dx, dy := d.Position()
+	for row, line := range strings.Split(ansi.Strip(d.View()), "\n") {
+		if i := strings.Index(line, label); i >= 0 && !strings.Contains(line, "?") {
+			return dx + len([]rune(line[:i])), dy + row
+		}
+	}
+	t.Fatalf("%q not in dialog", label)
+	return 0, 0
+}

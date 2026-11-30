@@ -1,9 +1,13 @@
 package app
 
 import (
+	"fmt"
+	"strings"
+
 	tea "github.com/charmbracelet/bubbletea"
 
 	"ide/internal/buffer"
+	"ide/internal/confirm"
 	"ide/internal/editor"
 	"ide/internal/langserver"
 	"ide/internal/lsp"
@@ -28,12 +32,39 @@ func (m *Model) applyLSPEffect(effect langserver.Effect) tea.Cmd {
 }
 
 func (m *Model) offerInstall(srv lsp.Server) {
-	m.status = srv.Cmd[0] + " isn't installed"
 	if m.menu != nil || m.palette != nil || m.settings != nil {
 		return
 	}
 	m.pendingInstall = srv
-	m.openMenu(m.cfg.Menus.ConfirmInstall, nil, "", m.editorX(), editorTop)
+	question := fmt.Sprintf(installQuestion, srv.Cmd[0])
+	m.confirm = confirm.New(question, strings.Join(srv.Install, " "), m.cfg.Menus.ConfirmInstall)
+	m.confirm.Place(m.w, m.h)
+}
+
+const installQuestion = "%s isn't installed. Install it now?"
+
+func (m *Model) offerInstallForActive() tea.Cmd {
+	if e := m.activeEditor(); m.lsp.Missing(e) {
+		srv, _ := lsp.ForPath(e.Path)
+		m.offerInstall(srv)
+	}
+	return nil
+}
+
+func (m *Model) confirmKey(msg tea.KeyMsg) tea.Cmd {
+	return m.closeConfirmIfDone(m.confirm.Key(msg))
+}
+
+func (m *Model) confirmMouse(msg tea.MouseMsg) tea.Cmd {
+	return m.closeConfirmIfDone(m.confirm.Mouse(msg))
+}
+
+func (m *Model) closeConfirmIfDone(action string, done bool) tea.Cmd {
+	if !done {
+		return nil
+	}
+	m.confirm = nil
+	return m.runAction(action)
 }
 
 func (m *Model) installServer() tea.Cmd {

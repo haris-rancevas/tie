@@ -18,7 +18,7 @@ func (m *Model) statusSources() map[string]statusbar.Source {
 		"clock":       func() statusbar.Segment { return statusbar.Clock(m.now()) },
 		"message":     func() statusbar.Segment { return statusbar.Message(m.statusMessage()) },
 		"gitBranch":   func() statusbar.Segment { return statusbar.Branch(m.gitBranch, m.gitAhead, m.gitBehind, m.gitChanged) },
-		"lsp":         func() statusbar.Segment { return statusbar.Plain(m.lsp.Label(m.activeEditor())) },
+		"lsp":         m.lspSegment,
 		"file":        statusbar.ForEditor(active, func(e *editor.Model) statusbar.Segment { return statusbar.File(e, m.rel(e.Path)) }),
 		"cursor":      statusbar.ForEditor(active, statusbar.Cursor),
 		"diagnostics": statusbar.ForEditor(active, statusbar.Diagnostics),
@@ -43,3 +43,11 @@ func (m *Model) statusBarMouse(msg tea.MouseMsg) tea.Cmd {
 func (m *Model) now() time.Time { return time.Now() }
 
 func (m *Model) statusMessage() string { return m.status }
+
+func (m *Model) lspSegment() statusbar.Segment {
+	label := m.lsp.Label(m.activeEditor())
+	if m.lsp.Missing(m.activeEditor()) {
+		return statusbar.Clickable(label, "offerInstall", statusbar.Plain("").Style)
+	}
+	return statusbar.Plain(label)
+}

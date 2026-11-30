@@ -24,10 +24,7 @@ const (
 	installing
 )
 
-const (
-	unavailableLabel = "unavailable"
-	installingLabel  = "installing"
-)
+const installingLabel = "installing"
 
 type server struct {
 	status status
@@ -248,11 +245,19 @@ func (s *Session) Label(e *editor.Model) string {
 	case running:
 		label = theme.StatusMuted.Foreground(theme.Success).Render(icons.UI().Running)
 	case unavailable:
-		label = unavailableLabel
+		label = theme.StatusMuted.Foreground(theme.ErrorFg).Render(icons.UI().Running)
 	default:
 		return ""
 	}
 	return srv.Cmd[0] + " " + label
+}
+
+func (s *Session) Missing(e *editor.Model) bool {
+	if e == nil {
+		return false
+	}
+	srv, ok := lsp.ForPath(e.Path)
+	return ok && len(srv.Install) > 0 && s.servers[srv.ID].status == unavailable
 }
 
 func (s *Session) Close() {

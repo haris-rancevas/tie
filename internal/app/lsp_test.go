@@ -4,7 +4,6 @@ import (
 	"ide/config"
 	"ide/internal/langserver"
 	"ide/internal/lsp"
-	"slices"
 
 	"os"
 	"os/exec"
@@ -14,6 +13,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -90,23 +90,61 @@ func TestLSPWithGopls(t *testing.T) {
 	}
 }
 
-func TestOpeningFileWithMissingServerOffersToInstallIt(t *testing.T) {
-	m, dir, _ := setup(t)
-	marker := filepath.Join(dir, "ran-install")
+func fakeMissingServer(t *testing.T, dir string) (path, marker string) {
+	marker = filepath.Join(dir, "ran-install")
 	lsp.Configure(config.Languages{
 		Servers:    map[string][]string{"fake": {"ide-test-no-such-server"}},
 		Install:    map[string][]string{"fake": {"touch", marker}},
 		Extensions: map[string]config.FileType{".zz": {Server: "fake", LanguageID: "zz"}},
 	})
-	defer lsp.Configure(config.Default().Languages)
-	path := filepath.Join(dir, "x.zz")
+	t.Cleanup(func() { lsp.Configure(config.Default().Languages) })
+	path = filepath.Join(dir, "x.zz")
 	os.WriteFile(path, []byte("x\n"), 0o644)
-	drive(t, m, m.Open(path), func(tea.Msg) bool { return m.menu != nil })
-	i := slices.IndexFunc(m.cfg.Menus.ConfirmInstall, func(item config.MenuItem) bool { return item.Action == "installServer" })
-	x, y := m.menu.ItemPosition(i)
-	_, cmd := m.Update(mouseAt(x, y, tea.MouseActionPress, tea.MouseButtonLeft))
+	return path, marker
+}
+
+func TestOpeningFileWithMissingServerAsksInADialog(t *testing.T) {
+	m, dir, _ := setup(t)
+	path, marker := fakeMissingServer(t, dir)
+	drive(t, m, m.Open(path), func(tea.Msg) bool { return m.confirm != nil })
+	view := ansi.Strip(m.View())
+	if !strings.Contains(view, "ide-test-no-such-server isn't installed") || !strings.Contains(view, "touch "+marker) {
+		t.Fatalf("dialog should name the server and the command it runs:\n%s", view)
+	}
+	if strings.Contains(statusLine(m), "isn't installed") || strings.Contains(statusLine(m), "unavailable") {
+		t.Fatalf("the footer should not spell it out: %q", statusLine(m))
+	}
+	_, cmd := m.Update(key(tea.KeyRunes, 'y'))
 	drive(t, m, cmd, func(tea.Msg) bool { return strings.Contains(m.status, "isn't on your PATH") })
-	if !exists(marker) {
-		t.Fatal("install command did not run")
+	if !exists(marker) || m.confirm != nil {
+		t.Fatal("y should close the dialog and run the install command")
+	}
+}
+
+func TestDismissedInstallCanBeReopenedFromTheFooter(t *testing.T) {
+	m, dir, _ := setup(t)
+	path, _ := fakeMissingServer(t, dir)
+	drive(t, m, m.Open(path), func(tea.Msg) bool { return m.confirm != nil })
+	m.Update(key(tea.KeyRunes, 'n'))
+	if m.confirm != nil {
+		t.Fatal("n should dismiss the dialog")
+	}
+	line := statusLine(m)
+	x := len([]rune(line[:strings.Index(line, "ide-test-no-such-server")]))
+	m.Update(mouseAt(x, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
+	if m.confirm == nil {
+		t.Fatal("clicking the missing server in the footer should offer the install again")
+	}
+}
+
+func TestInstallDialogStaysCenteredWhenTheWindowResizes(t *testing.T) {
+	m, dir, _ := setup(t)
+	path, _ := fakeMissingServer(t, dir)
+	drive(t, m, m.Open(path), func(tea.Msg) bool { return m.confirm != nil })
+	m.Update(tea.WindowSizeMsg{Width: 160, Height: 40})
+	x, y := m.confirm.Position()
+	box := m.confirm.View()
+	if x != (160-lipgloss.Width(box))/2 || y != (40-lipgloss.Height(box))/2 {
+		t.Fatalf("dialog at %d,%d is not centered in 160x40", x, y)
 	}
 }

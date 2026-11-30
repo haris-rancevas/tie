@@ -27,6 +27,7 @@ func withEditor(f func(m *Model, e *editor.Model) tea.Cmd) command {
 
 var commands = map[string]command{
 	"installServer": func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.installServer() },
+	"offerInstall":  func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.offerInstallForActive() },
 	"quit": func(m *Model, _ *editor.Model, pending string) tea.Cmd {
 		if m.guard(m.anyDirty(), "quit", pending, "unsaved changes — press ctrl+q again to quit") {
 			return tea.Quit
@@ -87,6 +88,8 @@ var actionsOverSettings = map[string]bool{"settings": true, "quit": true, "palet
 
 func (m *Model) modalKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	switch {
+	case m.confirm != nil:
+		return m.confirmKey(msg), true
 	case m.menu != nil:
 		return m.menuKey(msg), true
 	case m.palette != nil:
@@ -318,6 +321,8 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 
 func (m *Model) modalMouse(msg tea.MouseMsg) (tea.Cmd, bool) {
 	switch {
+	case m.confirm != nil:
+		return m.confirmMouse(msg), true
 	case m.menu != nil && m.isMenuBarClick(msg):
 		m.switchMenuBar(msg)
 		return nil, true

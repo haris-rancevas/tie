@@ -41,6 +41,9 @@ func (m *Model) withToast(screen string) string {
 
 func (m *Model) withOverlay(screen string) string {
 	switch {
+	case m.confirm != nil:
+		x, y := m.confirm.Position()
+		return ui.Overlay(screen, m.confirm.View(), x, y)
 	case m.menu != nil:
 		return ui.Overlay(screen, m.menu.View(), m.menu.X, m.menu.Y)
 	case m.palette != nil:

@@ -10,6 +10,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"ide/config"
+	"ide/internal/confirm"
 	"ide/internal/editor"
 	"ide/internal/files"
 	"ide/internal/filetree"
@@ -83,6 +84,7 @@ type Model struct {
 	watcher              *watch.Watcher
 	refreshButtonHover   bool
 	pendingInstall       lsp.Server
+	confirm              *confirm.Dialog
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
@@ -281,6 +283,9 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
 		m.resize()
+		if m.confirm != nil {
+			m.confirm.Place(m.w, m.h)
+		}
 	case tea.KeyMsg:
 		return m.key(msg)
 	case tea.MouseMsg:
