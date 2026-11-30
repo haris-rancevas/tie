@@ -85,3 +85,7 @@ func orAccent(color string) lipgloss.Color {
 	}
 	return lipgloss.Color(color)
 }
+
+func Modal() lipgloss.Style {
+	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(Accent)
+}

@@ -12,7 +12,7 @@ import (
 	"ide/internal/icons"
 )
 
-const panelWidth, panelHeight = pageWidth, 60
+const panelWidth, panelHeight = PageWidth, 60
 
 func open(t *testing.T) *Panel {
 	t.Helper()

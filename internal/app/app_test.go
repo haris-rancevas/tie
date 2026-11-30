@@ -13,6 +13,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 )
 
 type fakeClip struct{ s string }
@@ -225,29 +226,6 @@ func TestClickOnStatusBarDoesNothing(t *testing.T) {
 	}
 }
 
-func TestCtrlOOpensSettingsAsAPageAndEscClosesIt(t *testing.T) {
-	m := openA(t)
-	m.Update(key(tea.KeyCtrlO))
-	screen := ansi.Strip(m.View())
-	if !strings.Contains(screen, "Settings") || !strings.Contains(screen, "Keybindings") || !strings.Contains(screen, "Theme") || strings.Contains(screen, "hello foo") {
-		t.Fatalf("settings should replace the editor, with sections in the sidebar:\n%s", screen)
-	}
-	m.Update(key(tea.KeyEsc))
-	if m.settings != nil || !strings.Contains(ansi.Strip(m.View()), "hello foo") {
-		t.Fatal("esc should bring the editor back")
-	}
-}
-
-func TestClickingASectionShowsIt(t *testing.T) {
-	m := openA(t)
-	m.Update(key(tea.KeyCtrlO))
-	m.View()
-	m.Update(click(sidebarPadding, treeY(1)))
-	if !strings.Contains(ansi.Strip(m.View()), "Tab width") {
-		t.Fatal("clicking Editor should show its settings")
-	}
-}
-
 func TestApplyingSettingsUpdatesUIAndSavesFile(t *testing.T) {
 	m := openA(t)
 	m.cfg.Dir = t.TempDir()
@@ -454,51 +432,6 @@ func TestCtrlHoverOnAGoImportUnderlinesTheWholePath(t *testing.T) {
 	}
 }
 
-func TestSettingsPageHidesAndLocksTheTabs(t *testing.T) {
-	m := openTwoTabs(t)
-	active := m.tabs.Active
-	m.Update(key(tea.KeyCtrlO))
-	if strings.Contains(ansi.Strip(m.View()), "a.txt") {
-		t.Fatal("tabs should be hidden on the settings page")
-	}
-	m.Update(key(tea.KeyCtrlW))
-	m.Update(key(tea.KeyCtrlCloseBracket))
-	if len(m.tabs.Editors) != 2 || m.tabs.Active != active {
-		t.Fatalf("tab keys reached hidden tabs: %d tabs, active %d", len(m.tabs.Editors), m.tabs.Active)
-	}
-}
-
-func TestSettingsHeaderGoesBack(t *testing.T) {
-	m := openA(t)
-	m.Update(key(tea.KeyCtrlO))
-	if !strings.Contains(screenLines(m)[bodyTop], icons.UI().Back+"  Settings") {
-		t.Fatalf("header %q", screenLines(m)[bodyTop])
-	}
-	m.Update(click(sidebarPadding, bodyTop))
-	if m.settings != nil {
-		t.Fatal("clicking the header should close settings")
-	}
-}
-
-func TestClickingBelowTheSettingsSectionsDoesNothing(t *testing.T) {
-	m := openA(t)
-	m.Update(key(tea.KeyCtrlO))
-	m.View()
-	m.Update(click(sidebarPadding, treeY(len(m.cfg.Schema.Categories)+1)))
-	m.View()
-	if m.settings == nil {
-		t.Fatal("settings should stay open")
-	}
-}
-
-func TestSettingsHideTheFooter(t *testing.T) {
-	m := openA(t)
-	m.Update(key(tea.KeyCtrlO))
-	if strings.TrimSpace(statusLine(m)) != "" {
-		t.Fatalf("footer should be hidden in settings: %q", statusLine(m))
-	}
-}
-
 func TestSettingsDropdownOverlaysWithoutBreakingLines(t *testing.T) {
 	m := openA(t)
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
@@ -520,15 +453,80 @@ func TestSettingsDropdownOverlaysWithoutBreakingLines(t *testing.T) {
 	}
 }
 
-func TestSettingsHideTheMenuRow(t *testing.T) {
-	m := openA(t)
+func openSettingsModal(t *testing.T) *Model {
+	t.Helper()
+	m := openTwoTabs(t)
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 34})
 	m.Update(key(tea.KeyCtrlO))
-	top := screenLines(m)[0]
-	if strings.Contains(top, "File") || strings.Contains(top, icons.UI().Palette) {
-		t.Fatalf("menu row should be hidden in settings: %q", top)
+	m.View()
+	return m
+}
+
+func TestSettingsOpenAsAModalOverTheAppAndEscClosesIt(t *testing.T) {
+	m := openSettingsModal(t)
+	screen := screenText(m)
+	for _, want := range []string{"File", "Settings", "Keybindings", "Theme", "╭", "╰"} {
+		if !strings.Contains(screen, want) {
+			t.Errorf("missing %q:\n%s", want, screen)
+		}
 	}
-	m.Update(click(3, 0))
-	if m.menu != nil {
-		t.Fatal("clicking where File was should not open a menu")
+	m.Update(key(tea.KeyEsc))
+	if m.settings != nil || strings.Contains(screenText(m), "Keybindings") {
+		t.Fatal("esc should close the modal")
+	}
+}
+
+func TestClickingASectionInTheModalShowsIt(t *testing.T) {
+	m := openSettingsModal(t)
+	sections := m.settingsSections()
+	m.Update(click(sections.x, sections.y+1))
+	if !strings.Contains(screenText(m), "Tab width") {
+		t.Fatal("clicking Editor should show its settings")
+	}
+	m.Update(click(sections.x, sections.y+m.settings.SectionCount()+1))
+	m.View()
+	if m.settings == nil {
+		t.Fatal("clicking empty space inside the modal keeps it open")
+	}
+}
+
+func TestModalHeaderAndOutsideClicksClose(t *testing.T) {
+	m := openSettingsModal(t)
+	in := m.settingsInner()
+	if !strings.Contains(screenLines(m)[in.y], icons.UI().Back+"  Settings") {
+		t.Fatalf("header row %q", screenLines(m)[in.y])
+	}
+	m.Update(click(in.x, in.y))
+	if m.settings != nil {
+		t.Fatal("clicking the header should close settings")
+	}
+	m = openSettingsModal(t)
+	active := m.tabs.Active
+	m.Update(click(m.tabsX()+2, 0))
+	if m.settings != nil || m.tabs.Active != active {
+		t.Fatal("a click outside the modal closes it without reaching the tabs")
+	}
+}
+
+func TestSettingsModalLocksTheTabs(t *testing.T) {
+	m := openSettingsModal(t)
+	active := m.tabs.Active
+	m.Update(key(tea.KeyCtrlW))
+	m.Update(key(tea.KeyCtrlCloseBracket))
+	if len(m.tabs.Editors) != 2 || m.tabs.Active != active {
+		t.Fatalf("tab keys reached the app behind the modal: %d tabs, active %d", len(m.tabs.Editors), m.tabs.Active)
+	}
+}
+
+func TestSettingsModalBorderFollowsTheTheme(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+	m := openSettingsModal(t)
+	defer m.applySettings(config.Default().Settings)
+	nord := m.cfg.Settings
+	nord.Theme = "nord"
+	m.applySettings(nord)
+	if view := m.View(); !strings.Contains(view, "136;192;208") {
+		t.Fatal("the modal border should use the nord accent")
 	}
 }

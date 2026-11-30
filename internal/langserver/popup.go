@@ -21,11 +21,11 @@ const (
 	popupFrameInset = 4
 )
 
-var popupBox = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(theme.Accent).Padding(0, 1)
+func popupBox() lipgloss.Style { return theme.Modal().Padding(0, 1) }
 
 func (s *Session) renderPopup(md string) string {
 	lines := strings.Split(s.markdown(md), "\n")
-	return popupBox.Render(strings.Join(fitPopup(lines), "\n"))
+	return popupBox().Render(strings.Join(fitPopup(lines), "\n"))
 }
 
 var markdownLink = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)

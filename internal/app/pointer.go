@@ -13,6 +13,8 @@ func (m *Model) pointerAt(x, y int) string {
 		return pointerDefault
 	case m.menu != nil:
 		return pointerIf(m.menu.HasItemAt(x, y))
+	case m.settings != nil:
+		return pointerIf(m.settingsClickableAt(x, y))
 	}
 	switch m.regionAt(x, y) {
 	case regionGap:
@@ -23,11 +25,9 @@ func (m *Model) pointerAt(x, y int) string {
 	case regionTabBar:
 		return pointerIf(m.tabs.Hovered() >= 0 || m.previews.OnSwitch(x))
 	case regionStatusBar:
-		return pointerIf(m.settings == nil && m.statusBar.ActionAt(x) != "")
+		return pointerIf(m.statusBar.ActionAt(x) != "")
 	case regionTree:
-		return pointerIf(m.onSettingsBack(x, y) || m.sidebarItemAt(y))
-	case regionSettings:
-		return pointerIf(m.settings.ClickableAt(x-m.settingsPageX(), y-bodyTop))
+		return pointerIf(m.tree.NodeAt(y-treeTop) >= 0)
 	case regionEditor:
 		if m.preview(m.activeEditor()) != nil {
 			return pointerDefault
@@ -35,13 +35,6 @@ func (m *Model) pointerAt(x, y int) string {
 		return pointerText
 	}
 	return pointerDefault
-}
-
-func (m *Model) sidebarItemAt(y int) bool {
-	if m.settings != nil {
-		return y-treeTop >= 0 && y-treeTop < m.settings.SectionCount()
-	}
-	return m.tree.NodeAt(y-treeTop) >= 0
 }
 
 func pointerIf(clickable bool) string {

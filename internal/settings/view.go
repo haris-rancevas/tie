@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	pageWidth  = 72
+	PageWidth  = 72
 	columnGap  = 3
 	sideMargin = 1
 )
@@ -37,7 +37,7 @@ func fit(s string, width int) string {
 }
 
 func (p *Panel) View(width, height int, focused bool) string {
-	width = min(width, pageWidth)
+	width = min(width, PageWidth)
 	p.lines = p.layout(width, focused)
 	p.scrollToSelection(height)
 	p.areas, p.anchors = nil, map[int]anchor{}

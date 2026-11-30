@@ -244,7 +244,7 @@ func (p *Model) View() string {
 	if len(p.matches) == 0 {
 		rows = append(rows, theme.Gutter.Render(" No matches"))
 	}
-	frame := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(theme.Accent).Width(width)
+	frame := theme.Modal().Width(width)
 	return frame.Render(strings.Join(rows, "\n"))
 }
 

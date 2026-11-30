@@ -5,7 +5,6 @@ import (
 
 	"github.com/alecthomas/chroma/v2/styles"
 	tea "github.com/charmbracelet/bubbletea"
-	"ide/internal/ui"
 
 	"ide/config"
 	"ide/internal/editor"
@@ -60,26 +59,6 @@ func repaintIfRecolored(before, after config.Settings) tea.Cmd {
 		return tea.ClearScreen
 	}
 	return nil
-}
-
-func (m *Model) settingsMouse(msg tea.MouseMsg) tea.Cmd {
-	msg.X -= m.settingsPageX()
-	msg.Y -= bodyTop
-	return m.updateSettings(msg)
-}
-
-func (m *Model) settingsPageX() int { return m.editorX() + sidebarPadding }
-
-func (m *Model) settingsSidebarMouse(msg tea.MouseMsg) {
-	onBack := m.onSettingsBack(msg.X, msg.Y)
-	m.settingsBackHover = onBack
-	switch {
-	case !ui.IsLeftClick(msg):
-	case onBack:
-		m.settings = nil
-	default:
-		m.settings.SelectSection(msg.Y - treeTop)
-	}
 }
 
 func (m *Model) applySettings(s config.Settings) {

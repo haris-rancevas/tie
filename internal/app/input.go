@@ -192,7 +192,6 @@ const (
 	regionEditor
 	regionEmpty
 	regionGap
-	regionSettings
 )
 
 func (m *Model) regionAt(x, y int) region {
@@ -201,7 +200,7 @@ func (m *Model) regionAt(x, y int) region {
 		return regionStatusBar
 	case x >= m.sidebarWidth() && x < m.editorX() && y >= m.handleTop() && y < m.handleBottom():
 		return regionGap
-	case y < menuBarHeight && x >= m.tabsX() && m.settings == nil:
+	case y < menuBarHeight && x >= m.tabsX():
 		return regionTabBar
 	case y < menuBarHeight:
 		return regionMenuBar
@@ -209,8 +208,6 @@ func (m *Model) regionAt(x, y int) region {
 		return regionEmpty
 	case x < m.editorX():
 		return regionTree
-	case m.settings != nil:
-		return regionSettings
 	case m.activeEditor() != nil:
 		return regionEditor
 	default:
@@ -277,7 +274,7 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		return cmd
 	}
 	pending := m.takePendingConfirmation(msg)
-	m.tree.Hover, m.menuHover, m.gapHover, m.paletteButtonHover, m.settingsBackHover = -1, -1, false, false, false
+	m.tree.Hover, m.menuHover, m.gapHover, m.paletteButtonHover = -1, -1, false, false
 	m.tabs.ClearHover()
 	m.statusBar.ClearHover()
 	where := m.regionAt(msg.X, msg.Y)
@@ -296,6 +293,8 @@ func (m *Model) modalMouse(msg tea.MouseMsg) (tea.Cmd, bool) {
 		return m.menuMouse(msg), true
 	case m.palette != nil:
 		return m.paletteInput(msg), true
+	case m.settings != nil:
+		return m.settingsModalMouse(msg), true
 	case m.continueDrag(msg):
 		return nil, true
 	default:
@@ -333,20 +332,11 @@ func (m *Model) takePendingConfirmation(msg tea.MouseMsg) string {
 func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.Cmd {
 	switch where {
 	case regionStatusBar:
-		if m.settings != nil {
-			return nil
-		}
 		return m.statusBarMouse(msg)
 	case regionMenuBar:
 		return m.menuBarMouse(msg)
 	case regionTree:
-		if m.settings != nil {
-			m.settingsSidebarMouse(msg)
-			return nil
-		}
 		return m.treeMouse(msg)
-	case regionSettings:
-		return m.settingsMouse(msg)
 	case regionTabBar:
 		m.tabMouse(msg, pending)
 	case regionGap:
