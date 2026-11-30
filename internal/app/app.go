@@ -62,6 +62,7 @@ type Model struct {
 	recent               []string
 	toast                toast.Toast
 	treeClicks           ui.DoubleClick
+	launch               func(target string) error
 	tabClicks            ui.DoubleClick
 	cfg                  *config.Config
 	startup              tea.Cmd
@@ -76,7 +77,7 @@ type Model struct {
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir()}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), launch: launchWithSystem}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.ActiveTheme())
 	return m

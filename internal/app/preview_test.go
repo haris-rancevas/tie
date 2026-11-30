@@ -86,3 +86,38 @@ func TestPreviewIsReadOnlyAndScrolls(t *testing.T) {
 		t.Fatal("wheel up should scroll back to the top")
 	}
 }
+
+func linkCell(t *testing.T, m *Model, text string) (int, int) {
+	t.Helper()
+	for y, line := range screenLines(m) {
+		if x := strings.Index(line, text); x >= 0 && y > 0 {
+			return len([]rune(line[:x])) + 1, y
+		}
+	}
+	t.Fatalf("%q not on screen:\n%s", text, screenText(m))
+	return 0, 0
+}
+
+func TestClickingAFileLinkInThePreviewOpensIt(t *testing.T) {
+	m := openMarkdown(t, "Read [the guide](./guide.md) first.\n")
+	os.WriteFile(filepath.Join(m.tree.Root, "guide.md"), []byte("# Guide\n"), 0o644)
+	m.Update(click(linkCell(t, m, "the guide")))
+	if filepath.Base(m.activeEditor().Path) != "guide.md" {
+		t.Fatalf("opened %s", m.activeEditor().Path)
+	}
+}
+
+func TestClickingAWebLinkOpensTheBrowser(t *testing.T) {
+	m := openMarkdown(t, "Visit [the site](https://example.com/docs).\n")
+	var opened string
+	m.launch = func(target string) error { opened = target; return nil }
+	x, y := linkCell(t, m, "the site")
+	m.Update(mouseAt(x, y, tea.MouseActionMotion, tea.MouseButtonNone))
+	if m.pointer != pointerHand {
+		t.Fatalf("pointer over a link %q", m.pointer)
+	}
+	m.Update(click(x, y))
+	if opened != "https://example.com/docs" {
+		t.Fatalf("launched %q", opened)
+	}
+}

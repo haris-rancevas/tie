@@ -370,8 +370,7 @@ func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.C
 		m.startSidebarDrag(msg)
 	case regionEditor:
 		if p := m.preview(m.activeEditor()); p != nil {
-			m.previewMouse(p, msg)
-			return nil
+			return m.previewMouse(p, msg)
 		}
 		return m.editorMouse(m.activeEditor(), msg)
 	}

@@ -42,6 +42,7 @@ func jsonAsMarkdown(text string) string {
 }
 
 type Pane struct {
+	links    []link
 	top      int
 	lines    []string
 	version  int
@@ -54,6 +55,7 @@ func (p *Pane) render(e *editor.Model, width int) {
 		return
 	}
 	source := renderers[strings.ToLower(filepath.Ext(e.Path))](e.Buf.String())
+	p.links = findLinks(source)
 	text := source
 	renderer, err := glamour.NewTermRenderer(glamour.WithStyles(style()), glamour.WithWordWrap(width-wrapMargin), glamour.WithColorProfile(lipgloss.ColorProfile()))
 	if err == nil {
@@ -98,11 +100,22 @@ func (p *Pane) Key(msg tea.KeyMsg, e *editor.Model, width, height int) {
 	}
 }
 
-func (p *Pane) Mouse(msg tea.MouseMsg, e *editor.Model, width, height int) {
+func (p *Pane) Mouse(msg tea.MouseMsg, e *editor.Model, width, height int) (clickedLink string) {
 	p.render(e, width)
-	if ui.IsWheel(msg) {
+	switch {
+	case ui.IsWheel(msg):
 		p.scroll(ui.WheelDelta(msg), height)
+	case ui.IsLeftClick(msg):
+		return p.LinkAt(msg.X, msg.Y)
 	}
+	return ""
+}
+
+func (p *Pane) LinkAt(x, y int) string {
+	if row := p.top + y; y >= 0 && row < len(p.lines) {
+		return linkAt(p.lines[row], x, p.links)
+	}
+	return ""
 }
 
 func style() glamouransi.StyleConfig {
