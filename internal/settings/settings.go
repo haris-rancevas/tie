@@ -8,8 +8,10 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	"ide/config"
+	"ide/internal/icons"
 )
 
 type rowKind int
@@ -40,6 +42,9 @@ type Panel struct {
 	recording  bool
 	closed     bool
 	message    string
+	dropdown   *dropdown
+	anchors    map[int]anchor
+	preview    func(width int) string
 	areas      []area
 	lines      []line
 }
@@ -60,6 +65,8 @@ func New(cfg *config.Config, choiceSets map[string][]string) *Panel {
 func copyKeymap(k config.Keymap) config.Keymap {
 	return config.Keymap{Global: maps.Clone(k.Global), Editor: maps.Clone(k.Editor), Tree: maps.Clone(k.Tree)}
 }
+
+func (p *Panel) SetPreview(render func(width int) string) { p.preview = render }
 
 func (p *Panel) Closed() bool    { return p.closed }
 func (p *Panel) close()          { p.closed = true }
@@ -164,6 +171,9 @@ func (p *Panel) key(msg tea.KeyMsg) bool {
 	if p.recording {
 		return p.record(msg.String())
 	}
+	if p.dropdown != nil {
+		return p.dropdownInput(p.dropdown.menu.Key(msg))
+	}
 	switch msg.String() {
 	case "esc":
 		p.close()
@@ -194,6 +204,10 @@ func (p *Panel) activate() bool {
 		p.recording = true
 		return false
 	}
+	if r := p.rows()[p.selected]; !p.isToggle(r.item) {
+		p.openDropdown(p.selected)
+		return false
+	}
 	return p.change(1)
 }
 
@@ -213,7 +227,7 @@ func (p *Panel) change(step int) bool {
 	if len(choices) == 0 {
 		return false
 	}
-	p.values[r.item.Key] = choices[(p.choiceIndex(r.item)+step+len(choices))%len(choices)]
+	p.values[r.item.Key] = choices[(max(0, p.choiceIndex(r.item))+step+len(choices))%len(choices)]
 	return true
 }
 
@@ -231,18 +245,43 @@ func (p *Panel) choiceIndex(item config.SettingItem) int {
 			return i
 		}
 	}
-	return 0
+	return noChoice
+}
+
+const noChoice = -1
+
+func (p *Panel) isToggle(item config.SettingItem) bool {
+	_, toggle := p.values[item.Key].(bool)
+	return toggle
 }
 
 func (p *Panel) valueLabel(item config.SettingItem) string {
 	if on, isToggle := p.values[item.Key].(bool); isToggle {
-		return "‹ " + onOff[on] + " ›"
+		return toggleLabel(on)
 	}
-	return "‹ " + p.choiceLabel(item) + " ›"
+	return dropdownLabel(p.choiceLabel(item))
+}
+
+func toggleLabel(on bool) string { return "‹ " + onOff[on] + " ›" }
+
+func dropdownLabel(choice string) string { return choice + " " + icons.UI().Dropdown }
+
+func (p *Panel) widestValue(item config.SettingItem) int {
+	if p.isToggle(item) {
+		return max(lipgloss.Width(toggleLabel(true)), lipgloss.Width(toggleLabel(false)))
+	}
+	widest := lipgloss.Width(p.valueLabel(item))
+	for i := range p.choices(item) {
+		widest = max(widest, lipgloss.Width(dropdownLabel(p.labelOf(item, i))))
+	}
+	return widest
 }
 
 func (p *Panel) choiceLabel(item config.SettingItem) string {
-	return p.labelOf(item, p.choiceIndex(item))
+	if i := p.choiceIndex(item); i != noChoice {
+		return p.labelOf(item, i)
+	}
+	return strings.TrimSpace(formatValue(p.values[item.Key]) + " " + item.Unit)
 }
 
 func (p *Panel) labelOf(item config.SettingItem, i int) string {

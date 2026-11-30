@@ -363,6 +363,7 @@ func TestSidebarShrinksOnNarrowWindowsButNotPastItsMinimum(t *testing.T) {
 			t.Fatalf("line %d is %d wide", i, w)
 		}
 	}
+	m.cfg.Settings.SidebarWidth = m.minSidebarWidth() + 10
 	m.Update(tea.WindowSizeMsg{Width: 200, Height: 20})
 	if m.sidebarWidth() != m.cfg.Settings.SidebarWidth {
 		t.Fatal("wide windows use the configured width")

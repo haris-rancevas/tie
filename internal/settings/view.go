@@ -24,6 +24,8 @@ type line struct {
 	value bool
 }
 
+type anchor struct{ x, y int }
+
 type area struct {
 	x0, x1, y int
 	run       func() bool
@@ -38,7 +40,7 @@ func (p *Panel) View(width, height int, focused bool) string {
 	width = min(width, pageWidth)
 	p.lines = p.layout(width, focused)
 	p.scrollToSelection(height)
-	p.areas = nil
+	p.areas, p.anchors = nil, map[int]anchor{}
 	out := make([]string, height)
 	for y := range out {
 		out[y] = strings.Repeat(" ", width)
@@ -47,7 +49,12 @@ func (p *Panel) View(width, height int, focused bool) string {
 			p.addAreas(p.lines[i], y, width)
 		}
 	}
-	return strings.Join(out, "\n")
+	screen := strings.Join(out, "\n")
+	if a, shown := p.anchors[p.dropdownRow()]; shown && p.dropdown != nil {
+		p.placeDropdown(min(a.x, width-p.dropdown.menu.Width()), a.y+1, height)
+		screen = ui.Overlay(screen, p.dropdown.menu.View(), p.dropdown.menu.X, p.dropdown.menu.Y)
+	}
+	return screen
 }
 
 func (p *Panel) SectionsView(width, height int) string {
@@ -86,13 +93,15 @@ func (p *Panel) layout(width int, focused bool) []line {
 			afterGroup = true
 		case rowSetting:
 			if len(lines) > len(header) {
-				lines = append(lines, line{"", -1, false})
+				lines = append(lines, blankLines(itemGap)...)
+				lines = append(lines, p.rule(width))
+				lines = append(lines, blankLines(itemGap)...)
 			}
 			lines = append(lines, p.settingBlock(i, r, width, p.valueColumn(section), focused)...)
 			continue
 		case rowBinding:
 			if !afterGroup {
-				lines = append(lines, blankLines(itemGap)...)
+				lines = append(lines, p.rule(width))
 			}
 			afterGroup = false
 			lines = append(lines, line{p.bindingText(i, r, width, focused), i, isClickBinding(r.binding)})
@@ -100,6 +109,24 @@ func (p *Panel) layout(width int, focused bool) []line {
 		for _, text := range wrap(p.note(i, r), width-sideMargin) {
 			lines = append(lines, line{muted(strings.Repeat(" ", sideMargin) + text), -1, false})
 		}
+	}
+	if category.Preview && p.preview != nil {
+		lines = append(lines, p.previewLines(width)...)
+	}
+	return lines
+}
+
+const previewTitle = "Preview"
+
+func (p *Panel) previewLines(width int) []line {
+	margin := strings.Repeat(" ", sideMargin)
+	lines := blankLines(itemGap)
+	lines = append(lines, p.rule(width))
+	lines = append(lines, blankLines(itemGap)...)
+	lines = append(lines, line{margin + muted(previewTitle), -1, false})
+	lines = append(lines, blankLines(itemGap)...)
+	for _, text := range strings.Split(p.preview(width-2*sideMargin), "\n") {
+		lines = append(lines, line{margin + text, -1, false})
 	}
 	return lines
 }
@@ -139,6 +166,11 @@ const (
 	groupGap = 2
 )
 
+func (p *Panel) rule(width int) line {
+	text := strings.Repeat(" ", sideMargin) + strings.Repeat(icons.UI().Rule, width-2*sideMargin)
+	return line{lipgloss.NewStyle().Foreground(theme.Border).Render(text), -1, false}
+}
+
 func blankLines(count int) []line {
 	blank := make([]line, count)
 	for i := range blank {
@@ -158,7 +190,7 @@ func (p *Panel) valueColumn(section int) int {
 	widest := 0
 	for _, r := range p.rows() {
 		if r.section == section && r.kind == rowSetting {
-			widest = max(widest, lipgloss.Width(p.valueLabel(r.item)))
+			widest = max(widest, p.widestValue(r.item))
 		}
 	}
 	return widest
@@ -167,7 +199,7 @@ func (p *Panel) valueColumn(section int) int {
 func (p *Panel) settingBlock(i int, r row, width, valueWidth int, focused bool) []line {
 	style := p.rowStyle(i, focused)
 	textWidth := width - 2*sideMargin - columnGap - valueWidth
-	texts := []string{style.Render(r.item.Label)}
+	texts := []string{style.Render(r.item.Label), ""}
 	for _, text := range wrap(r.item.Description, textWidth) {
 		texts = append(texts, muted(text))
 	}
@@ -272,10 +304,26 @@ func (p *Panel) addAreas(l line, y, width int) {
 		valueEnd = width
 	}
 	valueStart := valueEnd - lipgloss.Width(value)
+	if r.kind == rowSetting && !p.isToggle(r.item) {
+		p.anchors[i] = anchor{valueStart, y}
+		open := func() bool { p.openDropdown(i); return false }
+		p.areas = append(p.areas, area{valueStart, valueEnd, y, open})
+		return
+	}
 	p.areas = append(p.areas, area{valueStart, valueStart + 1, y, step(-1)}, area{valueEnd - 1, valueEnd, y, step(1)})
 }
 
+func (p *Panel) dropdownRow() int {
+	if p.dropdown == nil {
+		return noSelection
+	}
+	return p.dropdown.row
+}
+
 func (p *Panel) mouse(msg tea.MouseMsg) bool {
+	if p.dropdown != nil {
+		return p.dropdownInput(p.dropdown.menu.Mouse(msg))
+	}
 	switch {
 	case msg.Button == tea.MouseButtonWheelUp:
 		p.top = max(0, p.top-3)
@@ -288,6 +336,9 @@ func (p *Panel) mouse(msg tea.MouseMsg) bool {
 }
 
 func (p *Panel) ClickableAt(x, y int) bool {
+	if p.dropdown != nil {
+		return p.dropdown.menu.HasItemAt(x, y)
+	}
 	for _, a := range p.areas {
 		if a.y == y && x >= a.x0 && x < a.x1 {
 			return true

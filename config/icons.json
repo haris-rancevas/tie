@@ -180,6 +180,8 @@
     "unchecked": "\uf096",
     "preview": "\uf06e",
     "code": "\uf121",
-    "back": "\uf060"
+    "back": "\uf060",
+    "dropdown": "\uf0d7",
+    "rule": "\u2500"
   }
 }

@@ -9,6 +9,7 @@ import (
 	"ide/config"
 	"ide/internal/icons"
 	"ide/internal/theme"
+	"ide/internal/ui"
 )
 
 const (
@@ -22,6 +23,8 @@ type Model struct {
 	shortcuts map[string]string
 	checked   map[string]bool
 	cursor    int
+	top       int
+	maxRows   int
 	X, Y      int
 }
 
@@ -29,6 +32,36 @@ func New(items []config.MenuItem, shortcuts map[string]string, x, y int) *Model 
 	m := &Model{items: items, shortcuts: shortcuts, X: x, Y: y, cursor: -1}
 	m.move(1)
 	return m
+}
+
+func (m *Model) SetMaxRows(rows int) {
+	m.maxRows = max(1, rows)
+	m.reveal()
+}
+
+func (m *Model) Cursor() int { return m.cursor }
+
+func (m *Model) SetCursor(i int) {
+	if i >= 0 && i < len(m.items) {
+		m.cursor = i
+		m.reveal()
+	}
+}
+
+func (m *Model) visibleRows() int {
+	if m.maxRows == 0 {
+		return len(m.items)
+	}
+	return min(m.maxRows, len(m.items))
+}
+
+func (m *Model) reveal() {
+	m.top = max(0, min(m.top, m.cursor))
+	m.top = max(m.top, m.cursor-m.visibleRows()+1)
+}
+
+func (m *Model) scroll(step int) {
+	m.top = max(0, min(m.top+step, len(m.items)-m.visibleRows()))
 }
 
 func (m *Model) SetChecked(checked map[string]bool) { m.checked = checked }
@@ -63,14 +96,14 @@ func (m *Model) innerWidth() int {
 }
 
 func (m *Model) Width() int  { return m.innerWidth() + 2 }
-func (m *Model) Height() int { return len(m.items) + 2 }
+func (m *Model) Height() int { return m.visibleRows() + 2 }
 
-func (m *Model) ItemPosition(i int) (x, y int) { return m.X + 1, m.Y + 1 + i }
+func (m *Model) ItemPosition(i int) (x, y int) { return m.X + 1, m.Y + 1 + i - m.top }
 
 func (m *Model) itemAt(x, y int) (int, bool) {
-	i := y - m.Y - 1
-	inside := x > m.X && x < m.X+m.Width()-1 && i >= 0 && i < len(m.items)
-	return i, inside
+	row := y - m.Y - 1
+	inside := x > m.X && x < m.X+m.Width()-1 && row >= 0 && row < m.visibleRows()
+	return row + m.top, inside
 }
 
 func (m *Model) HasItemAt(x, y int) bool {
@@ -82,6 +115,7 @@ func (m *Model) move(step int) {
 	for i := m.cursor + step; i >= 0 && i < len(m.items); i += step {
 		if !m.items[i].IsSeparator() {
 			m.cursor = i
+			m.reveal()
 			return
 		}
 	}
@@ -104,6 +138,10 @@ func (m *Model) Key(msg tea.KeyMsg) (action string, done bool) {
 }
 
 func (m *Model) Mouse(msg tea.MouseMsg) (action string, done bool) {
+	if ui.IsWheel(msg) {
+		m.scroll(ui.WheelStep(msg))
+		return "", false
+	}
 	i, inside := m.itemAt(msg.X, msg.Y)
 	isPress := msg.Action == tea.MouseActionPress
 	switch {
@@ -121,9 +159,9 @@ func (m *Model) Mouse(msg tea.MouseMsg) (action string, done bool) {
 }
 
 func (m *Model) View() string {
-	rows := make([]string, len(m.items))
-	for i, item := range m.items {
-		rows[i] = m.row(i, item)
+	rows := make([]string, m.visibleRows())
+	for k := range rows {
+		rows[k] = m.row(m.top+k, m.items[m.top+k])
 	}
 	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(theme.Border).
 		Background(theme.PanelBg).Render(strings.Join(rows, "\n"))

@@ -1,6 +1,6 @@
 {
   "categories": [
-    { "name": "Appearance", "icon": "\uf1fc", "items": [
+    { "name": "Appearance", "preview": true, "icon": "\uf1fc", "items": [
       { "key": "theme", "label": "Theme", "description": "Colors for the whole editor: menus, explorer, tabs, code and status bar.", "choicesFrom": "themes" },
       { "key": "syntaxTheme", "label": "Syntax theme", "description": "Color scheme used to highlight code; auto follows the theme.", "choicesFrom": "syntaxThemes" }
     ]},
@@ -15,7 +15,7 @@
       { "key": "maxFileBytes", "label": "Largest file to open", "description": "Files bigger than this are refused to keep the editor responsive.", "choices": [1048576, 4194304, 16777216], "labels": ["1 MB", "4 MB", "16 MB"] }
     ]},
     { "name": "Layout", "icon": "\uf0db", "items": [
-      { "key": "sidebarWidth", "label": "Explorer width", "description": "Width of the file explorer on wide windows; it shrinks on narrow ones.", "choices": [35, 40, 45, 50, 60] }
+      { "key": "sidebarWidth", "label": "Explorer width", "description": "Width of the file explorer; Narrowest keeps it just wide enough for the menus.", "choices": [0, 45, 50, 60, 70], "labels": ["Narrowest", "45", "50", "60", "70"] }
     ]},
     { "name": "Git", "icon": "\uf126", "items": [
       { "key": "gitRefreshMs", "label": "Status refresh", "description": "How often file and line changes are re-read from git.", "choices": [1000, 3000, 10000], "unit": "ms" }

@@ -1,6 +1,7 @@
 package menu
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -73,5 +74,27 @@ func TestShortcutsAreRightAlignedAndDim(t *testing.T) {
 	row := strings.Split(view, "\n")[1]
 	if !strings.Contains(row, "New File") || !strings.HasSuffix(strings.TrimRight(row, "│ "), "ctrl+n") {
 		t.Fatalf("row %q", row)
+	}
+}
+
+func TestLongMenusScrollToKeepTheCursorVisible(t *testing.T) {
+	var many []config.MenuItem
+	for i := range 30 {
+		many = append(many, config.MenuItem{Label: fmt.Sprint("item ", i), Action: fmt.Sprint(i)})
+	}
+	m := New(many, nil, 0, 0)
+	m.SetMaxRows(5)
+	if m.Height() != 7 {
+		t.Fatalf("height %d", m.Height())
+	}
+	for range 10 {
+		m.Key(key(tea.KeyDown))
+	}
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "item 10") || strings.Contains(view, "item 0 ") {
+		t.Fatalf("cursor row should scroll into view:\n%s", view)
+	}
+	x, y := m.ItemPosition(10)
+	if chosen, done := m.Mouse(mouse(x+1, y, tea.MouseActionPress, tea.MouseButtonLeft)); !done || chosen != "10" {
+		t.Fatalf("clicked %q", chosen)
 	}
 }

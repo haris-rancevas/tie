@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"ide/config"
+	"ide/internal/icons"
 )
 
 const panelWidth, panelHeight = pageWidth, 60
@@ -50,7 +51,7 @@ func key(k tea.KeyType) tea.KeyMsg { return tea.KeyMsg{Type: k} }
 
 func TestPageShowsOnlyTheSelectedSection(t *testing.T) {
 	p := open(t)
-	for _, want := range []string{"Appearance", "Theme", "‹ default ›"} {
+	for _, want := range []string{"Appearance", "Theme", dropdownLabel("default")} {
 		if !shows(p, want) {
 			t.Errorf("missing %q", want)
 		}
@@ -127,14 +128,50 @@ func selectedLine(p *Panel) string {
 	return screen(p)[p.selectedLineIndex()]
 }
 
-func TestClickingTheArrowsChangesTheValue(t *testing.T) {
+func TestClickingToggleArrowsFlipsIt(t *testing.T) {
 	p := open(t)
-	if !click(t, p, "›") || p.Settings().Theme != "dark" {
-		t.Fatalf("› should pick the next theme, got %q", p.Settings().Theme)
+	p.SelectSection(2)
+	p.View(panelWidth, panelHeight, true)
+	before := p.Settings().ShowHiddenFiles
+	if !click(t, p, "›") || p.Settings().ShowHiddenFiles == before {
+		t.Fatal("› should flip the toggle")
 	}
-	click(t, p, "‹")
-	if p.Settings().Theme != "default" {
-		t.Fatalf("‹ should go back, got %q", p.Settings().Theme)
+}
+
+func TestChoiceOpensADropdownThatPreviewsLiveAndEscReverts(t *testing.T) {
+	p := open(t)
+	click(t, p, dropdownLabel("default"))
+	if p.dropdown == nil || !shows(p, "monokai") && !shows(p, "light") {
+		t.Fatalf("clicking the value should open its choices:\n%s", strings.Join(screen(p), "\n"))
+	}
+	if !press(p, key(tea.KeyDown)) || p.Settings().Theme != "dark" {
+		t.Fatalf("moving through choices should apply them live, theme %q", p.Settings().Theme)
+	}
+	if !press(p, key(tea.KeyEsc)) || p.Settings().Theme != "default" || p.dropdown != nil || p.Closed() {
+		t.Fatalf("esc should close the dropdown and restore, theme %q", p.Settings().Theme)
+	}
+	click(t, p, dropdownLabel("default"))
+	press(p, key(tea.KeyDown), key(tea.KeyEnter))
+	if p.Settings().Theme != "dark" || p.dropdown != nil {
+		t.Fatal("enter should keep the choice")
+	}
+}
+
+func TestValueColumnDoesNotMoveWhenTheValueChanges(t *testing.T) {
+	p := open(t)
+	before := strings.Join(screen(p), "\n")
+	p.values["syntaxTheme"] = "dracula"
+	after := strings.Join(screen(p), "\n")
+	descriptionAt := func(s string) int {
+		for _, l := range strings.Split(s, "\n") {
+			if i := strings.Index(l, "Colors for the whole"); i >= 0 {
+				return len(strings.TrimRight(l, " "))
+			}
+		}
+		return -1
+	}
+	if descriptionAt(before) != descriptionAt(after) {
+		t.Fatal("descriptions should not re-wrap when a value changes")
 	}
 }
 
@@ -201,14 +238,14 @@ func TestValueSitsBesideItsLabelAndDescriptionBlock(t *testing.T) {
 	p := open(t)
 	lines := screen(p)
 	label := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Theme") && !strings.Contains(l, "Syntax") })
-	value := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "‹ default ›") })
-	descriptionEnd := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Syntax theme") }) - 2
+	value := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "default") && !strings.Contains(l, "Theme") })
+	descriptionEnd := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Syntax theme") }) - 2*itemGap - 2
 	if value < label || value > descriptionEnd {
 		t.Fatalf("value row %d should be within the block %d..%d:\n%s", value, label, descriptionEnd, strings.Join(lines, "\n"))
 	}
-	valueColumn := strings.Index(lines[value], "‹")
+	valueColumn := len([]rune(lines[value][:strings.Index(lines[value], "default")]))
 	for _, l := range lines[label : descriptionEnd+1] {
-		if text := strings.TrimRight(l, " "); len([]rune(text)) > valueColumn && !strings.Contains(l, "‹") {
+		if text := strings.TrimRight(l, " "); len([]rune(text)) > valueColumn && !strings.Contains(l, "default") {
 			t.Fatalf("description runs under the value: %q", l)
 		}
 	}
@@ -234,8 +271,8 @@ func TestKeybindingsAreSpacedAndAlignedWithTheirGroup(t *testing.T) {
 	lines := screen(p)
 	group := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Global keys") })
 	first := group + 1 + itemGap
-	if strings.TrimSpace(lines[group+1]) != "" || strings.TrimSpace(lines[first+1]) != "" {
-		t.Fatalf("expected blank lines under the group and between keys:\n%s", strings.Join(lines[group:first+3], "\n"))
+	if strings.TrimSpace(lines[group+1]) != "" || !strings.Contains(lines[first+1], icons.UI().Rule) {
+		t.Fatalf("expected a blank line under the group and a faint rule between keys:\n%s", strings.Join(lines[group:first+3], "\n"))
 	}
 	titleIndent := strings.Index(lines[group], "Global")
 	itemIndent := len(lines[first]) - len(strings.TrimLeft(lines[first], " "))

@@ -40,7 +40,7 @@ func (m *Model) menuBarView() string {
 }
 
 const (
-	paletteButtonGap    = 2
+	paletteButtonGap    = 4
 	paletteButtonWidth  = 1
 	paletteButtonMargin = 2
 )

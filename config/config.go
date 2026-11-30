@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-//go:embed *.json themes/*.json
+//go:embed *.json themes/*.json samples/*
 var defaults embed.FS
 
 type Settings struct {
@@ -101,6 +101,8 @@ type UIIcons struct {
 	Preview   string `json:"preview"`
 	Code      string `json:"code"`
 	Back      string `json:"back"`
+	Dropdown  string `json:"dropdown"`
+	Rule      string `json:"rule"`
 }
 
 type FileType struct {
@@ -153,6 +155,7 @@ type SettingCategory struct {
 	Name        string        `json:"name"`
 	Items       []SettingItem `json:"items"`
 	Keybindings bool          `json:"keybindings"`
+	Preview     bool          `json:"preview"`
 	Icon        string        `json:"icon"`
 }
 
@@ -300,4 +303,13 @@ func UserDir() string {
 		return ""
 	}
 	return filepath.Join(home, ".config", "ide")
+}
+
+const previewSamplePath = "samples/preview.go.txt"
+
+const PreviewSampleName = "preview.go"
+
+func PreviewSample() string {
+	data, _ := defaults.ReadFile(previewSamplePath)
+	return string(data)
 }

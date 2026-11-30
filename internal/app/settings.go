@@ -1,11 +1,14 @@
 package app
 
 import (
+	"strings"
+
 	"github.com/alecthomas/chroma/v2/styles"
 	tea "github.com/charmbracelet/bubbletea"
 	"ide/internal/ui"
 
 	"ide/config"
+	"ide/internal/editor"
 	"ide/internal/settings"
 	"ide/internal/theme"
 )
@@ -17,8 +20,16 @@ func (m *Model) openSettings() tea.Cmd {
 	}
 	m.clearHover()
 	m.settings = settings.New(m.cfg, m.settingChoiceSets())
+	m.settings.SetPreview(m.codePreview)
 	m.setFocus(focusTree)
 	return nil
+}
+
+func (m *Model) codePreview(width int) string {
+	sample := config.PreviewSample()
+	e := editor.New(config.PreviewSampleName, sample, m.cfg.ResolvedSettings(), nil)
+	e.SetSize(width, strings.Count(sample, "\n"))
+	return e.View(false)
 }
 
 func (m *Model) settingChoiceSets() map[string][]string {
