@@ -100,7 +100,7 @@ func TestArrowsAndClickPickEntries(t *testing.T) {
 func TestHoverMovesCursorAndOutsideClickCloses(t *testing.T) {
 	p := sample()
 	p.View()
-	p.Update(tea.MouseMsg{X: 5, Y: 4, Action: tea.MouseActionMotion})
+	p.Update(tea.MouseMsg{X: 5, Y: 5, Action: tea.MouseActionMotion})
 	if p.cursor != 2 {
 		t.Fatalf("hover cursor %d", p.cursor)
 	}
@@ -109,5 +109,31 @@ func TestHoverMovesCursorAndOutsideClickCloses(t *testing.T) {
 	}
 	if chosen, done := p.Update(tea.MouseMsg{X: 90, Y: 1, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft}); !done || chosen != (Entry{}) {
 		t.Fatal("clicking outside closes")
+	}
+}
+
+func TestEmptyPaletteShowsPrefixHintsAndRecentFilesFirst(t *testing.T) {
+	p := New(Sources{Files: []string{"a.go", "b.go", "c.go"}, Recent: []string{"c.go"}}, "")
+	p.SetBounds(0, 0, 60, 12)
+	view := ansi.Strip(p.View())
+	for _, hint := range []string{"> commands", "# open tabs", "@ symbols", ": go to line"} {
+		if !strings.Contains(view, hint) {
+			t.Errorf("missing hint %q:\n%s", hint, view)
+		}
+	}
+	if chosen, _ := enter(p); chosen.Path != "c.go" || chosen.Hint != recentHint {
+		t.Fatalf("first entry should be the recent file, got %+v", chosen)
+	}
+	if strings.Count(view, "c.go") != 1 {
+		t.Fatal("a recent file is listed once")
+	}
+}
+
+func TestSymbolModeListsSymbolsArrivingLater(t *testing.T) {
+	p := New(Sources{}, "@")
+	p.SetSymbols([]Entry{{Label: "Server.Start", Hint: "method", Line: 8, Col: 1}, {Label: "main", Hint: "function", Line: 3}})
+	typeText(p, "sta")
+	if chosen, _ := enter(p); chosen.Label != "Server.Start" || chosen.Line != 8 {
+		t.Fatalf("chose %+v", chosen)
 	}
 }

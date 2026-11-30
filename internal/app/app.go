@@ -58,6 +58,7 @@ type Model struct {
 	paletteButtonHover   bool
 	settingsBackHover    bool
 	pointer              string
+	recent               []string
 	cfg                  *config.Config
 	startup              tea.Cmd
 	settings             *settings.Panel
@@ -123,12 +124,14 @@ func (m *Model) Open(path string) tea.Cmd {
 	if i, open := m.tabs.Find(path); open {
 		m.tabs.Active = i
 		m.setFocus(focusEditor)
+		m.rememberRecent(path)
 		return nil
 	}
 	if err := m.load(path); err != nil {
 		m.status = err.Error()
 		return nil
 	}
+	m.rememberRecent(path)
 	m.status = ""
 	e := m.activeEditor()
 	return tea.Batch(m.lsp.Opened(e), refreshGitLines(e))

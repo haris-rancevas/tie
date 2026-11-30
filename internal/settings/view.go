@@ -9,6 +9,7 @@ import (
 
 	"ide/internal/icons"
 	"ide/internal/theme"
+	"ide/internal/ui"
 )
 
 const pageWidth = 72
@@ -127,7 +128,7 @@ func (p *Panel) settingText(r row, width int) string {
 }
 
 func (p *Panel) bindingText(r row, width int) string {
-	return labelAndValue(actionLabel(r.binding.action), p.bindingValue(r.binding), width)
+	return labelAndValue(ui.ActionLabel(r.binding.action), p.bindingValue(r.binding), width)
 }
 
 func labelAndValue(label, value string, width int) string {

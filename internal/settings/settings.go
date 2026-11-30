@@ -204,17 +204,60 @@ func (p *Panel) choiceIndex(item config.SettingItem) int {
 
 func (p *Panel) valueLabel(item config.SettingItem) string {
 	if on, isToggle := p.values[item.Key].(bool); isToggle {
-		return "‹ " + map[bool]string{true: "on", false: "off"}[on] + " ›"
+		return "‹ " + onOff[on] + " ›"
 	}
 	return "‹ " + p.choiceLabel(item) + " ›"
 }
 
 func (p *Panel) choiceLabel(item config.SettingItem) string {
-	i := p.choiceIndex(item)
+	return p.labelOf(item, p.choiceIndex(item))
+}
+
+func (p *Panel) labelOf(item config.SettingItem, i int) string {
 	if i < len(item.Labels) {
 		return item.Labels[i]
 	}
-	return strings.TrimSpace(formatValue(p.values[item.Key]) + " " + item.Unit)
+	choices := p.choices(item)
+	if i >= len(choices) {
+		return ""
+	}
+	return strings.TrimSpace(formatValue(choices[i]) + " " + item.Unit)
+}
+
+type Option struct {
+	Label string
+	Key   string
+	Value any
+}
+
+const optionSeparator = ": "
+
+func (p *Panel) Options() []Option {
+	var options []Option
+	for _, category := range p.schema.Categories {
+		for _, item := range category.Items {
+			options = append(options, p.optionsFor(item)...)
+		}
+	}
+	return options
+}
+
+func (p *Panel) optionsFor(item config.SettingItem) []Option {
+	if on, isToggle := p.values[item.Key].(bool); isToggle {
+		return []Option{{item.Label + optionSeparator + onOff[!on], item.Key, !on}}
+	}
+	var options []Option
+	for i, choice := range p.choices(item) {
+		options = append(options, Option{item.Label + optionSeparator + p.labelOf(item, i), item.Key, choice})
+	}
+	return options
+}
+
+var onOff = map[bool]string{true: "on", false: "off"}
+
+func (p *Panel) With(key string, value any) config.Settings {
+	p.values[key] = value
+	return p.Settings()
 }
 
 func formatValue(v any) string {

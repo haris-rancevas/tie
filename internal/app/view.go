@@ -102,7 +102,7 @@ func (m *Model) filesHeader() string {
 	}
 	button := lipgloss.NewStyle().Foreground(color).Render(icons.UI().Palette)
 	room := m.paletteButtonX() - sidebarPadding - lipgloss.Width(label)
-	return ansi.Truncate(label, m.paletteButtonX()-sidebarPadding-1, "…") + strings.Repeat(" ", max(1, room)) + button
+	return ansi.Truncate(label, m.paletteButtonX()-sidebarPadding-1, "…") + strings.Repeat(" ", max(1, room)) + button + strings.Repeat(" ", paletteButtonMargin-1)
 }
 
 func (m *Model) settingsHeader() string {
@@ -119,7 +119,9 @@ func (m *Model) onSettingsBack(x, y int) bool {
 	return m.settings != nil && y == bodyTop && x >= sidebarPadding && x < sidebarPadding+icons.LeadingWidth+lipgloss.Width(settingsTitle)
 }
 
-func (m *Model) paletteButtonX() int { return m.sidebarWidth() - 1 }
+const paletteButtonMargin = 2
+
+func (m *Model) paletteButtonX() int { return m.sidebarWidth() - paletteButtonMargin }
 
 func (m *Model) onPaletteButton(x, y int) bool {
 	return m.settings == nil && y == bodyTop && x == m.paletteButtonX()

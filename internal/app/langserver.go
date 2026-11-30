@@ -17,6 +17,9 @@ func (m *Model) applyLSPEffect(effect langserver.Effect) tea.Cmd {
 	if effect.Status != "" {
 		m.status = effect.Status
 	}
+	if effect.Symbols != nil {
+		m.showSymbols(effect.Symbols)
+	}
 	if effect.Jump == nil {
 		return nil
 	}

@@ -1,0 +1,17 @@
+package ui
+
+import "unicode"
+
+func ActionLabel(action string) string {
+	var out []rune
+	for i, r := range action {
+		switch {
+		case i == 0:
+			r = unicode.ToUpper(r)
+		case unicode.IsUpper(r):
+			out, r = append(out, ' '), unicode.ToLower(r)
+		}
+		out = append(out, r)
+	}
+	return string(out)
+}

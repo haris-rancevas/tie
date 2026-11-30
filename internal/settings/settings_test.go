@@ -172,3 +172,18 @@ func TestClickBindingCyclesItsModifier(t *testing.T) {
 		t.Fatalf("editor keymap %v", p.Keymap().Editor)
 	}
 }
+
+func TestOptionsOfferEveryChoiceAndApplyThem(t *testing.T) {
+	p := open(t)
+	labels := map[string]Option{}
+	for _, option := range p.Options() {
+		labels[option.Label] = option
+	}
+	light, ok := labels["Theme: light"]
+	if !ok || labels["Tab width: 2"].Key != "tabWidth" || labels["Largest file to open: 16 MB"].Key != "maxFileBytes" {
+		t.Fatalf("options %v", labels)
+	}
+	if p.With(light.Key, light.Value).Theme != "light" {
+		t.Fatal("applying an option should change the setting")
+	}
+}

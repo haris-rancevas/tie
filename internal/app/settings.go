@@ -16,13 +16,19 @@ func (m *Model) openSettings() tea.Cmd {
 		return nil
 	}
 	m.clearHover()
-	m.settings = settings.New(m.cfg, map[string][]string{
-		"syntaxThemes": append([]string{"auto"}, styles.Names()...),
-		"themes":       m.cfg.ThemeNames(),
-	})
+	m.settings = settings.New(m.cfg, m.settingChoiceSets())
 	m.setFocus(focusTree)
 	return nil
 }
+
+func (m *Model) settingChoiceSets() map[string][]string {
+	return map[string][]string{
+		"syntaxThemes": append([]string{autoSyntaxTheme}, styles.Names()...),
+		"themes":       m.cfg.ThemeNames(),
+	}
+}
+
+const autoSyntaxTheme = "auto"
 
 func (m *Model) updateSettings(msg tea.Msg) tea.Cmd {
 	if m.settings.Update(msg) {

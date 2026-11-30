@@ -1,30 +1,43 @@
 package palette
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/sahilm/fuzzy"
 
 	"ide/internal/theme"
 )
 
 type Entry struct {
-	Label  string
-	Path   string
-	Action string
-	Buffer string
-	Line   int
+	Label   string
+	Hint    string
+	Path    string
+	Action  string
+	Buffer  string
+	Line    int
+	Col     int
+	Setting string
+	Value   any
 }
 
 type Sources struct {
 	Files    []string
+	Recent   []string
 	Commands []Entry
 	Buffers  []string
+	Symbols  []Entry
 }
+
+const (
+	recentHint  = "recent"
+	hintSpacing = "   "
+)
 
 type Model struct {
 	sources    Sources
@@ -49,14 +62,39 @@ func New(sources Sources, prefix string) *Model {
 func (p *Model) SetBounds(x, y, w, h int) { p.x, p.y, p.w, p.h = x, y, w, h }
 
 type mode struct {
-	prefix  string
-	entries func(s Sources) []Entry
+	prefix      string
+	description string
+	entries     func(s Sources) []Entry
 }
 
+const lineModePrefix = ":"
+
 var modes = []mode{
-	{">", func(s Sources) []Entry { return s.Commands }},
-	{"#", func(s Sources) []Entry { return labeled(s.Buffers, func(e *Entry, b string) { e.Buffer = b }) }},
-	{"", func(s Sources) []Entry { return labeled(s.Files, func(e *Entry, f string) { e.Path = f }) }},
+	{">", "commands", func(s Sources) []Entry { return s.Commands }},
+	{"#", "open tabs", func(s Sources) []Entry { return labeled(s.Buffers, func(e *Entry, b string) { e.Buffer = b }) }},
+	{"@", "symbols", func(s Sources) []Entry { return s.Symbols }},
+	{"", "files", files},
+}
+
+func files(s Sources) []Entry {
+	recent := labeled(s.Recent, func(e *Entry, f string) { e.Path, e.Hint = f, recentHint })
+	rest := labeled(slices.DeleteFunc(slices.Clone(s.Files), func(f string) bool { return slices.Contains(s.Recent, f) }), func(e *Entry, f string) { e.Path = f })
+	return append(recent, rest...)
+}
+
+func hints() string {
+	parts := []string{lineModePrefix + " go to line"}
+	for _, m := range modes {
+		if m.prefix != "" {
+			parts = append(parts, m.prefix+" "+m.description)
+		}
+	}
+	return strings.Join(parts, hintSpacing)
+}
+
+func (p *Model) SetSymbols(symbols []Entry) {
+	p.sources.Symbols = symbols
+	p.filter()
 }
 
 func labeled(items []string, set func(*Entry, string)) []Entry {
@@ -71,7 +109,7 @@ func labeled(items []string, set func(*Entry, string)) []Entry {
 func (p *Model) filter() {
 	p.cursor = 0
 	text := p.input.Value()
-	if line, isLine := strings.CutPrefix(text, ":"); isLine {
+	if line, isLine := strings.CutPrefix(text, lineModePrefix); isLine {
 		p.matches = goToLine(line)
 		return
 	}
@@ -160,7 +198,14 @@ func (p *Model) mouse(msg tea.MouseMsg) (Entry, bool) {
 	}
 }
 
-func (p *Model) listHeight() int { return max(1, p.h-4) }
+func (p *Model) listHeight() int { return max(1, p.h-4-p.hintRows()) }
+
+func (p *Model) hintRows() int {
+	if p.input.Value() == "" {
+		return 1
+	}
+	return 0
+}
 
 func (p *Model) firstVisible() int { return max(0, p.cursor-p.listHeight()+1) }
 
@@ -169,7 +214,10 @@ func (p *Model) visibleCount() int { return min(p.listHeight(), len(p.matches)-p
 func (p *Model) View() string {
 	width := max(10, p.w-2)
 	rows := []string{theme.Prompt.Width(width).Render(" " + p.input.View())}
-	p.rowsTop = p.y + 2
+	if p.input.Value() == "" {
+		rows = append(rows, theme.Gutter.Render(" "+ansi.Truncate(hints(), width-2, "…")))
+	}
+	p.rowsTop = p.y + 1 + len(rows)
 	start := p.firstVisible()
 	for i := start; i < start+p.visibleCount(); i++ {
 		rows = append(rows, p.row(i, width))
@@ -182,9 +230,13 @@ func (p *Model) View() string {
 }
 
 func (p *Model) row(i, width int) string {
-	style := lipgloss.NewStyle().Foreground(theme.Fg).Width(width)
+	style := lipgloss.NewStyle().Foreground(theme.Fg)
 	if i == p.cursor {
 		style = style.Background(theme.SelBg)
 	}
-	return style.Render(" " + p.matches[i].Label)
+	entry := p.matches[i]
+	hint := style.Foreground(theme.Muted).Render(entry.Hint + " ")
+	label := ansi.Truncate(" "+entry.Label, width-lipgloss.Width(hint)-1, "…")
+	gap := strings.Repeat(" ", max(1, width-lipgloss.Width(label)-lipgloss.Width(hint)))
+	return style.Render(label+gap) + hint
 }

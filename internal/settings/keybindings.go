@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"slices"
 	"strings"
-	"unicode"
 )
 
 type binding struct{ key, action, context string }
@@ -68,20 +67,6 @@ func (p *Panel) cycleModifier(old binding, step int) bool {
 		return r.kind == rowBinding && r.binding == binding{next, old.action, old.context}
 	})
 	return true
-}
-
-func actionLabel(action string) string {
-	var out []rune
-	for i, r := range action {
-		switch {
-		case i == 0:
-			r = unicode.ToUpper(r)
-		case unicode.IsUpper(r):
-			out, r = append(out, ' '), unicode.ToLower(r)
-		}
-		out = append(out, r)
-	}
-	return string(out)
 }
 
 func keyLabel(key string) string {
