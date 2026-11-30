@@ -58,7 +58,7 @@ func TestPageShowsOnlyTheSelectedSection(t *testing.T) {
 	if shows(p, "Tab width") {
 		t.Error("the Editor section should not show while Appearance is selected")
 	}
-	press(p, key(tea.KeyDown), key(tea.KeyDown))
+	press(p, key(tea.KeyDown), key(tea.KeyDown), key(tea.KeyDown))
 	if !shows(p, "Tab width") || shows(p, "Theme") {
 		t.Fatal("moving past the last setting should turn to the next section")
 	}
@@ -98,6 +98,7 @@ func TestEverySettingShowsItsDescriptionWithSpaceBetween(t *testing.T) {
 
 func TestRightArrowChangesTheValueImmediately(t *testing.T) {
 	p := open(t)
+	press(p, key(tea.KeyDown))
 	if !press(p, key(tea.KeyRight)) || p.Settings().Theme != "dark" {
 		t.Fatalf("theme %q", p.Settings().Theme)
 	}
@@ -106,6 +107,7 @@ func TestRightArrowChangesTheValueImmediately(t *testing.T) {
 func TestToggleShowsOnOff(t *testing.T) {
 	p := open(t)
 	before := p.Settings().ShowHiddenFiles
+	press(p, key(tea.KeyDown))
 	for p.rows()[p.selected].item.Key != "showHiddenFiles" {
 		press(p, key(tea.KeyDown))
 	}
@@ -209,5 +211,35 @@ func TestValueSitsBesideItsLabelAndDescriptionBlock(t *testing.T) {
 		if text := strings.TrimRight(l, " "); len([]rune(text)) > valueColumn && !strings.Contains(l, "‹") {
 			t.Fatalf("description runs under the value: %q", l)
 		}
+	}
+}
+
+func TestNothingIsSelectedUntilTheUserMoves(t *testing.T) {
+	p := open(t)
+	if p.hasSelection() || press(p, key(tea.KeyRight)) {
+		t.Fatal("opening settings should not select or change anything")
+	}
+	p.SelectSection(1)
+	if p.hasSelection() {
+		t.Fatal("switching sections should not select an item")
+	}
+	press(p, key(tea.KeyDown))
+	if !p.hasSelection() || p.rows()[p.selected].item.Key != "tabWidth" {
+		t.Fatal("down should select the first item of the shown section")
+	}
+}
+
+func TestKeybindingsAreSpacedAndIndentedUnderTheirGroup(t *testing.T) {
+	p := openKeybindings(t)
+	lines := screen(p)
+	group := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Global keys") })
+	first := group + 1 + itemGap
+	if strings.TrimSpace(lines[group+1]) != "" || strings.TrimSpace(lines[first+1]) != "" {
+		t.Fatalf("expected blank lines under the group and between keys:\n%s", strings.Join(lines[group:first+3], "\n"))
+	}
+	titleIndent := strings.Index(lines[group], "Global")
+	itemIndent := len(lines[first]) - len(strings.TrimLeft(lines[first], " "))
+	if itemIndent != titleIndent+bindingInset {
+		t.Fatalf("keys should sit %d columns inside their group: %q under %q", bindingInset, lines[first], lines[group])
 	}
 }

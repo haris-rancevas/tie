@@ -35,6 +35,7 @@ type Panel struct {
 	keymap     config.Keymap
 	choiceSets map[string][]any
 	selected   int
+	current    int
 	top        int
 	recording  bool
 	closed     bool
@@ -52,7 +53,7 @@ func New(cfg *config.Config, choiceSets map[string][]string) *Panel {
 			p.choiceSets[name] = append(p.choiceSets[name], choice)
 		}
 	}
-	p.selected = p.nextSelectable(-1, 1)
+	p.selected = noSelection
 	return p
 }
 
@@ -100,15 +101,38 @@ func (p *Panel) bindingRows(section int) []row {
 	return rows
 }
 
-func (p *Panel) section() int { return p.rows()[p.selected].section }
+const noSelection = -1
+
+func (p *Panel) section() int { return p.current }
 
 func (p *Panel) SelectSection(section int) {
-	for i, r := range p.rows() {
-		if r.section == section && r.kind != rowGroup {
-			p.selected, p.top = i, 0
-			return
+	p.current, p.selected, p.top = section, noSelection, 0
+}
+
+func (p *Panel) hasSelection() bool { return p.selected != noSelection }
+
+func (p *Panel) move(step int) {
+	p.message = ""
+	if p.hasSelection() {
+		p.selected = p.nextSelectable(p.selected, step)
+	} else {
+		p.selected = p.edgeOf(p.current, step)
+	}
+	p.current = p.rows()[p.selected].section
+}
+
+func (p *Panel) edgeOf(section, step int) int {
+	rows := p.rows()
+	first, last := 0, len(rows)-1
+	if step < 0 {
+		first, last = last, first
+	}
+	for i := first; i != last+step; i += step {
+		if rows[i].section == section && rows[i].kind != rowGroup {
+			return i
 		}
 	}
+	return p.nextSelectable(-1, 1)
 }
 
 var contextTitles = map[string]string{"global": "Global keys", "editor": "Editor keys", "tree": "Explorer keys"}
@@ -141,9 +165,14 @@ func (p *Panel) key(msg tea.KeyMsg) bool {
 	case "esc":
 		p.close()
 	case "up":
-		p.selected, p.message = p.nextSelectable(p.selected, -1), ""
+		p.move(-1)
 	case "down":
-		p.selected, p.message = p.nextSelectable(p.selected, 1), ""
+		p.move(1)
+	}
+	if !p.hasSelection() {
+		return false
+	}
+	switch msg.String() {
 	case "left":
 		return p.change(-1)
 	case "right":

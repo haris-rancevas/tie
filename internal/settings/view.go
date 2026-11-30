@@ -56,7 +56,7 @@ func (p *Panel) SectionsView(width, height int) string {
 		if y < len(p.schema.Categories) {
 			style := lipgloss.NewStyle().Foreground(theme.Fg)
 			if y == p.section() {
-				style = p.rowStyle(p.selected, true)
+				style = style.Foreground(theme.Accent).Bold(true)
 			}
 			category := p.schema.Categories[y]
 			out[y] = style.Render(fit(category.Name, width))
@@ -71,6 +71,7 @@ func (p *Panel) layout(width int, focused bool) []line {
 	title := " " + icons.Leading(category.Icon, lipgloss.NoColor{}) + muted(category.Name)
 	header := []line{{title, -1, false}, {"", -1, false}}
 	lines := header
+	afterGroup := false
 	for i, r := range p.rows() {
 		if r.section != section {
 			continue
@@ -78,9 +79,11 @@ func (p *Panel) layout(width int, focused bool) []line {
 		switch r.kind {
 		case rowGroup:
 			if len(lines) > len(header) {
-				lines = append(lines, line{"", -1, false})
+				lines = append(lines, blankLines(groupGap)...)
 			}
 			lines = append(lines, line{muted(" " + r.title), -1, false})
+			lines = append(lines, blankLines(itemGap)...)
+			afterGroup = true
 		case rowSetting:
 			if len(lines) > len(header) {
 				lines = append(lines, line{"", -1, false})
@@ -88,10 +91,14 @@ func (p *Panel) layout(width int, focused bool) []line {
 			lines = append(lines, p.settingBlock(i, r, width, p.valueColumn(section), focused)...)
 			continue
 		case rowBinding:
+			if !afterGroup {
+				lines = append(lines, blankLines(itemGap)...)
+			}
+			afterGroup = false
 			lines = append(lines, line{p.bindingText(i, r, width, focused), i, isClickBinding(r.binding)})
 		}
-		for _, text := range wrap(p.note(i, r), width-2*sideMargin) {
-			lines = append(lines, line{muted(" " + text), -1, false})
+		for _, text := range wrap(p.note(i, r), width-2*sideMargin-bindingInset) {
+			lines = append(lines, line{muted(" " + strings.Repeat(" ", bindingInset) + text), -1, false})
 		}
 	}
 	return lines
@@ -125,6 +132,20 @@ func (p *Panel) rowStyle(i int, focused bool) lipgloss.Style {
 	default:
 		return lipgloss.NewStyle().Foreground(theme.Fg)
 	}
+}
+
+const (
+	itemGap      = 1
+	groupGap     = 2
+	bindingInset = 2
+)
+
+func blankLines(count int) []line {
+	blank := make([]line, count)
+	for i := range blank {
+		blank[i] = line{"", -1, false}
+	}
+	return blank
 }
 
 func wrap(text string, width int) []string {
@@ -172,9 +193,9 @@ func (p *Panel) bindingText(i int, r row, width int, focused bool) string {
 		keyStyle = style
 	}
 	value := p.bindingValue(r.binding)
-	label := fit(ui.ActionLabel(r.binding.action), width-lipgloss.Width(value)-2*sideMargin-1)
+	label := fit(ui.ActionLabel(r.binding.action), width-lipgloss.Width(value)-2*sideMargin-bindingInset-1)
 	margin := strings.Repeat(" ", sideMargin)
-	return margin + style.Render(label) + " " + keyStyle.Render(value) + margin
+	return margin + strings.Repeat(" ", bindingInset) + style.Render(label) + " " + keyStyle.Render(value) + margin
 }
 
 func (p *Panel) bindingValue(b binding) string {
@@ -189,6 +210,10 @@ func (p *Panel) bindingValue(b binding) string {
 }
 
 func (p *Panel) scrollToSelection(height int) {
+	if !p.hasSelection() {
+		p.top = max(0, min(p.top, len(p.lines)-height))
+		return
+	}
 	at, last := p.lineOf(p.selected), p.lastLineOf(p.selected)
 	if last >= p.top+height {
 		p.top = last - height + 1
