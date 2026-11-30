@@ -56,7 +56,7 @@ func (p *Panel) SectionsView(width, height int) string {
 				style = p.rowStyle(p.selected, true)
 			}
 			category := p.schema.Categories[y]
-			out[y] = icons.Leading(category.Icon, lipgloss.NoColor{}) + style.Render(fit(category.Name, width-icons.LeadingWidth))
+			out[y] = style.Render(fit(category.Name, width))
 		}
 	}
 	return strings.Join(out, "\n")

@@ -176,6 +176,7 @@
     "grip": "\u2503",
     "running": "\u25cf",
     "tabClose": "\u00d7",
-    "check": "\u2713"
+    "check": "\uf14a",
+    "unchecked": "\uf096"
   }
 }
