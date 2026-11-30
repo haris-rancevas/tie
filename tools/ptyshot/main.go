@@ -138,10 +138,31 @@ func renderSVG(screen vt10x.Terminal, cols, rows int) string {
 }
 
 func cssColor(c vt10x.Color, fallback string) string {
-	if c >= vt10x.DefaultFG || c < 256 {
+	switch {
+	case c >= vt10x.DefaultFG:
 		return fallback
+	case c < 256:
+		return xterm256(int(c))
+	default:
+		return fmt.Sprintf("#%06x", uint32(c))
 	}
-	return fmt.Sprintf("#%06x", uint32(c))
+}
+
+var ansi16 = []string{"#000000", "#cd3131", "#0dbc79", "#e5e510", "#2472c8", "#bc3fbc", "#11a8cd", "#e5e5e5",
+	"#666666", "#f14c4c", "#23d18b", "#f5f543", "#3b8eea", "#d670d6", "#29b8db", "#ffffff"}
+
+func xterm256(i int) string {
+	switch {
+	case i < 16:
+		return ansi16[i]
+	case i < 232:
+		level := func(v int) int { return []int{0, 95, 135, 175, 215, 255}[v] }
+		i -= 16
+		return fmt.Sprintf("#%02x%02x%02x", level(i/36), level(i/6%6), level(i%6))
+	default:
+		gray := 8 + (i-232)*10
+		return fmt.Sprintf("#%02x%02x%02x", gray, gray, gray)
+	}
 }
 
 type wholeRunes struct {

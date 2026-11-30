@@ -18,3 +18,11 @@ func TestWholeRunesHoldsBackASplitCharacter(t *testing.T) {
 		t.Fatalf("got %q", got.String())
 	}
 }
+
+func TestXterm256Colors(t *testing.T) {
+	for index, want := range map[int]string{1: "#cd3131", 63: "#5f5fff", 252: "#d0d0d0"} {
+		if got := xterm256(index); got != want {
+			t.Errorf("color %d = %s, want %s", index, got, want)
+		}
+	}
+}
