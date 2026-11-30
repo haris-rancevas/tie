@@ -1,6 +1,7 @@
 package app
 
 import (
+	"ide/internal/ui"
 	"io/fs"
 	"path/filepath"
 	"slices"
@@ -102,5 +103,5 @@ func (m *Model) placePalette(screen string) string {
 	width := min(80, m.w-4)
 	x, y := (m.w-width)/2, menuBarHeight
 	m.palette.SetBounds(x, y, width, min(18, m.h-3))
-	return overlay(screen, m.palette.View(), x, y)
+	return ui.Overlay(screen, m.palette.View(), x, y)
 }

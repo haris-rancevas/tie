@@ -1,0 +1,247 @@
+package langserver
+
+import (
+	"os/exec"
+
+	"github.com/charmbracelet/bubbles/spinner"
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/glamour"
+
+	"ide/internal/buffer"
+	"ide/internal/editor"
+	"ide/internal/icons"
+	"ide/internal/lsp"
+	"ide/internal/theme"
+)
+
+type status int
+
+const (
+	notStarted status = iota
+	starting
+	running
+	unavailable
+)
+
+const unavailableLabel = "unavailable"
+
+type server struct {
+	status status
+	client *lsp.Client
+}
+
+type Session struct {
+	root    string
+	servers map[string]server
+	synced  map[*editor.Model]int
+	diags   map[string][]lsp.Diagnostic
+	spinner spinner.Model
+	hover   hover
+	md      *glamour.TermRenderer
+}
+
+type Effect struct {
+	Status string
+	Jump   *lsp.Location
+}
+
+type (
+	startedMsg struct {
+		id     string
+		client *lsp.Client
+		err    error
+	}
+	DiagnosticsMsg struct {
+		client *lsp.Client
+		d      lsp.Diagnostics
+	}
+)
+
+func New(root string) *Session {
+	return &Session{
+		root:    root,
+		servers: map[string]server{},
+		synced:  map[*editor.Model]int{},
+		diags:   map[string][]lsp.Diagnostic{},
+		spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot)),
+	}
+}
+
+func (s *Session) client(e *editor.Model) *lsp.Client {
+	srv, _ := lsp.ForPath(e.Path)
+	return s.servers[srv.ID].client
+}
+
+func (s *Session) Opened(e *editor.Model) tea.Cmd {
+	applyDiags(e, s.diags[e.Path])
+	srv, ok := lsp.ForPath(e.Path)
+	if !ok {
+		return nil
+	}
+	switch current := s.servers[srv.ID]; current.status {
+	case running:
+		s.didOpen(current.client, srv, e)
+	case notStarted:
+		return s.start(srv)
+	}
+	return nil
+}
+
+func (s *Session) start(srv lsp.Server) tea.Cmd {
+	if _, err := exec.LookPath(srv.Cmd[0]); err != nil {
+		s.servers[srv.ID] = server{status: unavailable}
+		return nil
+	}
+	s.servers[srv.ID] = server{status: starting}
+	root := s.root
+	return tea.Batch(s.spinner.Tick, func() tea.Msg {
+		c, err := lsp.Start(root, srv.Cmd)
+		return startedMsg{srv.ID, c, err}
+	})
+}
+
+func (s *Session) didOpen(c *lsp.Client, srv lsp.Server, e *editor.Model) {
+	if _, open := s.synced[e]; open {
+		return
+	}
+	c.DidOpen(e.Path, srv.Lang, e.Buf.String())
+	s.synced[e] = e.Buf.Version
+}
+
+func (s *Session) Update(msg tea.Msg, editors []*editor.Model, active *editor.Model) (tea.Cmd, Effect, bool) {
+	switch msg := msg.(type) {
+	case startedMsg:
+		cmd, effect := s.started(msg, editors)
+		return cmd, effect, true
+	case DiagnosticsMsg:
+		return s.gotDiagnostics(msg, editors), Effect{}, true
+	case spinner.TickMsg:
+		return s.spin(msg), Effect{}, true
+	case hoverTickMsg:
+		return s.hoverTick(msg, active), Effect{}, true
+	case HoverMsg:
+		return nil, s.gotHover(msg), true
+	case DefinitionMsg:
+		return nil, gotDefinition(msg), true
+	}
+	return nil, Effect{}, false
+}
+
+func (s *Session) started(msg startedMsg, editors []*editor.Model) (tea.Cmd, Effect) {
+	if msg.err != nil {
+		s.servers[msg.id] = server{status: unavailable}
+		return nil, Effect{Status: msg.err.Error()}
+	}
+	s.servers[msg.id] = server{running, msg.client}
+	for _, e := range editors {
+		if srv, ok := lsp.ForPath(e.Path); ok && srv.ID == msg.id {
+			s.didOpen(msg.client, srv, e)
+		}
+	}
+	return listen(msg.client), Effect{}
+}
+
+func (s *Session) spin(msg spinner.TickMsg) tea.Cmd {
+	if !s.anyStarting() {
+		return nil
+	}
+	var cmd tea.Cmd
+	s.spinner, cmd = s.spinner.Update(msg)
+	return cmd
+}
+
+func (s *Session) anyStarting() bool {
+	for _, srv := range s.servers {
+		if srv.status == starting {
+			return true
+		}
+	}
+	return false
+}
+
+func listen(c *lsp.Client) tea.Cmd {
+	return func() tea.Msg { return DiagnosticsMsg{c, <-c.Events} }
+}
+
+func (s *Session) gotDiagnostics(msg DiagnosticsMsg, editors []*editor.Model) tea.Cmd {
+	s.diags[msg.d.Path] = msg.d.Items
+	for _, e := range editors {
+		if e.Path == msg.d.Path {
+			applyDiags(e, msg.d.Items)
+		}
+	}
+	return listen(msg.client)
+}
+
+func applyDiags(e *editor.Model, items []lsp.Diagnostic) {
+	e.Diags = e.Diags[:0]
+	for _, d := range items {
+		if d.Range.Start.Line < len(e.Buf.Lines) {
+			e.Diags = append(e.Diags, toEditorDiag(e.Buf, d))
+		}
+	}
+}
+
+func toEditorDiag(b *buffer.Buffer, d lsp.Diagnostic) editor.Diag {
+	row := d.Range.Start.Line
+	return editor.Diag{
+		Row:      row,
+		Start:    b.RuneCol(row, d.Range.Start.Character),
+		End:      b.RuneCol(row, d.Range.EndCharacterOnStartLine()),
+		Severity: editor.Severity(max(d.Severity, int(editor.SevError))),
+		Message:  d.Message,
+	}
+}
+
+func (s *Session) Sync(editors []*editor.Model) {
+	for _, e := range editors {
+		v, open := s.synced[e]
+		if c := s.client(e); c != nil && open && v != e.Buf.Version {
+			c.DidChange(e.Path, e.Buf.Version+1, e.Buf.String())
+			s.synced[e] = e.Buf.Version
+		}
+	}
+}
+
+func (s *Session) Forget(e *editor.Model) {
+	if c := s.client(e); c != nil {
+		if _, open := s.synced[e]; open {
+			c.DidClose(e.Path)
+		}
+	}
+	delete(s.synced, e)
+}
+
+func (s *Session) Label(e *editor.Model) string {
+	if e == nil {
+		return ""
+	}
+	srv, ok := lsp.ForPath(e.Path)
+	if !ok {
+		return ""
+	}
+	var label string
+	switch s.servers[srv.ID].status {
+	case starting:
+		label = s.spinner.View()
+	case running:
+		label = theme.StatusMuted.Foreground(theme.Success).Render(icons.UI().Running)
+	case unavailable:
+		label = unavailableLabel
+	default:
+		return ""
+	}
+	return srv.Cmd[0] + " " + label
+}
+
+func (s *Session) Close() {
+	for _, srv := range s.servers {
+		if srv.status == running {
+			srv.client.Close()
+		}
+	}
+}
+
+func lspPos(e *editor.Model, p buffer.Pos) lsp.Position {
+	return lsp.Position{Line: p.Row, Character: e.Buf.UTF16Col(p)}
+}

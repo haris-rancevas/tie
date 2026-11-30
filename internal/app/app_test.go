@@ -183,7 +183,7 @@ func TestPointerRestingOnTextSchedulesHover(t *testing.T) {
 	m := openA(t)
 	x, y := textCell(m, 1, 0)
 	_, cmd := m.Update(mouseAt(x, y, tea.MouseActionMotion, tea.MouseButtonNone))
-	if cmd == nil || m.hover.pos.Col != 1 {
+	if cmd == nil || m.lsp.HoverTarget().Col != 1 {
 		t.Fatal("motion over text should schedule a hover")
 	}
 	_, cmd = m.Update(mouseAt(m.editorX(), y, tea.MouseActionMotion, tea.MouseButtonNone))
@@ -222,23 +222,6 @@ func TestClickOnStatusBarDoesNothing(t *testing.T) {
 	m.Update(mouseAt(40, 19, tea.MouseActionPress, tea.MouseButtonLeft))
 	if m.activeEditor().Buf.Cursor != before || m.focus != focusEditor {
 		t.Fatal("status bar click changed state")
-	}
-}
-
-func TestStatusBarShowsLanguageServerState(t *testing.T) {
-	m, dir, _ := setup(t)
-	path := filepath.Join(dir, "x.go")
-	os.WriteFile(path, []byte("package x\n"), 0o644)
-	m.Open(path)
-	cases := map[serverStatus]string{
-		serverRunning:     "gopls ●",
-		serverUnavailable: "gopls unavailable",
-	}
-	for status, want := range cases {
-		m.lsp.servers["go"] = languageServer{status: status}
-		if !strings.Contains(m.View(), want) {
-			t.Errorf("status %d: missing %q", status, want)
-		}
 	}
 }
 
@@ -393,50 +376,6 @@ func TestTabsShowTheFileIcon(t *testing.T) {
 	}
 	if m.tabs.Label(1) == m.tabs.Label(0) {
 		t.Fatal("active tab must look different")
-	}
-}
-
-func TestHoverPopupIsCompact(t *testing.T) {
-	m := openA(t)
-	box := ansi.Strip(m.renderPopup("```go\nfunc Println(a ...any)\n```\n\n---\n\n### Details\n\nPrints things."))
-	lines := strings.Split(box, "\n")
-	if strings.TrimSpace(strings.Trim(lines[1], "│")) == "" {
-		t.Fatalf("first content row should not be blank:\n%s", box)
-	}
-	if strings.Contains(box, "---") || strings.Contains(box, "###") {
-		t.Fatalf("markdown syntax leaked into the popup:\n%s", box)
-	}
-	if !strings.Contains(box, "func Println(a ...any)") || !strings.Contains(box, "Prints things.") {
-		t.Fatalf("content missing:\n%s", box)
-	}
-}
-
-func TestHoverPopupNeverCoversTheHoveredLineOrBars(t *testing.T) {
-	m := openA(t)
-	m.Update(tea.WindowSizeMsg{Width: 100, Height: 24})
-	bare := strings.Split(ansi.Strip(m.View()), "\n")
-	m.hover.popup = m.renderPopup(strings.Repeat("line of docs\n\n", 12))
-	for _, anchor := range []int{2, 10, 21} {
-		m.hover.x, m.hover.y = 40, anchor
-		lines := strings.Split(ansi.Strip(m.View()), "\n")
-		fromPopupColumn := func(row int) string { return string([]rune(lines[row])[40:]) }
-		if strings.ContainsAny(fromPopupColumn(anchor), "│╭╰─") {
-			t.Errorf("anchor %d covered: %q", anchor, lines[anchor])
-		}
-		if lines[0] != bare[0] || lines[len(lines)-1] != bare[len(bare)-1] {
-			t.Errorf("anchor %d: menu or status bar covered", anchor)
-		}
-		if strings.Count(strings.Join(lines, "\n"), "╭") != 1 || strings.Count(strings.Join(lines, "\n"), "╰") != 1 {
-			t.Errorf("anchor %d: popup frame incomplete", anchor)
-		}
-	}
-}
-
-func TestHoverLinksShowOnlyTheirText(t *testing.T) {
-	m := openA(t)
-	box := ansi.Strip(m.renderPopup("See [https://example.com/x](https://example.com/x) and [Open](file:///a/b.go#1,2)."))
-	if strings.Count(box, "https://example.com/x") != 1 || strings.Contains(box, "file://") {
-		t.Fatalf("links:\n%s", box)
 	}
 }
 

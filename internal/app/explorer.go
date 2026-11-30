@@ -171,7 +171,7 @@ func (m *Model) rename(target, name string) tea.Cmd {
 func (m *Model) retargetTabs(from, to string) {
 	for _, e := range m.tabs.Editors {
 		if rest, ok := strings.CutPrefix(e.Path, from); ok && (rest == "" || strings.HasPrefix(rest, string(filepath.Separator))) {
-			m.forget(e)
+			m.lsp.Forget(e)
 			e.Path = to + rest
 		}
 	}

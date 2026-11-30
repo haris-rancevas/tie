@@ -7,14 +7,13 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/glamour"
 
 	"ide/config"
 	"ide/internal/editor"
 	"ide/internal/files"
 	"ide/internal/filetree"
+	"ide/internal/langserver"
 	"ide/internal/menu"
 	"ide/internal/palette"
 	"ide/internal/preview"
@@ -65,14 +64,11 @@ type Model struct {
 	applyPrompt          func(value string) tea.Cmd
 	explorerTarget       string
 	trashDir             string
-	lsp                  lspState
-	hover                hoverState
-	md                   *glamour.TermRenderer
-	spinner              spinner.Model
+	lsp                  *langserver.Session
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir()}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.ActiveTheme())
 	return m
@@ -132,8 +128,7 @@ func (m *Model) Open(path string) tea.Cmd {
 	}
 	m.status = ""
 	e := m.activeEditor()
-	applyDiags(e, m.lsp.diags[path])
-	return tea.Batch(m.ensureLSP(e), refreshGitLines(e))
+	return tea.Batch(m.lsp.Opened(e), refreshGitLines(e))
 }
 
 func (m *Model) load(path string) error {
@@ -185,7 +180,7 @@ func (m *Model) closeTab(i int, pending string) {
 	if !m.guard(m.tabs.Editors[i].Buf.Dirty, "close:"+m.tabs.Editors[i].Path, pending, "unsaved changes — close again to discard") {
 		return
 	}
-	m.forget(m.tabs.Editors[i])
+	m.lsp.Forget(m.tabs.Editors[i])
 	m.previews.Forget(m.tabs.Editors[i])
 	m.tabs.Remove(i)
 	m.setFocus(m.focus)
@@ -219,7 +214,7 @@ func (m *Model) Init() tea.Cmd {
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
-	m.syncDocs()
+	m.lsp.Sync(m.tabs.Editors)
 	m.followActiveTab()
 	return m, cmd
 }
@@ -247,28 +242,8 @@ func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 		return tea.Batch(m.refreshGit(), m.scheduleGitRefresh())
 	case diffMsg:
 		m.gotDiff(msg)
-	case spinner.TickMsg:
-		return m.spin(msg)
 	default:
 		return m.updateLSP(msg)
-	}
-	return nil
-}
-
-func (m *Model) updateLSP(msg tea.Msg) tea.Cmd {
-	switch msg := msg.(type) {
-	case lspStartedMsg:
-		return m.lspStarted(msg)
-	case diagMsg:
-		return m.gotDiags(msg)
-	case hoverTickMsg:
-		if msg.requestID == m.hover.requestID {
-			return m.requestHover()
-		}
-	case hoverMsg:
-		m.gotHover(msg)
-	case defMsg:
-		return m.gotDefinition(msg)
 	}
 	return nil
 }

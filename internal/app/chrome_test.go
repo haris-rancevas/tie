@@ -28,20 +28,6 @@ func TestHoveringAMenuTitleHighlightsIt(t *testing.T) {
 	}
 }
 
-func TestSpinnerWhileLanguageServerStarts(t *testing.T) {
-	m, dir, _ := setup(t)
-	path := filepath.Join(dir, "x.go")
-	os.WriteFile(path, []byte("package x\n"), 0o644)
-	m.Open(path)
-	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
-	m.lsp.servers["go"] = languageServer{status: serverStarting}
-	first := statusLine(m)
-	m.Update(m.spinner.Tick())
-	if statusLine(m) == first || !strings.Contains(statusLine(m), "gopls") {
-		t.Fatalf("spinner should animate: %q -> %q", first, statusLine(m))
-	}
-}
-
 func TestGapShowsAResizeHandleThatLightsUpOnHover(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)

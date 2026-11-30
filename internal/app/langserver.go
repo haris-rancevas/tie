@@ -1,0 +1,48 @@
+package app
+
+import (
+	tea "github.com/charmbracelet/bubbletea"
+
+	"ide/internal/buffer"
+	"ide/internal/editor"
+	"ide/internal/langserver"
+)
+
+func (m *Model) updateLSP(msg tea.Msg) tea.Cmd {
+	cmd, effect, _ := m.lsp.Update(msg, m.tabs.Editors, m.activeEditor())
+	return tea.Batch(cmd, m.applyLSPEffect(effect))
+}
+
+func (m *Model) applyLSPEffect(effect langserver.Effect) tea.Cmd {
+	if effect.Status != "" {
+		m.status = effect.Status
+	}
+	if effect.Jump == nil {
+		return nil
+	}
+	path := effect.Jump.Path()
+	cmd := m.Open(path)
+	if e := m.activeEditor(); e != nil && e.Path == path {
+		e.GoTo(langserver.JumpTarget(e, *effect.Jump))
+	}
+	return cmd
+}
+
+func (m *Model) definition(e *editor.Model, p buffer.Pos) tea.Cmd {
+	cmd, effect := m.lsp.Definition(e, p)
+	return tea.Batch(cmd, m.applyLSPEffect(effect))
+}
+
+func (m *Model) hoverAt(e *editor.Model, p buffer.Pos, x, y int) tea.Cmd {
+	return m.lsp.HoverAt(e, p, x, y, m.cfg.Settings.HoverDelay())
+}
+
+func (m *Model) hoverCursor() tea.Cmd {
+	e := m.activeEditor()
+	x, y := e.CursorScreen()
+	return m.lsp.HoverNow(e, m.editorX()+x, editorTop+y)
+}
+
+func (m *Model) clearHover() { m.lsp.ClearHover() }
+
+func (m *Model) Close() { m.lsp.Close() }

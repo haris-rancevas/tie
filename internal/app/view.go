@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"ide/internal/ui"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -23,17 +24,17 @@ func (m *Model) View() string {
 	gap := lipgloss.NewStyle().Width(paneGap).Height(bodyH).Render("")
 	body := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, gap, main)
 	screen := lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), "", body, "", m.statusView())
-	return theme.PaintBackground(m.withOverlay(overlay(screen, m.resizeHandle(), m.handleX(), m.handleTop())))
+	return theme.PaintBackground(m.withOverlay(ui.Overlay(screen, m.resizeHandle(), m.handleX(), m.handleTop())))
 }
 
 func (m *Model) withOverlay(screen string) string {
 	switch {
 	case m.menu != nil:
-		return overlay(screen, m.menu.View(), m.menu.X, m.menu.Y)
+		return ui.Overlay(screen, m.menu.View(), m.menu.X, m.menu.Y)
 	case m.palette != nil:
 		return m.placePalette(screen)
-	case m.hover.popup != "":
-		return m.placePopup(screen)
+	case m.lsp.HasPopup():
+		return m.lsp.PlacePopup(screen, m.w, menuBarHeight, m.h-1-footerGap)
 	default:
 		return screen
 	}

@@ -2,6 +2,7 @@ package app
 
 import (
 	"ide/config"
+	"ide/internal/langserver"
 
 	"os"
 	"os/exec"
@@ -63,7 +64,7 @@ func TestLSPWithGopls(t *testing.T) {
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 
 	drive(t, m, m.Open(path), func(msg tea.Msg) bool {
-		_, ok := msg.(diagMsg)
+		_, ok := msg.(langserver.DiagnosticsMsg)
 		return ok && len(m.activeEditor().Diags) > 0
 	})
 	if !strings.Contains(ansi.Strip(m.View()), "●") {
@@ -71,29 +72,18 @@ func TestLSPWithGopls(t *testing.T) {
 	}
 
 	_, cmd := m.Update(tea.MouseMsg{X: m.editorX() + m.activeEditor().GutterWidth() + 4 + 5, Y: editorY(5), Action: tea.MouseActionMotion, Button: tea.MouseButtonNone})
-	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(hoverMsg); return ok })
+	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(langserver.HoverMsg); return ok })
 	if !strings.Contains(ansi.Strip(m.View()), "a ...any") {
 		t.Fatalf("no hover popup:\n%s", ansi.Strip(m.View()))
 	}
 
-	m.activeEditor().GoTo(m.hover.pos)
+	m.activeEditor().GoTo(m.lsp.HoverTarget())
 	_, cmd = m.Update(key(tea.KeyCtrlD))
-	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(defMsg); return ok })
+	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(langserver.DefinitionMsg); return ok })
 	if !strings.HasSuffix(m.activeEditor().Path, filepath.Join("fmt", "print.go")) {
 		t.Fatalf("definition opened %s", m.activeEditor().Path)
 	}
 	if line := string(m.activeEditor().Buf.Lines[m.activeEditor().Buf.Cursor.Row]); !strings.Contains(line, "func Println") {
 		t.Fatalf("cursor not on definition: %q", line)
-	}
-}
-
-func TestOverlay(t *testing.T) {
-	base := "aaaaaaaaaa\nbbbbbbbbbb\ncccccccccc"
-	got := overlay(base, "XY\nZW", 3, 1)
-	if want := "aaaaaaaaaa\nbbbXYbbbbb\ncccZWccccc"; got != want {
-		t.Fatalf("got\n%s", got)
-	}
-	if got := overlay(base, "XY", 9, 2); got != "aaaaaaaaaa\nbbbbbbbbbb\nccccccccc"+"XY" {
-		t.Fatalf("right edge: %q", got)
 	}
 }

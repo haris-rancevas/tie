@@ -1,4 +1,4 @@
-package app
+package langserver
 
 import (
 	"regexp"
@@ -11,25 +11,28 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"ide/internal/theme"
+	"ide/internal/ui"
 )
 
 const (
-	popupW     = 72
-	popupLines = 16
+	popupW          = 72
+	popupLines      = 16
+	popupWrapInset  = 6
+	popupFrameInset = 4
 )
 
 var popupBox = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(theme.Accent).Padding(0, 1)
 
-func (m *Model) renderPopup(md string) string {
-	lines := strings.Split(m.markdown(md), "\n")
+func (s *Session) renderPopup(md string) string {
+	lines := strings.Split(s.markdown(md), "\n")
 	return popupBox.Render(strings.Join(fitPopup(lines), "\n"))
 }
 
 var markdownLink = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
 
-func (m *Model) markdown(md string) string {
+func (s *Session) markdown(md string) string {
 	md = markdownLink.ReplaceAllString(md, "$1")
-	renderer, err := m.markdownRenderer()
+	renderer, err := s.markdownRenderer()
 	if err != nil {
 		return md
 	}
@@ -40,13 +43,13 @@ func (m *Model) markdown(md string) string {
 	return strings.Trim(rendered, "\n")
 }
 
-func (m *Model) markdownRenderer() (*glamour.TermRenderer, error) {
-	if m.md != nil {
-		return m.md, nil
+func (s *Session) markdownRenderer() (*glamour.TermRenderer, error) {
+	if s.md != nil {
+		return s.md, nil
 	}
 	var err error
-	m.md, err = glamour.NewTermRenderer(glamour.WithStyles(compactMarkdownStyle()), glamour.WithWordWrap(popupW-6), glamour.WithColorProfile(lipgloss.ColorProfile()))
-	return m.md, err
+	s.md, err = glamour.NewTermRenderer(glamour.WithStyles(compactMarkdownStyle()), glamour.WithWordWrap(popupW-popupWrapInset), glamour.WithColorProfile(lipgloss.ColorProfile()))
+	return s.md, err
 }
 
 func fitPopup(lines []string) []string {
@@ -56,25 +59,25 @@ func fitPopup(lines []string) []string {
 	}
 	fitted := make([]string, len(lines))
 	for i, l := range lines {
-		fitted[i] = ansi.Truncate(trimTrailingSpace(l), popupW-4, "…")
+		fitted[i] = ansi.Truncate(trimTrailingSpace(l), popupW-popupFrameInset, "…")
 	}
 	return fitted
 }
 
-func (m *Model) placePopup(base string) string {
-	above, below := m.hover.y-menuBarHeight, m.h-2-m.hover.y
-	opensUp := lipgloss.Height(m.hover.popup) > below && above > below
+func placePopup(screen, popup string, anchorX, anchorY, width, top, bottom int) string {
+	above, below := anchorY-top, bottom-anchorY
+	opensUp := lipgloss.Height(popup) > below && above > below
 	room := below
 	if opensUp {
 		room = above
 	}
-	box := clipBox(m.hover.popup, room)
-	y := m.hover.y + 1
+	box := clipBox(popup, room)
+	y := anchorY + 1
 	if opensUp {
-		y = m.hover.y - lipgloss.Height(box)
+		y = anchorY - lipgloss.Height(box)
 	}
-	x := max(0, min(m.hover.x, m.w-lipgloss.Width(box)))
-	return overlay(base, box, x, y)
+	x := max(0, min(anchorX, width-lipgloss.Width(box)))
+	return ui.Overlay(screen, box, x, y)
 }
 
 func clipBox(box string, height int) string {
@@ -83,24 +86,6 @@ func clipBox(box string, height int) string {
 		return box
 	}
 	return strings.Join(append(lines[:height-1], lines[len(lines)-1]), "\n")
-}
-
-func overlay(base, box string, x, y int) string {
-	lines := strings.Split(base, "\n")
-	for i, bl := range strings.Split(box, "\n") {
-		row := y + i
-		if row < 0 || row >= len(lines) {
-			continue
-		}
-		line := lines[row]
-		left := ansi.Truncate(line, x, "")
-		if pad := x - ansi.StringWidth(left); pad > 0 {
-			left += strings.Repeat(" ", pad)
-		}
-		right := ansi.TruncateLeft(line, x+ansi.StringWidth(bl), "")
-		lines[row] = left + bl + right
-	}
-	return strings.Join(lines, "\n")
 }
 
 func compactMarkdownStyle() glamouransi.StyleConfig {
