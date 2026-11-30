@@ -68,10 +68,13 @@ func (s *Set) SwitchMouse(msg tea.MouseMsg, e *editor.Model) bool {
 		return false
 	}
 	if ui.IsLeftClick(msg) {
-		codeStart := s.switchSpan.Start + lipgloss.Width(button(icons.UI().Preview)+buttonGap)
-		if wantPreview := msg.X < codeStart; wantPreview != (s.For(e) != nil) {
-			s.Toggle(e)
-		}
+		s.show(e, msg.X < s.switchSpan.Start+lipgloss.Width(button(icons.UI().Preview)+buttonGap))
 	}
 	return true
+}
+
+func (s *Set) show(e *editor.Model, preview bool) {
+	if preview != (s.For(e) != nil) {
+		s.Toggle(e)
+	}
 }

@@ -70,46 +70,69 @@ func (p *Panel) SectionsView(width, height int) string {
 	return strings.Join(out, "\n")
 }
 
+type layout struct {
+	p          *Panel
+	width      int
+	focused    bool
+	lines      []line
+	headerSize int
+	afterGroup bool
+}
+
 func (p *Panel) layout(width int, focused bool) []line {
-	section := p.section()
-	category := p.schema.Categories[section]
+	category := p.schema.Categories[p.section()]
 	title := " " + icons.Leading(category.Icon, lipgloss.NoColor{}) + muted(category.Name)
-	header := []line{{title, -1, false}, {"", -1, false}}
-	lines := header
-	afterGroup := false
+	l := &layout{p: p, width: width, focused: focused, lines: []line{{title, -1, false}, {"", -1, false}}}
+	l.headerSize = len(l.lines)
 	for i, r := range p.rows() {
-		if r.section != section {
-			continue
-		}
-		switch r.kind {
-		case rowGroup:
-			if len(lines) > len(header) {
-				lines = append(lines, blankLines(groupGap)...)
-			}
-			lines = append(lines, line{muted(" " + r.title), -1, false})
-			lines = append(lines, blankLines(itemGap)...)
-			afterGroup = true
-		case rowSetting:
-			if len(lines) > len(header) {
-				lines = append(lines, p.rule(width))
-			}
-			lines = append(lines, p.settingBlock(i, r, width, p.valueColumn(section), focused)...)
-			continue
-		case rowBinding:
-			if !afterGroup {
-				lines = append(lines, p.rule(width))
-			}
-			afterGroup = false
-			lines = append(lines, line{p.bindingText(i, r, width, focused), i, isClickBinding(r.binding)})
-		}
-		for _, text := range wrap(p.note(i, r), width-sideMargin) {
-			lines = append(lines, line{muted(strings.Repeat(" ", sideMargin) + text), -1, false})
+		if r.section == p.section() {
+			l.add(i, r)
 		}
 	}
 	if category.Preview && p.preview != nil {
-		lines = append(lines, p.previewLines(width)...)
+		l.lines = append(l.lines, p.previewLines(width)...)
 	}
-	return lines
+	return l.lines
+}
+
+func (l *layout) add(i int, r row) {
+	switch r.kind {
+	case rowGroup:
+		l.group(r)
+	case rowSetting:
+		l.setting(i, r)
+	case rowBinding:
+		l.binding(i, r)
+	}
+}
+
+func (l *layout) started() bool { return len(l.lines) > l.headerSize }
+
+func (l *layout) group(r row) {
+	if l.started() {
+		l.lines = append(l.lines, blankLines(groupGap)...)
+	}
+	l.lines = append(l.lines, line{muted(" " + r.title), -1, false})
+	l.lines = append(l.lines, blankLines(itemGap)...)
+	l.afterGroup = true
+}
+
+func (l *layout) setting(i int, r row) {
+	if l.started() {
+		l.lines = append(l.lines, l.p.rule(l.width))
+	}
+	l.lines = append(l.lines, l.p.settingBlock(i, r, l.width, l.p.valueColumn(r.section), l.focused)...)
+}
+
+func (l *layout) binding(i int, r row) {
+	if !l.afterGroup {
+		l.lines = append(l.lines, l.p.rule(l.width))
+	}
+	l.afterGroup = false
+	l.lines = append(l.lines, line{l.p.bindingText(i, r, l.width, l.focused), i, isClickBinding(r.binding)})
+	for _, text := range wrap(l.p.note(i, r), l.width-sideMargin) {
+		l.lines = append(l.lines, line{muted(strings.Repeat(" ", sideMargin) + text), -1, false})
+	}
 }
 
 const previewTitle = "Preview"
@@ -252,16 +275,8 @@ func (p *Panel) bindingValue(b binding) string {
 }
 
 func (p *Panel) scrollToSelection(height int) {
-	if !p.hasSelection() {
-		p.top = max(0, min(p.top, len(p.lines)-height))
-		return
-	}
-	at, last := p.lineOf(p.selected), p.lastLineOf(p.selected)
-	if last >= p.top+height {
-		p.top = last - height + 1
-	}
-	if at < p.top {
-		p.top = at
+	if p.hasSelection() {
+		p.top = min(max(p.top, p.lastLineOf(p.selected)-height+1), p.lineOf(p.selected))
 	}
 	p.top = max(0, min(p.top, len(p.lines)-height))
 }
@@ -288,41 +303,43 @@ func (p *Panel) lastLineOf(row int) int {
 func (p *Panel) selectedLineIndex() int { return p.lineOf(p.selected) - p.top }
 
 func (p *Panel) addAreas(l line, y, width int) {
-	i := l.row
-	if i < 0 {
+	if l.row < 0 {
 		return
 	}
+	p.areas = append(p.areas, area{0, width, y, p.rowAction(l.row)})
+	if l.value {
+		p.addValueAreas(l.row, y, width)
+	}
+}
+
+func (p *Panel) rowAction(i int) func() bool {
+	if p.role(p.rows()[i]) == roleKeyBinding {
+		return func() bool { p.selected = i; return p.activate() }
+	}
+	return func() bool { p.selected = i; return false }
+}
+
+func (p *Panel) addValueAreas(i, y, width int) {
 	r := p.rows()[i]
-	selectRow := func() bool { p.selected = i; return false }
-	if r.kind == rowBinding && !isClickBinding(r.binding) {
-		selectRow = func() bool { p.selected = i; return p.activate() }
+	end := width - sideMargin
+	if r.kind == rowBinding {
+		end = width
 	}
-	p.areas = append(p.areas, area{0, width, y, selectRow})
-	if !l.value {
-		return
-	}
-	var value string
-	switch {
-	case r.kind == rowSetting:
-		value = p.valueLabel(r.item)
-	case isClickBinding(r.binding):
-		value = p.bindingValue(r.binding)
-	default:
+	start := end - lipgloss.Width(p.rowValue(r))
+	if p.role(r) == roleChoice {
+		p.anchors[i] = anchor{start, y}
+		p.areas = append(p.areas, area{start, end, y, func() bool { p.openDropdown(i); return false }})
 		return
 	}
 	step := func(by int) func() bool { return func() bool { p.selected = i; return p.change(by) } }
-	valueEnd := width - sideMargin
-	if r.kind == rowBinding {
-		valueEnd = width
+	p.areas = append(p.areas, area{start, start + 1, y, step(-1)}, area{end - 1, end, y, step(1)})
+}
+
+func (p *Panel) rowValue(r row) string {
+	if r.kind == rowSetting {
+		return p.valueLabel(r.item)
 	}
-	valueStart := valueEnd - lipgloss.Width(value)
-	if r.kind == rowSetting && !p.isToggle(r.item) {
-		p.anchors[i] = anchor{valueStart, y}
-		open := func() bool { p.openDropdown(i); return false }
-		p.areas = append(p.areas, area{valueStart, valueEnd, y, open})
-		return
-	}
-	p.areas = append(p.areas, area{valueStart, valueStart + 1, y, step(-1)}, area{valueEnd - 1, valueEnd, y, step(1)})
+	return p.bindingValue(r.binding)
 }
 
 func (p *Panel) Dropdown() (view string, x, y int, open bool) {

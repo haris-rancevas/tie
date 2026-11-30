@@ -147,37 +147,48 @@ func (m *Model) open(path string, preview bool) tea.Cmd {
 }
 
 func (m *Model) load(path string, preview bool) error {
-	info, err := os.Stat(path)
+	data, err := m.readOpenable(path)
 	if err != nil {
 		return err
-	}
-	if info.Size() > m.cfg.Settings.MaxFileBytes {
-		return fmt.Errorf("%s is too large to open", filepath.Base(path))
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	if bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0 {
-		return fmt.Errorf("%s looks binary, not opened", filepath.Base(path))
 	}
 	e := editor.New(path, string(data), m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
-	if replaced := m.addTab(e, preview); replaced != nil {
-		m.lsp.Forget(replaced)
-		m.previews.Forget(replaced)
-	}
+	m.addTab(e, preview)
 	m.previews.Opened(e)
 	m.resize()
 	m.setFocus(focusEditor)
 	return nil
 }
 
-func (m *Model) addTab(e *editor.Model, preview bool) (replaced *editor.Model) {
-	if preview {
-		return m.tabs.AddPreview(e)
+const binarySniffBytes = 8000
+
+func (m *Model) readOpenable(path string) ([]byte, error) {
+	if err := m.checkSize(path); err != nil {
+		return nil, err
 	}
-	m.tabs.Add(e)
-	return nil
+	data, err := os.ReadFile(path)
+	if err == nil && bytes.IndexByte(data[:min(len(data), binarySniffBytes)], 0) >= 0 {
+		err = fmt.Errorf("%s looks binary, not opened", filepath.Base(path))
+	}
+	return data, err
+}
+
+func (m *Model) checkSize(path string) error {
+	info, err := os.Stat(path)
+	if err == nil && info.Size() > m.cfg.Settings.MaxFileBytes {
+		err = fmt.Errorf("%s is too large to open", filepath.Base(path))
+	}
+	return err
+}
+
+func (m *Model) addTab(e *editor.Model, preview bool) {
+	if !preview {
+		m.tabs.Add(e)
+		return
+	}
+	if replaced := m.tabs.AddPreview(e); replaced != nil {
+		m.lsp.Forget(replaced)
+		m.previews.Forget(replaced)
+	}
 }
 
 func (m *Model) pinEditedPreview() {

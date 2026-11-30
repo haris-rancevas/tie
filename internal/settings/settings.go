@@ -168,66 +168,95 @@ func (p *Panel) Update(msg tea.Msg) (changed bool) {
 }
 
 func (p *Panel) key(msg tea.KeyMsg) bool {
-	if p.recording {
+	switch {
+	case p.recording:
 		return p.record(msg.String())
-	}
-	if p.dropdown != nil {
+	case p.dropdown != nil:
 		return p.dropdownInput(p.dropdown.menu.Key(msg))
 	}
-	switch msg.String() {
-	case "esc":
-		p.close()
-	case "up":
-		p.move(-1)
-	case "down":
-		p.move(1)
-	}
-	if !p.hasSelection() {
+	return p.navigate(msg.String())
+}
+
+var navigation = map[string]func(p *Panel){
+	"esc":  (*Panel).close,
+	"up":   func(p *Panel) { p.move(-1) },
+	"down": func(p *Panel) { p.move(1) },
+}
+
+var edits = map[string]func(p *Panel) bool{
+	"left":  func(p *Panel) bool { return p.change(-1) },
+	"right": func(p *Panel) bool { return p.change(1) },
+	" ":     (*Panel).activate,
+	"enter": (*Panel).activate,
+}
+
+func (p *Panel) navigate(key string) bool {
+	if move, ok := navigation[key]; ok {
+		move(p)
 		return false
 	}
-	switch msg.String() {
-	case "left":
-		return p.change(-1)
-	case "right":
+	edit, ok := edits[key]
+	return ok && p.hasSelection() && edit(p)
+}
+
+type role int
+
+const (
+	roleGroup role = iota
+	roleKeyBinding
+	roleClickBinding
+	roleToggle
+	roleChoice
+)
+
+func (p *Panel) role(r row) role {
+	switch {
+	case r.kind == rowGroup:
+		return roleGroup
+	case r.kind == rowBinding && isClickBinding(r.binding):
+		return roleClickBinding
+	case r.kind == rowBinding:
+		return roleKeyBinding
+	case p.isToggle(r.item):
+		return roleToggle
+	default:
+		return roleChoice
+	}
+}
+
+func (p *Panel) activate() bool {
+	switch r := p.rows()[p.selected]; p.role(r) {
+	case roleClickBinding:
+		return p.cycleModifier(r.binding, 1)
+	case roleKeyBinding:
+		p.recording = true
+	case roleChoice:
+		p.openDropdown(p.selected)
+	case roleToggle:
 		return p.change(1)
-	case " ", "enter":
-		return p.activate()
 	}
 	return false
 }
 
-func (p *Panel) activate() bool {
-	if r := p.rows()[p.selected]; r.kind == rowBinding && isClickBinding(r.binding) {
-		return p.cycleModifier(r.binding, 1)
+func (p *Panel) change(step int) bool {
+	switch r := p.rows()[p.selected]; p.role(r) {
+	case roleClickBinding:
+		return p.cycleModifier(r.binding, step)
+	case roleToggle:
+		p.values[r.item.Key] = !p.values[r.item.Key].(bool)
+		return true
+	case roleChoice:
+		return p.stepChoice(r.item, step)
 	}
-	if p.rows()[p.selected].kind == rowBinding {
-		p.recording = true
-		return false
-	}
-	if r := p.rows()[p.selected]; !p.isToggle(r.item) {
-		p.openDropdown(p.selected)
-		return false
-	}
-	return p.change(1)
+	return false
 }
 
-func (p *Panel) change(step int) bool {
-	r := p.rows()[p.selected]
-	if r.kind == rowBinding && isClickBinding(r.binding) {
-		return p.cycleModifier(r.binding, step)
-	}
-	if r.kind != rowSetting {
-		return false
-	}
-	if on, isToggle := p.values[r.item.Key].(bool); isToggle {
-		p.values[r.item.Key] = !on
-		return true
-	}
-	choices := p.choices(r.item)
+func (p *Panel) stepChoice(item config.SettingItem, step int) bool {
+	choices := p.choices(item)
 	if len(choices) == 0 {
 		return false
 	}
-	p.values[r.item.Key] = choices[(max(0, p.choiceIndex(r.item))+step+len(choices))%len(choices)]
+	p.values[item.Key] = choices[(max(0, p.choiceIndex(item))+step+len(choices))%len(choices)]
 	return true
 }
 

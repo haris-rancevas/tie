@@ -305,3 +305,18 @@ func TestNarrowPagesStackTheDescriptionUnderTheTitleAndValue(t *testing.T) {
 		t.Fatalf("description should wrap at full width:\n%s", strings.Join(lines, "\n"))
 	}
 }
+
+func TestWheelScrollsThePage(t *testing.T) {
+	p := openKeybindings(t)
+	p.View(panelWidth, 10, true)
+	p.Update(tea.MouseMsg{Button: tea.MouseButtonWheelDown, Action: tea.MouseActionPress})
+	p.View(panelWidth, 10, true)
+	if p.top == 0 {
+		t.Fatal("wheel down should scroll")
+	}
+	p.Update(tea.MouseMsg{Button: tea.MouseButtonWheelUp, Action: tea.MouseActionPress})
+	p.View(panelWidth, 10, true)
+	if p.top != 0 {
+		t.Fatalf("wheel up should scroll back, top %d", p.top)
+	}
+}

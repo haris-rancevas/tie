@@ -8,33 +8,44 @@ const (
 )
 
 func (m *Model) pointerAt(x, y int) string {
-	switch {
-	case m.palette != nil:
-		return pointerDefault
-	case m.menu != nil:
-		return pointerIf(m.menu.HasItemAt(x, y))
-	case m.settings != nil:
-		return pointerIf(m.settingsClickableAt(x, y))
+	if shape, modal := m.modalPointer(x, y); modal {
+		return shape
 	}
-	switch m.regionAt(x, y) {
-	case regionGap:
-		return pointerResize
-	case regionMenuBar:
-		_, onTitle := m.menuTitleAt(x)
-		return pointerIf(onTitle || m.onPaletteButton(x, y))
-	case regionTabBar:
-		return pointerIf(m.tabs.Hovered() >= 0 || m.previews.OnSwitch(x))
-	case regionStatusBar:
-		return pointerIf(m.statusBar.ActionAt(x) != "")
-	case regionTree:
-		return pointerIf(m.tree.NodeAt(y-treeTop) >= 0)
-	case regionEditor:
-		if m.preview(m.activeEditor()) != nil {
-			return pointerDefault
-		}
-		return pointerText
+	if shape, known := regionPointers[m.regionAt(x, y)]; known {
+		return shape(m, x, y)
 	}
 	return pointerDefault
+}
+
+func (m *Model) modalPointer(x, y int) (string, bool) {
+	switch {
+	case m.palette != nil:
+		return pointerDefault, true
+	case m.menu != nil:
+		return pointerIf(m.menu.HasItemAt(x, y)), true
+	case m.settings != nil:
+		return pointerIf(m.settingsClickableAt(x, y)), true
+	}
+	return "", false
+}
+
+var regionPointers = map[region]func(m *Model, x, y int) string{
+	regionGap: func(*Model, int, int) string { return pointerResize },
+	regionMenuBar: func(m *Model, x, y int) string {
+		_, onTitle := m.menuTitleAt(x)
+		return pointerIf(onTitle || m.onPaletteButton(x, y))
+	},
+	regionTabBar:    func(m *Model, x, _ int) string { return pointerIf(m.tabs.Hovered() >= 0 || m.previews.OnSwitch(x)) },
+	regionStatusBar: func(m *Model, x, _ int) string { return pointerIf(m.statusBar.ActionAt(x) != "") },
+	regionTree:      func(m *Model, _, y int) string { return pointerIf(m.tree.NodeAt(y-treeTop) >= 0) },
+	regionEditor:    func(m *Model, _, _ int) string { return m.editorPointer() },
+}
+
+func (m *Model) editorPointer() string {
+	if m.preview(m.activeEditor()) != nil {
+		return pointerDefault
+	}
+	return pointerText
 }
 
 func pointerIf(clickable bool) string {

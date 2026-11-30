@@ -46,15 +46,19 @@ func fadeEdges(s string, width int, left, right bool) string {
 	if width < 2*fadeWidth {
 		return s
 	}
-	start, end := 0, width
-	var head, tail string
-	if left {
-		head = fadedCells(s, 0, fadeWidth, func(cell int) int { return cell })
-		start = fadeWidth
+	return fadeLeft(fadeRight(s, width, right), width, left)
+}
+
+func fadeLeft(s string, width int, fade bool) string {
+	if !fade {
+		return s
 	}
-	if right {
-		tail = fadedCells(s, width-fadeWidth, width, func(cell int) int { return width - 1 - cell })
-		end = width - fadeWidth
+	return fadedCells(s, 0, fadeWidth, func(cell int) int { return cell }) + ansi.Cut(s, fadeWidth, width)
+}
+
+func fadeRight(s string, width int, fade bool) string {
+	if !fade {
+		return s
 	}
-	return head + ansi.Cut(s, start, end) + tail
+	return ansi.Cut(s, 0, width-fadeWidth) + fadedCells(s, width-fadeWidth, width, func(cell int) int { return width - 1 - cell })
 }

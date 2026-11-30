@@ -6,6 +6,7 @@ import (
 	"ide/internal/buffer"
 	"ide/internal/editor"
 	"ide/internal/langserver"
+	"ide/internal/lsp"
 )
 
 func (m *Model) updateLSP(msg tea.Msg) tea.Cmd {
@@ -20,13 +21,17 @@ func (m *Model) applyLSPEffect(effect langserver.Effect) tea.Cmd {
 	if effect.Symbols != nil {
 		m.showSymbols(effect.Symbols)
 	}
-	if effect.Jump == nil {
+	return m.jumpTo(effect.Jump)
+}
+
+func (m *Model) jumpTo(target *lsp.Location) tea.Cmd {
+	if target == nil {
 		return nil
 	}
-	path := effect.Jump.Path()
+	path := target.Path()
 	cmd := m.Open(path)
 	if e := m.activeEditor(); e != nil && e.Path == path {
-		e.GoTo(langserver.JumpTarget(e, *effect.Jump))
+		e.GoTo(langserver.JumpTarget(e, *target))
 	}
 	return cmd
 }

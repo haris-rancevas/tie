@@ -38,3 +38,21 @@ func TestMissingTargetFails(t *testing.T) {
 		t.Fatal("expected error")
 	}
 }
+
+func TestStartOpensTheTargetWithTheGivenConfig(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n"), 0o644)
+	m, err := start(filepath.Join(dir, "main.go"), t.TempDir())
+	if err != nil || m == nil {
+		t.Fatalf("start failed: %v", err)
+	}
+	m.Close()
+	if _, err := start("/definitely/not/here", t.TempDir()); err == nil {
+		t.Fatal("a missing target should fail")
+	}
+	broken := t.TempDir()
+	os.WriteFile(filepath.Join(broken, "settings.json"), []byte("{not json"), 0o644)
+	if _, err := start(dir, broken); err == nil {
+		t.Fatal("a broken config should fail")
+	}
+}

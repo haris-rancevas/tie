@@ -10,6 +10,8 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"ide/internal/icons"
+	"ide/internal/langserver"
+	"ide/internal/lsp"
 )
 
 func typeInto(m *Model, text string) {
@@ -99,5 +101,27 @@ func TestPaletteHasNoMetaEntriesAndShowsToggleState(t *testing.T) {
 	m.View()
 	if view := ansi.Strip(m.palette.View()); !strings.Contains(view, icons.UI().Check+" Show hidden files") {
 		t.Fatalf("toggle should show its state:\n%s", view)
+	}
+}
+
+func TestSymbolsFromTheLanguageServerFillThePalette(t *testing.T) {
+	m := openA(t)
+	m.Update(key(tea.KeyCtrlP))
+	typeInto(m, "@")
+	m.applyLSPEffect(langserver.Effect{Symbols: &langserver.Symbols{Path: m.activeEditor().Path, Items: []lsp.Symbol{
+		{Name: "greet", Kind: "function", Position: lsp.Position{Line: 0, Character: 6}},
+	}}})
+	m.View()
+	if view := ansi.Strip(m.palette.View()); !strings.Contains(view, "greet") || !strings.Contains(view, "function") {
+		t.Fatalf("symbols should appear:\n%s", view)
+	}
+	m.Update(key(tea.KeyEnter))
+	if c := m.activeEditor().Buf.Cursor; c.Row != 0 || c.Col != 6 {
+		t.Fatalf("choosing a symbol should jump to it, cursor %v", c)
+	}
+	m.Update(key(tea.KeyCtrlP))
+	m.applyLSPEffect(langserver.Effect{Symbols: &langserver.Symbols{Path: "/elsewhere.go"}})
+	if m.palette == nil {
+		t.Fatal("symbols for another file are ignored")
 	}
 }

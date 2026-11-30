@@ -200,21 +200,35 @@ func (m *Model) regionAt(x, y int) region {
 	switch {
 	case y >= m.h-1:
 		return regionStatusBar
-	case x >= m.sidebarWidth() && x < m.editorX() && y >= m.handleTop() && y < m.handleBottom():
+	case m.onGap(x, y):
 		return regionGap
-	case y < menuBarHeight && x >= m.tabsX():
-		return regionTabBar
 	case y < menuBarHeight:
-		return regionMenuBar
+		return m.topRegion(x)
 	case y < bodyTop, y >= m.h-1-footerGap:
 		return regionEmpty
+	}
+	return m.bodyRegion(x)
+}
+
+func (m *Model) onGap(x, y int) bool {
+	return x >= m.sidebarWidth() && x < m.editorX() && y >= m.handleTop() && y < m.handleBottom()
+}
+
+func (m *Model) topRegion(x int) region {
+	if x >= m.tabsX() {
+		return regionTabBar
+	}
+	return regionMenuBar
+}
+
+func (m *Model) bodyRegion(x int) region {
+	switch {
 	case x < m.editorX():
 		return regionTree
 	case m.activeEditor() != nil:
 		return regionEditor
-	default:
-		return regionEmpty
 	}
+	return regionEmpty
 }
 
 func (m *Model) isDefinitionClick(msg tea.MouseMsg) bool {
@@ -235,22 +249,32 @@ func (m *Model) showDefinitionLink(e *editor.Model, p buffer.Pos) {
 	if _, hasServer := lsp.ForPath(e.Path); !hasServer {
 		return
 	}
+	if start, end, ok := definitionTarget(e, p); ok {
+		e.SetLink(start, end)
+	}
+}
+
+func definitionTarget(e *editor.Model, p buffer.Pos) (start, end buffer.Pos, ok bool) {
 	if start, end, isImport := importPathAt(e.Buf.Lines[p.Row], p); isImport {
-		e.SetLink(start, end)
-		return
+		return start, end, true
 	}
-	if start, end, isWord := e.Buf.WordAt(p); isWord {
-		e.SetLink(start, end)
-	}
+	return e.Buf.WordAt(p)
 }
 
 var importLine = regexp.MustCompile(`^\s*(import\b.*|[\w.]+\s+)?["'` + "`" + `]`)
 
 func importPathAt(line []rune, p buffer.Pos) (start, end buffer.Pos, ok bool) {
-	text := string(line)
-	if !importLine.MatchString(text) && !strings.Contains(text, " from ") {
+	if !isImportLine(string(line)) {
 		return p, p, false
 	}
+	return quotedAt(line, p)
+}
+
+func isImportLine(text string) bool {
+	return importLine.MatchString(text) || strings.Contains(text, " from ")
+}
+
+func quotedAt(line []rune, p buffer.Pos) (start, end buffer.Pos, ok bool) {
 	open := -1
 	for i, r := range line {
 		switch {

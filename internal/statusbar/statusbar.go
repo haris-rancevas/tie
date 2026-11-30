@@ -70,25 +70,33 @@ func (b *Bar) ActionAt(x int) string {
 	return ""
 }
 
+func segmentFrom(sources map[string]Source, name string) Segment {
+	if source, known := sources[name]; known {
+		return source()
+	}
+	return Segment{}
+}
+
+func (s Segment) render(x, hover int) string {
+	width := lipgloss.Width(s.Style.Render(" " + s.Text + " "))
+	hovered := s.Action != "" && hover >= x && hover < x+width
+	rendered := s.Style.Render(" ") + s.Style.Underline(hovered).Render(s.Text) + s.Style.Render(" ")
+	if hovered && s.HoverIcon != "" {
+		rendered += s.Style.Render(s.HoverIcon + " ")
+	}
+	return rendered
+}
+
 func render(names []string, sources map[string]Source, x, hover int) (string, []clickable) {
 	var out strings.Builder
 	var clickables []clickable
 	for _, name := range names {
-		source, known := sources[name]
-		if !known {
-			continue
-		}
-		segment := source()
+		segment := segmentFrom(sources, name)
 		if segment.Text == "" {
 			continue
 		}
-		width := lipgloss.Width(segment.Style.Render(" " + segment.Text + " "))
-		hovered := segment.Action != "" && hover >= x && hover < x+width
-		rendered := segment.Style.Render(" ") + segment.Style.Underline(hovered).Render(segment.Text) + segment.Style.Render(" ")
-		if hovered && segment.HoverIcon != "" {
-			rendered += segment.Style.Render(segment.HoverIcon + " ")
-			width = lipgloss.Width(rendered)
-		}
+		rendered := segment.render(x, hover)
+		width := lipgloss.Width(rendered)
 		if segment.Action != "" {
 			clickables = append(clickables, clickable{ui.Span{Start: x, End: x + width}, segment.Action})
 		}

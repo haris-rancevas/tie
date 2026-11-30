@@ -27,20 +27,28 @@ func main() {
 }
 
 func run() error {
-	root, file, err := resolveTarget(argOrCurrentDir())
+	m, err := start(argOrCurrentDir(), config.UserDir())
 	if err != nil {
 		return err
 	}
-	cfg, err := config.Load(config.UserDir())
-	if err != nil {
-		return err
-	}
-	m := app.New(root, systemClipboard{}, cfg)
 	defer m.Close()
-	m.OpenOnStart(file)
 	_, err = tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseAllMotion()).Run()
 	fmt.Print(ansi.SetPointerShape(""))
 	return err
+}
+
+func start(target, configDir string) (*app.Model, error) {
+	root, file, err := resolveTarget(target)
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := config.Load(configDir)
+	if err != nil {
+		return nil, err
+	}
+	m := app.New(root, systemClipboard{}, cfg)
+	m.OpenOnStart(file)
+	return m, nil
 }
 
 func argOrCurrentDir() string {
