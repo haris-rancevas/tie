@@ -6,7 +6,9 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 
 	"ide/internal/editor"
 )
@@ -71,5 +73,23 @@ func TestStatusBarLayoutComesFromSettings(t *testing.T) {
 	line := statusLine(m)
 	if !strings.Contains(line, "UTF-8") || strings.Contains(line, "plaintext") {
 		t.Fatalf("status bar %q", line)
+	}
+}
+
+func TestClickingTheFilePathCopiesItAndHoverUnderlinesIt(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+	m, _, clip := setup(t)
+	m.Update(key(tea.KeyEnter))
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
+	line := statusLine(m)
+	x := len([]rune(line[:strings.Index(line, "a.txt")]))
+	m.Update(mouseAt(x, m.h-1, tea.MouseActionMotion, tea.MouseButtonNone))
+	if !strings.Contains(strings.Split(m.View(), "\n")[m.h-1], "\x1b[4") {
+		t.Fatal("hovering the path should underline it")
+	}
+	m.Update(mouseAt(x, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
+	if clip.s != "a.txt" {
+		t.Fatalf("clipboard %q", clip.s)
 	}
 }

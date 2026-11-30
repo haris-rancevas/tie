@@ -190,10 +190,12 @@ func (m *Model) moveToTrash(target string) tea.Cmd {
 	return m.refreshGit()
 }
 
-func (m *Model) copyText(text string) {
+func (m *Model) copyText(text string) bool {
 	if err := m.clip.WriteAll(text); err != nil {
 		m.status = "copy failed: " + err.Error()
+		return false
 	}
+	return true
 }
 
 func (m *Model) toggleHiddenFiles() {

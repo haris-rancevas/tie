@@ -58,7 +58,13 @@ var commands = map[string]command{
 	"palette":          func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette("") },
 	"goToLine":         withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
 	"togglePreview":    withEditor((*Model).togglePreview),
-	"goToDefinition":   withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
+	"copyFilePath": withEditor(func(m *Model, e *editor.Model) tea.Cmd {
+		if m.copyText(m.rel(e.Path)) {
+			m.status = "copied " + m.rel(e.Path)
+		}
+		return nil
+	}),
+	"goToDefinition": withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
 }
 
 func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
@@ -276,6 +282,7 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 	pending := m.takePendingConfirmation(msg)
 	m.tree.Hover, m.menuHover, m.gapHover, m.paletteButtonHover, m.settingsBackHover = -1, -1, false, false, false
 	m.tabs.ClearHover()
+	m.statusBar.ClearHover()
 	where := m.regionAt(msg.X, msg.Y)
 	if where != regionEditor {
 		m.clearHover()

@@ -16,6 +16,7 @@ const (
 	paletteAction        = "palette"
 	nextDiagnosticAction = "nextDiagnostic"
 	lineEndingAction     = "toggleLineEnding"
+	copyPathAction       = "copyFilePath"
 )
 
 func Settings() Segment {
@@ -38,7 +39,8 @@ func Branch(name string) Segment {
 }
 
 func File(e *editor.Model, relativePath string) Segment {
-	return Plain(icons.Label(icons.For(e.Path, false, false).Glyph, relativePath) + editor.UnsavedMark(e.Buf.Dirty) + readOnlyMark(e.Buf.ReadOnly))
+	text := icons.Label(icons.For(e.Path, false, false).Glyph, relativePath) + editor.UnsavedMark(e.Buf.Dirty) + readOnlyMark(e.Buf.ReadOnly)
+	return Clickable(text, copyPathAction, Plain("").Style)
 }
 
 func readOnlyMark(readOnly bool) string {
