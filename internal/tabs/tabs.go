@@ -20,6 +20,7 @@ const (
 	none           = -1
 	labelPadding   = "  "
 	scrollColumns  = 4
+	previewGap     = "  "
 )
 
 type Click int
@@ -143,7 +144,7 @@ func (b *Bar) Label(i int) string {
 	style := b.style(i)
 	name := style.Render(" " + filepath.Base(e.Path) + editor.UnsavedMark(e.Buf.Dirty))
 	if b.IsPreview(i) {
-		name += lipgloss.NewStyle().Foreground(theme.Muted).Render(" " + icons.UI().PreviewTab)
+		name += lipgloss.NewStyle().Foreground(theme.Muted).Render(" "+icons.UI().PreviewTab) + previewGap
 	}
 	return " " + icons.For(e.Path, false, false).Render(style.GetBackground()) + name + " " + b.closeMark(i) + labelPadding
 }
