@@ -106,11 +106,11 @@ func (m *Model) filesHeader() string {
 }
 
 func (m *Model) settingsHeader() string {
-	style := lipgloss.NewStyle().Foreground(theme.Muted)
 	if m.settingsBackHover {
-		style = style.Foreground(theme.Accent)
+		accent := lipgloss.NewStyle().Foreground(theme.Accent)
+		return accent.Width(icons.LeadingWidth).Render(icons.UI().Back) + accent.Render(settingsTitle)
 	}
-	return style.Render(icons.Leading(icons.UI().Back, lipgloss.NoColor{}) + settingsTitle)
+	return sectionLabel(icons.UI().Back, settingsTitle)
 }
 
 const settingsTitle = "Settings"
