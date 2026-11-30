@@ -61,8 +61,8 @@ func (m *Model) paletteCommands() []palette.Entry {
 }
 
 func (m *Model) openBuffers() []string {
-	buffers := make([]string, len(m.tabs))
-	for i, e := range m.tabs {
+	buffers := make([]string, len(m.tabs.Editors))
+	for i, e := range m.tabs.Editors {
 		buffers[i] = m.rel(e.Path)
 	}
 	return buffers

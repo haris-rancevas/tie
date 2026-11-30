@@ -62,24 +62,24 @@ func TestMouseTreeAndTabs(t *testing.T) {
 	m, _, _ := setup(t)
 	m.Update(click(3, treeY(0)))
 	m.Update(click(3, treeY(1)))
-	if len(m.tabs) != 2 || m.active != 1 {
-		t.Fatalf("tabs %d active %d", len(m.tabs), m.active)
+	if len(m.tabs.Editors) != 2 || m.tabs.Active != 1 {
+		t.Fatalf("tabs %d active %d", len(m.tabs.Editors), m.tabs.Active)
 	}
 	m.View()
-	first := m.tabAreas[0]
-	m.Update(click(m.editorX()+first.start+1, tabBarY))
-	if m.active != 0 {
+	first := m.tabs.Span(0)
+	m.Update(click(m.editorX()+first.Start+1, tabBarY))
+	if m.tabs.Active != 0 {
 		t.Fatal("clicking a tab should activate it")
 	}
 	m.Update(key(tea.KeyRunes, 'x'))
 	m.View()
-	closeX := m.editorX() + m.tabAreas[0].end - 2
+	closeX := m.editorX() + m.tabs.Span(0).End - 2
 	m.Update(click(closeX, tabBarY))
-	if len(m.tabs) != 2 {
+	if len(m.tabs.Editors) != 2 {
 		t.Fatal("closing a dirty tab must ask first")
 	}
 	m.Update(click(closeX, tabBarY))
-	if len(m.tabs) != 1 {
+	if len(m.tabs.Editors) != 1 {
 		t.Fatal("second click should close")
 	}
 }
@@ -138,7 +138,7 @@ func TestManyTabsStayOnOneRow(t *testing.T) {
 		os.WriteFile(p, []byte("x"), 0o644)
 		m.Open(p)
 	}
-	m.active = 7
+	m.tabs.Active = 7
 	lines := strings.Split(m.View(), "\n")
 	if len(lines) != 20 {
 		t.Fatalf("height %d, tab bar must not wrap", len(lines))
@@ -301,14 +301,14 @@ func openTwoTabs(t *testing.T) *Model {
 
 func tabNames(m *Model) string {
 	var names []string
-	for _, e := range m.tabs {
+	for _, e := range m.tabs.Editors {
 		names = append(names, filepath.Base(e.Path))
 	}
 	return strings.Join(names, ",")
 }
 
 func tabCenter(m *Model, i int) int {
-	return m.editorX() + (m.tabAreas[i].start+m.tabAreas[i].end)/2 - 2
+	return m.editorX() + (m.tabs.Span(i).Start+m.tabs.Span(i).End)/2 - 2
 }
 
 func TestDraggingATabReordersTabs(t *testing.T) {
@@ -326,13 +326,13 @@ func TestDraggingATabReordersTabs(t *testing.T) {
 
 func TestHoveringATabHighlightsItsCloseMark(t *testing.T) {
 	m := openTwoTabs(t)
-	before := m.tabLabel(0)
+	before := m.tabs.Label(0)
 	m.Update(mouseAt(tabCenter(m, 0), tabBarY, tea.MouseActionMotion, tea.MouseButtonNone))
-	if m.tabHover != 0 || m.tabLabel(0) == before {
+	if m.tabs.Hovered() != 0 || m.tabs.Label(0) == before {
 		t.Fatal("hovered tab should render differently")
 	}
 	m.Update(mouseAt(tabCenter(m, 0), 5, tea.MouseActionMotion, tea.MouseButtonNone))
-	if m.tabHover != -1 {
+	if m.tabs.Hovered() != -1 {
 		t.Fatal("leaving the tab bar clears hover")
 	}
 }
@@ -348,7 +348,7 @@ func TestMiddleClickClosesTab(t *testing.T) {
 func TestUnsavedTabShowsStarAndKeepsCloseButton(t *testing.T) {
 	m := openA(t)
 	m.Update(key(tea.KeyRunes, 'x'))
-	label := ansi.Strip(m.tabLabel(0))
+	label := ansi.Strip(m.tabs.Label(0))
 	if !strings.Contains(label, "a.txt*") || !strings.Contains(label, "×") {
 		t.Fatalf("label %q", label)
 	}
@@ -387,11 +387,11 @@ func TestSidebarShrinksOnNarrowWindows(t *testing.T) {
 
 func TestTabsShowTheFileIcon(t *testing.T) {
 	m := openTwoTabs(t)
-	label := ansi.Strip(m.tabLabel(0))
+	label := ansi.Strip(m.tabs.Label(0))
 	if strings.TrimSpace(label) != icons.For("a.txt", false, false).Glyph+" a.txt ×" {
 		t.Fatalf("label %q", label)
 	}
-	if m.tabLabel(1) == m.tabLabel(0) {
+	if m.tabs.Label(1) == m.tabs.Label(0) {
 		t.Fatal("active tab must look different")
 	}
 }
@@ -515,14 +515,14 @@ func TestCtrlHoverOnAGoImportUnderlinesTheWholePath(t *testing.T) {
 
 func TestSettingsPageHidesAndLocksTheTabs(t *testing.T) {
 	m := openTwoTabs(t)
-	active := m.active
+	active := m.tabs.Active
 	m.Update(key(tea.KeyCtrlO))
 	if strings.Contains(ansi.Strip(m.View()), "a.txt") {
 		t.Fatal("tabs should be hidden on the settings page")
 	}
 	m.Update(key(tea.KeyCtrlW))
 	m.Update(key(tea.KeyCtrlCloseBracket))
-	if len(m.tabs) != 2 || m.active != active {
-		t.Fatalf("tab keys reached hidden tabs: %d tabs, active %d", len(m.tabs), m.active)
+	if len(m.tabs.Editors) != 2 || m.tabs.Active != active {
+		t.Fatalf("tab keys reached hidden tabs: %d tabs, active %d", len(m.tabs.Editors), m.tabs.Active)
 	}
 }

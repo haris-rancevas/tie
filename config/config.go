@@ -96,6 +96,7 @@ type UIIcons struct {
 	Resize   string `json:"resize"`
 	Grip     string `json:"grip"`
 	Running  string `json:"running"`
+	TabClose string `json:"tabClose"`
 }
 
 type FileType struct {

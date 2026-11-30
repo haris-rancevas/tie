@@ -3,6 +3,7 @@ package app
 import (
 	"github.com/alecthomas/chroma/v2/styles"
 	tea "github.com/charmbracelet/bubbletea"
+	"ide/internal/ui"
 
 	"ide/config"
 	"ide/internal/settings"
@@ -41,7 +42,7 @@ func (m *Model) settingsMouse(msg tea.MouseMsg) tea.Cmd {
 }
 
 func (m *Model) settingsSectionMouse(msg tea.MouseMsg) {
-	if isLeftClick(msg) {
+	if ui.IsLeftClick(msg) {
 		m.settings.SelectSection(msg.Y - treeTop)
 	}
 }
@@ -49,7 +50,7 @@ func (m *Model) settingsSectionMouse(msg tea.MouseMsg) {
 func (m *Model) applySettings(s config.Settings) {
 	m.cfg.Settings = s
 	theme.Apply(m.cfg.ActiveTheme())
-	for _, e := range m.tabs {
+	for _, e := range m.tabs.Editors {
 		e.ApplySettings(m.cfg.ResolvedSettings())
 	}
 	m.tree.ShowHidden, m.tree.ShowIgnored = s.ShowHiddenFiles, s.ShowIgnored
@@ -60,7 +61,7 @@ func (m *Model) applySettings(s config.Settings) {
 
 func (m *Model) applyKeymap(k config.Keymap) {
 	m.cfg.Keymap = k
-	for _, e := range m.tabs {
+	for _, e := range m.tabs.Editors {
 		e.SetKeymap(k.Editor)
 	}
 	m.tree.SetKeymap(k.Tree)

@@ -137,7 +137,7 @@ func (m *Model) lspStarted(msg lspStartedMsg) tea.Cmd {
 }
 
 func (m *Model) openTabsOnServer(id string, c *lsp.Client) {
-	for _, e := range m.tabs {
+	for _, e := range m.tabs.Editors {
 		if srv, ok := lsp.ForPath(e.Path); ok && srv.ID == id {
 			m.didOpen(c, srv, e)
 		}
@@ -150,7 +150,7 @@ func listen(c *lsp.Client) tea.Cmd {
 
 func (m *Model) gotDiags(msg diagMsg) tea.Cmd {
 	m.lsp.diags[msg.d.Path] = msg.d.Items
-	for _, e := range m.tabs {
+	for _, e := range m.tabs.Editors {
 		if e.Path == msg.d.Path {
 			applyDiags(e, msg.d.Items)
 		}
@@ -179,7 +179,7 @@ func toEditorDiag(b *buffer.Buffer, d lsp.Diagnostic) editor.Diag {
 }
 
 func (m *Model) syncDocs() {
-	for _, e := range m.tabs {
+	for _, e := range m.tabs.Editors {
 		v, open := m.lsp.synced[e]
 		if c := m.client(e); c != nil && open && v != e.Buf.Version {
 			c.DidChange(e.Path, e.Buf.Version+1, e.Buf.String())

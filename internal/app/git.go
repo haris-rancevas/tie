@@ -67,7 +67,7 @@ func (m *Model) gotGitStatus(msg gitStatusMsg) {
 }
 
 func (m *Model) gotGitLines(msg gitLinesMsg) {
-	for _, e := range m.tabs {
+	for _, e := range m.tabs.Editors {
 		if e.Path == msg.path {
 			e.GitLines = msg.lines
 		}
@@ -94,17 +94,13 @@ func (m *Model) openReadOnly(name, content string) {
 	m.closeTabNamed(name)
 	e := editor.New(name, content, m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
 	e.Buf.ReadOnly = true
-	m.tabs = append(m.tabs, e)
-	m.active = len(m.tabs) - 1
+	m.tabs.Add(e)
 	m.resize()
 	m.setFocus(focusEditor)
 }
 
 func (m *Model) closeTabNamed(name string) {
-	for i, e := range m.tabs {
-		if e.Path == name {
-			m.closeTab(i, "")
-			return
-		}
+	if i, open := m.tabs.Find(name); open {
+		m.closeTab(i, "")
 	}
 }

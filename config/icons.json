@@ -201,6 +201,7 @@
     "branch": "\ue0a0",
     "resize": "\u2502",
     "grip": "\u2503",
-    "running": "\u25cf"
+    "running": "\u25cf",
+    "tabClose": "\u00d7"
   }
 }

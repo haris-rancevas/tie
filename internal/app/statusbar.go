@@ -1,6 +1,7 @@
 package app
 
 import (
+	"ide/internal/ui"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -35,7 +36,7 @@ func (m *Model) statusBarView() string {
 }
 
 func (m *Model) statusBarMouse(msg tea.MouseMsg) tea.Cmd {
-	if action := m.statusBar.ActionAt(msg.X); isLeftClick(msg) && action != "" {
+	if action := m.statusBar.ActionAt(msg.X); ui.IsLeftClick(msg) && action != "" {
 		return m.runAction(action)
 	}
 	return nil

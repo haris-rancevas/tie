@@ -1,6 +1,7 @@
 package app
 
 import (
+	"ide/internal/ui"
 	"path/filepath"
 	"strings"
 
@@ -99,8 +100,8 @@ func (m *Model) previewKey(p *preview, msg tea.KeyMsg) {
 
 func (m *Model) previewMouse(p *preview, msg tea.MouseMsg) {
 	p.render(m.activeEditor(), m.w-m.editorX())
-	if isWheel(msg) {
-		p.scroll(wheelDelta(msg), m.bodyHeight())
+	if ui.IsWheel(msg) {
+		p.scroll(ui.WheelDelta(msg), m.bodyHeight())
 	}
 	m.focusEditorOnClick(msg)
 }
@@ -112,7 +113,7 @@ const (
 
 func (m *Model) previewSwitch() string {
 	e := m.activeEditor()
-	m.previewSwitchArea = tabArea{}
+	m.previewSwitchArea = ui.Span{}
 	if e == nil || !isMarkdown(e.Path) {
 		return ""
 	}
@@ -122,16 +123,16 @@ func (m *Model) previewSwitch() string {
 	}
 	switcher := code.Render(codeLabel) + "  " + view.Render(previewLabel) + strings.Repeat(" ", barPadding+1)
 	start := m.w - lipgloss.Width(switcher)
-	m.previewSwitchArea = tabArea{start, m.w}
+	m.previewSwitchArea = ui.Span{Start: start, End: m.w}
 	return switcher
 }
 
 func (m *Model) previewSwitchMouse(msg tea.MouseMsg) bool {
-	if !m.previewSwitchArea.contains(msg.X) || m.previewSwitchArea.end == 0 {
+	if !m.previewSwitchArea.Contains(msg.X) || m.previewSwitchArea.End == 0 {
 		return false
 	}
-	if isLeftClick(msg) {
-		previewStart := m.previewSwitchArea.start + lipgloss.Width(codeLabel) + 2
+	if ui.IsLeftClick(msg) {
+		previewStart := m.previewSwitchArea.Start + lipgloss.Width(codeLabel) + 2
 		wantPreview := msg.X >= previewStart
 		if e := m.activeEditor(); wantPreview != (m.preview(e) != nil) {
 			m.togglePreview(e)

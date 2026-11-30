@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"fmt"
+	"ide/internal/ui"
 	"os"
 	"path/filepath"
 
@@ -19,6 +20,7 @@ import (
 	"ide/internal/prompt"
 	"ide/internal/settings"
 	"ide/internal/statusbar"
+	"ide/internal/tabs"
 	"ide/internal/theme"
 )
 
@@ -37,27 +39,21 @@ type Clipboard interface {
 
 type Model struct {
 	tree                 *filetree.Model
-	tabs                 []*editor.Model
-	active               int
+	tabs                 *tabs.Bar
 	focus                focus
 	find                 string
 	status               string
 	awaitingConfirmation string
 	clip                 Clipboard
 	w, h                 int
-	tabAreas             []tabArea
-	tabHover             int
 	menuHover            int
-	menuTitleAreas       []tabArea
+	menuTitleAreas       []ui.Span
 	statusBar            statusbar.Bar
 	gitBranch            string
 	lastIgnored          map[string]bool
 	openMenuTitle        int
-	draggedTab           int
-	tabFirst             int
 	previews             map[*editor.Model]*preview
-	previewSwitchArea    tabArea
-	tabShownFirst        int
+	previewSwitchArea    ui.Span
 	sidebarDrag          int
 	gapHover             bool
 	cfg                  *config.Config
@@ -76,7 +72,7 @@ type Model struct {
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabHover: -1, menuHover: -1, draggedTab: -1, tabFirst: -1, previews: map[*editor.Model]*preview{}, sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: newLSPState(), tabs: tabs.New(), menuHover: -1, previews: map[*editor.Model]*preview{}, sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.ActiveTheme())
 	return m
@@ -106,10 +102,7 @@ func (m *Model) editorX() int { return m.sidebarWidth() + paneGap }
 func (m *Model) bodyHeight() int { return m.h - bodyTop - footerGap - 1 }
 
 func (m *Model) activeEditor() *editor.Model {
-	if len(m.tabs) == 0 {
-		return nil
-	}
-	return m.tabs[m.active]
+	return m.tabs.Current()
 }
 
 func (m *Model) setFocus(f focus) {
@@ -121,19 +114,17 @@ func (m *Model) setFocus(f focus) {
 
 func (m *Model) resize() {
 	m.tree.SetSize(m.sidebarWidth()-sidebarPadding, m.bodyHeight()-sidebarHeaderHeight)
-	for _, t := range m.tabs {
+	for _, t := range m.tabs.Editors {
 		t.SetSize(m.w-m.editorX(), m.bodyHeight())
 	}
 }
 
 func (m *Model) Open(path string) tea.Cmd {
 	m.settings = nil
-	for i, t := range m.tabs {
-		if t.Path == path {
-			m.active = i
-			m.setFocus(focusEditor)
-			return nil
-		}
+	if i, open := m.tabs.Find(path); open {
+		m.tabs.Active = i
+		m.setFocus(focusEditor)
+		return nil
 	}
 	if err := m.load(path); err != nil {
 		m.status = err.Error()
@@ -160,8 +151,7 @@ func (m *Model) load(path string) error {
 	if bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0 {
 		return fmt.Errorf("%s looks binary, not opened", filepath.Base(path))
 	}
-	m.tabs = append(m.tabs, editor.New(path, string(data), m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor))
-	m.active = len(m.tabs) - 1
+	m.tabs.Add(editor.New(path, string(data), m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor))
 	m.resize()
 	m.setFocus(focusEditor)
 	return nil
@@ -190,20 +180,17 @@ func (m *Model) guard(dirty bool, action, pending, msg string) bool {
 }
 
 func (m *Model) closeTab(i int, pending string) {
-	if !m.guard(m.tabs[i].Buf.Dirty, "close:"+m.tabs[i].Path, pending, "unsaved changes — close again to discard") {
+	if !m.guard(m.tabs.Editors[i].Buf.Dirty, "close:"+m.tabs.Editors[i].Path, pending, "unsaved changes — close again to discard") {
 		return
 	}
-	m.forget(m.tabs[i])
-	delete(m.previews, m.tabs[i])
-	m.tabs = append(m.tabs[:i], m.tabs[i+1:]...)
-	if m.active >= i {
-		m.active = max(0, m.active-1)
-	}
+	m.forget(m.tabs.Editors[i])
+	delete(m.previews, m.tabs.Editors[i])
+	m.tabs.Remove(i)
 	m.setFocus(m.focus)
 }
 
 func (m *Model) anyDirty() bool {
-	for _, t := range m.tabs {
+	for _, t := range m.tabs.Editors {
 		if t.Buf.Dirty {
 			return true
 		}
@@ -289,6 +276,7 @@ func (m *Model) followActiveTab() {
 	if e == nil || e.Path == m.tree.Active {
 		return
 	}
-	m.tree.Active, m.tabFirst = e.Path, -1
+	m.tree.Active = e.Path
+	m.tabs.FollowActive()
 	m.tree.Reveal(e.Path)
 }

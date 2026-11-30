@@ -1,6 +1,7 @@
 package app
 
 import (
+	"ide/internal/ui"
 	"regexp"
 	"strings"
 
@@ -31,13 +32,16 @@ var commands = map[string]command{
 	},
 	"closeTab": func(m *Model, e *editor.Model, pending string) tea.Cmd {
 		if e != nil {
-			m.closeTab(m.active, pending)
+			m.closeTab(m.tabs.Active, pending)
 		}
 		return nil
 	},
 	"save":       withEditor((*Model).save),
 	"toggleTree": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.toggleTreeFocus(); return nil }),
-	"nextTab":    withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.active = (m.active + 1) % len(m.tabs); return nil }),
+	"nextTab": withEditor(func(m *Model, _ *editor.Model) tea.Cmd {
+		m.tabs.Active = (m.tabs.Active + 1) % len(m.tabs.Editors)
+		return nil
+	}),
 	"find": withEditor(func(m *Model, e *editor.Model) tea.Cmd {
 		m.focus, m.find = focusFind, e.Buf.SelectedText()
 		e.Query = m.find
@@ -211,16 +215,8 @@ func (m *Model) regionAt(x, y int) region {
 	}
 }
 
-func isClick(msg tea.MouseMsg) bool {
-	return msg.Action == tea.MouseActionPress && !isWheel(msg)
-}
-
-func isLeftClick(msg tea.MouseMsg) bool {
-	return isClick(msg) && msg.Button == tea.MouseButtonLeft
-}
-
 func (m *Model) isDefinitionClick(msg tea.MouseMsg) bool {
-	return isLeftClick(msg) && m.definitionModifierHeld(msg)
+	return ui.IsLeftClick(msg) && m.definitionModifierHeld(msg)
 }
 
 func (m *Model) definitionModifierHeld(msg tea.MouseMsg) bool {
@@ -277,7 +273,8 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		return cmd
 	}
 	pending := m.takePendingConfirmation(msg)
-	m.tree.Hover, m.tabHover, m.menuHover, m.gapHover = -1, -1, -1, false
+	m.tree.Hover, m.menuHover, m.gapHover = -1, -1, false
+	m.tabs.ClearHover()
 	where := m.regionAt(msg.X, msg.Y)
 	if where != regionEditor {
 		m.clearHover()
@@ -304,10 +301,10 @@ func (m *Model) modalMouse(msg tea.MouseMsg) (tea.Cmd, bool) {
 func (m *Model) continueDrag(msg tea.MouseMsg) bool {
 	e := m.activeEditor()
 	switch {
-	case isClick(msg):
-		m.draggedTab = -1
+	case ui.IsClick(msg):
+		m.tabs.StopDrag()
 		return false
-	case m.draggedTab >= 0:
+	case m.tabs.Dragging():
 		m.dragTab(msg)
 		return true
 	case m.sidebarDrag >= 0:
@@ -322,7 +319,7 @@ func (m *Model) continueDrag(msg tea.MouseMsg) bool {
 }
 
 func (m *Model) takePendingConfirmation(msg tea.MouseMsg) string {
-	if !isClick(msg) {
+	if !ui.IsClick(msg) {
 		return ""
 	}
 	return m.takeConfirmation()
@@ -361,11 +358,11 @@ func (m *Model) treeMouse(msg tea.MouseMsg) tea.Cmd {
 	row := msg.Y - treeTop
 	m.tree.Hover = m.tree.NodeAt(row)
 	switch {
-	case isWheel(msg):
-		m.tree.Scroll(wheelDelta(msg))
-	case isClick(msg) && msg.Button == tea.MouseButtonRight:
+	case ui.IsWheel(msg):
+		m.tree.Scroll(ui.WheelDelta(msg))
+	case ui.IsClick(msg) && msg.Button == tea.MouseButtonRight:
 		m.openExplorerMenu(msg)
-	case isLeftClick(msg):
+	case ui.IsLeftClick(msg):
 		m.setFocus(focusTree)
 		return m.openIfFile(m.tree.Activate(m.tree.NodeAt(row)))
 	}
@@ -396,7 +393,7 @@ func (m *Model) editorMouse(e *editor.Model, msg tea.MouseMsg) tea.Cmd {
 }
 
 func (m *Model) focusEditorOnClick(msg tea.MouseMsg) {
-	if isClick(msg) {
+	if ui.IsClick(msg) {
 		m.setFocus(focusEditor)
 	}
 }
@@ -413,17 +410,6 @@ func (m *Model) local(msg tea.MouseMsg) tea.MouseMsg {
 	return msg
 }
 
-func isWheel(msg tea.MouseMsg) bool {
-	return msg.Button == tea.MouseButtonWheelUp || msg.Button == tea.MouseButtonWheelDown
-}
-
-func wheelDelta(msg tea.MouseMsg) int {
-	if msg.Button == tea.MouseButtonWheelUp {
-		return -3
-	}
-	return 3
-}
-
 func (m *Model) toggleTreeFocus() {
 	if m.focus == focusTree {
 		m.setFocus(focusEditor)
@@ -433,7 +419,7 @@ func (m *Model) toggleTreeFocus() {
 }
 
 func (m *Model) startSidebarDrag(msg tea.MouseMsg) {
-	if isLeftClick(msg) {
+	if ui.IsLeftClick(msg) {
 		m.sidebarDrag = msg.X - m.sidebarWidth()
 	}
 }

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"ide/internal/ui"
 	"maps"
 	"slices"
 	"strings"
@@ -18,17 +19,16 @@ const (
 
 func (m *Model) menuBarView() string {
 	var bar strings.Builder
-	m.menuTitleAreas = make([]tabArea, len(m.cfg.Menus.MenuBar))
+	m.menuTitleAreas = make([]ui.Span, len(m.cfg.Menus.MenuBar))
 	x := barPadding
 	bar.WriteString(strings.Repeat(" ", barPadding))
 	for i, menu := range m.cfg.Menus.MenuBar {
 		label := m.menuTitleStyle(i).Render("  " + menu.Title + "  ")
-		m.menuTitleAreas[i] = tabArea{x, x + lipgloss.Width(label)}
+		m.menuTitleAreas[i] = ui.Span{Start: x, End: x + lipgloss.Width(label)}
 		bar.WriteString(label)
 		x += lipgloss.Width(label)
 	}
 	if m.settings != nil {
-		m.tabAreas = nil
 		return bar.String()
 	}
 	return bar.String() + strings.Repeat(" ", max(0, m.tabsX()-x)) + m.tabBar()
@@ -56,7 +56,7 @@ func (m *Model) menuTitleStyle(i int) lipgloss.Style {
 
 func (m *Model) menuTitleAt(x int) (int, bool) {
 	for i, area := range m.menuTitleAreas {
-		if area.contains(x) {
+		if area.Contains(x) {
 			return i, true
 		}
 	}
@@ -66,18 +66,18 @@ func (m *Model) menuTitleAt(x int) (int, bool) {
 func (m *Model) menuBarMouse(msg tea.MouseMsg) {
 	i, onTitle := m.menuTitleAt(msg.X)
 	m.menuHover = i
-	if onTitle && isLeftClick(msg) {
+	if onTitle && ui.IsLeftClick(msg) {
 		m.openMenuBar(i)
 	}
 }
 
 func (m *Model) openMenuBar(i int) {
-	m.openMenu(m.cfg.Menus.MenuBar[i].Items, m.shortcuts(m.cfg.Keymap.Global, m.cfg.Keymap.Editor), m.tree.CurrentPath(), m.menuTitleAreas[i].start, menuBarHeight)
+	m.openMenu(m.cfg.Menus.MenuBar[i].Items, m.shortcuts(m.cfg.Keymap.Global, m.cfg.Keymap.Editor), m.tree.CurrentPath(), m.menuTitleAreas[i].Start, menuBarHeight)
 	m.openMenuTitle = i
 }
 
 func (m *Model) isMenuBarClick(msg tea.MouseMsg) bool {
-	return msg.Y < menuBarHeight && isLeftClick(msg)
+	return msg.Y < menuBarHeight && ui.IsLeftClick(msg)
 }
 
 func (m *Model) switchMenuBar(msg tea.MouseMsg) {
