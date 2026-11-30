@@ -74,15 +74,15 @@ func printBackgrounds(screen vt10x.Terminal, cols, rows int) {
 
 type terminalReplies struct{ tty io.Writer }
 
-var replies = map[string]string{
-	"\x1b]11;?": "\x1b]11;rgb:1e1e/1f1f/2222\x1b\\",
-	"\x1b[6n":   "\x1b[1;1R",
+var replies = []struct{ query, reply string }{
+	{"\x1b]11;?", "\x1b]11;rgb:1e1e/1f1f/2222\x1b\\"},
+	{"\x1b[6n", "\x1b[1;1R"},
 }
 
 func (r terminalReplies) Write(p []byte) (int, error) {
-	for query, reply := range replies {
-		if strings.Contains(string(p), query) {
-			r.tty.Write([]byte(reply))
+	for _, q := range replies {
+		if strings.Contains(string(p), q.query) {
+			r.tty.Write([]byte(q.reply))
 		}
 	}
 	return len(p), nil
