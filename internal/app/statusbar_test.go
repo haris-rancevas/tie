@@ -85,11 +85,14 @@ func TestClickingTheFilePathCopiesItAndHoverUnderlinesIt(t *testing.T) {
 	line := statusLine(m)
 	x := len([]rune(line[:strings.Index(line, "a.txt")]))
 	m.Update(mouseAt(x, m.h-1, tea.MouseActionMotion, tea.MouseButtonNone))
-	if !strings.Contains(strings.Split(m.View(), "\n")[m.h-1], "\x1b[4") {
-		t.Fatal("hovering the path should underline it")
+	if footer := strings.Split(m.View(), "\n")[m.h-1]; !strings.Contains(footer, "\x1b[4") || !strings.Contains(footer, icons.UI().Copy) {
+		t.Fatal("hovering the path should underline it and show the copy icon")
 	}
 	m.Update(mouseAt(x, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
 	if clip.s != "a.txt" {
 		t.Fatalf("clipboard %q", clip.s)
+	}
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "Copied a.txt") || strings.Contains(statusLine(m), "Copied") {
+		t.Fatalf("a floating toast, not the footer, should confirm the copy:\n%s", view)
 	}
 }

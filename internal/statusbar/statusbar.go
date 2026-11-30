@@ -13,9 +13,10 @@ import (
 const padding = 1
 
 type Segment struct {
-	Text   string
-	Action string
-	Style  lipgloss.Style
+	Text      string
+	Action    string
+	Style     lipgloss.Style
+	HoverIcon string
 }
 
 type Source func() Segment
@@ -84,6 +85,10 @@ func render(names []string, sources map[string]Source, x, hover int) (string, []
 		width := lipgloss.Width(segment.Style.Render(" " + segment.Text + " "))
 		hovered := segment.Action != "" && hover >= x && hover < x+width
 		rendered := segment.Style.Render(" ") + segment.Style.Underline(hovered).Render(segment.Text) + segment.Style.Render(" ")
+		if hovered && segment.HoverIcon != "" {
+			rendered += segment.Style.Render(segment.HoverIcon + " ")
+			width = lipgloss.Width(rendered)
+		}
 		if segment.Action != "" {
 			clickables = append(clickables, clickable{ui.Span{Start: x, End: x + width}, segment.Action})
 		}

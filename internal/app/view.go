@@ -25,7 +25,15 @@ func (m *Model) View() string {
 	gap := lipgloss.NewStyle().Width(paneGap).Height(bodyH).Render("")
 	body := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, gap, main)
 	screen := lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), "", body, "", m.statusView())
-	return theme.PaintBackground(m.withOverlay(ui.Overlay(screen, m.resizeHandle(), m.handleX(), m.handleTop())) + ansi.SetPointerShape(m.pointer))
+	return theme.PaintBackground(m.withToast(m.withOverlay(ui.Overlay(screen, m.resizeHandle(), m.handleX(), m.handleTop()))) + ansi.SetPointerShape(m.pointer))
+}
+
+func (m *Model) withToast(screen string) string {
+	if !m.toast.Visible() {
+		return screen
+	}
+	box := m.toast.View()
+	return ui.Overlay(screen, box, barPadding, m.h-1-footerGap-lipgloss.Height(box))
 }
 
 func (m *Model) withOverlay(screen string) string {

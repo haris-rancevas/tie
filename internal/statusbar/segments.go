@@ -40,7 +40,9 @@ func Branch(name string) Segment {
 
 func File(e *editor.Model, relativePath string) Segment {
 	text := icons.Label(icons.For(e.Path, false, false).Glyph, relativePath) + editor.UnsavedMark(e.Buf.Dirty) + readOnlyMark(e.Buf.ReadOnly)
-	return Clickable(text, copyPathAction, Plain("").Style)
+	segment := Clickable(text, copyPathAction, Plain("").Style)
+	segment.HoverIcon = icons.UI().Copy
+	return segment
 }
 
 func readOnlyMark(readOnly bool) string {

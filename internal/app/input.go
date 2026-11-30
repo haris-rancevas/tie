@@ -59,10 +59,7 @@ var commands = map[string]command{
 	"goToLine":         withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
 	"togglePreview":    withEditor((*Model).togglePreview),
 	"copyFilePath": withEditor(func(m *Model, e *editor.Model) tea.Cmd {
-		if m.copyText(m.rel(e.Path)) {
-			m.status = "copied " + m.rel(e.Path)
-		}
-		return nil
+		return m.copyText(m.rel(e.Path))
 	}),
 	"goToDefinition": withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
 }

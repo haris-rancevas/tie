@@ -22,8 +22,8 @@ var explorerActions = map[string]explorerAction{
 	"rename":           (*Model).askRename,
 	"delete":           (*Model).askDelete,
 	"confirmDelete":    (*Model).moveToTrash,
-	"copyPath":         func(m *Model, target string) tea.Cmd { m.copyText(target); return nil },
-	"copyRelativePath": func(m *Model, target string) tea.Cmd { m.copyText(m.rel(target)); return nil },
+	"copyPath":         func(m *Model, target string) tea.Cmd { return m.copyText(target) },
+	"copyRelativePath": func(m *Model, target string) tea.Cmd { return m.copyText(m.rel(target)) },
 	"refresh":          func(m *Model, _ string) tea.Cmd { m.tree.Refresh(); return m.refreshGit() },
 	"toggleHidden":     func(m *Model, _ string) tea.Cmd { m.toggleHiddenFiles(); return nil },
 }
@@ -190,13 +190,15 @@ func (m *Model) moveToTrash(target string) tea.Cmd {
 	return m.refreshGit()
 }
 
-func (m *Model) copyText(text string) bool {
+func (m *Model) copyText(text string) tea.Cmd {
 	if err := m.clip.WriteAll(text); err != nil {
 		m.status = "copy failed: " + err.Error()
-		return false
+		return nil
 	}
-	return true
+	return m.toast.Show(copiedPrefix + text)
 }
+
+const copiedPrefix = "Copied "
 
 func (m *Model) toggleHiddenFiles() {
 	s := m.cfg.Settings

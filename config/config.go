@@ -103,6 +103,7 @@ type UIIcons struct {
 	Back      string `json:"back"`
 	Dropdown  string `json:"dropdown"`
 	Rule      string `json:"rule"`
+	Copy      string `json:"copy"`
 }
 
 type FileType struct {

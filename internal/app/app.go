@@ -22,6 +22,7 @@ import (
 	"ide/internal/statusbar"
 	"ide/internal/tabs"
 	"ide/internal/theme"
+	"ide/internal/toast"
 )
 
 type focus int
@@ -59,6 +60,7 @@ type Model struct {
 	settingsBackHover    bool
 	pointer              string
 	recent               []string
+	toast                toast.Toast
 	cfg                  *config.Config
 	startup              tea.Cmd
 	settings             *settings.Panel
@@ -237,6 +239,9 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 }
 
 func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
+	if m.toast.Update(msg) {
+		return nil
+	}
 	switch msg := msg.(type) {
 	case gitStatusMsg:
 		m.gotGitStatus(msg)
