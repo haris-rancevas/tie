@@ -55,5 +55,6 @@
   },
   "name": "Charm",
   "syntaxTheme": "catppuccin-mocha",
+  "success": "#12C78F",
   "secondary": "#FF60FF"
 }

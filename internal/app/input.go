@@ -176,9 +176,9 @@ func (m *Model) regionAt(x, y int) region {
 		return regionStatusBar
 	case y < menuBarHeight:
 		return regionMenuBar
-	case x < m.sidebarWidth():
+	case x < m.editorX():
 		return regionTree
-	case y == menuBarHeight:
+	case y < editorTop:
 		return regionTabBar
 	case m.activeEditor() != nil:
 		return regionEditor
@@ -273,7 +273,7 @@ func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.C
 }
 
 func (m *Model) treeMouse(msg tea.MouseMsg) tea.Cmd {
-	row := msg.Y - menuBarHeight
+	row := msg.Y - treeTop
 	m.tree.Hover = m.tree.NodeAt(row)
 	switch {
 	case isWheel(msg):
@@ -320,7 +320,7 @@ func (m *Model) jumpToDefinitionFromClick(e *editor.Model, p buffer.Pos) tea.Cmd
 
 func (m *Model) local(msg tea.MouseMsg) tea.MouseMsg {
 	msg.X -= m.editorX()
-	msg.Y -= menuBarHeight + 1
+	msg.Y -= editorTop
 	return msg
 }
 

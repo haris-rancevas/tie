@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/charmbracelet/lipgloss"
 
@@ -14,9 +15,8 @@ func (m *Model) View() string {
 	}
 	bodyH := m.bodyHeight()
 	sidebar := lipgloss.NewStyle().
-		Width(m.sidebarWidth()).Height(bodyH).MaxHeight(bodyH).
-		BorderRight(true).BorderStyle(lipgloss.NormalBorder()).BorderForeground(theme.Border).
-		Render(m.tree.View(m.focus == focusTree))
+		Width(m.editorX()).Height(bodyH).MaxHeight(bodyH).PaddingLeft(sidebarPadding).
+		Render(m.sectionLabel("Files", m.sidebarWidth()-sidebarPadding) + "\n" + m.tree.View(m.focus == focusTree))
 	main := lipgloss.NewStyle().Width(m.w - m.editorX()).Height(bodyH).MaxWidth(m.w - m.editorX()).MaxHeight(bodyH).
 		Render(m.mainView(bodyH))
 	body := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, main)
@@ -72,4 +72,9 @@ func plural(n int, one, many string) string {
 
 func emptyState(width, height int) string {
 	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, theme.Gutter.Render("Nothing here"))
+}
+
+func (m *Model) sectionLabel(title string, width int) string {
+	rule := strings.Repeat("─", max(0, width-lipgloss.Width(title)-1))
+	return lipgloss.NewStyle().Foreground(theme.Muted).Render(title) + " " + lipgloss.NewStyle().Foreground(theme.Border).Render(rule)
 }

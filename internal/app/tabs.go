@@ -34,7 +34,15 @@ func (m *Model) tabBar() string {
 		bar.WriteString(labels[i])
 		x += w
 	}
-	return bar.String() + strings.Repeat(" ", width-x)
+	return bar.String() + strings.Repeat(" ", width-x) + "\n" + m.accentBar(width)
+}
+
+func (m *Model) accentBar(width int) string {
+	active := m.tabAreas[m.active]
+	nameWidth := active.end - active.start - closeAreaWidth
+	return strings.Repeat(" ", active.start) +
+		lipgloss.NewStyle().Foreground(theme.Accent).Render(strings.Repeat("━", nameWidth)) +
+		strings.Repeat(" ", max(0, width-active.start-nameWidth))
 }
 
 func (m *Model) tabLabel(i int) string {

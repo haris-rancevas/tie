@@ -4,6 +4,7 @@
   "border": "#3b4252",
   "foreground": "#d8dee9",
   "muted": "#616e88",
+  "success": "#a3be8c",
   "accent": "#88c0d0",
   "selection": "#434c5e",
   "searchMatch": "#5e5a3a",

@@ -81,7 +81,15 @@ func (m *Model) sidebarWidth() int {
 	return min(m.cfg.Settings.SidebarWidth, max(minSidebarWidth, m.w*3/10))
 }
 
-func (m *Model) editorX() int { return m.sidebarWidth() + 1 }
+const (
+	sidebarPadding = 2
+	paneGap        = 3
+	tabBarHeight   = 2
+	treeTop        = menuBarHeight + 1
+	editorTop      = menuBarHeight + tabBarHeight
+)
+
+func (m *Model) editorX() int { return m.sidebarWidth() + paneGap }
 
 func (m *Model) bodyHeight() int { return m.h - menuBarHeight - 1 }
 
@@ -100,9 +108,9 @@ func (m *Model) setFocus(f focus) {
 }
 
 func (m *Model) resize() {
-	m.tree.SetSize(m.sidebarWidth(), m.bodyHeight())
+	m.tree.SetSize(m.sidebarWidth()-sidebarPadding, m.bodyHeight()-1)
 	for _, t := range m.tabs {
-		t.SetSize(m.w-m.editorX(), m.bodyHeight()-1)
+		t.SetSize(m.w-m.editorX(), m.bodyHeight()-tabBarHeight)
 	}
 }
 

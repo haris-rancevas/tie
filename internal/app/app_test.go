@@ -21,9 +21,9 @@ func (f *fakeClip) WriteAll(s string) error  { f.s = s; return nil }
 
 const tabBarY = menuBarHeight
 
-func treeY(row int) int { return menuBarHeight + row }
+func treeY(row int) int { return treeTop + row }
 
-func editorY(row int) int { return menuBarHeight + 1 + row }
+func editorY(row int) int { return editorTop + row }
 
 func key(t tea.KeyType, r ...rune) tea.KeyMsg { return tea.KeyMsg{Type: t, Runes: r} }
 
@@ -230,7 +230,7 @@ func TestStatusBarShowsLanguageServerState(t *testing.T) {
 	os.WriteFile(path, []byte("package x\n"), 0o644)
 	m.Open(path)
 	cases := map[serverStatus]string{
-		serverRunning:     "gopls ✓",
+		serverRunning:     "gopls ●",
 		serverUnavailable: "gopls unavailable",
 	}
 	for status, want := range cases {
@@ -269,7 +269,7 @@ func TestApplyingSettingsUpdatesUIAndSavesFile(t *testing.T) {
 	changed.SidebarWidth = 20
 	changed.ShowHiddenFiles = true
 	m.applySettings(changed)
-	if m.editorX() != 21 || !m.tree.ShowHidden {
+	if m.editorX() != 20+paneGap || !m.tree.ShowHidden {
 		t.Fatal("settings not applied to the UI")
 	}
 	saved, err := config.Load(m.cfg.Dir)

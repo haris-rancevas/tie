@@ -110,7 +110,6 @@ func (m *Model) cursorDiagnostic() string {
 }
 
 var serverStateLabels = map[serverStatus]string{
-	serverRunning:     "✓",
 	serverUnavailable: "unavailable",
 }
 
@@ -122,8 +121,11 @@ func (m *Model) serverState() string {
 	srv, ok := lsp.ForPath(e.Path)
 	status := m.lsp.servers[srv.ID].status
 	label, known := serverStateLabels[status]
-	if status == serverStarting {
+	switch status {
+	case serverStarting:
 		label, known = m.spinner.View(), true
+	case serverRunning:
+		label, known = theme.StatusMuted.Foreground(theme.Success).Render("●"), true
 	}
 	if !ok || !known {
 		return ""

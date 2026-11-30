@@ -11,7 +11,7 @@ import (
 
 var (
 	Bg, PanelBg, Border, Fg, Muted, Accent lipgloss.Color
-	Secondary                              lipgloss.Color
+	Secondary, Success                     lipgloss.Color
 	SelBg, MatchBg, CursorRow              lipgloss.Color
 	ErrorFg, WarnFg                        lipgloss.Color
 	Gutter, GutterActive                   lipgloss.Style
@@ -29,10 +29,7 @@ func Apply(t config.Theme) {
 	Generation++
 	Bg, PanelBg, Border = lipgloss.Color(t.Background), lipgloss.Color(t.PanelBackground), lipgloss.Color(t.Border)
 	Fg, Muted, Accent = lipgloss.Color(t.Foreground), lipgloss.Color(t.Muted), lipgloss.Color(t.Accent)
-	Secondary = Accent
-	if t.Secondary != "" {
-		Secondary = lipgloss.Color(t.Secondary)
-	}
+	Secondary, Success = orAccent(t.Secondary), orAccent(t.Success)
 	SelBg, MatchBg, CursorRow = lipgloss.Color(t.Selection), lipgloss.Color(t.SearchMatch), lipgloss.Color(t.CursorLine)
 	ErrorFg, WarnFg = lipgloss.Color(t.Error), lipgloss.Color(t.Warning)
 	bright, dark, statusBg := lipgloss.Color(t.BrightText), lipgloss.Color(t.DarkText), lipgloss.Color(t.StatusBar)
@@ -43,7 +40,7 @@ func Apply(t config.Theme) {
 	TreeHover = lipgloss.NewStyle().Background(CursorRow)
 	TabBar = lipgloss.NewStyle().Background(PanelBg)
 	Tab = lipgloss.NewStyle().Foreground(Muted)
-	TabActive = lipgloss.NewStyle().Foreground(Accent).Bold(true).Underline(true)
+	TabActive = lipgloss.NewStyle().Foreground(bright).Bold(true)
 	TabHover = lipgloss.NewStyle().Foreground(Fg)
 	Status = lipgloss.NewStyle().Background(Accent).Foreground(dark)
 	StatusMuted = lipgloss.NewStyle().Background(statusBg).Foreground(Fg)
@@ -88,4 +85,11 @@ func Gradient(text string) string {
 		out.WriteString(TabBar.Foreground(lipgloss.Color(from.BlendHcl(to, step).Clamped().Hex())).Render(string(r)))
 	}
 	return out.String()
+}
+
+func orAccent(color string) lipgloss.Color {
+	if color == "" {
+		return Accent
+	}
+	return lipgloss.Color(color)
 }
