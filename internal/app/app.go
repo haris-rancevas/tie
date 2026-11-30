@@ -78,12 +78,10 @@ func New(root string, clip Clipboard, cfg *config.Config) *Model {
 	return m
 }
 
-const minSidebarWidth = 12
-
 const minEditorWidth = 30
 
 func (m *Model) sidebarWidth() int {
-	return max(minSidebarWidth, min(m.cfg.Settings.SidebarWidth, m.w-paneGap-minEditorWidth))
+	return max(m.minSidebarWidth(), min(m.cfg.Settings.SidebarWidth, m.w-paneGap-minEditorWidth))
 }
 
 const (

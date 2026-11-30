@@ -252,14 +252,15 @@ func TestApplyingSettingsUpdatesUIAndSavesFile(t *testing.T) {
 	m := openA(t)
 	m.cfg.Dir = t.TempDir()
 	changed := m.cfg.Settings
-	changed.SidebarWidth = 20
+	width := m.minSidebarWidth() + 5
+	changed.SidebarWidth = width
 	changed.ShowHiddenFiles = true
 	m.applySettings(changed)
-	if m.editorX() != 20+paneGap || !m.tree.ShowHidden {
+	if m.editorX() != width+paneGap || !m.tree.ShowHidden {
 		t.Fatal("settings not applied to the UI")
 	}
 	saved, err := config.Load(m.cfg.Dir)
-	if err != nil || saved.Settings.SidebarWidth != 20 {
+	if err != nil || saved.Settings.SidebarWidth != width {
 		t.Fatalf("settings not saved: %v", err)
 	}
 }
@@ -351,10 +352,10 @@ func TestEmptyProjectJustSaysNothingHere(t *testing.T) {
 	}
 }
 
-func TestSidebarShrinksOnNarrowWindows(t *testing.T) {
+func TestSidebarShrinksOnNarrowWindowsButNotPastItsMinimum(t *testing.T) {
 	m := openA(t)
 	m.Update(tea.WindowSizeMsg{Width: 50, Height: 20})
-	if m.sidebarWidth() != 50-paneGap-minEditorWidth {
+	if m.sidebarWidth() != max(m.minSidebarWidth(), 50-paneGap-minEditorWidth) {
 		t.Fatalf("sidebar %d at 50 columns", m.sidebarWidth())
 	}
 	for i, line := range strings.Split(m.View(), "\n") {
@@ -486,5 +487,13 @@ func TestClickingBelowTheSettingsSectionsDoesNothing(t *testing.T) {
 	m.View()
 	if m.settings == nil {
 		t.Fatal("settings should stay open")
+	}
+}
+
+func TestSettingsHideTheFooter(t *testing.T) {
+	m := openA(t)
+	m.Update(key(tea.KeyCtrlO))
+	if strings.TrimSpace(statusLine(m)) != "" {
+		t.Fatalf("footer should be hidden in settings: %q", statusLine(m))
 	}
 }

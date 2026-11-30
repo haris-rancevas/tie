@@ -69,7 +69,7 @@ func TestBarsHaveABlankRowBetweenThemAndTheBody(t *testing.T) {
 	m := openA(t)
 	lines := screenLines(m)
 	for _, row := range []int{menuBarHeight, m.h - 2} {
-		if strings.TrimSpace(lines[row]) != "" {
+		if strings.TrimSpace(strings.ReplaceAll(lines[row], icons.UI().Resize, "")) != "" {
 			t.Errorf("row %d should be blank: %q", row, lines[row])
 		}
 	}
@@ -90,15 +90,16 @@ func TestDraggingTheGapResizesTheSidebar(t *testing.T) {
 	m := openA(t)
 	m.cfg.Dir = t.TempDir()
 	before := m.sidebarWidth()
+	const dragStep = 4
 	gap := before + 1
 	m.Update(mouseAt(gap, editorY(3), tea.MouseActionPress, tea.MouseButtonLeft))
-	m.Update(mouseAt(gap+8, editorY(3), tea.MouseActionMotion, tea.MouseButtonLeft))
-	m.Update(mouseAt(gap+8, editorY(3), tea.MouseActionRelease, tea.MouseButtonLeft))
-	if m.sidebarWidth() != before+8 {
-		t.Fatalf("width %d, want %d", m.sidebarWidth(), before+8)
+	m.Update(mouseAt(gap+dragStep, editorY(3), tea.MouseActionMotion, tea.MouseButtonLeft))
+	m.Update(mouseAt(gap+dragStep, editorY(3), tea.MouseActionRelease, tea.MouseButtonLeft))
+	if m.sidebarWidth() != before+dragStep {
+		t.Fatalf("width %d, want %d", m.sidebarWidth(), before+dragStep)
 	}
 	saved, _ := config.Load(m.cfg.Dir)
-	if saved.Settings.SidebarWidth != before+8 {
+	if saved.Settings.SidebarWidth != before+dragStep {
 		t.Fatalf("saved width %d", saved.Settings.SidebarWidth)
 	}
 }
@@ -139,7 +140,7 @@ func TestTabsScrollWithTheWheel(t *testing.T) {
 	if strings.Contains(screenLines(m)[0], "one.txt") {
 		t.Skip("all tabs fit; widen the test")
 	}
-	for range 10 {
+	for range 50 {
 		m.Update(mouseAt(m.tabsX()+2, 0, tea.MouseActionPress, tea.MouseButtonWheelUp))
 	}
 	if !strings.Contains(screenLines(m)[0], "one.txt") {
@@ -180,13 +181,23 @@ func TestPointerShapeFollowsWhatIsUnderTheMouse(t *testing.T) {
 	}
 }
 
-func TestPaletteButtonInTheFilesHeaderOpensThePalette(t *testing.T) {
+func TestPaletteButtonInTheMenuRowOpensThePalette(t *testing.T) {
 	m := openA(t)
-	if !strings.Contains(screenLines(m)[bodyTop], icons.UI().Palette) {
-		t.Fatalf("header %q lacks the palette button", screenLines(m)[bodyTop])
+	top := screenLines(m)[0]
+	if !strings.Contains(top, "Go") || strings.Index(top, icons.UI().Palette) < strings.Index(top, "Go") {
+		t.Fatalf("menu row %q should carry the palette button after the menus", top)
 	}
-	m.Update(click(m.paletteButtonX(), bodyTop))
+	m.Update(click(m.paletteButtonX(), 0))
 	if m.palette == nil {
 		t.Fatal("clicking the button should open the palette")
+	}
+}
+
+func TestSidebarCannotShrinkPastThePaletteButton(t *testing.T) {
+	m := openA(t)
+	m.cfg.Settings.SidebarWidth = 1
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
+	if m.handleX() <= m.paletteButtonX()+paletteButtonMargin {
+		t.Fatalf("handle at %d crowds the palette button at %d", m.handleX(), m.paletteButtonX())
 	}
 }

@@ -56,6 +56,9 @@ func (m *Model) mainView(bodyH int) string {
 }
 
 func (m *Model) statusView() string {
+	if m.settings != nil {
+		return strings.Repeat(" ", m.w)
+	}
 	if m.prompt != nil {
 		return m.prompt.View(m.w)
 	}
@@ -91,18 +94,7 @@ func (m *Model) sidebarView(bodyH int) string {
 	if m.settings != nil {
 		return m.settingsHeader() + gap + m.settings.SectionsView(m.sidebarWidth()-sidebarPadding, bodyH-sidebarHeaderHeight)
 	}
-	return m.filesHeader() + gap + m.tree.View(m.focus == focusTree)
-}
-
-func (m *Model) filesHeader() string {
-	label := sectionLabel(icons.UI().Files, "Files Explorer")
-	color := theme.Muted
-	if m.paletteButtonHover {
-		color = theme.Accent
-	}
-	button := lipgloss.NewStyle().Foreground(color).Render(icons.UI().Palette)
-	room := m.paletteButtonX() - sidebarPadding - lipgloss.Width(label)
-	return ansi.Truncate(label, m.paletteButtonX()-sidebarPadding-1, "…") + strings.Repeat(" ", max(1, room)) + button + strings.Repeat(" ", paletteButtonMargin-1)
+	return sectionLabel(icons.UI().Files, "Files Explorer") + gap + m.tree.View(m.focus == focusTree)
 }
 
 func (m *Model) settingsHeader() string {
@@ -119,20 +111,12 @@ func (m *Model) onSettingsBack(x, y int) bool {
 	return m.settings != nil && y == bodyTop && x >= sidebarPadding && x < sidebarPadding+icons.LeadingWidth+lipgloss.Width(settingsTitle)
 }
 
-const paletteButtonMargin = 2
-
-func (m *Model) paletteButtonX() int { return m.sidebarWidth() - paletteButtonMargin }
-
-func (m *Model) onPaletteButton(x, y int) bool {
-	return m.settings == nil && y == bodyTop && x == m.paletteButtonX()
-}
-
 const gripHeight = 3
 
 func (m *Model) handleX() int { return m.sidebarWidth() + paneGap/2 }
 
 func (m *Model) handleTop() int {
-	if m.menusWidth() < m.handleX() {
+	if m.paletteButtonX() < m.handleX() {
 		return 0
 	}
 	return bodyTop

@@ -9,6 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
+	"ide/internal/icons"
 	"ide/internal/theme"
 )
 
@@ -30,10 +31,34 @@ func (m *Model) menuBarView() string {
 		bar.WriteString(label)
 		x += lipgloss.Width(label)
 	}
+	bar.WriteString(strings.Repeat(" ", m.paletteButtonX()-x) + m.paletteButton())
+	x = m.paletteButtonX() + paletteButtonWidth
 	if m.settings != nil {
 		return bar.String()
 	}
 	return bar.String() + strings.Repeat(" ", max(0, m.tabsX()-x)) + m.tabBar()
+}
+
+const (
+	paletteButtonGap    = 2
+	paletteButtonWidth  = 1
+	paletteButtonMargin = 2
+)
+
+func (m *Model) paletteButtonX() int { return m.menusWidth() + paletteButtonGap }
+
+func (m *Model) onPaletteButton(x, y int) bool { return y < menuBarHeight && x == m.paletteButtonX() }
+
+func (m *Model) paletteButton() string {
+	color := theme.Muted
+	if m.paletteButtonHover {
+		color = theme.Accent
+	}
+	return lipgloss.NewStyle().Foreground(color).Render(icons.UI().Palette)
+}
+
+func (m *Model) minSidebarWidth() int {
+	return m.paletteButtonX() + paletteButtonWidth + paletteButtonMargin - paneGap/2
 }
 
 func (m *Model) menusWidth() int {
@@ -44,7 +69,9 @@ func (m *Model) menusWidth() int {
 	return width
 }
 
-func (m *Model) tabsX() int { return max(m.editorX(), m.menusWidth()+paneGap) }
+func (m *Model) tabsX() int {
+	return max(m.editorX(), m.paletteButtonX()+paletteButtonWidth+paneGap)
+}
 
 func (m *Model) menuTitleStyle(i int) lipgloss.Style {
 	switch i {
@@ -65,12 +92,16 @@ func (m *Model) menuTitleAt(x int) (int, bool) {
 	return -1, false
 }
 
-func (m *Model) menuBarMouse(msg tea.MouseMsg) {
+func (m *Model) menuBarMouse(msg tea.MouseMsg) tea.Cmd {
+	if m.onPaletteButton(msg.X, msg.Y) {
+		return m.paletteButtonMouse(msg)
+	}
 	i, onTitle := m.menuTitleAt(msg.X)
 	m.menuHover = i
 	if onTitle && ui.IsLeftClick(msg) {
 		m.openMenuBar(i)
 	}
+	return nil
 }
 
 func (m *Model) openMenuBar(i int) {

@@ -19,13 +19,13 @@ func (m *Model) pointerAt(x, y int) string {
 		return pointerResize
 	case regionMenuBar:
 		_, onTitle := m.menuTitleAt(x)
-		return pointerIf(onTitle)
+		return pointerIf(onTitle || m.onPaletteButton(x, y))
 	case regionTabBar:
 		return pointerIf(m.tabs.Hovered() >= 0 || m.previews.OnSwitch(x))
 	case regionStatusBar:
-		return pointerIf(m.statusBar.ActionAt(x) != "")
+		return pointerIf(m.settings == nil && m.statusBar.ActionAt(x) != "")
 	case regionTree:
-		return pointerIf(m.onPaletteButton(x, y) || m.onSettingsBack(x, y) || m.sidebarItemAt(y))
+		return pointerIf(m.onSettingsBack(x, y) || m.sidebarItemAt(y))
 	case regionSettings:
 		return pointerIf(m.settings.ClickableAt(x-m.editorX()-sidebarPadding, y-bodyTop))
 	case regionEditor:

@@ -229,7 +229,7 @@ func TestNothingIsSelectedUntilTheUserMoves(t *testing.T) {
 	}
 }
 
-func TestKeybindingsAreSpacedAndIndentedUnderTheirGroup(t *testing.T) {
+func TestKeybindingsAreSpacedAndAlignedWithTheirGroup(t *testing.T) {
 	p := openKeybindings(t)
 	lines := screen(p)
 	group := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, "Global keys") })
@@ -239,8 +239,8 @@ func TestKeybindingsAreSpacedAndIndentedUnderTheirGroup(t *testing.T) {
 	}
 	titleIndent := strings.Index(lines[group], "Global")
 	itemIndent := len(lines[first]) - len(strings.TrimLeft(lines[first], " "))
-	if itemIndent != titleIndent+bindingInset {
-		t.Fatalf("keys should sit %d columns inside their group: %q under %q", bindingInset, lines[first], lines[group])
+	if itemIndent != titleIndent || strings.HasSuffix(lines[first], " ") {
+		t.Fatalf("keys should align with their group title and end flush right: %q under %q", lines[first], lines[group])
 	}
 }
 

@@ -329,16 +329,16 @@ func (m *Model) takePendingConfirmation(msg tea.MouseMsg) string {
 func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.Cmd {
 	switch where {
 	case regionStatusBar:
+		if m.settings != nil {
+			return nil
+		}
 		return m.statusBarMouse(msg)
 	case regionMenuBar:
-		m.menuBarMouse(msg)
+		return m.menuBarMouse(msg)
 	case regionTree:
 		if m.settings != nil {
 			m.settingsSidebarMouse(msg)
 			return nil
-		}
-		if m.onPaletteButton(msg.X, msg.Y) {
-			return m.paletteButtonMouse(msg)
 		}
 		return m.treeMouse(msg)
 	case regionSettings:

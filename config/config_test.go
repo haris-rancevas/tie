@@ -31,7 +31,7 @@ func TestUserFilesOverrideOnlyWhatTheyMention(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Settings.TabWidth != 2 || c.Settings.SidebarWidth != 30 {
+	if c.Settings.TabWidth != 2 || c.Settings.SidebarWidth != Default().Settings.SidebarWidth {
 		t.Fatalf("settings merge: %+v", c.Settings)
 	}
 	if c.Icons.ByExtension[".zz"].Glyph != "Z" || c.Icons.ByExtension[".go"].Glyph == "" {

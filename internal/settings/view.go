@@ -97,8 +97,8 @@ func (p *Panel) layout(width int, focused bool) []line {
 			afterGroup = false
 			lines = append(lines, line{p.bindingText(i, r, width, focused), i, isClickBinding(r.binding)})
 		}
-		for _, text := range wrap(p.note(i, r), width-2*sideMargin-bindingInset) {
-			lines = append(lines, line{muted(" " + strings.Repeat(" ", bindingInset) + text), -1, false})
+		for _, text := range wrap(p.note(i, r), width-sideMargin) {
+			lines = append(lines, line{muted(strings.Repeat(" ", sideMargin) + text), -1, false})
 		}
 	}
 	return lines
@@ -135,9 +135,8 @@ func (p *Panel) rowStyle(i int, focused bool) lipgloss.Style {
 }
 
 const (
-	itemGap      = 1
-	groupGap     = 2
-	bindingInset = 2
+	itemGap  = 1
+	groupGap = 2
 )
 
 func blankLines(count int) []line {
@@ -193,9 +192,8 @@ func (p *Panel) bindingText(i int, r row, width int, focused bool) string {
 		keyStyle = style
 	}
 	value := p.bindingValue(r.binding)
-	label := fit(ui.ActionLabel(r.binding.action), width-lipgloss.Width(value)-2*sideMargin-bindingInset-1)
-	margin := strings.Repeat(" ", sideMargin)
-	return margin + strings.Repeat(" ", bindingInset) + style.Render(label) + " " + keyStyle.Render(value) + margin
+	label := fit(ui.ActionLabel(r.binding.action), width-lipgloss.Width(value)-sideMargin-1)
+	return strings.Repeat(" ", sideMargin) + style.Render(label) + " " + keyStyle.Render(value)
 }
 
 func (p *Panel) bindingValue(b binding) string {
@@ -270,6 +268,9 @@ func (p *Panel) addAreas(l line, y, width int) {
 	}
 	step := func(by int) func() bool { return func() bool { p.selected = i; return p.change(by) } }
 	valueEnd := width - sideMargin
+	if r.kind == rowBinding {
+		valueEnd = width
+	}
 	valueStart := valueEnd - lipgloss.Width(value)
 	p.areas = append(p.areas, area{valueStart, valueStart + 1, y, step(-1)}, area{valueEnd - 1, valueEnd, y, step(1)})
 }
