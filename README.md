@@ -7,6 +7,12 @@
 
 <p align="center">A fast, mouse-friendly code editor that lives in your terminal.</p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/go-1.27-00ADD8?logo=go&logoColor=white" alt="Go 1.27">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/AI-none-lightgrey" alt="No AI features">
+</p>
+
 ![Opening the tie repository, jumping to a file from the palette, switching the syntax theme and opening the rendered README](docs/media/hero.gif)
 
 ## Install
