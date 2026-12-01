@@ -8,22 +8,29 @@
 <p align="center">A fast, mouse-friendly code editor that lives in your terminal.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/go-1.27-00ADD8?logo=go&logoColor=white" alt="Go 1.27">
+  <img src="https://img.shields.io/github/go-mod/go-version/haris-rancevas/tie?logo=go&logoColor=white" alt="Go version">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/AI-none-lightgrey" alt="No AI features">
 </p>
 
-![Opening the tie repository, jumping to a file from the palette, switching the syntax theme and opening the rendered README](docs/media/hero.gif)
+![Opening the tie repository, jumping to a file from the palette and switching the syntax theme](docs/media/hero.gif)
 
 ## Install
+
+With the [GitHub CLI](https://cli.github.com/):
+
+```sh
+gh release download -R haris-rancevas/tie -p "tie_$(uname -s)_$(uname -m).tar.gz" -O - | tar -xz -C ~/.local/bin tie
+```
+
+Run the same command again to update to the latest release. File icons need the [Nerd Font](https://www.nerdfonts.com/) symbols in your terminal.
+
+From source (Go 1.27 or newer), which also installs the Nerd Font symbols:
 
 ```sh
 make install
 ```
 
-This puts a `tie` binary in `~/.local/bin` and installs the [Nerd Font](https://www.nerdfonts.com/) symbols used for file icons. Use `make install BIN_DIR=/some/dir` to install elsewhere.
-
-You need Go 1.27 or newer to build it.
+This puts a `tie` binary in `~/.local/bin`. Use `make install BIN_DIR=/some/dir` to install elsewhere.
 
 ### Terminals
 
@@ -55,36 +62,6 @@ You need Go 1.27 or newer to build it.
 
 - **`ffmpeg`** to play videos.
 
-## Usage
-
-```sh
-tie                          # open the current folder
-tie ~/code/project           # open a folder
-tie ~/code/project/main.go   # open a file; its folder becomes the project
-```
-
-### Keys
-
-| Key | Action |
-|---|---|
-| `ctrl+p` | Command palette |
-| `ctrl+o` | Settings |
-| `ctrl+s` | Save |
-| `ctrl+w` | Close tab |
-| `ctrl+]` | Next tab |
-| `ctrl+f` | Find in file |
-| `ctrl+space` | Suggestions |
-| `ctrl+d` / ctrl+click | Go to definition |
-| `ctrl+k` | Show documentation |
-| `ctrl+g` | Git diff |
-| `ctrl+e` | Toggle Markdown / JSON preview |
-| `ctrl+b` | Switch focus between explorer and editor |
-| `ctrl+q` | Quit (asks first if anything is unsaved) |
-
-In the explorer: arrows or `h` `j` `k` `l` to move, `n` new file, `N` new folder, `r` rename, `delete` to delete.
-
-All keys can be changed in Settings → Keybindings.
-
 ## Features
 
 | | |
@@ -103,13 +80,13 @@ All keys can be changed in Settings → Keybindings.
 
 Find files, run commands, change settings and jump to symbols without leaving the keyboard.
 
-![Finding the router, browsing settings commands and jumping to a symbol with @](docs/media/palette.gif)
+![Finding the status bar, browsing settings commands and jumping to a symbol with @](docs/media/palette.gif)
 
 ### Language servers
 
-Hover documentation and go to definition, here with `typescript-language-server`.
+Hover documentation and go to definition, here with `gopls`.
 
-![Hover documentation for userRoutes, then jumping to its definition](docs/media/lsp.gif)
+![Hover documentation for Buf, then jumping to its definition](docs/media/lsp.gif)
 
 ### Settings
 
@@ -121,7 +98,37 @@ Syntax themes apply live while you browse them, with a code sample to compare co
 
 Markdown and JSON open rendered; one key switches between the preview and the code.
 
-![The demo API README rendered, scrolled, then toggled to code and back](docs/media/markdown.gif)
+![This README rendered, scrolled, then toggled to code and back](docs/media/markdown.gif)
+
+## Usage
+
+```sh
+tie                          # open the current folder
+tie ~/code/project           # open a folder
+tie ~/code/project/main.go   # open a file; its folder becomes the project
+```
+
+## Keys
+
+| Key | Action |
+|---|---|
+| `ctrl+p` | Command palette |
+| `ctrl+o` | Settings |
+| `ctrl+s` | Save |
+| `ctrl+w` | Close tab |
+| `ctrl+]` | Next tab |
+| `ctrl+f` | Find in file |
+| `ctrl+space` | Suggestions |
+| `ctrl+d` (at the cursor) / ctrl+click (at the mouse) | Go to definition |
+| `ctrl+k` | Show documentation |
+| `ctrl+g` | Git diff |
+| `ctrl+e` | Toggle Markdown / JSON preview |
+| `ctrl+b` | Switch focus between explorer and editor |
+| `ctrl+q` | Quit (asks first if anything is unsaved) |
+
+In the explorer: arrows or `h` `j` `k` `l` to move, `n` new file, `N` new folder, `r` rename, `delete` to delete.
+
+All keys can be changed in Settings → Keybindings.
 
 ## Configuration
 

@@ -1,11 +1,16 @@
 Output docs/media/markdown.gif
 Source docs/tapes/shared.tape
 
+Hide
 Ctrl+P
 Sleep 500ms
 Type "README"
 Enter
 Sleep 3s
+Down 30
+Sleep 1s
+Show
+Sleep 1s
 Down 6
 Sleep 2s
 Ctrl+E

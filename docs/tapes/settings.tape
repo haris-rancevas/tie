@@ -1,11 +1,13 @@
 Output docs/media/settings.gif
 Source docs/tapes/shared.tape
+Hide
 
 Ctrl+P
 Sleep 500ms
 Type "editor/editor.go"
 Enter
 Sleep 1.5s
+Show
 Ctrl+O
 Sleep 2s
 Down

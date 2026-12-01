@@ -1,5 +1,6 @@
 Output docs/media/lsp.gif
 Source docs/tapes/shared.tape
+Hide
 
 Ctrl+P
 Sleep 500ms
@@ -12,6 +13,7 @@ Type ":572"
 Enter
 Sleep 800ms
 Right 4
+Show
 Sleep 800ms
 Ctrl+K
 Sleep 4s
