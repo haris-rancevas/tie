@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"tie/config"
 	"tie/internal/editor"
 )
@@ -50,17 +52,18 @@ func TestImagesOnTheirOwnLineRenderInline(t *testing.T) {
 	file.Close()
 	source := "# Title\n\n![a screenshot](./shot.png)\n\nText after.\n\n```md\n![inside a fence](./shot.png)\n```\n"
 	parts := splitImages(source, filepath.Join(dir, "README.md"), 60)
-	images := 0
+	images, fencedAsCode := 0, false
 	for _, part := range parts {
-		if part.image != nil {
+		boxed := ansi.Strip(strings.Join(part.image, "\n"))
+		switch {
+		case strings.Contains(boxed, "inside a fence"):
+			fencedAsCode = true
+		case part.image != nil:
 			images++
 		}
 	}
-	if images != 1 || len(parts) != 3 {
-		t.Fatalf("expected text, one image, text; got %d parts with %d images", len(parts), images)
-	}
-	if !strings.Contains(parts[2].text, "inside a fence") {
-		t.Fatal("images inside code fences stay as code")
+	if images != 1 || !fencedAsCode {
+		t.Fatalf("want one image and the fenced one shown as code; got %d images, fenced as code %v", images, fencedAsCode)
 	}
 	if _, ok := imageAt("![remote](https://example.com/x.png)", filepath.Join(dir, "README.md"), 60); ok {
 		t.Fatal("remote images are not fetched")

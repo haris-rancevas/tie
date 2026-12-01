@@ -1,11 +1,16 @@
 package preview
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+
+	"tie/config"
+	"tie/internal/editor"
+	"tie/internal/icons"
 )
 
 func plain(lines []string) []string {
@@ -85,5 +90,37 @@ func TestSectionHeadingsAreUnderlinedAcrossThePane(t *testing.T) {
 	}
 	if rules != 2 {
 		t.Fatalf("want rules under # and ## only, got %d:\n%s", rules, strings.Join(lines, "\n"))
+	}
+}
+
+func TestCodeBlocksSitInABoxWithACopyButton(t *testing.T) {
+	source := "Intro.\n\n```sh\nmake install\n```\n\nMiddle.\n\n```go\nfmt.Println(1)\n```\n"
+	path := filepath.Join(t.TempDir(), "README.md")
+	e := editor.New(path, source, config.Default().ResolvedSettings(), nil)
+	var pane Pane
+	pane.render(e, 50)
+	lines := plain(pane.lines)
+	text := strings.Join(lines, "\n")
+	if strings.Count(text, "╭") != 2 || strings.Count(text, "╰") != 2 || !strings.Contains(text, "make install") {
+		t.Fatalf("each code block should be boxed:\n%s", text)
+	}
+	found := 0
+	for y, line := range lines {
+		x := strings.Index(line, icons.UI().Copy)
+		if x < 0 {
+			continue
+		}
+		code, ok := pane.CodeAt(len([]rune(line[:x])), y)
+		want := []string{"make install", "fmt.Println(1)"}[found]
+		if !ok || strings.TrimSpace(code) != want {
+			t.Fatalf("copy button %d gave %q, %v", found, code, ok)
+		}
+		found++
+	}
+	if found != 2 {
+		t.Fatalf("want two copy buttons, found %d", found)
+	}
+	if _, ok := pane.CodeAt(0, 0); ok {
+		t.Fatal("only the copy button copies")
 	}
 }

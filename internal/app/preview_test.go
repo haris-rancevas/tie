@@ -128,3 +128,20 @@ func TestPreviewSwitchSitsOneColumnFromTheEdge(t *testing.T) {
 		t.Fatalf("code icon should end one column from the edge: %q", top[max(0, len(top)-20):])
 	}
 }
+
+func TestCopyButtonOnACodeBlockCopiesItsCode(t *testing.T) {
+	m, dir, clip := setup(t)
+	path := filepath.Join(dir, "notes.md")
+	os.WriteFile(path, []byte("Intro.\n\n```sh\nmake install\n```\n"), 0o644)
+	m.Open(path)
+	for y, line := range screenLines(m) {
+		if x := strings.Index(line, icons.UI().Copy); x >= 0 && strings.Contains(line, "╭") {
+			m.Update(mouseAt(len([]rune(line[:x])), y, tea.MouseActionPress, tea.MouseButtonLeft))
+			if strings.TrimSpace(clip.s) != "make install" {
+				t.Fatalf("clipboard %q", clip.s)
+			}
+			return
+		}
+	}
+	t.Fatalf("no copy button on screen:\n%s", strings.Join(screenLines(m), "\n"))
+}

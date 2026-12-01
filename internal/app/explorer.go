@@ -201,6 +201,7 @@ func (m *Model) moveToTrash(target string) tea.Cmd {
 
 const (
 	copiedFullPath     = "Copied full path"
+	copiedCode         = "Copied code"
 	copiedRelativePath = "Copied relative path"
 	copiedBranch       = "Copied branch name"
 )

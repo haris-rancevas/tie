@@ -11,8 +11,10 @@ import (
 	glamouransi "github.com/charmbracelet/glamour/ansi"
 	"github.com/charmbracelet/glamour/styles"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"tie/internal/editor"
+	"tie/internal/icons"
 	"tie/internal/ui"
 )
 
@@ -44,6 +46,7 @@ func jsonAsMarkdown(text string) string {
 
 type Pane struct {
 	links    []link
+	code     []string
 	top      int
 	lines    []string
 	version  int
@@ -58,7 +61,7 @@ func (p *Pane) render(e *editor.Model, width int) {
 	if p.rendered && p.version == e.Buf.Version && p.width == width && p.images == images {
 		return
 	}
-	p.links = findLinks(source)
+	p.links, p.code = findLinks(source), codeBlocks(source)
 	p.lines = renderWithImages(source, e.Path, width)
 	p.version, p.width, p.images, p.rendered = e.Buf.Version, width, images, true
 }
@@ -127,6 +130,32 @@ func (p *Pane) LinkAt(x, y int) string {
 		return linkAt(p.lines[row], x, p.links)
 	}
 	return ""
+}
+
+func (p *Pane) CodeAt(x, y int) (string, bool) {
+	row := p.top + y
+	if y < 0 || row >= len(p.lines) || !isCopyButton(p.lines[row]) {
+		return "", false
+	}
+	at := strings.Index(ansi.Strip(p.lines[row]), icons.UI().Copy)
+	if column := len([]rune(ansi.Strip(p.lines[row])[:at])); x < column-1 || x > column+1 {
+		return "", false
+	}
+	block := 0
+	for _, line := range p.lines[:row] {
+		if isCopyButton(line) {
+			block++
+		}
+	}
+	if block >= len(p.code) {
+		return "", false
+	}
+	return p.code[block], true
+}
+
+func isCopyButton(line string) bool {
+	text := ansi.Strip(line)
+	return strings.Contains(text, "╭") && strings.Contains(text, icons.UI().Copy)
 }
 
 func style(width int) glamouransi.StyleConfig {

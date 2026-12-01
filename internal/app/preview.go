@@ -8,6 +8,7 @@ import (
 
 	"tie/internal/editor"
 	"tie/internal/preview"
+	"tie/internal/ui"
 )
 
 func (m *Model) togglePreview(e *editor.Model) tea.Cmd {
@@ -32,6 +33,9 @@ func (m *Model) previewKey(p *preview.Pane, msg tea.KeyMsg) {
 func (m *Model) previewMouse(p *preview.Pane, msg tea.MouseMsg) tea.Cmd {
 	local := msg
 	local.X, local.Y = msg.X-m.editorX(), msg.Y-editorTop
+	if code, ok := p.CodeAt(local.X, local.Y); ok && ui.IsLeftClick(msg) {
+		return m.copyText(copiedCode, code, msg.X, msg.Y)
+	}
 	target := p.Mouse(local, m.activeEditor(), m.w-m.editorX(), m.bodyHeight())
 	m.focusEditorOnClick(msg)
 	return m.followLink(target)

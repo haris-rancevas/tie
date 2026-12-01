@@ -49,6 +49,15 @@ func splitImages(source, from string, width int) []section {
 	lines := strings.Split(source, "\n")
 	for i := 0; i < len(lines); i++ {
 		line := lines[i]
+		if !inFence && fenceLine.MatchString(line) {
+			end := i + 1
+			for end < len(lines) && !fenceLine.MatchString(lines[end]) {
+				end++
+			}
+			s.addImage(codeBox(strings.Join(lines[i:min(end+1, len(lines))], "\n"), width))
+			i = end
+			continue
+		}
 		inFence = inFence != fenceLine.MatchString(line)
 		if !inFence && (centeredStart.MatchString(line) || tableStart.MatchString(line)) {
 			end := i

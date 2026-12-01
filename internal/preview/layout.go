@@ -8,10 +8,14 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"tie/internal/icons"
 	"tie/internal/theme"
 )
 
-const cellPadding = 1
+const (
+	cellPadding   = 1
+	unwrappedCode = 1000
+)
 
 var (
 	markdownLink  = regexp.MustCompile(`(!?)\[([^\]]*)\]\([^)]*\)`)
@@ -183,4 +187,64 @@ func htmlTable(block, from string, width int) []string {
 		}
 	}
 	return append(out, border("╰", "─", "┴", "╯", columns, cellWidth), "")
+}
+
+func codeBlocks(source string) []string {
+	var blocks, current []string
+	inFence := false
+	for _, line := range strings.Split(source, "\n") {
+		if fenceLine.MatchString(line) {
+			if inFence {
+				blocks = append(blocks, strings.Join(current, "\n"))
+				current = nil
+			}
+			inFence = !inFence
+			continue
+		}
+		if inFence {
+			current = append(current, line)
+		}
+	}
+	return blocks
+}
+
+func codeBox(fenced string, width int) []string {
+	boxWidth := max(8, width-2*glamourMargin)
+	inner := boxWidth - 2 - 2*cellPadding
+	var code []string
+	for _, line := range trimIndent(markdownLines(fenced, unwrappedCode)) {
+		code = append(code, strings.Split(ansi.Hardwrap(line, inner, true), "\n")...)
+	}
+	code = trimIndent(code)
+	margin, bar, pad := strings.Repeat(" ", glamourMargin), borderStyle().Render("│"), strings.Repeat(" ", cellPadding)
+	copyButton := " " + icons.UI().Copy + " "
+	out := []string{margin + borderStyle().Render("╭"+strings.Repeat("─", boxWidth-2-lipgloss.Width(copyButton))) + copyButton + borderStyle().Render("╮")}
+	for _, line := range code {
+		out = append(out, margin+bar+pad+line+strings.Repeat(" ", max(0, inner-lipgloss.Width(line)))+pad+bar)
+	}
+	return append(out, margin+borderStyle().Render("╰"+strings.Repeat("─", boxWidth-2)+"╯"), "")
+}
+
+func trimIndent(lines []string) []string {
+	for len(lines) > 0 && strings.TrimSpace(ansi.Strip(lines[0])) == "" {
+		lines = lines[1:]
+	}
+	for len(lines) > 0 && strings.TrimSpace(ansi.Strip(lines[len(lines)-1])) == "" {
+		lines = lines[:len(lines)-1]
+	}
+	indent := -1
+	for _, line := range lines {
+		text := ansi.Strip(line)
+		if strings.TrimSpace(text) != "" {
+			lead := len(text) - len(strings.TrimLeft(text, " "))
+			if indent < 0 || lead < indent {
+				indent = lead
+			}
+		}
+	}
+	out := make([]string, len(lines))
+	for i, line := range lines {
+		out[i] = ansi.Cut(line, max(0, indent), lipgloss.Width(line))
+	}
+	return out
 }

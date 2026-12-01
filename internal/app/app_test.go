@@ -2,8 +2,8 @@ package app
 
 import (
 	"tie/config"
-	"tie/internal/watch"
 	"tie/internal/icons"
+	"tie/internal/watch"
 
 	"fmt"
 	"os"
