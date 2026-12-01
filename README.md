@@ -8,6 +8,8 @@
 <p align="center">A fast, mouse-friendly code editor that lives in your terminal.</p>
 
 <p align="center">
+  <a href="https://github.com/haris-rancevas/tie/releases/latest"><img src="https://img.shields.io/github/v/release/haris-rancevas/tie" alt="Latest release"></a>
+  <a href="https://github.com/haris-rancevas/tie/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/haris-rancevas/tie/test.yml?branch=main&label=tests" alt="Tests"></a>
   <img src="https://img.shields.io/github/go-mod/go-version/haris-rancevas/tie?logo=go&logoColor=white" alt="Go version">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
 </p>
@@ -64,17 +66,15 @@ This puts a `tie` binary in `~/.local/bin`. Use `make install BIN_DIR=/some/dir`
 
 ## Features
 
-| | |
-|---|---|
-| **Editor** | Syntax highlighting, wrap, undo, find, mouse selection |
-| **Explorer** | Icons, git status, live updates, right-click actions |
-| **Tabs** | Drag to reorder, preview tabs |
-| **Language servers** | Autocomplete, errors and warnings, hover docs, go to definition |
-| **Command palette** | Files, `>` commands, `#` tabs, `@` symbols, `:` line |
-| **Preview** | Markdown and JSON rendered, toggle to code |
-| **Media** | Images, GIFs, SVG; video with `ffmpeg` |
-| **Git** | Changed lines, branch, diff view |
-| **Settings** | Live theme preview, editable keys |
+- **Editor:** syntax highlighting, wrap, undo, find, mouse selection.
+- **Language servers:** autocomplete with snippets, errors and warnings, hover docs, go to definition.
+- **Command palette:** files, `>` commands, `#` tabs, `@` symbols, `:` line.
+- **Explorer:** icons, git status, problem counts, live updates, right-click actions.
+- **Tabs:** drag to reorder, preview tabs.
+- **Preview:** Markdown and JSON rendered, one key to toggle to code.
+- **Media:** images, GIFs and SVG; video with `ffmpeg`.
+- **Git:** changed lines, branch, diff view.
+- **Settings:** live theme preview, editable keys.
 
 ### Command palette
 
@@ -132,16 +132,7 @@ All keys can be changed in Settings → Keybindings.
 
 ## Configuration
 
-Settings live in `~/.config/tie/` (or `$XDG_CONFIG_HOME/tie/`). The settings modal writes them for you, but you can also edit them by hand. Each file only needs the values you want to change; everything else keeps its default.
-
-| File | Holds |
-|---|---|
-| `settings.json` | syntax theme, tab width, word wrap, explorer width, hidden files, media quality, status bar layout, … |
-| `keymap.json` | keybindings for the editor, explorer and everywhere else |
-| `icons.json` | file icons by name and extension, and interface glyphs |
-| `languages.json` | language servers, how to install them and which file extensions use them |
-| `menus.json` | menu bar, right-click menus and the command palette's commands |
-| `theme.json` | editor colors; set only the ones you want to change |
+Settings live in `~/.config/tie/`. The settings modal writes them for you; see [docs/configuration.md](docs/configuration.md) to edit them by hand.
 
 ## Built with
 
