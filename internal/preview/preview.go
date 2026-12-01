@@ -17,9 +17,10 @@ import (
 )
 
 const (
-	wrapMargin = 2
-	jsonIndent = "  "
-	farAway    = 1 << 30
+	wrapMargin    = 2
+	glamourMargin = 2
+	jsonIndent    = "  "
+	farAway       = 1 << 30
 )
 
 var renderers = map[string]func(text string) string{
@@ -64,9 +65,9 @@ func (p *Pane) render(e *editor.Model, width int) {
 
 func markdownLines(source string, width int) []string {
 	text := source
-	renderer, err := glamour.NewTermRenderer(glamour.WithStyles(style()), glamour.WithWordWrap(width-wrapMargin), glamour.WithColorProfile(lipgloss.ColorProfile()))
+	renderer, err := glamour.NewTermRenderer(glamour.WithStyles(style(width-wrapMargin)), glamour.WithWordWrap(width-wrapMargin), glamour.WithColorProfile(lipgloss.ColorProfile()))
 	if err == nil {
-		text, err = renderer.Render(hideLinkTargets(source))
+		text, err = renderer.Render(underlineSections(hideLinkTargets(source)))
 	}
 	if err != nil {
 		text = source
@@ -128,10 +129,11 @@ func (p *Pane) LinkAt(x, y int) string {
 	return ""
 }
 
-func style() glamouransi.StyleConfig {
+func style(width int) glamouransi.StyleConfig {
 	config := styles.DarkStyleConfig
 	for _, heading := range []*glamouransi.StyleBlock{&config.H2, &config.H3, &config.H4, &config.H5, &config.H6} {
 		heading.Prefix = ""
 	}
+	config.HorizontalRule.Format = "\n" + strings.Repeat("─", max(1, width-glamourMargin)) + "\n"
 	return config
 }

@@ -7,9 +7,11 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+
+	"tie/internal/theme"
 )
 
-const columnGap = 2
+const cellPadding = 1
 
 var (
 	markdownLink  = regexp.MustCompile(`(!?)\[([^\]]*)\]\([^)]*\)`)
@@ -32,6 +34,23 @@ var htmlToMarkdownRules = []struct {
 	{regexp.MustCompile(`(?is)<kbd>(.*?)</kbd>`), "`$1`"},
 	{regexp.MustCompile(`(?is)<(?:b|strong)>(.*?)</(?:b|strong)>`), "**$1**"},
 	{regexp.MustCompile(`(?is)<(?:i|em)>(.*?)</(?:i|em)>`), "*$1*"},
+}
+
+var sectionHeading = regexp.MustCompile(`^#{1,2}\s`)
+
+// GitHub draws a line under # and ## headings; a thematic break after them gives the same in Glamour.
+func underlineSections(source string) string {
+	lines := strings.Split(source, "\n")
+	out := make([]string, 0, len(lines))
+	inFence := false
+	for _, line := range lines {
+		inFence = inFence != fenceLine.MatchString(line)
+		out = append(out, line)
+		if !inFence && sectionHeading.MatchString(line) {
+			out = append(out, "", "---", "")
+		}
+	}
+	return strings.Join(out, "\n")
 }
 
 // Glamour prints a link's text and then its address; an anchor-only address is left out,
@@ -110,36 +129,58 @@ func centered(lines []string, width int) []string {
 	return out
 }
 
+func border(left, fill, middle, right string, cells, cellWidth int) string {
+	parts := make([]string, cells)
+	for i := range parts {
+		parts[i] = strings.Repeat(fill, cellWidth+2*cellPadding)
+	}
+	return borderStyle().Render(left + strings.Join(parts, middle) + right)
+}
+
+func borderStyle() lipgloss.Style { return lipgloss.NewStyle().Foreground(theme.Muted) }
+
 func htmlTable(block, from string, width int) []string {
-	var out []string
+	var rows [][]string
 	for _, row := range tableRow.FindAllStringSubmatch(block, -1) {
-		cells := tableCell.FindAllStringSubmatch(row[1], -1)
-		if len(cells) == 0 {
-			continue
+		var cells []string
+		for _, cell := range tableCell.FindAllStringSubmatch(row[1], -1) {
+			cells = append(cells, cell[1])
 		}
-		cellWidth := (width - columnGap*(len(cells)-1)) / len(cells)
-		rendered := make([][]string, len(cells))
+		if len(cells) > 0 {
+			rows = append(rows, cells)
+		}
+	}
+	if len(rows) == 0 {
+		return nil
+	}
+	columns := len(rows[0])
+	cellWidth := (width - (columns + 1) - 2*cellPadding*columns) / columns
+	bar, pad := borderStyle().Render("│"), strings.Repeat(" ", cellPadding)
+	out := []string{border("╭", "─", "┬", "╮", columns, cellWidth)}
+	for r, cells := range rows {
+		rendered := make([][]string, columns)
 		tallest := 0
-		for i, cell := range cells {
-			rendered[i] = renderWithImages(htmlToMarkdown(cell[1]), from, cellWidth)
+		for i := range columns {
+			if i < len(cells) {
+				rendered[i] = renderWithImages(htmlToMarkdown(cells[i]), from, cellWidth)
+			}
 			tallest = max(tallest, len(rendered[i]))
 		}
-		for r := range tallest {
-			var line strings.Builder
-			for i, cell := range rendered {
+		for line := range tallest {
+			var text strings.Builder
+			text.WriteString(bar)
+			for _, cell := range rendered {
 				part := ""
-				if r < len(cell) {
-					part = ansi.Truncate(cell[r], cellWidth, "")
+				if line < len(cell) {
+					part = ansi.Truncate(cell[line], cellWidth, "")
 				}
-				line.WriteString(part)
-				line.WriteString(strings.Repeat(" ", max(0, cellWidth-lipgloss.Width(part))))
-				if i < len(rendered)-1 {
-					line.WriteString(strings.Repeat(" ", columnGap))
-				}
+				text.WriteString(pad + part + strings.Repeat(" ", max(0, cellWidth-lipgloss.Width(part))) + pad + bar)
 			}
-			out = append(out, line.String())
+			out = append(out, text.String())
 		}
-		out = append(out, "")
+		if r < len(rows)-1 {
+			out = append(out, border("├", "─", "┼", "┤", columns, cellWidth))
+		}
 	}
-	return out
+	return append(out, border("╰", "─", "┴", "╯", columns, cellWidth), "")
 }

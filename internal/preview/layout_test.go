@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -56,4 +57,33 @@ func TestHTMLTableCellsSitSideBySide(t *testing.T) {
 		}
 	}
 	t.Fatalf("cells should share rows:\n%s", text)
+}
+
+func TestHTMLTablesHaveBorders(t *testing.T) {
+	source := "<table>\n<tr><td>a</td><td>b</td></tr>\n<tr><td>c</td><td>d</td></tr>\n</table>\n"
+	lines := plain(renderWithImages(source, "README.md", 40))
+	text := strings.Join(lines, "\n")
+	for _, want := range []string{"╭", "┬", "╮", "├", "┼", "┤", "╰", "┴", "╯", "│"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("missing %q in\n%s", want, text)
+		}
+	}
+	for _, line := range lines {
+		if line != "" && lipgloss.Width(line) > 40 {
+			t.Fatalf("table wider than the pane: %q", line)
+		}
+	}
+}
+
+func TestSectionHeadingsAreUnderlinedAcrossThePane(t *testing.T) {
+	lines := plain(markdownLines("# Title\n\n## Install\n\nText.\n\n### Small\n\n```md\n## not a heading\n```\n", 40))
+	rules := 0
+	for _, line := range lines {
+		if strings.Count(line, "─") >= 30 {
+			rules++
+		}
+	}
+	if rules != 2 {
+		t.Fatalf("want rules under # and ## only, got %d:\n%s", rules, strings.Join(lines, "\n"))
+	}
 }
