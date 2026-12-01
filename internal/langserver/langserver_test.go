@@ -343,3 +343,20 @@ func TestUnusedCodeCountsAsAWarningButOtherHintsDoNot(t *testing.T) {
 		t.Fatalf("problems %+v", got)
 	}
 }
+
+func TestClosedFilesKeepTheirLastProblems(t *testing.T) {
+	s := New(".")
+	open := editor.New("/p/a.ts", "x\n", config.Default().ResolvedSettings(), nil)
+	report := func(items []lsp.Diagnostic, editors ...*editor.Model) {
+		s.Update(DiagnosticsMsg{d: lsp.Diagnostics{Path: "/p/a.ts", Items: items}}, editors, nil)
+	}
+	report([]lsp.Diagnostic{{Severity: 1}}, open)
+	report(nil)
+	if s.Problems()["/p/a.ts"].Errors != 1 {
+		t.Fatal("the server clearing a closed file should not wipe what was found")
+	}
+	report(nil, open)
+	if _, listed := s.Problems()["/p/a.ts"]; listed {
+		t.Fatal("an open file that the server clears has no problems")
+	}
+}

@@ -2,6 +2,7 @@ package langserver
 
 import (
 	"cmp"
+	"slices"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/spinner"
@@ -246,7 +247,9 @@ func listen(c *lsp.Client) tea.Cmd {
 }
 
 func (s *Session) gotDiagnostics(msg DiagnosticsMsg, editors []*editor.Model) tea.Cmd {
-	s.diags[msg.d.Path] = msg.d.Items
+	if len(msg.d.Items) > 0 || isOpen(editors, msg.d.Path) {
+		s.diags[msg.d.Path] = msg.d.Items
+	}
 	cmds := []tea.Cmd{listen(msg.client)}
 	for _, e := range editors {
 		if e.Path == msg.d.Path {
@@ -255,6 +258,11 @@ func (s *Session) gotDiagnostics(msg DiagnosticsMsg, editors []*editor.Model) te
 		}
 	}
 	return tea.Batch(cmds...)
+}
+
+// shortcut: a closed file keeps its last problems until reopened, so fixes made outside the editor stay stale until then.
+func isOpen(editors []*editor.Model, path string) bool {
+	return slices.ContainsFunc(editors, func(e *editor.Model) bool { return e.Path == path })
 }
 
 func severityOf(d lsp.Diagnostic) editor.Severity {
