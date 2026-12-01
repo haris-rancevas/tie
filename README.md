@@ -80,6 +80,14 @@
 - **Supported:** <img src="https://img.shields.io/badge/Ghostty-2ea44f" alt="Ghostty" align="absmiddle"> <img src="https://img.shields.io/badge/cmux-2ea44f" alt="cmux" align="absmiddle">
 - **Unsupported:** <img src="https://img.shields.io/badge/iTerm2-d73a49" alt="iTerm2" align="absmiddle">
 
+### Prebuilt binary
+
+```sh
+mkdir -p ~/.local/bin && curl -fsSL "https://github.com/haris-rancevas/tie/releases/latest/download/tie_Darwin_$(uname -m).tar.gz" | tar -xz -C ~/.local/bin tie
+```
+
+This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. File icons need the [Nerd Font](https://www.nerdfonts.com/) symbols in your terminal.
+
 ### From source
 
 You need Go 1.27 or newer.
@@ -89,10 +97,6 @@ tmp=$(mktemp -d) && git clone --depth 1 https://github.com/haris-rancevas/tie.gi
 ```
 
 This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bin` and installs the [Nerd Font](https://www.nerdfonts.com/) symbols used for file icons, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
-
-### Prebuilt binaries
-
-Every [release](https://github.com/haris-rancevas/tie/releases/latest) has archives for Apple silicon and Intel Macs. Download the one for your machine and put the `tie` binary from it somewhere on your `PATH`. File icons need the Nerd Font symbols in your terminal.
 
 ### Optional extras
 
