@@ -95,9 +95,6 @@ tmp=$(mktemp -d) && git clone --depth 1 https://github.com/haris-rancevas/tie.gi
 
 This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bin` and installs the [Nerd Font](https://www.nerdfonts.com/) symbols used for file icons, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
 
-> [!NOTE]
-> Each time it starts, **tie** checks for a newer release and offers to install it. Turn this off in Settings → Updates.
-
 ### Optional extras
 
 Autocomplete, errors and go to definition come from language servers. **tie** starts the right one when you open a file:
