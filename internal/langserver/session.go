@@ -258,7 +258,11 @@ func (s *Session) gotDiagnostics(msg DiagnosticsMsg, editors []*editor.Model) te
 }
 
 func severityOf(d lsp.Diagnostic) editor.Severity {
-	return editor.Severity(max(d.Severity, int(editor.SevError)))
+	severity := editor.Severity(max(d.Severity, int(editor.SevError)))
+	if d.Unnecessary() && severity > editor.SevWarning {
+		return editor.SevWarning
+	}
+	return severity
 }
 
 func (s *Session) Problems() map[string]editor.ProblemCount {

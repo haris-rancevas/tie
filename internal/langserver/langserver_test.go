@@ -334,3 +334,12 @@ func TestProblemsAreCountedPerFileTheServerReported(t *testing.T) {
 		t.Fatal("a file without problems is not listed")
 	}
 }
+
+func TestUnusedCodeCountsAsAWarningButOtherHintsDoNot(t *testing.T) {
+	s := New(".")
+	items := []lsp.Diagnostic{{Severity: 4, Tags: []int{lsp.TagUnnecessary}}, {Severity: 4}, {Severity: 3, Tags: []int{lsp.TagUnnecessary}}}
+	s.Update(DiagnosticsMsg{d: lsp.Diagnostics{Path: "/p/a.ts", Items: items}}, nil, nil)
+	if got := s.Problems()["/p/a.ts"]; got != (editor.ProblemCount{Warnings: 2}) {
+		t.Fatalf("problems %+v", got)
+	}
+}

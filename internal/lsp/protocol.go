@@ -7,6 +7,7 @@ import (
 	"io"
 	"math"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -40,7 +41,15 @@ type Diagnostic struct {
 	Severity int    `json:"severity"`
 	Message  string `json:"message"`
 	Source   string `json:"source"`
+	Tags     []int  `json:"tags"`
 }
+
+const (
+	TagUnnecessary = 1
+	TagDeprecated  = 2
+)
+
+func (d Diagnostic) Unnecessary() bool { return slices.Contains(d.Tags, TagUnnecessary) }
 
 type Diagnostics struct {
 	Path  string
