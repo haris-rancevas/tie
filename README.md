@@ -16,11 +16,11 @@
 
 ![Typing "tie ." in a terminal, then jumping to a file from the palette and switching the syntax theme](docs/media/hero.gif)
 
-tie is a code editor for people who live in the terminal but miss the comforts of an IDE. It has a file explorer, tabs, a command palette, language servers and rendered previews, and you can drive all of it with the mouse or the keyboard. There are no AI features and nothing to set up first: open a folder and start editing.
+**tie** is a minimal code editor for people who live in the terminal but miss the comforts of an IDE. It has a file explorer, tabs, a command palette, language servers and rendered previews, and you can drive all of it with the mouse or the keyboard.
 
 ## Install
 
-tie runs on macOS for now.
+**tie** only supports macOS for now.
 
 ### From source
 
@@ -40,11 +40,21 @@ Every [release](https://github.com/haris-rancevas/tie/releases/latest) has archi
 
 ### Terminals
 
-tie is developed and tested in [Ghostty](https://ghostty.org) and cmux, and works best there. iTerm2 and Apple's Terminal are not supported. Kitty, WezTerm, Alacritty, Warp and Rio have not been tested yet; reports are welcome.
+| Terminal | Status |
+|---|---|
+| Ghostty | ![supported](https://img.shields.io/badge/supported-2ea44f) |
+| cmux | ![supported](https://img.shields.io/badge/supported-2ea44f) |
+| iTerm2 | ![unsupported](https://img.shields.io/badge/unsupported-d73a49) |
+| Terminal.app | ![unsupported](https://img.shields.io/badge/unsupported-d73a49) |
+| Kitty | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
+| WezTerm | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
+| Alacritty | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
+| Warp | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
+| Rio | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
 
 ### Optional extras
 
-Autocomplete, errors and go to definition come from language servers. tie starts the right one when you open a file: `gopls` for Go, `rust-analyzer` for Rust, `typescript-language-server` for TypeScript and JavaScript, `pyright-langserver` for Python, `clangd` for C and C++, `lua-language-server` for Lua and `zls` for Zig. If one is missing, click the red dot in the footer and tie offers to install it.
+Autocomplete, errors and go to definition come from language servers. **tie** starts the right one when you open a file: `gopls` for Go, `rust-analyzer` for Rust, `typescript-language-server` for TypeScript and JavaScript, `pyright-langserver` for Python, `clangd` for C and C++, `lua-language-server` for Lua and `zls` for Zig. If one is missing, **tie** prompts you to install it.
 
 Videos play when `ffmpeg` is installed.
 
@@ -56,37 +66,46 @@ tie ~/code/project           # open a folder
 tie ~/code/project/main.go   # open a file; its folder becomes the project
 ```
 
-Press `ctrl+p` to find a file or run any command, and `ctrl+o` for settings. Everything in the menus also works with the mouse.
+Press <kbd>ctrl</kbd> + <kbd>p</kbd> to find a file or run any command, and <kbd>ctrl</kbd> + <kbd>o</kbd> for settings. Everything in the menus also works with the mouse.
 
 ## Features
 
 ### Command palette
 
-One box for everything: type to find a file, start with `>` to run a command or change a setting, `@` to jump to a symbol, `#` to switch tabs and `:` to go to a line.
+One box to find files, run commands, change settings, and jump to symbols, tabs or lines.
 
 ![Finding the status bar, browsing settings commands and jumping to a symbol with @](docs/media/palette.gif)
 
 ### Language servers
 
-Suggestions appear as you type, with signatures, documentation and snippets for whole blocks like `try`/`catch`. Errors and warnings show in the gutter, on tabs and in the explorer. Hover a name for its documentation, or `ctrl`+click it to jump to its definition. This clip uses `gopls`.
+Suggestions with signatures and snippets as you type, errors in the gutter, documentation on hover and go to definition.
 
 ![Hover documentation for Buf, then jumping to its definition](docs/media/lsp.gif)
 
 ### Themes and settings
 
-Syntax themes apply live while you browse them, next to a code sample, and every keybinding can be changed from the same panel.
+Syntax themes apply live while you browse them, and every keybinding can be changed from the same panel.
 
 ![Opening settings and previewing syntax themes from the dropdown](docs/media/settings.gif)
 
 ### Previews
 
-Markdown and JSON open rendered, and one key switches between the preview and the code. Images, GIFs and SVGs open in place, and videos play with `ffmpeg`.
+Markdown and JSON open rendered, and one key switches between the preview and the code.
 
 ![The configuration guide rendered, scrolled, then toggled to code and back](docs/media/markdown.gif)
 
-### Everything else
+### Feature overview
 
-The explorer shows git status and problem counts and updates as files change on disk. Tabs can be dragged to reorder, and a file opened with a single click stays in a preview tab until you edit it. Changed lines are marked in the gutter, and `ctrl+g` shows the full diff.
+| Area | Features |
+|---|---|
+| **Editing** | syntax highlighting, word wrap, undo/redo, find, mouse selection, snippets |
+| **Language servers** | suggestions with docs, errors and warnings, hover documentation, go to definition |
+| **Explorer** | file icons, git status, problem counts, live updates, right-click actions |
+| **Tabs** | drag to reorder, preview tabs, problem counts |
+| **Command palette** | files, `>` commands and settings, `@` symbols, `#` tabs, `:` line |
+| **Previews** | Markdown and JSON rendered; images, GIFs and SVG; video with `ffmpeg` |
+| **Git** | changed lines in the gutter, branch in the footer, diff view |
+| **Settings** | live theme preview, editable keybindings |
 
 ## Keys
 
@@ -94,21 +113,21 @@ The ones you will reach for most:
 
 | Key | Action |
 |---|---|
-| `ctrl+p` | Command palette |
-| `ctrl+o` | Settings |
-| `ctrl+s` | Save |
-| `ctrl+w` | Close tab |
-| `ctrl+]` | Next tab |
-| `ctrl+f` | Find in file |
-| `ctrl+space` | Suggestions |
-| `ctrl+d` (at the cursor) / ctrl+click (at the mouse) | Go to definition |
-| `ctrl+k` | Show documentation |
-| `ctrl+g` | Git diff |
-| `ctrl+e` | Toggle Markdown / JSON preview |
-| `ctrl+b` | Switch focus between explorer and editor |
-| `ctrl+q` | Quit (asks first if anything is unsaved) |
+| <kbd>ctrl</kbd> + <kbd>p</kbd> | Command palette |
+| <kbd>ctrl</kbd> + <kbd>o</kbd> | Settings |
+| <kbd>ctrl</kbd> + <kbd>s</kbd> | Save |
+| <kbd>ctrl</kbd> + <kbd>w</kbd> | Close tab |
+| <kbd>ctrl</kbd> + <kbd>]</kbd> | Next tab |
+| <kbd>ctrl</kbd> + <kbd>f</kbd> | Find in file |
+| <kbd>ctrl</kbd> + <kbd>space</kbd> | Suggestions |
+| <kbd>ctrl</kbd> + <kbd>d</kbd> or <kbd>ctrl</kbd> + <kbd>click</kbd> | Go to definition (at the cursor, or where you click) |
+| <kbd>ctrl</kbd> + <kbd>k</kbd> | Show documentation |
+| <kbd>ctrl</kbd> + <kbd>g</kbd> | Git diff |
+| <kbd>ctrl</kbd> + <kbd>e</kbd> | Toggle Markdown / JSON preview |
+| <kbd>ctrl</kbd> + <kbd>b</kbd> | Switch focus between explorer and editor |
+| <kbd>ctrl</kbd> + <kbd>q</kbd> | Quit (asks first if anything is unsaved) |
 
-In the explorer: arrows or `h` `j` `k` `l` to move, `n` new file, `N` new folder, `r` rename, `delete` to delete.
+In the explorer: arrows or <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> to move, <kbd>n</kbd> new file, <kbd>N</kbd> new folder, <kbd>r</kbd> rename, <kbd>delete</kbd> to delete.
 
 All keys can be changed in Settings → Keybindings.
 
@@ -118,7 +137,7 @@ Settings live in `~/.config/tie/`. The settings modal writes them for you; see [
 
 ## Credits
 
-tie is built on [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) for the interface, [Glamour](https://github.com/charmbracelet/glamour) for Markdown, [Chroma](https://github.com/alecthomas/chroma) for syntax highlighting, [Nerd Fonts](https://www.nerdfonts.com/) for icons, [fsnotify](https://github.com/fsnotify/fsnotify) for live file updates, [sahilm/fuzzy](https://github.com/sahilm/fuzzy) for palette search and [oksvg](https://github.com/srwiley/oksvg) for SVG.
+**tie** is built on [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) for the interface, [Glamour](https://github.com/charmbracelet/glamour) for Markdown, [Chroma](https://github.com/alecthomas/chroma) for syntax highlighting, [Nerd Fonts](https://www.nerdfonts.com/) for icons, [fsnotify](https://github.com/fsnotify/fsnotify) for live file updates, [sahilm/fuzzy](https://github.com/sahilm/fuzzy) for palette search and [oksvg](https://github.com/srwiley/oksvg) for SVG.
 
 ## License
 
