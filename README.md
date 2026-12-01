@@ -46,12 +46,6 @@ Every [release](https://github.com/haris-rancevas/tie/releases/latest) has archi
   <img src="https://img.shields.io/badge/Ghostty-supported-2ea44f" alt="Ghostty: supported">
   <img src="https://img.shields.io/badge/cmux-supported-2ea44f" alt="cmux: supported">
   <img src="https://img.shields.io/badge/iTerm2-unsupported-d73a49" alt="iTerm2: unsupported">
-  <img src="https://img.shields.io/badge/Terminal.app-unsupported-d73a49" alt="Terminal.app: unsupported">
-  <img src="https://img.shields.io/badge/Kitty-not%20tested-lightgrey" alt="Kitty: not tested">
-  <img src="https://img.shields.io/badge/WezTerm-not%20tested-lightgrey" alt="WezTerm: not tested">
-  <img src="https://img.shields.io/badge/Alacritty-not%20tested-lightgrey" alt="Alacritty: not tested">
-  <img src="https://img.shields.io/badge/Warp-not%20tested-lightgrey" alt="Warp: not tested">
-  <img src="https://img.shields.io/badge/Rio-not%20tested-lightgrey" alt="Rio: not tested">
 </p>
 
 ### Optional extras
