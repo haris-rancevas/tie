@@ -82,6 +82,22 @@ Suggestions with signatures and snippets as you type, errors in the gutter, docu
 
 ![Hover documentation for Buf, then jumping to its definition](docs/media/lsp.gif)
 
+![Typing m.Buf.Ins and accepting Insert from the suggestions, then filling in its argument](docs/media/complete.gif)
+
+![Typing two broken lines; errors appear in the gutter, on the tab, in the explorer and in the footer](docs/media/problems.gif)
+
+### Explorer
+
+Browse the project from the keyboard or mouse, with file icons and git status.
+
+![Opening the explorer, expanding internal and editor, then opening editor.go](docs/media/explorer.gif)
+
+### Git
+
+Changed lines show in the gutter, and one key opens the diff of the current file.
+
+![Saving a change to editor.go, then opening its diff](docs/media/diff.gif)
+
 ### Themes and settings
 
 Syntax themes apply live while you browse them, and every keybinding can be changed from the same panel.
