@@ -16,12 +16,10 @@
 
 <p align="center"><img src="docs/media/hero.gif" width="75%" alt="Typing &quot;tie .&quot; in a terminal, clicking through the explorer to a file, then switching the syntax theme from the palette"></p>
 
-<p align="center">
-  <b>tie</b> is a minimal IDE for people who live in the terminal and are tired of<br>
-  switching to a desktop IDE, but don’t want to learn Vim keybindings either.<br>
-  It has the basics without the bloat: a file explorer, tabs, a command palette,<br>
-  language servers and rendered previews.
-</p>
+**tie** is a minimal IDE for people who live in the terminal and are tired of<br>
+switching to a desktop IDE, but don’t want to learn Vim keybindings either.<br>
+It has the basics without the bloat: a file explorer, tabs, a command palette,<br>
+language servers and rendered previews.
 
 ## Install
 
