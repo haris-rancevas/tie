@@ -63,3 +63,31 @@ func TestImagesOnTheirOwnLineRenderInline(t *testing.T) {
 		t.Fatal("remote images are not fetched")
 	}
 }
+
+func TestHTMLImagesRenderAndPicturesShowTheirDarkVariant(t *testing.T) {
+	dir := t.TempDir()
+	for name, height := range map[string]int{"dark.png": 10, "light.png": 60, "shot.png": 20} {
+		file, _ := os.Create(filepath.Join(dir, name))
+		png.Encode(file, image.NewRGBA(image.Rect(0, 0, 40, height)))
+		file.Close()
+	}
+	source := `<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="dark.png">
+    <img src="light.png" alt="logo" height="80">
+  </picture>
+</p>
+<img src="shot.png" alt="shot">
+<a href="x"><img src="https://img.shields.io/badge/x-y-blue"></a>`
+	from := filepath.Join(dir, "README.md")
+	var images [][]string
+	for _, part := range splitImages(source, from, 60) {
+		if part.image != nil {
+			images = append(images, part.image)
+		}
+	}
+	dark, _ := imageAt("![d](dark.png)", from, 60)
+	if len(images) != 2 || len(images[0]) != len(dark) {
+		t.Fatalf("want the dark logo and the local shot, got %d images (first %d lines, dark is %d)", len(images), len(images[0]), len(dark))
+	}
+}

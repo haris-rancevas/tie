@@ -13,8 +13,10 @@ const (
 )
 
 var (
-	imageLine = regexp.MustCompile(`^\s*!\[[^\]]*\]\(<?([^)\s>]+)>?[^)]*\)\s*$`)
-	fenceLine = regexp.MustCompile("^\\s*(```|~~~)")
+	imageLine  = regexp.MustCompile(`^\s*!\[[^\]]*\]\(<?([^)\s>]+)>?[^)]*\)\s*$`)
+	htmlImage  = regexp.MustCompile(`^\s*(?:<a\b[^>]*>\s*)?<img\b[^>]*\bsrc="([^"]+)"[^>]*>\s*(?:</a>)?\s*$`)
+	darkSource = regexp.MustCompile(`<source\b[^>]*prefers-color-scheme:\s*dark[^>]*\bsrcset="([^"]+)"`)
+	fenceLine  = regexp.MustCompile("^\\s*(```|~~~)")
 )
 
 type section struct {
@@ -41,25 +43,53 @@ func (s *sections) flush() {
 
 func splitImages(source, from string, width int) []section {
 	var s sections
-	inFence := false
+	inFence, inPicture, pictureShown := false, false, false
 	for _, line := range strings.Split(source, "\n") {
 		inFence = inFence != fenceLine.MatchString(line)
-		if picture, ok := imageAt(line, from, width); ok && !inFence {
-			s.addImage(picture)
-			continue
+		if strings.Contains(line, "<picture") {
+			inPicture, pictureShown = true, false
 		}
+		if target, found := imageTarget(line, inPicture, pictureShown); found && !inFence {
+			if picture, ok := imageFile(target, from, width); ok {
+				s.addImage(picture)
+				pictureShown = inPicture
+				continue
+			}
+		}
+		inPicture = inPicture && !strings.Contains(line, "</picture>")
 		s.text = append(s.text, line)
 	}
 	s.flush()
 	return s.done
 }
 
+// The preview is dark, so a <picture> shows its dark-scheme <source> and skips the fallback <img>.
+func imageTarget(line string, inPicture, pictureShown bool) (string, bool) {
+	if match := imageLine.FindStringSubmatch(line); match != nil {
+		return match[1], true
+	}
+	if match := darkSource.FindStringSubmatch(line); match != nil && inPicture {
+		return match[1], true
+	}
+	if match := htmlImage.FindStringSubmatch(line); match != nil && !(inPicture && pictureShown) {
+		return match[1], true
+	}
+	return "", false
+}
+
 func imageAt(line, from string, width int) ([]string, bool) {
 	match := imageLine.FindStringSubmatch(line)
-	if match == nil || IsExternal(match[1]) {
+	if match == nil {
 		return nil, false
 	}
-	lines, ok := media.RenderFile(ResolvePath(match[1], from), width-len(imageIndent)-wrapMargin, maxImageRows)
+	return imageFile(match[1], from, width)
+}
+
+func imageFile(target, from string, width int) ([]string, bool) {
+	if IsExternal(target) {
+		return nil, false
+	}
+	lines, ok := media.RenderFile(ResolvePath(target, from), width-len(imageIndent)-wrapMargin, maxImageRows)
 	for i := range lines {
 		lines[i] = imageIndent + lines[i]
 	}
