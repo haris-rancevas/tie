@@ -44,7 +44,7 @@ func Load(path string) ([]Frame, error) {
 
 var firstFrameDecoders = map[Kind]func(path string, side int) ([]Frame, error){
 	Still:     decodeStill,
-	Animation: decodeFirstGIFFrame,
+	Animation: decodeStill,
 	Vector:    decodeSVG,
 }
 
@@ -67,19 +67,6 @@ func decodeStill(path string, side int) ([]Frame, error) {
 	}
 	defer file.Close()
 	img, _, err := image.Decode(file)
-	if err != nil {
-		return nil, err
-	}
-	return []Frame{{Image: shrink(img, draw.ApproxBiLinear, side)}}, nil
-}
-
-func decodeFirstGIFFrame(path string, side int) ([]Frame, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-	img, err := gif.Decode(file)
 	if err != nil {
 		return nil, err
 	}
