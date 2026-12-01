@@ -45,7 +45,17 @@ Every [release](https://github.com/haris-rancevas/tie/releases/latest) has archi
 
 ### Optional extras
 
-Autocomplete, errors and go to definition come from language servers. **tie** starts the right one when you open a file: `gopls` for Go, `rust-analyzer` for Rust, `typescript-language-server` for TypeScript and JavaScript, `pyright-langserver` for Python, `clangd` for C and C++, `lua-language-server` for Lua and `zls` for Zig. If one is missing, **tie** prompts you to install it.
+Autocomplete, errors and go to definition come from language servers. **tie** starts the right one when you open a file:
+
+- [gopls](https://github.com/golang/tools/tree/master/gopls) for Go
+- [rust-analyzer](https://github.com/rust-lang/rust-analyzer) for Rust
+- [typescript-language-server](https://github.com/typescript-language-server/typescript-language-server) for TypeScript and JavaScript
+- [pyright](https://github.com/microsoft/pyright) for Python
+- [clangd](https://github.com/clangd/clangd) for C and C++
+- [lua-language-server](https://github.com/LuaLS/lua-language-server) for Lua
+- [zls](https://github.com/zigtools/zls) for Zig
+
+If one is missing, **tie** prompts you to install it.
 
 Videos play when [FFmpeg](https://ffmpeg.org) is installed.
 
