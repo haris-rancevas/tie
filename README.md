@@ -121,30 +121,6 @@ Press <kbd>ctrl</kbd> + <kbd>p</kbd> to find a file or run any command, and <kbd
 </tr>
 </table>
 
-## Keys
-
-The ones you will reach for most:
-
-| Key | Action |
-|---|---|
-| <kbd>ctrl</kbd> + <kbd>p</kbd> | Command palette |
-| <kbd>ctrl</kbd> + <kbd>o</kbd> | Settings |
-| <kbd>ctrl</kbd> + <kbd>s</kbd> | Save |
-| <kbd>ctrl</kbd> + <kbd>w</kbd> | Close tab |
-| <kbd>ctrl</kbd> + <kbd>]</kbd> | Next tab |
-| <kbd>ctrl</kbd> + <kbd>f</kbd> | Find in file |
-| <kbd>ctrl</kbd> + <kbd>space</kbd> | Suggestions |
-| <kbd>ctrl</kbd> + <kbd>d</kbd> or <kbd>ctrl</kbd> + <kbd>click</kbd> | Go to definition (at the cursor, or where you click) |
-| <kbd>ctrl</kbd> + <kbd>k</kbd> | Show documentation |
-| <kbd>ctrl</kbd> + <kbd>g</kbd> | Git diff |
-| <kbd>ctrl</kbd> + <kbd>e</kbd> | Toggle Markdown / JSON preview |
-| <kbd>ctrl</kbd> + <kbd>b</kbd> | Switch focus between explorer and editor |
-| <kbd>ctrl</kbd> + <kbd>q</kbd> | Quit (asks first if anything is unsaved) |
-
-In the explorer: arrows or <kbd>h</kbd> <kbd>j</kbd> <kbd>k</kbd> <kbd>l</kbd> to move, <kbd>n</kbd> new file, <kbd>N</kbd> new folder, <kbd>r</kbd> rename, <kbd>delete</kbd> to delete.
-
-All keys can be changed in Settings → Keybindings.
-
 ## Configuration
 
 Settings live in `~/.config/tie/`. The settings modal writes them for you; see [docs/configuration.md](docs/configuration.md) to edit them by hand.
