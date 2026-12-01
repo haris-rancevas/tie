@@ -453,37 +453,6 @@ func TestScopeAtCursorIsTheInnermostEnclosingSymbol(t *testing.T) {
 	}
 }
 
-func TestProblemMessageTrailsItsLineAndFitsTheWidth(t *testing.T) {
-	m := New("x.go", "let tx = 1\nok\n", config.Default().ResolvedSettings(), nil)
-	m.SetSize(40, 3)
-	m.Diags = []Diag{{Row: 0, Severity: SevWarning, Message: "unused variable: `tx`\nhelp: prefix it"}, {Row: 1, Severity: SevHint, Message: "hint"}}
-	lines := strings.Split(ansi.Strip(m.View(false)), "\n")
-	if !strings.Contains(lines[0], "let tx = 1     "+icons.UI().Problem+" unused variable: `") || strings.Contains(lines[0], "help") {
-		t.Fatalf("warning row %q", lines[0])
-	}
-	if width := lipgloss.Width(lines[0]); width > 40 {
-		t.Fatalf("row is %d wide: %q", width, lines[0])
-	}
-	if strings.Contains(lines[1], "hint") {
-		t.Fatalf("hints stay quiet: %q", lines[1])
-	}
-}
-
-func TestLineWithSeveralProblemsSaysHowManyMore(t *testing.T) {
-	m := New("x.ts", "export function creat eApp(db) {\n", config.Default().ResolvedSettings(), nil)
-	m.SetSize(80, 2)
-	m.Diags = []Diag{
-		{Row: 0, Start: 16, End: 21, Severity: SevError, Message: "'(' expected."},
-		{Row: 0, Start: 22, End: 26, Severity: SevError, Message: "Cannot find name 'eApp'."},
-		{Row: 0, Start: 27, End: 29, Severity: SevError, Message: "Cannot find name 'db'."},
-		{Row: 0, Start: 0, End: 6, Severity: SevHint, Message: "unused"},
-	}
-	row := strings.Split(ansi.Strip(m.View(false)), "\n")[0]
-	if !strings.Contains(row, icons.UI().Problem+" '(' expected. +2") {
-		t.Fatalf("row %q", row)
-	}
-}
-
 func TestCountProblemsKeepsErrorsAndWarningsApart(t *testing.T) {
 	cases := []struct {
 		in   []Severity
@@ -512,5 +481,15 @@ func TestNextOfOneKindSkipsTheOtherAndWraps(t *testing.T) {
 		if m.Buf.Cursor.Row != want {
 			t.Fatalf("cursor row %d, want %d", m.Buf.Cursor.Row, want)
 		}
+	}
+}
+
+func TestProblemsAreMarkedInTheGutterWithoutTheirMessage(t *testing.T) {
+	m := New("x.go", "let tx = 1\n", config.Default().ResolvedSettings(), nil)
+	m.SetSize(60, 2)
+	m.Diags = []Diag{{Row: 0, Start: 4, End: 6, Severity: SevWarning, Message: "unused variable"}}
+	row := strings.Split(ansi.Strip(m.View(false)), "\n")[0]
+	if !strings.Contains(row, icons.UI().Problem) || strings.Contains(row, "unused") {
+		t.Fatalf("row %q", row)
 	}
 }

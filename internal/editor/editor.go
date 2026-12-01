@@ -9,7 +9,6 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/mattn/go-runewidth"
 
 	"ide/config"
@@ -473,44 +472,10 @@ func (m *Model) renderLine(vr visualRow, focused bool) string {
 		c := ctx.cellAt(sc.col)
 		runs.add(c, glyph(sc.r, sc.width, c.cur), sc.width)
 	}
-	if text, severity := m.inlineDiag(vr, runs.width); text != "" {
-		width := lipgloss.Width(text)
-		runs.add(cell{fg: severity.Color(), line: ctx.curRow}, text, width)
-	}
 	if ctx.curRow {
 		runs.add(cell{line: true}, strings.Repeat(" ", max(0, m.textWidth()-runs.width)), 0)
 	}
 	return runs.String()
-}
-
-const inlineDiagGap = 4
-
-func (m *Model) inlineDiag(vr visualRow, used int) (string, Severity) {
-	d, ok := m.DiagAt(vr.row)
-	if !ok || !d.Severity.isProblem() || vr.end != len(m.Buf.Lines[vr.row]) {
-		return "", 0
-	}
-	firstLine, _, _ := strings.Cut(d.Message, "\n")
-	more := ""
-	if others := m.problemsOnRow(vr.row) - 1; others > 0 {
-		more = fmt.Sprintf(" +%d", others)
-	}
-	room := max(0, m.textWidth()-used-lipgloss.Width(more))
-	message := ansi.Truncate(strings.Repeat(" ", inlineDiagGap)+icons.UI().Problem+" "+firstLine, room, "…")
-	if message == "" {
-		return "", 0
-	}
-	return message + more, d.Severity
-}
-
-func (m *Model) problemsOnRow(row int) int {
-	count := 0
-	for _, d := range m.Diags {
-		if d.Row == row && d.Severity.isProblem() {
-			count++
-		}
-	}
-	return count
 }
 
 type screenCell struct {
