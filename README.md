@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center">A fast, mouse-friendly code editor that lives in your terminal.</p>
+<p align="center">A fast, mouse-friendly code editor for your terminal.</p>
 
 <p align="center">
   <a href="https://github.com/haris-rancevas/tie/releases/latest"><img src="https://img.shields.io/github/v/release/haris-rancevas/tie" alt="Latest release"></a>
