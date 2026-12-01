@@ -17,13 +17,11 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
-	"time"
 )
 
 const (
 	binaryName    = "tie"
 	checksumsName = "checksums.txt"
-	checkEvery    = 24 * time.Hour
 )
 
 type Release struct {
@@ -191,19 +189,4 @@ func fetch(client *http.Client, url string) ([]byte, error) {
 		return nil, fmt.Errorf("%s: %s", url, resp.Status)
 	}
 	return io.ReadAll(resp.Body)
-}
-
-func Due(stamp string, now time.Time) bool {
-	info, err := os.Stat(stamp)
-	return err != nil || now.Sub(info.ModTime()) >= checkEvery
-}
-
-func MarkChecked(stamp string, now time.Time) error {
-	if err := os.MkdirAll(filepath.Dir(stamp), 0o755); err != nil {
-		return err
-	}
-	if err := os.WriteFile(stamp, nil, 0o644); err != nil {
-		return err
-	}
-	return os.Chtimes(stamp, now, now)
 }

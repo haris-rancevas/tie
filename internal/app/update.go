@@ -2,11 +2,9 @@ package app
 
 import (
 	"fmt"
-	"path/filepath"
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"tie/config"
 	"tie/internal/confirm"
 	"tie/internal/update"
 )
@@ -36,15 +34,13 @@ func (m *Model) installUpdate() tea.Cmd {
 	return chosen.Install()
 }
 
-const updateCheckStamp = "update-checked"
-
 func (m *Model) SetVersion(version string) { m.version = version }
 
 func (m *Model) checkForUpdate() tea.Cmd {
 	if !m.cfg.Settings.CheckUpdates || !update.Released(m.version) {
 		return nil
 	}
-	return update.CheckCmd(m.version, filepath.Join(config.UserDir(), updateCheckStamp))
+	return update.CheckCmd(m.version)
 }
 
 func (m *Model) gotUpdate(msg tea.Msg) {

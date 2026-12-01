@@ -89,7 +89,7 @@ mkdir -p ~/.local/bin && curl -fsSL "https://github.com/haris-rancevas/tie/relea
 
 This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. File icons need the [Nerd Font](https://www.nerdfonts.com/) symbols in your terminal.
 
-Once a day **tie** checks for a newer release and offers to install it. Turn this off in Settings → Updates.
+Each time it starts, **tie** checks for a newer release and offers to install it. Turn this off in Settings → Updates.
 
 ### From source
 

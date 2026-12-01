@@ -34,10 +34,7 @@ func (a AvailableMsg) Install() tea.Cmd {
 }
 
 // Check stays quiet on any failure: being offline must never interrupt editing.
-func Check(client *http.Client, latestURL, current, arch, stamp string, now time.Time) (Release, bool) {
-	if !Due(stamp, now) || MarkChecked(stamp, now) != nil {
-		return Release{}, false
-	}
+func Check(client *http.Client, latestURL, current, arch string) (Release, bool) {
 	release, err := Latest(client, latestURL, arch)
 	if err != nil || !Newer(current, release.Version) {
 		return Release{}, false
@@ -45,13 +42,13 @@ func Check(client *http.Client, latestURL, current, arch, stamp string, now time
 	return release, true
 }
 
-func CheckCmd(current, stamp string) tea.Cmd {
+func CheckCmd(current string) tea.Cmd {
 	return func() tea.Msg {
 		exe, err := os.Executable()
 		if err != nil {
 			return nil
 		}
-		release, found := Check(client, LatestURL, current, MachineArch(), stamp, time.Now())
+		release, found := Check(client, LatestURL, current, MachineArch())
 		if !found {
 			return nil
 		}

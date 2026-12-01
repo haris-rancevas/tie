@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 )
 
 func TestNewerComparesVersionsNumerically(t *testing.T) {
@@ -84,23 +83,6 @@ func TestInstallKeepsTheBinaryWhenTheChecksumIsWrong(t *testing.T) {
 	}
 }
 
-func TestDueOncePerDay(t *testing.T) {
-	stamp := filepath.Join(t.TempDir(), "update-checked")
-	now := time.Now()
-	if !Due(stamp, now) {
-		t.Fatal("never checked should be due")
-	}
-	if err := MarkChecked(stamp, now); err != nil {
-		t.Fatal(err)
-	}
-	if Due(stamp, now.Add(time.Hour)) {
-		t.Fatal("an hour after a check should not be due")
-	}
-	if !Due(stamp, now.Add(25*time.Hour)) {
-		t.Fatal("a day after a check should be due")
-	}
-}
-
 func writeExecutable(t *testing.T, content string) string {
 	t.Helper()
 	exe := filepath.Join(t.TempDir(), "tie")
@@ -151,23 +133,19 @@ func tarGz(t *testing.T, binary []byte) []byte {
 	return buf.Bytes()
 }
 
-func TestCheckOffersANewerReleaseOncePerDay(t *testing.T) {
+func TestCheckOffersANewerReleaseEveryTime(t *testing.T) {
 	server := fakeGitHub(t, "v1.1.0", "arm64", []byte("new"))
-	stamp := filepath.Join(t.TempDir(), "update-checked")
-	now := time.Now()
-	release, found := Check(server.Client(), server.URL+"/latest", "v1.0.0", "arm64", stamp, now)
-	if !found || release.Version != "v1.1.0" {
-		t.Fatalf("got %+v, %v", release, found)
-	}
-	if _, found := Check(server.Client(), server.URL+"/latest", "v1.0.0", "arm64", stamp, now.Add(time.Hour)); found {
-		t.Fatal("a second check on the same day should stay quiet")
+	for range 2 {
+		release, found := Check(server.Client(), server.URL+"/latest", "v1.0.0", "arm64")
+		if !found || release.Version != "v1.1.0" {
+			t.Fatalf("got %+v, %v", release, found)
+		}
 	}
 }
 
 func TestCheckStaysQuietWhenUpToDate(t *testing.T) {
 	server := fakeGitHub(t, "v1.0.0", "arm64", []byte("same"))
-	stamp := filepath.Join(t.TempDir(), "update-checked")
-	if _, found := Check(server.Client(), server.URL+"/latest", "v1.0.0", "arm64", stamp, time.Now()); found {
+	if _, found := Check(server.Client(), server.URL+"/latest", "v1.0.0", "arm64"); found {
 		t.Fatal("the running version should not be offered")
 	}
 }
