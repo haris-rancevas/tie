@@ -70,7 +70,9 @@ func markdownLines(source string, width int) []string {
 	text := source
 	renderer, err := glamour.NewTermRenderer(glamour.WithStyles(style(width-wrapMargin)), glamour.WithWordWrap(width-wrapMargin), glamour.WithColorProfile(lipgloss.ColorProfile()))
 	if err == nil {
-		text, err = renderer.Render(underlineSections(hideLinkTargets(source)))
+		prepared, badges := badgesToTokens(source)
+		text, err = renderer.Render(underlineSections(hideLinkTargets(prepared)))
+		text = tokensToBadges(text, badges)
 	}
 	if err != nil {
 		text = source

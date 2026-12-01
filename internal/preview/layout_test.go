@@ -124,3 +124,19 @@ func TestCodeBlocksSitInABoxWithACopyButton(t *testing.T) {
 		t.Fatal("only the copy button copies")
 	}
 }
+
+func TestBadgesShowAsLabelsInsteadOfDisappearing(t *testing.T) {
+	source := `<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License"></a> <img src="https://img.shields.io/github/v/release/x/y" alt="Latest release">
+
+- <img src="https://img.shields.io/badge/-555?logo=go" alt="Go"> [gopls](https://example.com)
+`
+	text := strings.Join(plain(markdownLines(source, 80)), "\n")
+	for _, want := range []string{"license", "GPL-3.0", "Latest release", "Go", "gopls"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "<img") || strings.Contains(text, "shields.io") || strings.Contains(text, "⟦") {
+		t.Fatalf("badge markup should not show:\n%s", text)
+	}
+}

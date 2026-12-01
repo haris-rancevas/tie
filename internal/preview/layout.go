@@ -81,7 +81,7 @@ func hideLinkTargets(source string) string {
 func htmlToMarkdown(fragment string) string {
 	fragment = htmlImageTag.ReplaceAllStringFunc(fragment, func(tag string) string {
 		if IsExternal(htmlImageTag.FindStringSubmatch(tag)[1]) {
-			return ""
+			return tag
 		}
 		return "\n\n" + tag + "\n\n"
 	})
