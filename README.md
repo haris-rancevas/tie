@@ -75,7 +75,7 @@
 
 ## Install
 
-**tie** only supports macOS for now.
+**tie** currently supports these macOS terminals:
 
 - **Supported:** <img src="https://img.shields.io/badge/Ghostty-2ea44f" alt="Ghostty" align="absmiddle"> <img src="https://img.shields.io/badge/cmux-2ea44f" alt="cmux" align="absmiddle">
 - **Unsupported:** <img src="https://img.shields.io/badge/iTerm2-d73a49" alt="iTerm2" align="absmiddle">
@@ -88,9 +88,6 @@ mkdir -p ~/.local/bin && curl -fsSL "https://github.com/haris-rancevas/tie/relea
 
 This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. File icons need the [Nerd Font](https://www.nerdfonts.com/) symbols in your terminal.
 
-> [!NOTE]
-> Each time it starts, **tie** checks for a newer release and offers to install it. Turn this off in Settings → Updates.
-
 ### From source
 
 You need Go 1.27 or newer.
@@ -100,6 +97,9 @@ tmp=$(mktemp -d) && git clone --depth 1 https://github.com/haris-rancevas/tie.gi
 ```
 
 This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bin` and installs the [Nerd Font](https://www.nerdfonts.com/) symbols used for file icons, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
+
+> [!NOTE]
+> Each time it starts, **tie** checks for a newer release and offers to install it. Turn this off in Settings → Updates.
 
 ### Optional extras
 
