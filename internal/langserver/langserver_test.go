@@ -397,3 +397,12 @@ func TestDescribeShowsSignatureThenDocumentation(t *testing.T) {
 		t.Fatal("nothing to say, no description")
 	}
 }
+
+func TestShortDescriptionIsTheSignatureAndTheDocsOpening(t *testing.T) {
+	s := New(".")
+	doc := "Returns the elements that meet the condition specified in a callback function, keeping their order.\n\n*@param* predicate"
+	got := strings.Split(ansi.Strip(s.Describe(lsp.CompletionItem{Detail: "filter(predicate): T[]", Documentation: doc}, false)), "\n")
+	if len(got) < 2 || len(got) > 3 || got[0] != "filter(predicate): T[]" || !strings.HasPrefix(got[1], "Returns the elements") || strings.Contains(strings.Join(got, " "), "@param") {
+		t.Fatalf("short description %q", got)
+	}
+}

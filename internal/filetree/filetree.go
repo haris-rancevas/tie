@@ -269,7 +269,7 @@ func (m *Model) badges(n Node, row lipgloss.Style, gitBadge string) string {
 	var parts []string
 	for _, severity := range editor.Problems {
 		if count := m.problems[n.Path].Of(severity); count > 0 {
-			parts = append(parts, ui.Count(fmt.Sprint(count), severity.Color(), row))
+			parts = append(parts, ui.Count(severity.Glyph(), fmt.Sprint(count), severity.Color(), row))
 		}
 	}
 	if gitBadge != "" {

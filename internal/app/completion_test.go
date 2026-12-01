@@ -172,17 +172,17 @@ func TestAReplyForAnotherSuggestionIsNotInserted(t *testing.T) {
 	}
 }
 
-func TestSignatureShowsByDefaultAndCtrlSpaceAddsTheDocs(t *testing.T) {
+func TestShortDetailsByDefaultAndCtrlSpaceShowsAllTheDocs(t *testing.T) {
 	m := openA(t)
 	e := m.activeEditor()
 	e.GoTo(buffer.Pos{Col: len("hello foo")})
-	items := []lsp.CompletionItem{{Label: "foobar", Kind: "method", Insert: "foobar", Detail: "foobar(): string", Documentation: "Makes a foobar."}}
+	items := []lsp.CompletionItem{{Label: "foobar", Kind: "method", Insert: "foobar", Detail: "foobar(): string", Documentation: "Makes a foobar.\n\nMore detail here."}}
 	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: items}})
-	if view := ansi.Strip(m.View()); !strings.Contains(view, "foobar(): string") || strings.Contains(view, "Makes a foobar.") {
-		t.Fatalf("signature only at first:\n%s", view)
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "foobar(): string") || !strings.Contains(view, "Makes a foobar.") || strings.Contains(view, "More detail") {
+		t.Fatalf("signature and the docs' opening at first:\n%s", view)
 	}
 	m.Update(key(tea.KeyCtrlAt))
-	if view := ansi.Strip(m.View()); !strings.Contains(view, "Makes a foobar.") || m.completion == nil {
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "More detail here.") || m.completion == nil {
 		t.Fatalf("ctrl+space shows the docs and keeps the list open:\n%s", view)
 	}
 }
