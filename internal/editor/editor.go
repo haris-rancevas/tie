@@ -605,8 +605,13 @@ func (m *Model) ProblemPosition(severity Severity) (index, total int) {
 	return index, total
 }
 
-func (m *Model) NextDiagnostic() {
-	diags := m.problems()
+func (m *Model) NextDiagnostic() { m.nextIn(m.problems()) }
+
+func (m *Model) NextOf(severity Severity) {
+	m.nextIn(slices.DeleteFunc(m.problems(), func(d Diag) bool { return d.Severity != severity }))
+}
+
+func (m *Model) nextIn(diags []Diag) {
 	for _, d := range diags {
 		if p := (buffer.Pos{Row: d.Row, Col: d.Start}); m.Buf.Cursor.Less(p) {
 			m.GoTo(p)

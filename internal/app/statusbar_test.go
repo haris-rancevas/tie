@@ -66,6 +66,19 @@ func TestClickingDiagnosticCountJumpsToNextProblem(t *testing.T) {
 	}
 }
 
+func TestClickingTheWarningCountJumpsToTheNextWarning(t *testing.T) {
+	m := openA(t)
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
+	m.activeEditor().Diags = []editor.Diag{
+		{Row: 0, Start: 1, End: 2, Severity: editor.SevError, Message: "bad"},
+		{Row: 0, Start: 6, End: 9, Severity: editor.SevWarning, Message: "meh"},
+	}
+	clickStatus(t, m, icons.Label(icons.UI().Warnings, "1"))
+	if m.activeEditor().Buf.Cursor.Col != 6 {
+		t.Fatalf("cursor %v", m.activeEditor().Buf.Cursor)
+	}
+}
+
 func TestStatusBarLayoutComesFromSettings(t *testing.T) {
 	m := openA(t)
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})

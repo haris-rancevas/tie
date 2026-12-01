@@ -502,3 +502,15 @@ func TestCountProblemsKeepsErrorsAndWarningsApart(t *testing.T) {
 		}
 	}
 }
+
+func TestNextOfOneKindSkipsTheOtherAndWraps(t *testing.T) {
+	m := newEd("a\nb\nc\nd")
+	m.Diags = []Diag{{Row: 2, Severity: SevError}, {Row: 0, Severity: SevWarning}, {Row: 3, Severity: SevWarning}}
+	m.GoTo(buffer.Pos{Row: 1})
+	for _, want := range []int{3, 0, 3} {
+		m.NextOf(SevWarning)
+		if m.Buf.Cursor.Row != want {
+			t.Fatalf("cursor row %d, want %d", m.Buf.Cursor.Row, want)
+		}
+	}
+}

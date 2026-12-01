@@ -16,13 +16,14 @@ import (
 const clockFormat = "15:04"
 
 const (
-	settingsAction       = "settings"
-	paletteAction        = "palette"
-	nextDiagnosticAction = "nextDiagnostic"
-	lineEndingAction     = "toggleLineEnding"
-	copyPathAction       = "copyFilePath"
-	copyBranchAction     = "copyBranch"
-	serverAction         = "explainServer"
+	settingsAction    = "settings"
+	paletteAction     = "palette"
+	nextErrorAction   = "nextError"
+	nextWarningAction = "nextWarning"
+	lineEndingAction  = "toggleLineEnding"
+	copyPathAction    = "copyFilePath"
+	copyBranchAction  = "copyBranch"
+	serverAction      = "explainServer"
 )
 
 func Settings() Segment {
@@ -121,7 +122,7 @@ func Diagnostics(e *editor.Model) Segment {
 		if len(parts) > 0 {
 			parts = append(parts, Part{Text: " "})
 		}
-		parts = append(parts, Part{Text: icons.Label(severity.Glyph(), problemCount(index, total)), Color: severity.Color()})
+		parts = append(parts, Part{Text: icons.Label(severity.Glyph(), problemCount(index, total)), Color: severity.Color(), Action: nextActions[severity]})
 	}
 	if len(parts) == 0 {
 		return Segment{}
@@ -129,16 +130,16 @@ func Diagnostics(e *editor.Model) Segment {
 	for _, p := range parts {
 		text.WriteString(p.Text)
 	}
-	segment := Clickable(text.String(), nextDiagnosticAction, theme.StatusMuted)
-	segment.Parts, segment.HoverIcon = parts, icons.UI().Jump
-	return segment
+	return Segment{Text: text.String(), Style: theme.StatusMuted, Parts: parts, HoverIcon: icons.UI().Jump}
 }
+
+var nextActions = map[editor.Severity]string{editor.SevError: nextErrorAction, editor.SevWarning: nextWarningAction}
 
 func problemCount(index, total int) string {
 	if index == 0 {
 		return fmt.Sprint(total)
 	}
-	return fmt.Sprintf("%d/%d", index, total)
+	return fmt.Sprintf("%*d/%d", len(fmt.Sprint(total)), index, total)
 }
 
 func LineEnding(e *editor.Model) Segment {

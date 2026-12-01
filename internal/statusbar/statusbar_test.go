@@ -40,7 +40,7 @@ func TestOnlyNonZeroProblemCountsShowInTheirColor(t *testing.T) {
 	e := editor.New("x.go", "abc\n", config.Default().ResolvedSettings(), nil)
 	e.Diags = []editor.Diag{{Row: 0, Start: 0, End: 1, Severity: editor.SevError}, {Row: 0, Start: 2, End: 3, Severity: editor.SevError}}
 	segment := Diagnostics(e)
-	if len(segment.Parts) != 1 || segment.Parts[0].Color != theme.ErrorFg || strings.Contains(segment.Text, icons.UI().Warnings) {
+	if len(segment.Parts) != 1 || segment.Parts[0].Color != theme.ErrorFg || segment.Parts[0].Action != nextErrorAction || strings.Contains(segment.Text, icons.UI().Warnings) {
 		t.Fatalf("parts %+v", segment.Parts)
 	}
 	if segment.HoverIcon != icons.UI().Jump {
@@ -100,7 +100,7 @@ func TestBranchShowsOnlyNonZeroCounts(t *testing.T) {
 func TestHoverUnderlinesOnlyTheName(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
-	body := Branch("main", 2, 0, 4).body(true)
+	body := Branch("main", 2, 0, 4).body(0, noHover, true)
 	if !strings.Contains(body, "\x1b[4") && !strings.Contains(body, ";4m") && !strings.Contains(body, ";4;") {
 		t.Fatal("the name should be underlined")
 	}
@@ -139,5 +139,27 @@ func TestHoveredServerShowsItsDotNotRawColourCodes(t *testing.T) {
 	}
 	if _, clickable := bar.SpanOf(serverAction); !clickable {
 		t.Fatal("the server item should be clickable")
+	}
+}
+
+func TestErrorAndWarningCountsAreSeparateButtons(t *testing.T) {
+	e := editor.New("x.go", "abc\n", config.Default().ResolvedSettings(), nil)
+	e.Diags = []editor.Diag{{Row: 0, Start: 0, End: 1, Severity: editor.SevError}, {Row: 0, Start: 2, End: 3, Severity: editor.SevWarning}}
+	var bar Bar
+	line := ansi.Strip(bar.View(40, config.StatusBar{Left: []string{"diagnostics"}}, map[string]Source{"diagnostics": func() Segment { return Diagnostics(e) }}))
+	for glyph, want := range map[string]string{icons.UI().Errors: nextErrorAction, icons.UI().Warnings: nextWarningAction} {
+		x := len([]rune(line[:strings.Index(line, glyph)]))
+		if got := bar.ActionAt(x); got != want {
+			t.Errorf("clicking %q runs %q, want %q", glyph, got, want)
+		}
+	}
+}
+
+func TestProblemPositionKeepsItsWidthAsItCounts(t *testing.T) {
+	if got := problemCount(1, 12); got != " 1/12" {
+		t.Fatalf("%q", got)
+	}
+	if got := problemCount(0, 12); got != "12" {
+		t.Fatalf("%q", got)
 	}
 }

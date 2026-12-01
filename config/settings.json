@@ -12,8 +12,8 @@
   "statusBar": {
     "left": [
       "file",
-      "symbol",
       "diagnostics",
+      "symbol",
       "message"
     ],
     "right": [

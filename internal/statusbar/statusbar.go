@@ -29,6 +29,7 @@ type Part struct {
 	HoverText string
 	Link      bool
 	Bold      bool
+	Action    string
 }
 
 type Source func() Segment
@@ -104,25 +105,31 @@ func resolve(layout config.StatusBar, sources map[string]Source) map[string]Segm
 	return segments
 }
 
+func (s Segment) clickable() bool {
+	return s.Action != "" || slices.ContainsFunc(s.Parts, func(p Part) bool { return p.Action != "" })
+}
+
 func (s Segment) render(x, hover int) string {
 	width := lipgloss.Width(s.Style.Render(" " + s.Text + " "))
-	hovered := s.Action != "" && hover >= x && hover < x+width
-	rendered := s.Style.Render(" ") + s.body(hovered) + s.Style.Render(" ")
+	hovered := s.clickable() && hover >= x && hover < x+width
+	rendered := s.Style.Render(" ") + s.body(x+padding, hover, hovered) + s.Style.Render(" ")
 	if hovered && s.HoverIcon != "" {
 		rendered += dim().Render(s.HoverIcon + " ")
 	}
 	return rendered
 }
 
-func (s Segment) body(hovered bool) string {
+func (s Segment) body(x, hover int, hovered bool) string {
 	if len(s.Parts) == 0 {
 		return s.Style.Underline(hovered).Render(s.Text)
 	}
-	underlineAll := !slices.ContainsFunc(s.Parts, func(p Part) bool { return p.Link })
+	underlineAll := !slices.ContainsFunc(s.Parts, func(p Part) bool { return p.Link || p.Action != "" })
 	var out strings.Builder
 	for _, p := range s.Parts {
-		style := s.Style.Underline(hovered && (underlineAll || p.Link))
-		style = style.Bold(p.Bold)
+		width := lipgloss.Width(p.Text)
+		onPart := hover >= x && hover < x+width
+		underline := hovered && (underlineAll || p.Link) || p.Action != "" && onPart
+		style := s.Style.Underline(underline).Bold(p.Bold)
 		if p.Color != nil {
 			style = style.Foreground(p.Color)
 		}
@@ -131,8 +138,25 @@ func (s Segment) body(hovered bool) string {
 			text = p.HoverText
 		}
 		out.WriteString(style.Render(text))
+		x += width
 	}
 	return out.String()
+}
+
+func (s Segment) clickables(x, width int) []clickable {
+	if s.Action != "" {
+		return []clickable{{ui.Span{Start: x, End: x + width}, s.Action}}
+	}
+	var found []clickable
+	x += padding
+	for _, p := range s.Parts {
+		partWidth := lipgloss.Width(p.Text)
+		if p.Action != "" {
+			found = append(found, clickable{ui.Span{Start: x, End: x + partWidth}, p.Action})
+		}
+		x += partWidth
+	}
+	return found
 }
 
 func render(names []string, segments map[string]Segment, x, hover int) (string, []clickable) {
@@ -150,9 +174,7 @@ func render(names []string, segments map[string]Segment, x, hover int) (string, 
 		}
 		rendered := segment.render(x, hover)
 		width := lipgloss.Width(rendered)
-		if segment.Action != "" {
-			clickables = append(clickables, clickable{ui.Span{Start: x, End: x + width}, segment.Action})
-		}
+		clickables = append(clickables, segment.clickables(x, width)...)
 		out.WriteString(rendered)
 		x += width
 	}
