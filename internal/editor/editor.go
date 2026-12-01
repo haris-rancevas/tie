@@ -318,25 +318,42 @@ func (m *Model) gutter(vr visualRow) string {
 var Problems = []Severity{SevError, SevWarning}
 
 type ProblemCount struct {
-	Severity Severity
-	Count    int
+	Errors, Warnings int
+}
+
+func (p ProblemCount) Of(s Severity) int {
+	switch s {
+	case SevError:
+		return p.Errors
+	case SevWarning:
+		return p.Warnings
+	}
+	return 0
+}
+
+func (p ProblemCount) Worst() Severity {
+	for _, s := range Problems {
+		if p.Of(s) > 0 {
+			return s
+		}
+	}
+	return 0
 }
 
 func CountProblems(severities []Severity) ProblemCount {
-	var worst ProblemCount
+	var count ProblemCount
 	for _, s := range severities {
-		switch {
-		case !s.isProblem():
-		case worst.Severity == 0 || s < worst.Severity:
-			worst = ProblemCount{s, 1}
-		case s == worst.Severity:
-			worst.Count++
+		switch s {
+		case SevError:
+			count.Errors++
+		case SevWarning:
+			count.Warnings++
 		}
 	}
-	return worst
+	return count
 }
 
-func (m *Model) WorstProblems() ProblemCount {
+func (m *Model) ProblemCount() ProblemCount {
 	severities := make([]Severity, len(m.Diags))
 	for i, d := range m.Diags {
 		severities[i] = d.Severity

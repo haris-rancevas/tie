@@ -327,7 +327,7 @@ func TestProblemsAreCountedPerFileTheServerReported(t *testing.T) {
 	s.Update(DiagnosticsMsg{d: lsp.Diagnostics{Path: "/p/a.ts", Items: items}}, nil, nil)
 	s.Update(DiagnosticsMsg{d: lsp.Diagnostics{Path: "/p/clean.ts"}}, nil, nil)
 	problems := s.Problems()
-	if problems["/p/a.ts"] != (editor.ProblemCount{Severity: editor.SevError, Count: 2}) {
+	if problems["/p/a.ts"] != (editor.ProblemCount{Errors: 2, Warnings: 1}) {
 		t.Fatalf("a.ts %+v", problems["/p/a.ts"])
 	}
 	if _, listed := problems["/p/clean.ts"]; listed {

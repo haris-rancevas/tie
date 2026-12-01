@@ -484,18 +484,21 @@ func TestLineWithSeveralProblemsSaysHowManyMore(t *testing.T) {
 	}
 }
 
-func TestCountProblemsReportsTheWorstKindAndHowManyOfIt(t *testing.T) {
+func TestCountProblemsKeepsErrorsAndWarningsApart(t *testing.T) {
 	cases := []struct {
 		in   []Severity
 		want ProblemCount
 	}{
-		{[]Severity{SevWarning, SevError, SevHint, SevError}, ProblemCount{SevError, 2}},
-		{[]Severity{SevWarning, SevInfo}, ProblemCount{SevWarning, 1}},
+		{[]Severity{SevWarning, SevError, SevHint, SevError}, ProblemCount{Errors: 2, Warnings: 1}},
+		{[]Severity{SevWarning, SevInfo}, ProblemCount{Warnings: 1}},
 		{[]Severity{SevHint, SevInfo}, ProblemCount{}},
 	}
 	for _, c := range cases {
 		if got := CountProblems(c.in); got != c.want {
 			t.Errorf("%v: %+v, want %+v", c.in, got, c.want)
+		}
+		if worst := CountProblems(c.in).Worst(); c.want.Errors > 0 && worst != SevError || c.want.Errors == 0 && c.want.Warnings > 0 && worst != SevWarning {
+			t.Errorf("%v: worst %v", c.in, worst)
 		}
 	}
 }

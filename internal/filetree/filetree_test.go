@@ -1,8 +1,11 @@
 package filetree
 
 import (
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 	"ide/internal/git"
+	"ide/internal/theme"
 	"regexp"
 
 	"ide/config"
@@ -241,17 +244,31 @@ func TestRefreshShowsNewFilesAndKeepsSelection(t *testing.T) {
 }
 
 func TestFilesWithProblemsShowTheCountAndColourTheirFolders(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
 	dir := fixture(t)
 	m := New(dir, false, config.Default().Keymap.Tree)
 	m.SetSize(30, 10)
 	plainFolder := m.row(0, false)
 	m.SetGitStatuses(map[string]git.FileStatus{filepath.Join(dir, "b.go"): git.Modified})
 	m.SetProblems(map[string]editor.ProblemCount{
-		filepath.Join(dir, "b.go"):           {Severity: editor.SevError, Count: 2},
-		filepath.Join(dir, "src", "main.go"): {Severity: editor.SevWarning, Count: 1},
+		filepath.Join(dir, "b.go"):           {Errors: 2, Warnings: 1},
+		filepath.Join(dir, "src", "main.go"): {Warnings: 1},
 	})
-	if row := strings.TrimRight(ansi.Strip(m.row(2, false)), " "); !strings.HasSuffix(row, " 2 M") {
-		t.Fatalf("b.go row %q should end with its error count then the git badge", row)
+	if row := strings.TrimRight(ansi.Strip(m.row(2, false)), " "); !strings.HasSuffix(row, " 2 1 M") {
+		t.Fatalf("b.go row %q should end with its error and warning counts then the git badge", row)
+	}
+	row := m.row(2, false)
+	for _, part := range []string{
+		lipgloss.NewStyle().Foreground(theme.ErrorFg).Render("2"),
+		lipgloss.NewStyle().Foreground(theme.WarnFg).Render("1"),
+	} {
+		if !strings.Contains(row, part) {
+			t.Errorf("b.go row lacks %q in its own colour: %q", ansi.Strip(part), row)
+		}
+	}
+	if gitColor, _ := theme.GitStatus(git.Modified.String()); !strings.Contains(row, lipgloss.NewStyle().Foreground(gitColor.GetForeground()).Render("M")) {
+		t.Errorf("the git badge keeps its git colour: %q", row)
 	}
 	if m.row(0, false) == plainFolder {
 		t.Fatal("a folder holding a file with problems should be coloured")

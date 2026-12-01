@@ -268,7 +268,7 @@ func (s *Session) Problems() map[string]editor.ProblemCount {
 		for i, d := range items {
 			severities[i] = severityOf(d)
 		}
-		if count := editor.CountProblems(severities); count.Count > 0 {
+		if count := editor.CountProblems(severities); count.Worst() != 0 {
 			problems[path] = count
 		}
 	}

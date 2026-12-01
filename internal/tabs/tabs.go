@@ -238,9 +238,15 @@ func (b *Bar) scroll(step int) {
 }
 
 func problems(e *editor.Model, style lipgloss.Style) string {
-	worst := e.WorstProblems()
-	if worst.Count == 0 {
+	count := e.ProblemCount()
+	var badge strings.Builder
+	for _, severity := range editor.Problems {
+		if n := count.Of(severity); n > 0 {
+			badge.WriteString(style.Foreground(severity.Color()).Render(" " + icons.Label(severity.Glyph(), fmt.Sprint(n))))
+		}
+	}
+	if badge.Len() == 0 {
 		return ""
 	}
-	return style.Foreground(worst.Severity.Color()).Render(" "+icons.Label(worst.Severity.Glyph(), fmt.Sprint(worst.Count))) + style.Render(badgeGap)
+	return badge.String() + style.Render(badgeGap)
 }

@@ -35,6 +35,7 @@ type Model struct {
 	keymap       map[string]string
 	gitStatuses  map[string]git.FileStatus
 	problems     map[string]editor.ProblemCount
+	worstInside  map[string]editor.Severity
 	ignored      map[string]bool
 	w, h         int
 }
@@ -227,14 +228,14 @@ func (m *Model) View(focused bool) string {
 func (m *Model) row(i int, focused bool) string {
 	n := m.Nodes[i]
 	style, bg := m.rowStyle(i, focused)
-	nameStyle, badge := m.gitStyle(n, m.dimmed(n, style))
-	nameStyle, badge = m.problemStyle(n, nameStyle, badge)
+	gitName, gitBadge := m.gitStyle(n, m.dimmed(n, style))
+	badges := m.badges(n, style, gitName.Render(gitBadge))
 	prefix := strings.Repeat("  ", n.Depth) + " " + m.chevron(n)
 	icon := icons.For(n.Path, n.Dir, m.expanded[n.Path])
-	nameWidth := m.w - lipgloss.Width(prefix) - 3 - lipgloss.Width(badge) - 1
+	nameWidth := m.w - lipgloss.Width(prefix) - 3 - lipgloss.Width(badges) - 1
 	name := truncate(filepath.Base(n.Path), nameWidth)
 	gap := strings.Repeat(" ", max(1, nameWidth-lipgloss.Width(name)+1))
-	return style.Render(prefix) + icon.Render(bg) + nameStyle.Render(" "+name) + style.Render(gap) + nameStyle.Render(badge) + style.Render(" ")
+	return style.Render(prefix) + icon.Render(bg) + m.problemColor(n, gitName).Render(" "+name) + style.Render(gap) + badges + style.Render(" ")
 }
 
 func (m *Model) dimmed(n Node, style lipgloss.Style) lipgloss.Style {
@@ -256,25 +257,34 @@ func (m *Model) gitStyle(n Node, row lipgloss.Style) (lipgloss.Style, string) {
 	return row.Foreground(color.GetForeground()), badge
 }
 
-func (m *Model) problemStyle(n Node, name lipgloss.Style, badge string) (lipgloss.Style, string) {
-	problem, found := m.problems[n.Path]
-	if !found {
-		return name, badge
+func (m *Model) problemColor(n Node, name lipgloss.Style) lipgloss.Style {
+	if worst := m.worstInside[n.Path]; worst != 0 {
+		return name.Foreground(worst.Color())
 	}
-	name = name.Foreground(problem.Severity.Color())
-	if n.Dir {
-		return name, badge
+	return name
+}
+
+func (m *Model) badges(n Node, row lipgloss.Style, gitBadge string) string {
+	var parts []string
+	for _, severity := range editor.Problems {
+		if count := m.problems[n.Path].Of(severity); count > 0 {
+			parts = append(parts, row.Foreground(severity.Color()).Render(fmt.Sprint(count)))
+		}
 	}
-	return name, strings.TrimSpace(fmt.Sprint(problem.Count) + " " + badge)
+	if gitBadge != "" {
+		parts = append(parts, gitBadge)
+	}
+	return strings.Join(parts, row.Render(" "))
 }
 
 func (m *Model) SetProblems(problems map[string]editor.ProblemCount) {
-	m.problems = map[string]editor.ProblemCount{}
-	for path, problem := range problems {
-		m.problems[path] = problem
-		for dir := filepath.Dir(path); strings.HasPrefix(dir, m.Root) && dir != m.Root; dir = filepath.Dir(dir) {
-			if folder, seen := m.problems[dir]; !seen || problem.Severity < folder.Severity {
-				m.problems[dir] = editor.ProblemCount{Severity: problem.Severity}
+	m.problems, m.worstInside = map[string]editor.ProblemCount{}, map[string]editor.Severity{}
+	for path, count := range problems {
+		m.problems[path] = count
+		worst := count.Worst()
+		for at := path; strings.HasPrefix(at, m.Root) && at != m.Root; at = filepath.Dir(at) {
+			if seen := m.worstInside[at]; seen == 0 || worst < seen {
+				m.worstInside[at] = worst
 			}
 		}
 	}

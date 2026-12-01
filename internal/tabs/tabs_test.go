@@ -95,7 +95,7 @@ func TestPreviewIndexFollowsClosedTabs(t *testing.T) {
 	}
 }
 
-func TestTabShowsItsWorstProblemCount(t *testing.T) {
+func TestTabShowsErrorAndWarningCountsApart(t *testing.T) {
 	b := barWithTabs(1)
 	e := b.Editors[0]
 	e.Diags = []editor.Diag{{Severity: editor.SevWarning}, {Severity: editor.SevWarning}}
@@ -103,8 +103,8 @@ func TestTabShowsItsWorstProblemCount(t *testing.T) {
 		t.Fatalf("warnings: %q", label)
 	}
 	e.Diags = append(e.Diags, editor.Diag{Severity: editor.SevError})
-	if label := ansi.Strip(b.Label(0)); !strings.Contains(label, icons.Label(icons.UI().Errors, "1")) || strings.Contains(label, icons.UI().Warnings) {
-		t.Fatalf("errors outrank warnings: %q", label)
+	if label := ansi.Strip(b.Label(0)); !strings.Contains(label, icons.Label(icons.UI().Errors, "1")+" "+icons.Label(icons.UI().Warnings, "2")) {
+		t.Fatalf("errors and warnings each show their own count: %q", label)
 	}
 }
 
