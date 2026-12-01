@@ -330,8 +330,10 @@ func TestEmptyProjectJustSaysNothingHere(t *testing.T) {
 	if !strings.Contains(view, "Nothing here") || strings.Contains(view, "~~~~") {
 		t.Fatalf("empty state:\n%s", view)
 	}
-	if strings.Contains(strings.ToUpper(view), strings.ToUpper(filepath.Base(dir))) {
-		t.Fatal("the project name must not be shown")
+	for _, line := range strings.Split(view, "\n") {
+		if _, editorSide, split := strings.Cut(line, "│"); split && strings.Contains(strings.ToUpper(editorSide), strings.ToUpper(filepath.Base(dir))) {
+			t.Fatalf("the empty editor area should not repeat the folder name: %q", editorSide)
+		}
 	}
 }
 

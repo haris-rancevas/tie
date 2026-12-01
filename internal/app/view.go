@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"ide/internal/ui"
+	"path/filepath"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -114,14 +115,19 @@ func (m *Model) sidebarView(bodyH int) string {
 	return m.sidebarHeader() + gap + m.tree.View(m.focus == focusTree)
 }
 
-const refreshButtonMargin = 1
+const (
+	refreshButtonMargin = 1
+	folderNameOverrun   = "…"
+)
 
 func (m *Model) refreshButtonX() int { return m.sidebarWidth() - 1 - refreshButtonMargin }
 
 func (m *Model) onRefreshButton(x, y int) bool { return y == bodyTop && x == m.refreshButtonX() }
 
 func (m *Model) sidebarHeader() string {
-	label := sectionLabel(icons.UI().Files, "Files Explorer")
+	glyph := icons.Leading(icons.UI().Files, lipgloss.NoColor{})
+	room := m.refreshButtonX() - sidebarPadding - lipgloss.Width(glyph) - 1
+	label := sectionLabel(icons.UI().Files, ansi.Truncate(filepath.Base(m.tree.Root), max(0, room), folderNameOverrun))
 	color := theme.Muted
 	if m.refreshButtonHover {
 		color = theme.Accent

@@ -43,10 +43,10 @@ func TestGapShowsAResizeHandleThatLightsUpOnHover(t *testing.T) {
 		t.Fatal("hovering the handle should highlight it")
 	}
 }
-func TestSidebarStartsWithAFilesLabel(t *testing.T) {
-	m, _, _ := setup(t)
+func TestSidebarIsLabelledWithTheOpenedFolder(t *testing.T) {
+	m, dir, _ := setup(t)
 	lines := screenLines(m)
-	if !strings.Contains(lines[bodyTop], "Files ") || strings.Contains(lines[bodyTop], "─") || strings.TrimSpace(lines[bodyTop+1]) != "│" {
+	if !strings.Contains(lines[bodyTop], filepath.Base(dir)+" ") || strings.Contains(lines[bodyTop], "Explorer") || strings.Contains(lines[bodyTop], "─") || strings.TrimSpace(lines[bodyTop+1]) != "│" {
 		t.Fatalf("label row %q followed by %q", lines[bodyTop], lines[bodyTop+1])
 	}
 }
@@ -211,5 +211,16 @@ func TestPaletteButtonFollowsTheSidebarEdge(t *testing.T) {
 		if string(top[m.paletteButtonX()]) != icons.UI().Palette || string(header[m.refreshButtonX()]) != icons.UI().Refresh || m.paletteButtonX() != m.refreshButtonX() {
 			t.Fatalf("width %d: palette at %d should sit above refresh at %d", width, m.paletteButtonX(), m.refreshButtonX())
 		}
+	}
+}
+
+func TestLongFolderNameIsCutBeforeTheRefreshButton(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), strings.Repeat("a-very-long-project-name-", 4))
+	os.MkdirAll(dir, 0o755)
+	m := New(dir, &fakeClip{}, config.Default())
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	header, _, _ := strings.Cut(screenLines(m)[bodyTop], "│")
+	if !strings.Contains(header, "…") || !strings.Contains(header, icons.UI().Refresh) {
+		t.Fatalf("header %q", header)
 	}
 }
