@@ -138,8 +138,8 @@ Settings live in `~/.config/tie/`. The settings modal writes them for you; see [
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
-    <img src="docs/logo-light.svg" alt="tie" height="28">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.gif">
+    <img src="docs/logo-light.gif" alt="tie" height="72">
   </picture>
 </p>
 
@@ -149,4 +149,4 @@ Settings live in `~/.config/tie/`. The settings modal writes them for you; see [
   <a href="https://github.com/haris-rancevas/tie/releases">Releases</a>
 </p>
 
-<p align="center"><sub>Released under <a href="LICENSE">GPL-3.0</a>.</sub></p>
+<p align="center">Released under <a href="LICENSE">GPL-3.0</a>.</p>
