@@ -74,7 +74,7 @@ Press <kbd>ctrl</kbd> + <kbd>p</kbd> to find a file or run any command, and <kbd
 <tr>
 <td width="50%" valign="top">
 <h3>Command palette</h3>
-<p>One box for files, <code>&gt;</code> commands and settings, <code>@</code> symbols, <code>#</code> tabs and <code>:</code> lines.</p>
+<p>One box for files, <kbd>&gt;</kbd> commands and settings, <kbd>@</kbd> symbols, <kbd>#</kbd> tabs and <kbd>:</kbd> lines.</p>
 <img src="docs/media/palette.gif" alt="Opening the palette from its button to find a file, browse settings commands and jump to a symbol with @">
 </td>
 <td width="50%" valign="top">
