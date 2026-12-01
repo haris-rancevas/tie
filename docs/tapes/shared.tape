@@ -12,8 +12,9 @@ Set BorderRadius 10
 Set Margin 24
 Set MarginFill "#16161e"
 Env XDG_CONFIG_HOME "/tmp/tie-demo-config"
+Env TERM_PROGRAM "vhs"
 
 Hide
-Type "rm -rf /tmp/tie-demo-config && cd examples/bun-api && bun install --silent && clear && ../../tie ." Enter
+Type "rm -rf /tmp/tie-demo-config && clear && ./tie ." Enter
 Sleep 2.5s
 Show

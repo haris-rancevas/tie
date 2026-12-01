@@ -2,7 +2,7 @@
 
 A fast, mouse-friendly code editor that lives in your terminal. No AI features, no setup: open a folder and start editing.
 
-![Opening a Bun API project, jumping to a file from the palette, switching the syntax theme and opening the rendered README](docs/media/hero.gif)
+![Opening the tie repository, jumping to a file from the palette, switching the syntax theme and opening the rendered README](docs/media/hero.gif)
 
 ## Install
 

@@ -4,7 +4,7 @@ Source docs/tapes/shared.tape
 Sleep 1.5s
 Ctrl+P
 Sleep 700ms
-Type "users"
+Type "editor/editor.go"
 Sleep 900ms
 Enter
 Sleep 2s

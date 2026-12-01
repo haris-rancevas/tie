@@ -3,12 +3,12 @@ Source docs/tapes/shared.tape
 
 Ctrl+P
 Sleep 500ms
-Type "app.ts"
+Type "editor/editor.go"
 Enter
 Sleep 5s
 Ctrl+P
 Sleep 500ms
-Type ":10"
+Type ":572"
 Enter
 Sleep 800ms
 Right 4

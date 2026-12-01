@@ -3,7 +3,7 @@ Source docs/tapes/shared.tape
 
 Ctrl+P
 Sleep 1.5s
-Type "rout"
+Type "statusbar"
 Sleep 1.5s
 Enter
 Sleep 2s
@@ -15,14 +15,14 @@ Escape
 Sleep 500ms
 Ctrl+P
 Sleep 500ms
-Type "users.ts"
+Type "editor/editor.go"
 Enter
 Sleep 4s
 Ctrl+P
 Sleep 500ms
 Type "@"
 Sleep 2s
-Type "isNew"
+Type "GoTo"
 Sleep 1.2s
 Enter
 Sleep 2.5s
