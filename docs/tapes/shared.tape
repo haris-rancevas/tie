@@ -15,6 +15,6 @@ Env XDG_CONFIG_HOME "/tmp/tie-demo-config"
 Env TERM_PROGRAM "vhs"
 
 Hide
-Type "rm -rf /tmp/tie-demo-config && export PATH=$PWD:$PATH PS1='$ ' && clear" Enter
-Sleep 500ms
+Type "rm -rf /tmp/tie-demo-config /tmp/demo && export PATH=$PWD:$PATH PS1='$ ' && git clone -q . /tmp/demo/tie && cd /tmp/demo/tie && clear" Enter
+Sleep 1.5s
 Show
