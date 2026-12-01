@@ -75,7 +75,7 @@
 
 ## Install
 
-**tie** currently supports <img src="https://img.shields.io/badge/Ghostty-2ea44f" alt="Ghostty" align="absmiddle"> <img src="https://img.shields.io/badge/cmux-2ea44f" alt="cmux" align="absmiddle"> macOS terminals. Other terminals might not work as expected.
+**tie** currently supports <img src="https://img.shields.io/badge/Ghostty-2ea44f" alt="Ghostty" align="absmiddle"> <img src="https://img.shields.io/badge/cmux-2ea44f" alt="cmux" align="absmiddle"> macOS terminals. Other terminals might not work as expected yet, but support will expand.
 
 ### Prebuilt binary
 
