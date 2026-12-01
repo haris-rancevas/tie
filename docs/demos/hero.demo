@@ -1,8 +1,10 @@
 output docs/media/hero.gif
 record
-sleep 0.8
+sleep 0.6
+typedelay 0.18
 type tie .
-sleep 0.5
+typedelay 0.075
+sleep 0.8
 key enter
 sleep 3
 click 8 8

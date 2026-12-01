@@ -7,6 +7,7 @@ let windowTitle = "tie"
 let ghostty = "/Applications/Ghostty.app"
 let bundleID = "com.mitchellh.ghostty"
 let typingDelay: useconds_t = 75_000
+let recorderWarmup = "1"
 let glideSteps = 24
 let glideStepDelay: useconds_t = 16_000
 let clickPause: useconds_t = 350_000
@@ -196,6 +197,8 @@ struct Demo {
         usleep(typingDelay)
     }
 
+    var typeDelay = typingDelay
+
     func type(_ text: String) {
         for character in text {
             let units = Array(String(character).utf16)
@@ -204,7 +207,7 @@ struct Demo {
                 event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
                 event.postToPid(pid)
             }
-            usleep(typingDelay)
+            usleep(typeDelay)
         }
     }
 
@@ -237,7 +240,7 @@ struct Demo {
         recorder.process.waitUntilExit()
         let filters = "fps=24,scale=\(gifWidth - 2 * gifMargin):-1:flags=lanczos,pad=iw+\(2 * gifMargin):ih+\(2 * gifMargin):\(gifMargin):\(gifMargin):black,"
             + "split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle"
-        let convert = run(["ffmpeg", "-y", "-i", recorder.movie, "-vf", filters, output])
+        let convert = run(["ffmpeg", "-y", "-ss", recorderWarmup, "-i", recorder.movie, "-vf", filters, output])
         convert.waitUntilExit()
         self.recorder = nil
     }
@@ -272,6 +275,7 @@ for line in script.split(separator: "\n") where !line.trimmingCharacters(in: .wh
     case "shot": demo.shot(String(rest))
     case "sleep": usleep(useconds_t(n()[0] * 1_000_000))
     case "type": demo.type(String(rest))
+    case "typedelay": demo.typeDelay = useconds_t(n()[0] * 1_000_000)
     case "key": for _ in 0..<(words.count > 2 ? Int(words[2])! : 1) { demo.key(String(words[1])) }
     case "move": demo.glide(n()[0], n()[1])
     case "click": demo.click(n()[0], n()[1])
