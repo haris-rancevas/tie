@@ -13,12 +13,13 @@ import (
 )
 
 const (
-	yesKey       = "y"
-	noKey        = "n"
-	buttonGap    = " "
-	contentTop   = 2
-	contentLeft  = 3
-	maxTextWidth = 72
+	yesKey         = "y"
+	noKey          = "n"
+	buttonGap      = " "
+	contentTop     = 2
+	contentLeft    = 3
+	maxTextWidth   = 72
+	buttonsGapRows = 1
 )
 
 type Dialog struct {
@@ -63,13 +64,13 @@ func (d *Dialog) Mouse(msg tea.MouseMsg) (action string, done bool) {
 
 func (d *Dialog) text() []string {
 	muted := lipgloss.NewStyle().Foreground(theme.Muted)
-	return []string{wrap(d.question), muted.Render(wrap(d.detail)), ""}
+	return []string{wrap(d.question), muted.Render(wrap(d.detail))}
 }
 
 func wrap(s string) string { return ansi.Wrap(s, maxTextWidth, " ") }
 
 func (d *Dialog) buttonsRow() int {
-	return d.y + contentTop + lipgloss.Height(strings.Join(d.text(), "\n"))
+	return d.y + contentTop + lipgloss.Height(strings.Join(d.text(), "\n")) + buttonsGapRows
 }
 
 func (d *Dialog) buttonAt(x, y int) int {
@@ -99,7 +100,10 @@ func (d *Dialog) View() string {
 	for i, choice := range d.choices {
 		buttons[i] = d.buttonStyle(i).Render(choice.Label)
 	}
-	body := strings.Join(append(d.text(), strings.Join(buttons, buttonGap)), "\n")
+	body := strings.Join(d.text(), "\n")
+	if len(buttons) > 0 {
+		body += strings.Repeat("\n", buttonsGapRows+1) + strings.Join(buttons, buttonGap)
+	}
 	return theme.Modal().Padding(1, 2).Render(body)
 }
 

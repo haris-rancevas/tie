@@ -114,3 +114,11 @@ func TestHoveringAButtonHighlightsItAndMarksItClickable(t *testing.T) {
 		t.Fatal("the hovered button should get the selection background")
 	}
 }
+
+func TestADialogWithoutButtonsEndsAfterItsText(t *testing.T) {
+	d := New("Installing tie v1.2.3…", "The new version starts the next time you open tie.", nil)
+	lines := strings.Split(ansi.Strip(d.View()), "\n")
+	if len(lines) != 6 || !strings.Contains(lines[3], "next time") {
+		t.Fatalf("want border, padding, question, detail, padding, border; got %d lines:\n%s", len(lines), strings.Join(lines, "\n"))
+	}
+}
