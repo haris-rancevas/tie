@@ -20,22 +20,6 @@
 
 **tie** is a minimal IDE for people who live in the terminal and are tired of switching to a desktop IDE, but don’t want to learn Vim keybindings either. It has the basics without the bloat: a file explorer, tabs, a command palette, language servers and rendered previews.
 
-## Getting started
-
-Open the current folder:
-
-```sh
-tie
-```
-
-Open another folder:
-
-```sh
-tie ~/code/project
-```
-
-Shortcuts match desktop IDEs, with <kbd>ctrl</kbd> instead of <kbd>cmd</kbd>. See them all in Settings → Keybindings.
-
 ## Features
 
 <table>
@@ -129,6 +113,22 @@ Autocomplete, errors and go to definition come from language servers. **tie** st
 If one is missing, **tie** prompts you to install it.
 
 Videos play when [FFmpeg](https://ffmpeg.org) is installed.
+
+## Getting started
+
+Open the current folder:
+
+```sh
+tie
+```
+
+Open another folder:
+
+```sh
+tie ~/code/project
+```
+
+Shortcuts match desktop IDEs, with <kbd>ctrl</kbd> instead of <kbd>cmd</kbd>. See them all in Settings → Keybindings.
 
 ## Configuration
 
