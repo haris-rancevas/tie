@@ -74,7 +74,7 @@
 ## Install
 
 > [!WARNING]
-> 🚧 **tie** currently supports the [Ghostty](https://ghostty.org) and [cmux](https://cmux.com) macOS terminals. Other terminals might not work as expected yet, but support will expand.
+> **tie** currently supports the [Ghostty](https://ghostty.org) and [cmux](https://cmux.com) macOS terminals. Other terminals might not work as expected yet, but support will expand.
 
 ### Prebuilt binary
 
@@ -134,6 +134,19 @@ Settings live in `~/.config/tie/`. The settings modal writes them for you; see [
 
 **tie** is built on [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) for the interface, [Glamour](https://github.com/charmbracelet/glamour) for Markdown, [Chroma](https://github.com/alecthomas/chroma) for syntax highlighting, [Nerd Fonts](https://www.nerdfonts.com/) for icons, [fsnotify](https://github.com/fsnotify/fsnotify) for live file updates, [sahilm/fuzzy](https://github.com/sahilm/fuzzy) for palette search and [oksvg](https://github.com/srwiley/oksvg) for SVG.
 
-## License
+---
 
-[GPL-3.0](LICENSE)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo-light.svg" alt="tie" height="28">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://github.com/haris-rancevas/tie/issues/new">Report a bug</a> ·
+  <a href="https://github.com/haris-rancevas/tie/issues/new">Request a feature</a> ·
+  <a href="https://github.com/haris-rancevas/tie/releases">Releases</a>
+</p>
+
+<p align="center"><sub>Released under <a href="LICENSE">GPL-3.0</a>.</sub></p>
