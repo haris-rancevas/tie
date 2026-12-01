@@ -7,6 +7,7 @@ import (
 
 	"ide/internal/buffer"
 	"ide/internal/editor"
+	"ide/internal/ui"
 )
 
 type hover struct {
@@ -85,5 +86,5 @@ func (s *Session) gotHover(msg HoverMsg) Effect {
 func (s *Session) HasPopup() bool { return s.hover.popup != "" }
 
 func (s *Session) PlacePopup(screen string, width, top, bottom int) string {
-	return placePopup(screen, s.hover.popup, s.hover.x, s.hover.y, width, top, bottom)
+	return ui.PlaceNear(screen, s.hover.popup, s.hover.x, s.hover.y, width, top, bottom)
 }

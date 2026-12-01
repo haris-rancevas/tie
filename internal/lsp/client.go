@@ -70,6 +70,7 @@ func (c *Client) initialize(root string) error {
 				"hover":              map[string]any{"contentFormat": []string{"markdown", "plaintext"}},
 				"definition":         map[string]any{"linkSupport": true},
 				"documentSymbol":     map[string]any{"hierarchicalDocumentSymbolSupport": true},
+				"completion":         map[string]any{"completionItem": map[string]any{"snippetSupport": false}},
 				"publishDiagnostics": map[string]any{"tagSupport": map[string]any{"valueSet": []int{TagUnnecessary, TagDeprecated}}},
 				"synchronization":    map[string]any{"didSave": true},
 			},

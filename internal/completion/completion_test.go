@@ -1,0 +1,77 @@
+package completion
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+
+	"ide/internal/lsp"
+)
+
+func items(labels ...string) []lsp.CompletionItem {
+	out := make([]lsp.CompletionItem, len(labels))
+	for i, l := range labels {
+		out[i] = lsp.CompletionItem{Label: l, Kind: "function", Insert: l}
+	}
+	return out
+}
+
+func labels(m *Model) string {
+	var names []string
+	for _, item := range m.shown {
+		names = append(names, item.Label)
+	}
+	return strings.Join(names, ",")
+}
+
+func TestTypedPrefixFirstThenAnythingContainingIt(t *testing.T) {
+	m := New(items("Sprint", "Println", "Errorf", "printHeader", "Printf"), "pri")
+	if got := labels(m); got != "Println,printHeader,Printf,Sprint" {
+		t.Fatalf("shown %s", got)
+	}
+	if m.Filter("zz") {
+		t.Fatal("nothing matches, so there is nothing to show")
+	}
+}
+
+func TestArrowsWrapAndTabOrEnterAccepts(t *testing.T) {
+	for _, accept := range []tea.KeyType{tea.KeyTab, tea.KeyEnter} {
+		m := New(items("a1", "a2", "a3"), "a")
+		m.Key(tea.KeyMsg{Type: tea.KeyUp})
+		if got := m.Key(tea.KeyMsg{Type: accept}); got != Accepted || m.Chosen().Label != "a3" {
+			t.Fatalf("up from the top wraps to the last; got %v %q", got, m.Chosen().Label)
+		}
+	}
+	m := New(items("a1", "a2"), "a")
+	m.Key(tea.KeyMsg{Type: tea.KeyDown})
+	if m.Chosen().Label != "a2" {
+		t.Fatalf("down picks the next, got %q", m.Chosen().Label)
+	}
+	if got := m.Key(tea.KeyMsg{Type: tea.KeyEsc}); got != Dismissed {
+		t.Fatalf("esc %v", got)
+	}
+	if got := m.Key(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("x")}); got != Ignored {
+		t.Fatalf("typing passes through to the editor, got %v", got)
+	}
+}
+
+func TestListShowsAFewRowsAndKeepsTheChoiceVisible(t *testing.T) {
+	var many []string
+	for i := range maxRows + 5 {
+		many = append(many, fmt.Sprintf("item%02d", i))
+	}
+	m := New(items(many...), "")
+	for range maxRows + 2 {
+		m.Key(tea.KeyMsg{Type: tea.KeyDown})
+	}
+	view := ansi.Strip(m.View())
+	if rows := strings.Count(view, "item"); rows != maxRows {
+		t.Fatalf("%d rows shown:\n%s", rows, view)
+	}
+	if !strings.Contains(view, m.Chosen().Label) || !strings.Contains(view, "function") {
+		t.Fatalf("the chosen item and its kind should show:\n%s", view)
+	}
+}

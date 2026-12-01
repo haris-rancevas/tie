@@ -11,6 +11,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"ide/config"
+	"ide/internal/buffer"
+	"ide/internal/completion"
 	"ide/internal/confirm"
 	"ide/internal/editor"
 	"ide/internal/files"
@@ -86,6 +88,8 @@ type Model struct {
 	refreshButtonHover   bool
 	pendingInstall       lsp.Server
 	confirm              *confirm.Dialog
+	completion           *completion.Model
+	completionStart      buffer.Pos
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {

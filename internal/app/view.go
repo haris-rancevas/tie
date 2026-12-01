@@ -48,6 +48,8 @@ func (m *Model) withOverlay(screen string) string {
 		return ui.Overlay(screen, m.menu.View(), m.menu.X, m.menu.Y)
 	case m.palette != nil:
 		return m.placePalette(screen)
+	case m.completion != nil:
+		return m.placeCompletion(screen)
 	case m.lsp.HasPopup():
 		return m.lsp.PlacePopup(screen, m.w, menuBarHeight, m.h-1-footerGap)
 	default:

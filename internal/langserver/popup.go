@@ -12,7 +12,6 @@ import (
 
 	"ide/internal/editor"
 	"ide/internal/theme"
-	"ide/internal/ui"
 )
 
 const (
@@ -76,30 +75,6 @@ func fitPopup(lines []string) []string {
 		fitted[i] = ansi.Truncate(trimTrailingSpace(l), popupW-popupFrameInset, "…")
 	}
 	return fitted
-}
-
-func placePopup(screen, popup string, anchorX, anchorY, width, top, bottom int) string {
-	above, below := anchorY-top, bottom-anchorY
-	opensUp := lipgloss.Height(popup) > below && above > below
-	room := below
-	if opensUp {
-		room = above
-	}
-	box := clipBox(popup, room)
-	y := anchorY + 1
-	if opensUp {
-		y = anchorY - lipgloss.Height(box)
-	}
-	x := max(0, min(anchorX, width-lipgloss.Width(box)))
-	return ui.Overlay(screen, box, x, y)
-}
-
-func clipBox(box string, height int) string {
-	lines := strings.Split(box, "\n")
-	if len(lines) <= height || height < 2 {
-		return box
-	}
-	return strings.Join(append(lines[:height-1], lines[len(lines)-1]), "\n")
 }
 
 func compactMarkdownStyle() glamouransi.StyleConfig {

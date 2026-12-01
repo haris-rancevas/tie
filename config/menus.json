@@ -271,6 +271,10 @@
       "action": "hover"
     },
     {
+      "label": "Show suggestions",
+      "action": "complete"
+    },
+    {
       "label": "Next problem",
       "action": "nextDiagnostic"
     },

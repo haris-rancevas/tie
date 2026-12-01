@@ -270,7 +270,7 @@ func (p *Panel) bindingValue(b binding) string {
 	case isClickBinding(b):
 		return "‹ " + b.key + " ›"
 	default:
-		return keyLabel(b.key)
+		return ui.KeyLabel(b.key)
 	}
 }
 

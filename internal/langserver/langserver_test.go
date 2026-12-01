@@ -18,6 +18,7 @@ import (
 	"ide/internal/icons"
 	"ide/internal/lsp"
 	"ide/internal/theme"
+	"ide/internal/ui"
 )
 
 func goEditor() *editor.Model {
@@ -65,7 +66,7 @@ func TestPopupNeverCoversTheAnchorLineOrBars(t *testing.T) {
 	screen := strings.Join(rows, "\n")
 	popup := New(".").renderPopup(strings.Repeat("line of docs\n\n", 12))
 	for _, anchor := range []int{2, 10, 21} {
-		lines := strings.Split(ansi.Strip(placePopup(screen, popup, 40, anchor, width, top, bottom)), "\n")
+		lines := strings.Split(ansi.Strip(ui.PlaceNear(screen, popup, 40, anchor, width, top, bottom)), "\n")
 		if strings.ContainsAny(string([]rune(lines[anchor])[40:]), "│╭╰─") {
 			t.Errorf("anchor %d covered: %q", anchor, lines[anchor])
 		}
@@ -358,5 +359,17 @@ func TestClosedFilesKeepTheirLastProblems(t *testing.T) {
 	report(nil, open)
 	if _, listed := s.Problems()["/p/a.ts"]; listed {
 		t.Fatal("an open file that the server clears has no problems")
+	}
+}
+
+func TestCompletionsArriveAsAnEffectForTheirFile(t *testing.T) {
+	s, e := New("."), goEditor()
+	if cmd := s.Complete(e); cmd != nil {
+		t.Fatal("no running server, no request")
+	}
+	items := []lsp.CompletionItem{{Label: "Println", Insert: "Println"}}
+	_, effect, handled := s.Update(CompletionMsg{path: e.Path, items: items}, []*editor.Model{e}, e)
+	if !handled || effect.Completions == nil || effect.Completions.Path != e.Path || effect.Completions.Items[0].Label != "Println" {
+		t.Fatalf("effect %+v", effect)
 	}
 }

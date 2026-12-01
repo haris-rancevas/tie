@@ -56,6 +56,7 @@ var commands = map[string]command{
 	"settings":         func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openSettings() },
 	"showDiff":         withEditor((*Model).showDiff),
 	"nextDiagnostic":   withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextDiagnostic(); return nil }),
+	"complete":         withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.lsp.Complete(e) }),
 	"nextError":        withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextOf(editor.SevError); return nil }),
 	"nextWarning":      withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextOf(editor.SevWarning); return nil }),
 	"toggleLineEnding": withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.Buf.SetCRLF(!e.Buf.UsesCRLF()); return nil }),
@@ -79,6 +80,7 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 	m.clearHover()
 	action := m.cfg.Keymap.Global[msg.String()]
 	if command, bound := commands[action]; bound && (m.settings == nil || actionsOverSettings[action]) {
+		m.completion = nil
 		return command(m, m.activeEditor(), pending)
 	}
 	return m.focusedKey(msg)
@@ -88,6 +90,8 @@ var actionsOverSettings = map[string]bool{"settings": true, "quit": true, "palet
 
 func (m *Model) modalKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	switch {
+	case m.completion != nil && m.completionKey(msg):
+		return nil, true
 	case m.confirm != nil:
 		return m.confirmKey(msg), true
 	case m.menu != nil:
@@ -118,8 +122,9 @@ func (m *Model) focusedKey(msg tea.KeyMsg) tea.Cmd {
 		m.previewKey(m.preview(m.activeEditor()), msg)
 		return nil
 	}
-	m.activeEditor().Key(msg)
-	return nil
+	e := m.activeEditor()
+	e.Key(msg)
+	return m.afterTyping(e, msg)
 }
 
 func (m *Model) takeConfirmation() string {
@@ -305,6 +310,9 @@ func isPointerMove(msg tea.MouseMsg) bool {
 
 func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 	defer func() { m.pointer = m.pointerAt(msg.X, msg.Y) }()
+	if ui.IsClick(msg) {
+		m.completion = nil
+	}
 	if cmd, handled := m.modalMouse(msg); handled {
 		return cmd
 	}

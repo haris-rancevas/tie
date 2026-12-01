@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -667,4 +668,18 @@ func (m *Model) ScopeAtCursor() (Scope, bool) {
 		}
 	}
 	return innermost, found
+}
+
+func IsIdentifierRune(r rune) bool {
+	return r == '_' || r == '$' || unicode.IsLetter(r) || unicode.IsDigit(r)
+}
+
+func (m *Model) WordBeforeCursor() (buffer.Pos, string) {
+	c := m.Buf.Cursor
+	line := m.Buf.Lines[c.Row]
+	start := c.Col
+	for start > 0 && IsIdentifierRune(line[start-1]) {
+		start--
+	}
+	return buffer.Pos{Row: c.Row, Col: start}, string(line[start:c.Col])
 }

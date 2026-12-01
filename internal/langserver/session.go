@@ -48,10 +48,11 @@ type Session struct {
 }
 
 type Effect struct {
-	Status  string
-	Jump    *lsp.Location
-	Symbols *Symbols
-	Missing *lsp.Server
+	Status      string
+	Jump        *lsp.Location
+	Symbols     *Symbols
+	Completions *Completions
+	Missing     *lsp.Server
 }
 
 type (
@@ -204,6 +205,8 @@ func (s *Session) Update(msg tea.Msg, editors []*editor.Model, active *editor.Mo
 		return nil, s.gotHover(msg), true
 	case DefinitionMsg:
 		return nil, gotDefinition(msg), true
+	case CompletionMsg:
+		return nil, Effect{Completions: &Completions{msg.path, msg.items}}, true
 	case SymbolsMsg:
 		applyScopes(editors, msg)
 		return nil, Effect{Symbols: &Symbols{msg.path, msg.symbols}}, true

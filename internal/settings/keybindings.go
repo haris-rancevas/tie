@@ -68,10 +68,3 @@ func (p *Panel) cycleModifier(old binding, step int) bool {
 	})
 	return true
 }
-
-func keyLabel(key string) string {
-	if key == " " {
-		return "space"
-	}
-	return key
-}

@@ -1,0 +1,102 @@
+package completion
+
+import (
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
+
+	"ide/internal/lsp"
+	"ide/internal/theme"
+)
+
+const (
+	maxRows      = 8
+	maxLabel     = 40
+	kindGap      = "  "
+	labelOverrun = "…"
+)
+
+type Outcome int
+
+const (
+	Ignored Outcome = iota
+	Moved
+	Accepted
+	Dismissed
+)
+
+type Model struct {
+	all    []lsp.CompletionItem
+	shown  []lsp.CompletionItem
+	cursor int
+	top    int
+}
+
+func New(items []lsp.CompletionItem, prefix string) *Model {
+	m := &Model{all: items}
+	if !m.Filter(prefix) {
+		return nil
+	}
+	return m
+}
+
+func (m *Model) Filter(prefix string) bool {
+	prefix = strings.ToLower(prefix)
+	var starts, contains []lsp.CompletionItem
+	for _, item := range m.all {
+		label := strings.ToLower(item.Label)
+		switch {
+		case strings.HasPrefix(label, prefix):
+			starts = append(starts, item)
+		case strings.Contains(label, prefix):
+			contains = append(contains, item)
+		}
+	}
+	m.shown, m.cursor, m.top = append(starts, contains...), 0, 0
+	return len(m.shown) > 0
+}
+
+func (m *Model) Chosen() lsp.CompletionItem { return m.shown[m.cursor] }
+
+func (m *Model) Key(msg tea.KeyMsg) Outcome {
+	switch msg.String() {
+	case "up":
+		m.move(-1)
+		return Moved
+	case "down":
+		m.move(1)
+		return Moved
+	case "tab", "enter":
+		return Accepted
+	case "esc":
+		return Dismissed
+	}
+	return Ignored
+}
+
+func (m *Model) move(step int) {
+	m.cursor = (m.cursor + step + len(m.shown)) % len(m.shown)
+	m.top = min(m.top, m.cursor)
+	m.top = max(m.top, m.cursor-maxRows+1)
+}
+
+func (m *Model) View() string {
+	visible := m.shown[m.top:min(len(m.shown), m.top+maxRows)]
+	labelWidth, kindWidth := 0, 0
+	for _, item := range visible {
+		labelWidth = max(labelWidth, min(maxLabel, lipgloss.Width(item.Label)))
+		kindWidth = max(kindWidth, lipgloss.Width(item.Kind))
+	}
+	rows := make([]string, len(visible))
+	for i, item := range visible {
+		row := lipgloss.NewStyle()
+		if m.top+i == m.cursor {
+			row = row.Background(theme.SelBg)
+		}
+		label := ansi.Truncate(item.Label, maxLabel, labelOverrun)
+		rows[i] = row.Width(labelWidth).Render(label) + row.Render(kindGap) + row.Foreground(theme.Muted).Width(kindWidth).Render(item.Kind)
+	}
+	return theme.Modal().Padding(0, 1).Render(strings.Join(rows, "\n"))
+}

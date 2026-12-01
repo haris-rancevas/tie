@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"io"
+	"slices"
 	"testing"
 )
 
@@ -146,5 +147,24 @@ func TestSymbolsFlattenTheHierarchyAndAcceptFlatLists(t *testing.T) {
 	flat := json.RawMessage(`[{"name":"main","kind":12,"location":{"uri":"file:///x.go","range":{"start":{"line":2,"character":5}}}}]`)
 	if got := symbols(flat); len(got) != 1 || got[0].Kind != "function" || got[0].Position.Line != 2 || got[0].Span.Start.Line != 2 {
 		t.Fatalf("flat %+v", got)
+	}
+}
+
+func TestCompletionsAcceptAListOrBareItemsAndPreferTheEditText(t *testing.T) {
+	list := json.RawMessage(`{"isIncomplete":false,"items":[
+		{"label":"Println","kind":3,"detail":"func(a ...any)","sortText":"0002","textEdit":{"range":{},"newText":"Println"}},
+		{"label":"Printf","kind":3,"sortText":"0001","insertText":"Printf"},
+		{"label":"snippet","kind":15,"insertText":"for ${1:i} := range ${2:x}","insertTextFormat":2}]}`)
+	got := completions(list)
+	want := []CompletionItem{
+		{Label: "Printf", Kind: "function", Insert: "Printf"},
+		{Label: "Println", Kind: "function", Detail: "func(a ...any)", Insert: "Println"},
+		{Label: "snippet", Kind: "snippet", Insert: "snippet"},
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %+v", got)
+	}
+	if bare := completions(json.RawMessage(`[{"label":"x"}]`)); len(bare) != 1 || bare[0].Insert != "x" {
+		t.Fatalf("bare %+v", bare)
 	}
 }

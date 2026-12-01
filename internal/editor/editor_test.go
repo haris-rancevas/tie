@@ -523,3 +523,25 @@ func TestGutterCountsSeveralProblemsOnALine(t *testing.T) {
 		}
 	}
 }
+
+func TestWordBeforeCursorIsWhatCompletionReplaces(t *testing.T) {
+	cases := []struct {
+		line   string
+		col    int
+		start  int
+		prefix string
+	}{
+		{"fmt.Pri", 7, 4, "Pri"},
+		{"fmt.", 4, 4, ""},
+		{"  $el_2", 7, 2, "$el_2"},
+		{"x := café", 9, 5, "café"},
+	}
+	for _, c := range cases {
+		m := newEd(c.line)
+		m.GoTo(buffer.Pos{Col: c.col})
+		start, prefix := m.WordBeforeCursor()
+		if start != (buffer.Pos{Col: c.start}) || prefix != c.prefix {
+			t.Errorf("%q: start %v prefix %q", c.line, start, prefix)
+		}
+	}
+}

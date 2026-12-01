@@ -121,3 +121,10 @@ func TestSidewaysScrollNeitherClosesNorChooses(t *testing.T) {
 		}
 	}
 }
+
+func TestShortcutsReadAsTheKeysPeoplePress(t *testing.T) {
+	m := New([]config.MenuItem{{Label: "Show suggestions", Action: "complete"}}, map[string]string{"complete": "ctrl+@"}, 0, 0)
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "ctrl+space") {
+		t.Fatalf("menu %q", view)
+	}
+}

@@ -10,6 +10,7 @@
     "ctrl+x": "cut",
     "ctrl+v": "paste",
     "ctrl+k": "hover",
+    "ctrl+@": "complete",
     "ctrl+d": "goToDefinition",
     "ctrl+o": "settings",
     "ctrl+p": "palette",

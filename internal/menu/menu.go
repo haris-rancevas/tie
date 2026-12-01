@@ -180,7 +180,7 @@ func (m *Model) row(i int, item config.MenuItem) string {
 		style = style.Background(theme.SelBg)
 	}
 	muted := style.Foreground(theme.Muted)
-	shortcut := m.shortcuts[item.Action]
+	shortcut := ui.KeyLabel(m.shortcuts[item.Action])
 	padding := strings.Repeat(" ", sidePadding)
 	gap := strings.Repeat(" ", max(1, width-2*sidePadding-m.checkColumn()-lipgloss.Width(item.Label)-lipgloss.Width(shortcut)))
 	return style.Render(padding) + muted.Render(m.check(item)) + style.Render(item.Label+gap) + muted.Render(shortcut) + style.Render(padding)
@@ -202,7 +202,7 @@ func (m *Model) check(item config.MenuItem) string {
 
 func (m *Model) shortcutWidth(item config.MenuItem) int {
 	if key := m.shortcuts[item.Action]; key != "" {
-		return lipgloss.Width(key) + minShortcutGap
+		return lipgloss.Width(ui.KeyLabel(key)) + minShortcutGap
 	}
 	return 0
 }
