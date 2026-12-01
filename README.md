@@ -20,6 +20,59 @@
 
 **tie** is a minimal IDE for people who live in the terminal and are tired of switching to a desktop IDE, but don’t want to learn Vim keybindings either. It has the basics without the bloat: a file explorer, tabs, a command palette, language servers and rendered previews.
 
+## Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>Command palette</h3>
+<p>One box for files, <kbd>&gt;</kbd> commands and settings, <kbd>@</kbd> symbols, <kbd>#</kbd> tabs and <kbd>:</kbd> lines.</p>
+<img src="docs/media/palette.gif" alt="Opening the palette from its button to find a file, browse settings commands and jump to a symbol with @">
+</td>
+<td width="50%" valign="top">
+<h3>Language servers</h3>
+<p>Documentation on hover and go to definition with <kbd>ctrl</kbd> + click.</p>
+<img src="docs/media/lsp.gif" alt="Hovering MoveTo with the mouse for its documentation, then ctrl+clicking to its definition">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Suggestions</h3>
+<p>Suggestions with signatures and snippets as you type, alongside syntax highlighting, word wrap, undo/redo, find and mouse selection.</p>
+<img src="docs/media/complete.gif" alt="Clicking at the end of a line, typing m.Buf.Ins and accepting Insert from the suggestions">
+</td>
+<td width="50%" valign="top">
+<h3>Problems</h3>
+<p>Errors and warnings in the gutter, at the end of the line, and as counts on tabs, the explorer and the footer.</p>
+<img src="docs/media/problems.gif" alt="Typing two broken lines; errors appear in the gutter, on the tab, in the explorer and in the footer, and hovering one shows its message">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Explorer and tabs</h3>
+<p>File icons, git status, problem counts, live updates and right-click actions; tabs drag to reorder and open as previews.</p>
+<img src="docs/media/explorer.gif" alt="Clicking folders open, opening and scrolling editor.go, then creating notes.md from the right-click menu">
+</td>
+<td width="50%" valign="top">
+<h3>Git</h3>
+<p>Changed lines in the gutter, the branch in the footer, and the diff of the current file.</p>
+<img src="docs/media/diff.gif" alt="Editing editor.go, saving from the File menu, then opening its diff from the View menu">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Themes and settings</h3>
+<p>Syntax themes apply live while you browse them, and every keybinding can be changed from the same panel.</p>
+<img src="docs/media/settings.gif" alt="Opening settings from the File menu and previewing syntax themes by hovering the dropdown">
+</td>
+<td width="50%" valign="top">
+<h3>Previews</h3>
+<p>Markdown and JSON open rendered; images, GIFs and SVG show inline, and video plays with <a href="https://ffmpeg.org">FFmpeg</a>.</p>
+<img src="docs/media/markdown.gif" alt="Opening the configuration guide from the explorer, then switching between code and preview from the tab bar">
+</td>
+</tr>
+</table>
+
 ## Install
 
 **tie** only supports macOS for now.
@@ -74,59 +127,6 @@ tie ~/code/project
 ```
 
 Shortcuts match desktop IDEs, with <kbd>ctrl</kbd> instead of <kbd>cmd</kbd>. See them all in Settings → Keybindings.
-
-## Features
-
-<table>
-<tr>
-<td width="50%" valign="top">
-<h3>Command palette</h3>
-<p>One box for files, <kbd>&gt;</kbd> commands and settings, <kbd>@</kbd> symbols, <kbd>#</kbd> tabs and <kbd>:</kbd> lines.</p>
-<img src="docs/media/palette.gif" alt="Opening the palette from its button to find a file, browse settings commands and jump to a symbol with @">
-</td>
-<td width="50%" valign="top">
-<h3>Language servers</h3>
-<p>Documentation on hover and go to definition with <kbd>ctrl</kbd> + click.</p>
-<img src="docs/media/lsp.gif" alt="Hovering MoveTo with the mouse for its documentation, then ctrl+clicking to its definition">
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<h3>Suggestions</h3>
-<p>Suggestions with signatures and snippets as you type, alongside syntax highlighting, word wrap, undo/redo, find and mouse selection.</p>
-<img src="docs/media/complete.gif" alt="Clicking at the end of a line, typing m.Buf.Ins and accepting Insert from the suggestions">
-</td>
-<td width="50%" valign="top">
-<h3>Problems</h3>
-<p>Errors and warnings in the gutter, at the end of the line, and as counts on tabs, the explorer and the footer.</p>
-<img src="docs/media/problems.gif" alt="Typing two broken lines; errors appear in the gutter, on the tab, in the explorer and in the footer, and hovering one shows its message">
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<h3>Explorer and tabs</h3>
-<p>File icons, git status, problem counts, live updates and right-click actions; tabs drag to reorder and open as previews.</p>
-<img src="docs/media/explorer.gif" alt="Clicking folders open, opening and scrolling editor.go, then creating notes.md from the right-click menu">
-</td>
-<td width="50%" valign="top">
-<h3>Git</h3>
-<p>Changed lines in the gutter, the branch in the footer, and the diff of the current file.</p>
-<img src="docs/media/diff.gif" alt="Editing editor.go, saving from the File menu, then opening its diff from the View menu">
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<h3>Themes and settings</h3>
-<p>Syntax themes apply live while you browse them, and every keybinding can be changed from the same panel.</p>
-<img src="docs/media/settings.gif" alt="Opening settings from the File menu and previewing syntax themes by hovering the dropdown">
-</td>
-<td width="50%" valign="top">
-<h3>Previews</h3>
-<p>Markdown and JSON open rendered; images, GIFs and SVG show inline, and video plays with <a href="https://ffmpeg.org">FFmpeg</a>.</p>
-<img src="docs/media/markdown.gif" alt="Opening the configuration guide from the explorer, then switching between code and preview from the tab bar">
-</td>
-</tr>
-</table>
 
 ## Configuration
 
