@@ -67,7 +67,7 @@ tie ~/code/project           # open a folder
 tie ~/code/project/main.go   # open a file; its folder becomes the project
 ```
 
-Shortcuts match desktop IDEs, with <kbd>ctrl</kbd> instead of <kbd>cmd</kbd>. See them all in Settings → Keybindings (<kbd>ctrl</kbd> + <kbd>o</kbd>).
+Shortcuts match desktop IDEs, with <kbd>ctrl</kbd> instead of <kbd>cmd</kbd>. See them all in Settings → Keybindings.
 
 ## Features
 
