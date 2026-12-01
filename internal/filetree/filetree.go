@@ -1,6 +1,7 @@
 package filetree
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
+	"ide/internal/editor"
 	"ide/internal/git"
 	"ide/internal/icons"
 	"ide/internal/theme"
@@ -32,6 +34,7 @@ type Model struct {
 	expanded     map[string]bool
 	keymap       map[string]string
 	gitStatuses  map[string]git.FileStatus
+	problems     map[string]editor.ProblemCount
 	ignored      map[string]bool
 	w, h         int
 }
@@ -225,6 +228,7 @@ func (m *Model) row(i int, focused bool) string {
 	n := m.Nodes[i]
 	style, bg := m.rowStyle(i, focused)
 	nameStyle, badge := m.gitStyle(n, m.dimmed(n, style))
+	nameStyle, badge = m.problemStyle(n, nameStyle, badge)
 	prefix := strings.Repeat("  ", n.Depth) + " " + m.chevron(n)
 	icon := icons.For(n.Path, n.Dir, m.expanded[n.Path])
 	nameWidth := m.w - lipgloss.Width(prefix) - 3 - lipgloss.Width(badge) - 1
@@ -250,6 +254,30 @@ func (m *Model) gitStyle(n Node, row lipgloss.Style) (lipgloss.Style, string) {
 		badge = ""
 	}
 	return row.Foreground(color.GetForeground()), badge
+}
+
+func (m *Model) problemStyle(n Node, name lipgloss.Style, badge string) (lipgloss.Style, string) {
+	problem, found := m.problems[n.Path]
+	if !found {
+		return name, badge
+	}
+	name = name.Foreground(problem.Severity.Color())
+	if n.Dir {
+		return name, badge
+	}
+	return name, strings.TrimSpace(fmt.Sprint(problem.Count) + " " + badge)
+}
+
+func (m *Model) SetProblems(problems map[string]editor.ProblemCount) {
+	m.problems = map[string]editor.ProblemCount{}
+	for path, problem := range problems {
+		m.problems[path] = problem
+		for dir := filepath.Dir(path); strings.HasPrefix(dir, m.Root) && dir != m.Root; dir = filepath.Dir(dir) {
+			if folder, seen := m.problems[dir]; !seen || problem.Severity < folder.Severity {
+				m.problems[dir] = editor.ProblemCount{Severity: problem.Severity}
+			}
+		}
+	}
 }
 
 func (m *Model) SetGitStatuses(statuses map[string]git.FileStatus) {

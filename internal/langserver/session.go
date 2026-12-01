@@ -257,6 +257,24 @@ func (s *Session) gotDiagnostics(msg DiagnosticsMsg, editors []*editor.Model) te
 	return tea.Batch(cmds...)
 }
 
+func severityOf(d lsp.Diagnostic) editor.Severity {
+	return editor.Severity(max(d.Severity, int(editor.SevError)))
+}
+
+func (s *Session) Problems() map[string]editor.ProblemCount {
+	problems := map[string]editor.ProblemCount{}
+	for path, items := range s.diags {
+		severities := make([]editor.Severity, len(items))
+		for i, d := range items {
+			severities[i] = severityOf(d)
+		}
+		if count := editor.CountProblems(severities); count.Count > 0 {
+			problems[path] = count
+		}
+	}
+	return problems
+}
+
 func applyDiags(e *editor.Model, items []lsp.Diagnostic) {
 	e.Diags = e.Diags[:0]
 	for _, d := range items {
@@ -272,7 +290,7 @@ func toEditorDiag(b *buffer.Buffer, d lsp.Diagnostic) editor.Diag {
 		Row:      row,
 		Start:    b.RuneCol(row, d.Range.Start.Character),
 		End:      b.RuneCol(row, d.Range.EndCharacterOnStartLine()),
-		Severity: editor.Severity(max(d.Severity, int(editor.SevError))),
+		Severity: severityOf(d),
 		Message:  d.Message,
 	}
 }

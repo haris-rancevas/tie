@@ -317,6 +317,33 @@ func (m *Model) gutter(vr visualRow) string {
 
 var Problems = []Severity{SevError, SevWarning}
 
+type ProblemCount struct {
+	Severity Severity
+	Count    int
+}
+
+func CountProblems(severities []Severity) ProblemCount {
+	var worst ProblemCount
+	for _, s := range severities {
+		switch {
+		case !s.isProblem():
+		case worst.Severity == 0 || s < worst.Severity:
+			worst = ProblemCount{s, 1}
+		case s == worst.Severity:
+			worst.Count++
+		}
+	}
+	return worst
+}
+
+func (m *Model) WorstProblems() ProblemCount {
+	severities := make([]Severity, len(m.Diags))
+	for i, d := range m.Diags {
+		severities[i] = d.Severity
+	}
+	return CountProblems(severities)
+}
+
 func (s Severity) Glyph() string {
 	if s == SevError {
 		return icons.UI().Errors

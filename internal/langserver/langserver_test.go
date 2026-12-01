@@ -320,3 +320,17 @@ func TestSymbolsBecomeScopesOfTheirOwnFileOnly(t *testing.T) {
 		t.Fatalf("mine %+v other %+v", mine.Scopes, other.Scopes)
 	}
 }
+
+func TestProblemsAreCountedPerFileTheServerReported(t *testing.T) {
+	s := New(".")
+	items := []lsp.Diagnostic{{Severity: 1}, {Severity: 1}, {Severity: 2}, {Severity: 4}}
+	s.Update(DiagnosticsMsg{d: lsp.Diagnostics{Path: "/p/a.ts", Items: items}}, nil, nil)
+	s.Update(DiagnosticsMsg{d: lsp.Diagnostics{Path: "/p/clean.ts"}}, nil, nil)
+	problems := s.Problems()
+	if problems["/p/a.ts"] != (editor.ProblemCount{Severity: editor.SevError, Count: 2}) {
+		t.Fatalf("a.ts %+v", problems["/p/a.ts"])
+	}
+	if _, listed := problems["/p/clean.ts"]; listed {
+		t.Fatal("a file without problems is not listed")
+	}
+}

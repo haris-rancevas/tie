@@ -6,6 +6,7 @@ import (
 	"regexp"
 
 	"ide/config"
+	"ide/internal/editor"
 
 	"os"
 	"path/filepath"
@@ -236,5 +237,26 @@ func TestRefreshShowsNewFilesAndKeepsSelection(t *testing.T) {
 	}
 	if filepath.Base(m.CurrentPath()) != "b.go" {
 		t.Fatalf("selection moved to %s", m.CurrentPath())
+	}
+}
+
+func TestFilesWithProblemsShowTheCountAndColourTheirFolders(t *testing.T) {
+	dir := fixture(t)
+	m := New(dir, false, config.Default().Keymap.Tree)
+	m.SetSize(30, 10)
+	plainFolder := m.row(0, false)
+	m.SetGitStatuses(map[string]git.FileStatus{filepath.Join(dir, "b.go"): git.Modified})
+	m.SetProblems(map[string]editor.ProblemCount{
+		filepath.Join(dir, "b.go"):           {Severity: editor.SevError, Count: 2},
+		filepath.Join(dir, "src", "main.go"): {Severity: editor.SevWarning, Count: 1},
+	})
+	if row := strings.TrimRight(ansi.Strip(m.row(2, false)), " "); !strings.HasSuffix(row, " 2 M") {
+		t.Fatalf("b.go row %q should end with its error count then the git badge", row)
+	}
+	if m.row(0, false) == plainFolder {
+		t.Fatal("a folder holding a file with problems should be coloured")
+	}
+	if strings.Contains(ansi.Strip(m.row(0, false)), "1") {
+		t.Fatal("folders show colour only, no count")
 	}
 }

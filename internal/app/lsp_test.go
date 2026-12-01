@@ -72,6 +72,9 @@ func TestLSPWithGopls(t *testing.T) {
 	if !strings.Contains(ansi.Strip(m.View()), "●") {
 		t.Fatal("no diagnostic marker in view")
 	}
+	if row := treeRow(m, "main.go"); !strings.HasSuffix(strings.TrimSpace(row), "main.go 1") && !strings.Contains(row, " 1 ") {
+		t.Fatalf("tree row should count main.go's error: %q", row)
+	}
 	if footer := statusLine(m); !strings.Contains(footer, "LSP ●") || strings.Contains(footer, "gopls") {
 		t.Fatalf("footer names the server before it is asked: %q", footer)
 	}
@@ -176,4 +179,13 @@ func TestClickingAFailedServerExplainsWhyAndOffersARetry(t *testing.T) {
 	if cmd == nil || m.confirm != nil {
 		t.Fatal("y should close the dialog and start the server again")
 	}
+}
+
+func treeRow(m *Model, name string) string {
+	for _, line := range screenLines(m) {
+		if sidebar, _, split := strings.Cut(line, "│"); split && strings.Contains(sidebar, name) {
+			return sidebar
+		}
+	}
+	return ""
 }

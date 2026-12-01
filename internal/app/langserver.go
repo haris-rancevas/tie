@@ -15,6 +15,9 @@ import (
 
 func (m *Model) updateLSP(msg tea.Msg) tea.Cmd {
 	cmd, effect, _ := m.lsp.Update(msg, m.tabs.Editors, m.activeEditor())
+	if _, diagnostics := msg.(langserver.DiagnosticsMsg); diagnostics {
+		m.tree.SetProblems(m.lsp.Problems())
+	}
 	return tea.Batch(cmd, m.applyLSPEffect(effect))
 }
 
