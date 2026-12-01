@@ -148,6 +148,12 @@ func (v *Viewer) Close() {
 	if v.video != nil {
 		v.video.stop()
 	}
+	if store, ok := v.renderer.(imageStore); ok {
+		for _, frame := range v.frames {
+			store.forget(frame.Image)
+		}
+	}
+	v.frames, v.cache = nil, rendered{frame: -1}
 }
 
 func (v *Viewer) View(width, height int) string {

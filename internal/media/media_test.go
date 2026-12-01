@@ -240,3 +240,68 @@ func TestQualitySetsHowLargeMediaIsKept(t *testing.T) {
 		}
 	}
 }
+
+func TestForgettingAFileDropsItsDecodedFramesAndImageFiles(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "still.png")
+	out, _ := os.Create(path)
+	png.Encode(out, image.NewRGBA(image.Rect(0, 0, 8, 8)))
+	out.Close()
+	frames, err := Load(path)
+	if err != nil || len(frames) == 0 {
+		t.Fatalf("load: %v", err)
+	}
+	k := newKitty()
+	k.Lines(frames[0].Image, 4, 2, 1)
+	file := k.files[frames[0].Image].path
+	Forget(path, k)
+	remaining := 0
+	decoded.Range(func(key, _ any) bool {
+		if strings.HasPrefix(key.(string), path) {
+			remaining++
+		}
+		return true
+	})
+	if _, err := os.Stat(file); remaining != 0 || err == nil || len(k.files) != 0 {
+		t.Fatalf("cached entries %d, image file kept %v, stored %d", remaining, err == nil, len(k.files))
+	}
+}
+
+func TestCleanupRemovesTheImageFilesThisRunWrote(t *testing.T) {
+	k := newKitty()
+	k.Lines(image.NewRGBA(image.Rect(0, 0, 4, 4)), 2, 1, 1)
+	var file string
+	for _, stored := range k.files {
+		file = stored.path
+	}
+	k.Cleanup()
+	if _, err := os.Stat(file); err == nil {
+		t.Fatal("image file should be removed")
+	}
+}
+
+func TestAnimationsAreNotCachedSoClosingFreesThem(t *testing.T) {
+	path := writeGIF(t)
+	if _, err := Load(path); err != nil {
+		t.Fatal(err)
+	}
+	decoded.Range(func(key, _ any) bool {
+		if strings.HasPrefix(key.(string), path+"|") {
+			t.Fatalf("animation frames cached under %q", key)
+		}
+		return true
+	})
+}
+
+func TestClosingAViewerReleasesTheImagesItShowed(t *testing.T) {
+	k := newKitty()
+	v, load := Open(writeGIF(t), k, 20, 10)
+	v.Update(load())
+	v.View(20, 10)
+	if len(k.files) == 0 {
+		t.Fatal("viewing should have sent an image")
+	}
+	v.Close()
+	if len(k.files) != 0 {
+		t.Fatalf("%d images still stored after close", len(k.files))
+	}
+}

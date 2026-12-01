@@ -11,6 +11,7 @@ import (
 	"tie/internal/editor"
 	"tie/internal/langserver"
 	"tie/internal/lsp"
+	"tie/internal/media"
 )
 
 func (m *Model) updateLSP(msg tea.Msg) tea.Cmd {
@@ -127,4 +128,5 @@ func (m *Model) clearHover() { m.lsp.ClearHover() }
 func (m *Model) Close() {
 	m.lsp.Close()
 	m.watcher.Close()
+	media.Cleanup()
 }

@@ -77,3 +77,30 @@ func (k *kittyPlaceholders) write(img image.Image) (stored, error) {
 }
 
 var fastPNG = png.Encoder{CompressionLevel: png.BestSpeed}
+
+func (k *kittyPlaceholders) forget(img image.Image) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if file, ok := k.files[img]; ok {
+		os.Remove(file.path)
+		delete(k.files, img)
+	}
+}
+
+func (k *kittyPlaceholders) Cleanup() {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	for img, file := range k.files {
+		os.Remove(file.path)
+		delete(k.files, img)
+	}
+}
+
+type cleaner interface{ Cleanup() }
+
+// Cleanup removes the image files this run wrote for the terminal.
+func Cleanup() {
+	if renderer, ok := DefaultRenderer().(cleaner); ok {
+		renderer.Cleanup()
+	}
+}

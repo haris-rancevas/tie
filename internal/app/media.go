@@ -44,5 +44,6 @@ func (m *Model) forget(e *editor.Model) {
 	if v := m.viewers[e]; v != nil {
 		v.Close()
 		delete(m.viewers, e)
+		media.Forget(e.Path, media.DefaultRenderer())
 	}
 }

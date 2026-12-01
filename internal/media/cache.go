@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"os"
+	"runtime/debug"
 	"strings"
 	"sync"
 
@@ -41,4 +42,22 @@ func shrink(img image.Image, scaler draw.Scaler, side int) image.Image {
 	small := image.NewRGBA(image.Rect(0, 0, max(1, w*side/longest), max(1, h*side/longest)))
 	scaler.Scale(small, small.Bounds(), img, img.Bounds(), draw.Src, nil)
 	return small
+}
+
+type imageStore interface{ forget(image.Image) }
+
+// Forget drops a file's decoded frames, and the image files sent for them, once nothing shows it.
+func Forget(path string, renderer Renderer) {
+	decoded.Range(func(key, frames any) bool {
+		if strings.HasPrefix(key.(string), path+"|") || strings.HasPrefix(key.(string), path+firstFrameKey+"|") {
+			decoded.Delete(key)
+			if store, ok := renderer.(imageStore); ok {
+				for _, frame := range frames.([]Frame) {
+					store.forget(frame.Image)
+				}
+			}
+		}
+		return true
+	})
+	debug.FreeOSMemory()
 }

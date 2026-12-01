@@ -39,6 +39,10 @@ func Load(path string) ([]Frame, error) {
 	if !ok {
 		return nil, fmt.Errorf("%s is not an image", path)
 	}
+	// Animations can take a gigabyte; the viewer owns their frames, so they go when it closes.
+	if KindOf(path) == Animation {
+		return decode(path, Quality())
+	}
 	return cached(path, decode)
 }
 
@@ -91,9 +95,12 @@ func composite(animation *gif.GIF, side int) []Frame {
 	canvas := image.NewRGBA(bounds)
 	frames := make([]Frame, len(animation.Image))
 	for i, paletted := range animation.Image {
-		before := snapshot(canvas)
+		var before *image.RGBA
+		if i < len(animation.Disposal) && animation.Disposal[i] == gif.DisposalPrevious {
+			before = snapshot(canvas)
+		}
 		draw.Draw(canvas, paletted.Bounds(), paletted, paletted.Bounds().Min, draw.Over)
-		frames[i] = Frame{Image: shrink(snapshot(canvas), draw.NearestNeighbor, side), Delay: gifDelay(animation.Delay[i])}
+		frames[i] = Frame{Image: shrunkCopy(canvas, side), Delay: gifDelay(animation.Delay[i])}
 		dispose(canvas, before, paletted.Bounds(), animation.Disposal, i)
 	}
 	return frames
@@ -109,6 +116,14 @@ func dispose(canvas, before *image.RGBA, area image.Rectangle, disposal []byte, 
 	case gif.DisposalPrevious:
 		draw.Draw(canvas, canvas.Bounds(), before, image.Point{}, draw.Src)
 	}
+}
+
+// The canvas keeps changing, so a frame that needs no shrinking still has to be copied.
+func shrunkCopy(canvas *image.RGBA, side int) image.Image {
+	if max(canvas.Bounds().Dx(), canvas.Bounds().Dy()) > side {
+		return shrink(canvas, draw.NearestNeighbor, side)
+	}
+	return snapshot(canvas)
 }
 
 func snapshot(canvas *image.RGBA) *image.RGBA {
