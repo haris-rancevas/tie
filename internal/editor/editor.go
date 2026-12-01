@@ -447,7 +447,26 @@ func (m *Model) inlineDiag(vr visualRow, used int) (string, Severity) {
 		return "", 0
 	}
 	firstLine, _, _ := strings.Cut(d.Message, "\n")
-	return ansi.Truncate(strings.Repeat(" ", inlineDiagGap)+icons.UI().Problem+" "+firstLine, max(0, m.textWidth()-used), "…"), d.Severity
+	more := ""
+	if others := m.problemsOnRow(vr.row) - 1; others > 0 {
+		more = fmt.Sprintf(" +%d", others)
+	}
+	room := max(0, m.textWidth()-used-lipgloss.Width(more))
+	message := ansi.Truncate(strings.Repeat(" ", inlineDiagGap)+icons.UI().Problem+" "+firstLine, room, "…")
+	if message == "" {
+		return "", 0
+	}
+	return message + more, d.Severity
+}
+
+func (m *Model) problemsOnRow(row int) int {
+	count := 0
+	for _, d := range m.Diags {
+		if d.Row == row && d.Severity.isProblem() {
+			count++
+		}
+	}
+	return count
 }
 
 type screenCell struct {

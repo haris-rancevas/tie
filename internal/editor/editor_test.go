@@ -468,3 +468,18 @@ func TestProblemMessageTrailsItsLineAndFitsTheWidth(t *testing.T) {
 		t.Fatalf("hints stay quiet: %q", lines[1])
 	}
 }
+
+func TestLineWithSeveralProblemsSaysHowManyMore(t *testing.T) {
+	m := New("x.ts", "export function creat eApp(db) {\n", config.Default().ResolvedSettings(), nil)
+	m.SetSize(80, 2)
+	m.Diags = []Diag{
+		{Row: 0, Start: 16, End: 21, Severity: SevError, Message: "'(' expected."},
+		{Row: 0, Start: 22, End: 26, Severity: SevError, Message: "Cannot find name 'eApp'."},
+		{Row: 0, Start: 27, End: 29, Severity: SevError, Message: "Cannot find name 'db'."},
+		{Row: 0, Start: 0, End: 6, Severity: SevHint, Message: "unused"},
+	}
+	row := strings.Split(ansi.Strip(m.View(false)), "\n")[0]
+	if !strings.Contains(row, icons.UI().Problem+" '(' expected. +2") {
+		t.Fatalf("row %q", row)
+	}
+}
