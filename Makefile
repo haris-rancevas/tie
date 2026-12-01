@@ -11,8 +11,9 @@ fonts:
 	@if ls "$(FONT_DIR)"/SymbolsNerdFont*.ttf >/dev/null 2>&1; then echo "Nerd Font symbols already installed"; else \
 		mkdir -p "$(FONT_DIR)" && curl -fsSL "$(FONT_URL)" | tar -xJ -C "$(FONT_DIR)" --include='*.ttf' && echo "Installed Nerd Font symbols to $(FONT_DIR)"; fi
 
-TAPES := $(filter-out docs/tapes/shared.tape,$(wildcard docs/tapes/*.tape))
+DEMOS := $(wildcard docs/demos/*.demo)
 
 demos:
 	go build -o tie ./cmd/tie
-	for tape in $(TAPES); do perl -p docs/tapes/mouse.pl $$tape > /tmp/tie-demo.tape && vhs /tmp/tie-demo.tape; done
+	swiftc -O -o /tmp/tie-demo-drive docs/demos/drive.swift
+	for demo in $(DEMOS); do /tmp/tie-demo-drive $$demo || exit 1; done

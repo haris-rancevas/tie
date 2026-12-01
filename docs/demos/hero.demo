@@ -1,0 +1,23 @@
+output docs/media/hero.gif
+record
+sleep 0.8
+type tie .
+sleep 0.5
+key enter
+sleep 3
+click 8 8
+sleep 0.6
+click 10 13
+sleep 0.6
+click 14 14
+sleep 2
+scroll 80 20 2
+sleep 1.2
+click 36 1
+sleep 0.6
+type >syntax theme: dracula
+sleep 0.9
+click 50 5
+sleep 3
+stop
+key ctrl+q
