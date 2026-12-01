@@ -257,16 +257,16 @@ func TestFilesWithProblemsShowTheCountAndColourTheirFolders(t *testing.T) {
 		filepath.Join(dir, "b.go"):           {Errors: 2, Warnings: 1},
 		filepath.Join(dir, "src", "main.go"): {Warnings: 1},
 	})
-	if row := strings.TrimRight(ansi.Strip(m.row(2, false)), " "); !strings.HasSuffix(row, icons.UI().PillLeft+"2"+icons.UI().PillRight+icons.UI().PillLeft+"1"+icons.UI().PillRight+" M") {
+	if row := strings.TrimRight(ansi.Strip(m.row(2, false)), " "); !strings.HasSuffix(row, icons.UI().Problem+"2 "+icons.UI().Problem+"1 M") {
 		t.Fatalf("b.go row %q should end with its error and warning counts then the git badge", row)
 	}
 	row := m.row(2, false)
 	for _, part := range []string{
-		ui.Pill("2", theme.ErrorFg, lipgloss.NewStyle()),
-		ui.Pill("1", theme.WarnFg, lipgloss.NewStyle()),
+		ui.Count("2", theme.ErrorFg, lipgloss.NewStyle()),
+		ui.Count("1", theme.WarnFg, lipgloss.NewStyle()),
 	} {
 		if !strings.Contains(row, part) {
-			t.Errorf("b.go row lacks the %q pill in its own colour: %q", ansi.Strip(part), row)
+			t.Errorf("b.go row lacks the %q count in its own colour: %q", ansi.Strip(part), row)
 		}
 	}
 	if gitColor, _ := theme.GitStatus(git.Modified.String()); !strings.Contains(row, lipgloss.NewStyle().Foreground(gitColor.GetForeground()).Render("M")) {
@@ -280,7 +280,7 @@ func TestFilesWithProblemsShowTheCountAndColourTheirFolders(t *testing.T) {
 	}
 }
 
-func TestPillsOnTheSelectedRowKeepTheSelectionBehindTheirEnds(t *testing.T) {
+func TestCountsOnTheSelectedRowKeepTheSelectionBehindThem(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
 	dir := fixture(t)
@@ -288,7 +288,7 @@ func TestPillsOnTheSelectedRowKeepTheSelectionBehindTheirEnds(t *testing.T) {
 	m.SetSize(30, 10)
 	m.SetProblems(map[string]editor.ProblemCount{filepath.Join(dir, "src"): {}, filepath.Join(dir, "a.md"): {Errors: 1}})
 	m.Key("down")
-	if row := m.row(1, true); !strings.Contains(row, ui.Pill("1", theme.ErrorFg, theme.TreeSel)) {
+	if row := m.row(1, true); !strings.Contains(row, ui.Count("1", theme.ErrorFg, theme.TreeSel)) {
 		t.Fatalf("selected row %q", row)
 	}
 }

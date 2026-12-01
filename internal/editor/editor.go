@@ -80,7 +80,7 @@ func New(path, content string, settings config.Settings, keymap map[string]strin
 func (m *Model) SetSize(w, h int) { m.w, m.h = w, h }
 
 const (
-	markerWidth    = 4
+	markerWidth    = 3
 	maxMarkedCount = 9
 	markerOverflow = "9+"
 )
@@ -400,7 +400,7 @@ func (m *Model) marker(row int) string {
 	}
 	mark := SeverityStyle(d.Severity).Render(icons.UI().Problem)
 	if count := m.problemsOnRow(row); count > 0 {
-		mark = ui.Pill(countLabel(count), d.Severity.Color(), lipgloss.NewStyle())
+		mark = ui.Count(countLabel(count), d.Severity.Color(), lipgloss.NewStyle())
 	}
 	return strings.Repeat(" ", max(0, markerWidth-lipgloss.Width(mark))) + mark
 }

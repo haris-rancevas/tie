@@ -110,8 +110,6 @@ type UIIcons struct {
 	Separator  string `json:"separator"`
 	Symbol     string `json:"symbol"`
 	Problem    string `json:"problem"`
-	PillLeft   string `json:"pillLeft"`
-	PillRight  string `json:"pillRight"`
 	Ahead      string `json:"ahead"`
 	Behind     string `json:"behind"`
 	Changed    string `json:"changed"`

@@ -73,7 +73,7 @@ func TestLSPWithGopls(t *testing.T) {
 	if !strings.Contains(ansi.Strip(m.View()), "●") {
 		t.Fatal("no diagnostic marker in view")
 	}
-	if row := treeRow(m, "main.go"); !strings.Contains(row, icons.UI().PillLeft+"1"+icons.UI().PillRight) {
+	if row := treeRow(m, "main.go"); !strings.Contains(row, icons.UI().Problem+"1") {
 		t.Fatalf("tree row should count main.go's error: %q", row)
 	}
 	if footer := statusLine(m); !strings.Contains(footer, "LSP ●") || strings.Contains(footer, "gopls") {

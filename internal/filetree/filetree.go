@@ -266,16 +266,16 @@ func (m *Model) problemColor(n Node, name lipgloss.Style) lipgloss.Style {
 }
 
 func (m *Model) badges(n Node, row lipgloss.Style, gitBadge string) string {
-	var pills strings.Builder
+	var parts []string
 	for _, severity := range editor.Problems {
 		if count := m.problems[n.Path].Of(severity); count > 0 {
-			pills.WriteString(ui.Pill(fmt.Sprint(count), severity.Color(), row))
+			parts = append(parts, ui.Count(fmt.Sprint(count), severity.Color(), row))
 		}
 	}
-	if pills.Len() > 0 && gitBadge != "" {
-		pills.WriteString(row.Render(" "))
+	if gitBadge != "" {
+		parts = append(parts, gitBadge)
 	}
-	return pills.String() + gitBadge
+	return strings.Join(parts, row.Render(" "))
 }
 
 func (m *Model) SetProblems(problems map[string]editor.ProblemCount) {

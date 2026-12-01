@@ -227,7 +227,7 @@ func TestDiagnosticsMarkGutterAndUnderline(t *testing.T) {
 	plain := ansi.Strip(m.View(false))
 	m.Diags = []Diag{{Row: 1, Start: 0, End: 3, Severity: SevError, Message: "boom"}}
 	v := m.View(false)
-	if !strings.Contains(ansi.Strip(v), icons.UI().PillLeft+"1"+icons.UI().PillRight+" 2") {
+	if !strings.Contains(ansi.Strip(v), icons.UI().Problem+"1"+" 2") {
 		t.Fatalf("gutter marker missing:\n%s", ansi.Strip(v))
 	}
 	if !strings.Contains(v, "\x1b[4") && !strings.Contains(v, ";4m") && !strings.Contains(v, ";4;") {
@@ -489,7 +489,7 @@ func TestProblemsAreMarkedInTheGutterWithoutTheirMessage(t *testing.T) {
 	m.SetSize(60, 2)
 	m.Diags = []Diag{{Row: 0, Start: 4, End: 6, Severity: SevWarning, Message: "unused variable"}}
 	row := strings.Split(ansi.Strip(m.View(false)), "\n")[0]
-	if !strings.Contains(row, icons.UI().PillLeft+"1"+icons.UI().PillRight) || strings.Contains(row, "unused") {
+	if !strings.Contains(row, icons.UI().Problem+"1") || strings.Contains(row, "unused") {
 		t.Fatalf("row %q", row)
 	}
 }
@@ -516,7 +516,7 @@ func TestWordBeforeCursorIsWhatCompletionReplaces(t *testing.T) {
 	}
 }
 
-func TestGutterShowsEachProblemLineAsAPillWithItsCount(t *testing.T) {
+func TestGutterShowsEachProblemLineWithADotAndItsCount(t *testing.T) {
 	m := New("x.go", strings.Repeat("x\n", 11), config.Default().ResolvedSettings(), nil)
 	m.SetSize(40, 12)
 	many := make([]Diag, 12)
@@ -528,7 +528,7 @@ func TestGutterShowsEachProblemLineAsAPillWithItsCount(t *testing.T) {
 		{Row: 1, Severity: SevError}, {Row: 1, Severity: SevWarning}, {Row: 1, Severity: SevWarning}, {Row: 1, Severity: SevHint},
 		{Row: 2, Severity: SevHint},
 	}, many...)
-	pill := func(label string) string { return icons.UI().PillLeft + label + icons.UI().PillRight }
+	pill := func(label string) string { return icons.UI().Problem + label }
 	lines := strings.Split(ansi.Strip(m.View(false)), "\n")
 	for row, want := range map[int]string{0: pill("1") + "  1 ", 1: pill("3") + "  2 ", 2: icons.UI().Problem + "  3 ", 9: pill("9+") + " 10 "} {
 		if !strings.Contains(lines[row], want) {

@@ -12,7 +12,7 @@ var (
 	Bg, PanelBg, Border, Fg, Muted, Accent lipgloss.Color
 	Success, ModalBorder                   lipgloss.Color
 	SelBg, MatchBg, CursorRow, HoverBg     lipgloss.Color
-	ErrorFg, WarnFg, DarkText              lipgloss.Color
+	ErrorFg, WarnFg                        lipgloss.Color
 	Gutter, GutterActive                   lipgloss.Style
 	TreeSel, TreeHover                     lipgloss.Style
 	TabBar, Tab, TabActive, TabHover       lipgloss.Style
@@ -30,9 +30,7 @@ func Apply(t config.Theme) {
 	Success, ModalBorder = orAccent(t.Success), orAccent(t.ModalBorder)
 	SelBg, MatchBg, CursorRow = lipgloss.Color(t.Selection), lipgloss.Color(t.SearchMatch), lipgloss.Color(t.CursorLine)
 	ErrorFg, WarnFg = lipgloss.Color(t.Error), lipgloss.Color(t.Warning)
-	bright, statusBg := lipgloss.Color(t.BrightText), lipgloss.Color(t.StatusBar)
-	DarkText = lipgloss.Color(t.DarkText)
-	dark := DarkText
+	bright, dark, statusBg := lipgloss.Color(t.BrightText), lipgloss.Color(t.DarkText), lipgloss.Color(t.StatusBar)
 
 	Gutter = lipgloss.NewStyle().Foreground(Muted)
 	GutterActive = lipgloss.NewStyle().Foreground(Fg)
