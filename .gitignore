@@ -6,3 +6,4 @@ coverage.out
 target/
 /examples/
 /tools/
+/dist/
