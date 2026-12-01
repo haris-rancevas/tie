@@ -305,7 +305,7 @@ func TestSymbolsBecomeScopesOfTheirOwnFileOnly(t *testing.T) {
 	mine := editor.New("/p/a.go", "x\n", config.Default().ResolvedSettings(), nil)
 	other := editor.New("/p/b.go", "x\n", config.Default().ResolvedSettings(), nil)
 	symbols := []lsp.Symbol{{Name: "main", Kind: "function", Span: lsp.Range{Start: lsp.Position{Line: 2}, End: lsp.Position{Line: 9}}}}
-	applyScopes([]*editor.Model{mine, other}, SymbolsMsg{"/p/a.go", symbols})
+	New(".").Update(SymbolsMsg{"/p/a.go", symbols}, []*editor.Model{mine, other}, mine)
 	if len(mine.Scopes) != 1 || mine.Scopes[0] != (editor.Scope{Name: "main", Kind: "function", FirstRow: 2, LastRow: 9}) || len(other.Scopes) != 0 {
 		t.Fatalf("mine %+v other %+v", mine.Scopes, other.Scopes)
 	}
