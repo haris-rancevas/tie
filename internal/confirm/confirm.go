@@ -41,6 +41,9 @@ func (d *Dialog) Place(screenW, screenH int) {
 func (d *Dialog) Position() (x, y int) { return d.x, d.y }
 
 func (d *Dialog) Key(msg tea.KeyMsg) (action string, done bool) {
+	if len(d.choices) == 0 {
+		return "", false
+	}
 	switch msg.String() {
 	case yesKey, "enter":
 		return d.choices[0].Action, true

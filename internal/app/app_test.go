@@ -1,10 +1,12 @@
 package app
 
 import (
+	"errors"
 	"os/exec"
 	"slices"
 	"tie/config"
 	"tie/internal/icons"
+	"tie/internal/update"
 	"tie/internal/watch"
 
 	"fmt"
@@ -676,5 +678,29 @@ func TestComingBackToTieRefreshesGit(t *testing.T) {
 	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(gitStatusMsg); return ok })
 	if m.gitChanged != 1 {
 		t.Fatalf("changed files %d after regaining focus", m.gitChanged)
+	}
+}
+
+func TestUpdateDialogShowsInstallingUntilTheInstallFinishes(t *testing.T) {
+	for _, finished := range []tea.Msg{update.InstalledMsg{Version: "v9.0.0"}, update.FailedMsg{Err: errors.New("offline")}} {
+		m, _, _ := setup(t)
+		m.Update(update.AvailableMsg{Release: update.Release{Version: "v9.0.0"}})
+		if m.confirm == nil {
+			t.Fatal("an available update should be offered")
+		}
+		m.Update(key(tea.KeyEnter))
+		if m.confirm == nil || !strings.Contains(ansi.Strip(m.View()), "Installing tie v9.0.0") {
+			t.Fatalf("the dialog should stay open while installing:\n%s", ansi.Strip(m.View()))
+		}
+		for _, k := range []tea.KeyType{tea.KeyEnter, tea.KeyEsc} {
+			m.Update(key(k))
+		}
+		if m.confirm == nil {
+			t.Fatal("keys must not close the dialog mid-install")
+		}
+		m.Update(finished)
+		if m.confirm != nil {
+			t.Fatalf("the dialog should close once %T arrives", finished)
+		}
 	}
 }

@@ -94,6 +94,7 @@ type Model struct {
 	version              string
 	pendingUpdate        *update.AvailableMsg
 	chosenUpdate         *update.AvailableMsg
+	installingUpdate     bool
 	confirm              *confirm.Dialog
 	completion           *completion.Model
 	completionStart      buffer.Pos

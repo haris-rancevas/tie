@@ -11,6 +11,7 @@ import (
 
 const (
 	updateQuestion     = "tie %s is available. Update now?"
+	installingTitle    = "Installing tie %s…"
 	updateDetail       = "The new version starts the next time you open tie."
 	updatedNotice      = "Updated to %s. Restart tie to use it."
 	updateFailedNotice = "Update failed: %v"
@@ -31,6 +32,8 @@ func (m *Model) installUpdate() tea.Cmd {
 	if chosen == nil {
 		return nil
 	}
+	m.confirm, m.installingUpdate = confirm.New(fmt.Sprintf(installingTitle, chosen.Release.Version), updateDetail, nil), true
+	m.confirm.Place(m.w, m.h)
 	return chosen.Install()
 }
 
@@ -49,7 +52,15 @@ func (m *Model) gotUpdate(msg tea.Msg) {
 		m.pendingUpdate = &msg
 	case update.InstalledMsg:
 		m.status = fmt.Sprintf(updatedNotice, msg.Version)
+		m.finishInstalling()
 	case update.FailedMsg:
 		m.status = fmt.Sprintf(updateFailedNotice, msg.Err)
+		m.finishInstalling()
+	}
+}
+
+func (m *Model) finishInstalling() {
+	if m.installingUpdate {
+		m.confirm, m.installingUpdate = nil, false
 	}
 }
