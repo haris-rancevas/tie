@@ -46,15 +46,26 @@ func (s *sections) flush() {
 func splitImages(source, from string, width int) []section {
 	var s sections
 	inFence, inPicture, pictureShown := false, false, false
-	for _, line := range strings.Split(source, "\n") {
+	lines := strings.Split(source, "\n")
+	for i := 0; i < len(lines); i++ {
+		line := lines[i]
 		inFence = inFence != fenceLine.MatchString(line)
+		if !inFence && (centeredStart.MatchString(line) || tableStart.MatchString(line)) {
+			end := i
+			for end < len(lines)-1 && !strings.Contains(strings.ToLower(lines[end]), blockEnd(line)) {
+				end++
+			}
+			s.addImage(layoutBlock(strings.Join(lines[i:end+1], "\n"), from, width))
+			i = end
+			continue
+		}
 		if strings.Contains(line, "<picture") {
 			inPicture, pictureShown = true, false
 		}
 		if inPicture && pictureShown && htmlImage.MatchString(line) {
 			continue
 		}
-		if target, found := imageTarget(line, inPicture, pictureShown); found && !inFence {
+		if target, found := imageTarget(line, inPicture); found && !inFence {
 			if picture, ok := imageFile(target, from, width); ok {
 				s.addImage(picture)
 				pictureShown = inPicture
@@ -69,7 +80,7 @@ func splitImages(source, from string, width int) []section {
 }
 
 // The preview is dark, so a <picture> shows its dark-scheme <source> and skips the fallback <img>.
-func imageTarget(line string, inPicture, pictureShown bool) (string, bool) {
+func imageTarget(line string, inPicture bool) (string, bool) {
 	if match := imageLine.FindStringSubmatch(line); match != nil {
 		return match[1], true
 	}
@@ -116,7 +127,7 @@ func renderWithImages(source, from string, width int) []string {
 func imageStamp(source, from string) string {
 	var stamp strings.Builder
 	for _, line := range strings.Split(source, "\n") {
-		target, found := imageTarget(line, true, false)
+		target, found := imageTarget(line, true)
 		if !found || IsExternal(target) {
 			continue
 		}

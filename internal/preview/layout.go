@@ -1,0 +1,145 @@
+package preview
+
+import (
+	"html"
+	"regexp"
+	"strings"
+
+	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
+)
+
+const columnGap = 2
+
+var (
+	markdownLink  = regexp.MustCompile(`(!?)\[([^\]]*)\]\([^)]*\)`)
+	centeredStart = regexp.MustCompile(`(?i)^\s*<p\b[^>]*\balign="center"`)
+	tableStart    = regexp.MustCompile(`(?i)^\s*<table\b`)
+	tableRow      = regexp.MustCompile(`(?is)<tr\b[^>]*>(.*?)</tr>`)
+	tableCell     = regexp.MustCompile(`(?is)<t[dh]\b[^>]*>(.*?)</t[dh]>`)
+	anyTag        = regexp.MustCompile(`<(/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>`)
+	htmlImageTag  = regexp.MustCompile(`(?i)<img\b[^>]*\bsrc="([^"]+)"[^>]*>`)
+	htmlLink      = regexp.MustCompile(`(?is)<a\b[^>]*\bhref="([^"]*)"[^>]*>(.*?)</a>`)
+)
+
+var htmlToMarkdownRules = []struct {
+	pattern *regexp.Regexp
+	with    string
+}{
+	{regexp.MustCompile(`(?is)<h([1-6])\b[^>]*>(.*?)</h[1-6]>`), "\n\n### $2\n\n"},
+	{regexp.MustCompile(`(?is)<p\b[^>]*>(.*?)</p>`), "\n\n$1\n\n"},
+	{regexp.MustCompile(`(?i)<br\s*/?>`), "  \n"},
+	{regexp.MustCompile(`(?is)<kbd>(.*?)</kbd>`), "`$1`"},
+	{regexp.MustCompile(`(?is)<(?:b|strong)>(.*?)</(?:b|strong)>`), "**$1**"},
+	{regexp.MustCompile(`(?is)<(?:i|em)>(.*?)</(?:i|em)>`), "*$1*"},
+}
+
+// Glamour prints a link's text and then its address; an anchor-only address is left out,
+// and clicks find links by their text, so the real addresses stay in findLinks.
+func hideLinkTargets(source string) string {
+	lines := strings.Split(source, "\n")
+	inFence := false
+	for i, line := range lines {
+		inFence = inFence != fenceLine.MatchString(line)
+		if inFence || fenceLine.MatchString(line) {
+			continue
+		}
+		lines[i] = markdownLink.ReplaceAllStringFunc(line, func(link string) string {
+			parts := markdownLink.FindStringSubmatch(link)
+			if parts[1] == "!" {
+				return link
+			}
+			return "[" + parts[2] + "](#)"
+		})
+	}
+	return strings.Join(lines, "\n")
+}
+
+func htmlToMarkdown(fragment string) string {
+	fragment = htmlImageTag.ReplaceAllStringFunc(fragment, func(tag string) string {
+		if IsExternal(htmlImageTag.FindStringSubmatch(tag)[1]) {
+			return ""
+		}
+		return "\n\n" + tag + "\n\n"
+	})
+	fragment = htmlLink.ReplaceAllStringFunc(fragment, func(tag string) string {
+		parts := htmlLink.FindStringSubmatch(tag)
+		if strings.TrimSpace(anyTag.ReplaceAllString(parts[2], "")) == "" {
+			return parts[2]
+		}
+		return "[" + parts[2] + "](" + parts[1] + ")"
+	})
+	for _, rule := range htmlToMarkdownRules {
+		fragment = rule.pattern.ReplaceAllString(fragment, rule.with)
+	}
+	fragment = anyTag.ReplaceAllStringFunc(fragment, func(tag string) string {
+		switch strings.ToLower(anyTag.FindStringSubmatch(tag)[2]) {
+		case "img", "picture", "source":
+			return tag
+		}
+		return ""
+	})
+	return html.UnescapeString(fragment)
+}
+
+func blockEnd(start string) string {
+	if tableStart.MatchString(start) {
+		return "</table>"
+	}
+	return "</p>"
+}
+
+func layoutBlock(block, from string, width int) []string {
+	if tableStart.MatchString(block) {
+		return htmlTable(block, from, width)
+	}
+	return centered(renderWithImages(htmlToMarkdown(block), from, width), width)
+}
+
+func centered(lines []string, width int) []string {
+	out := make([]string, len(lines))
+	for i, line := range lines {
+		text := ansi.Strip(line)
+		left := len(text) - len(strings.TrimLeft(text, " "))
+		used := lipgloss.Width(strings.TrimRight(text, " ")) - left
+		if used <= 0 {
+			continue
+		}
+		out[i] = strings.Repeat(" ", max(0, (width-used)/2)) + ansi.Cut(line, left, left+used)
+	}
+	return out
+}
+
+func htmlTable(block, from string, width int) []string {
+	var out []string
+	for _, row := range tableRow.FindAllStringSubmatch(block, -1) {
+		cells := tableCell.FindAllStringSubmatch(row[1], -1)
+		if len(cells) == 0 {
+			continue
+		}
+		cellWidth := (width - columnGap*(len(cells)-1)) / len(cells)
+		rendered := make([][]string, len(cells))
+		tallest := 0
+		for i, cell := range cells {
+			rendered[i] = renderWithImages(htmlToMarkdown(cell[1]), from, cellWidth)
+			tallest = max(tallest, len(rendered[i]))
+		}
+		for r := range tallest {
+			var line strings.Builder
+			for i, cell := range rendered {
+				part := ""
+				if r < len(cell) {
+					part = ansi.Truncate(cell[r], cellWidth, "")
+				}
+				line.WriteString(part)
+				line.WriteString(strings.Repeat(" ", max(0, cellWidth-lipgloss.Width(part))))
+				if i < len(rendered)-1 {
+					line.WriteString(strings.Repeat(" ", columnGap))
+				}
+			}
+			out = append(out, line.String())
+		}
+		out = append(out, "")
+	}
+	return out
+}

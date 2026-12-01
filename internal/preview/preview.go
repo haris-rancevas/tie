@@ -66,7 +66,7 @@ func markdownLines(source string, width int) []string {
 	text := source
 	renderer, err := glamour.NewTermRenderer(glamour.WithStyles(style()), glamour.WithWordWrap(width-wrapMargin), glamour.WithColorProfile(lipgloss.ColorProfile()))
 	if err == nil {
-		text, err = renderer.Render(source)
+		text, err = renderer.Render(hideLinkTargets(source))
 	}
 	if err != nil {
 		text = source

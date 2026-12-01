@@ -23,6 +23,11 @@ func findLinks(source string) []link {
 	for _, m := range inlineLink.FindAllStringSubmatch(source, -1) {
 		links = append(links, link{m[1], m[2]})
 	}
+	for _, m := range htmlLink.FindAllStringSubmatch(source, -1) {
+		if text := strings.TrimSpace(anyTag.ReplaceAllString(m[2], "")); text != "" {
+			links = append(links, link{text, m[1]})
+		}
+	}
 	for _, pattern := range []*regexp.Regexp{autoLink, bareLink} {
 		for _, m := range pattern.FindAllStringSubmatch(source, -1) {
 			links = append(links, link{m[1], m[1]})

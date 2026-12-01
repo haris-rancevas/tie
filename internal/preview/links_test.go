@@ -90,7 +90,16 @@ func TestHTMLImagesRenderAndPicturesShowTheirDarkVariant(t *testing.T) {
 		}
 	}
 	dark, _ := imageAt("![d](dark.png)", from, 60)
-	if len(images) != 2 || len(images[0]) != len(dark) {
+	drawn := func(lines []string) int {
+		count := 0
+		for _, line := range lines {
+			if strings.TrimSpace(line) != "" {
+				count++
+			}
+		}
+		return count
+	}
+	if len(images) != 2 || drawn(images[0]) != drawn(dark) {
 		t.Fatalf("want the dark logo and the local shot, got %d images (first %d lines, dark is %d)", len(images), len(images[0]), len(dark))
 	}
 	for _, part := range splitImages(source, from, 60) {
