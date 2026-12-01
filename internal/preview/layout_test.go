@@ -192,3 +192,16 @@ func TestCodeBoxHasNoBlankPaddingLines(t *testing.T) {
 		}
 	}
 }
+
+func TestGitHubAlertsRenderAsTitledBlocks(t *testing.T) {
+	lines := plain(renderWithImages("Before.\n\n> [!WARNING]\n> Careful **now**.\n\nAfter.\n", "README.md", 60))
+	text := strings.Join(lines, "\n")
+	if strings.Contains(text, "[!WARNING]") || !strings.Contains(text, "Warning") || !strings.Contains(text, "Careful now") {
+		t.Fatalf("alert should show a title and its text:\n%s", text)
+	}
+	for _, line := range lines {
+		if strings.Contains(line, "Careful now") && !strings.Contains(line, "▎") {
+			t.Fatalf("alert text should sit beside the alert bar: %q", line)
+		}
+	}
+}

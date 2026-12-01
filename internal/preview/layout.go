@@ -25,6 +25,8 @@ var (
 	tableCell     = regexp.MustCompile(`(?is)<t[dh]\b[^>]*>(.*?)</t[dh]>`)
 	anyTag        = regexp.MustCompile(`<(/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>`)
 	htmlImageTag  = regexp.MustCompile(`(?i)<img\b[^>]*\bsrc="([^"]+)"[^>]*>`)
+	alertStart    = regexp.MustCompile(`(?i)^\s*>\s*\[!(note|tip|important|warning|caution)\]\s*$`)
+	quoteLine     = regexp.MustCompile(`^\s*>`)
 	htmlLink      = regexp.MustCompile(`(?is)<a\b[^>]*\bhref="([^"]*)"[^>]*>(.*?)</a>`)
 )
 
@@ -248,4 +250,22 @@ func trimIndent(lines []string) []string {
 		out[i] = ansi.Cut(line, max(0, indent), lipgloss.Width(line))
 	}
 	return out
+}
+
+var alertColors = map[string]string{"note": "#4493f8", "tip": "#3fb950", "important": "#ab7df8", "warning": "#d29922", "caution": "#f85149"}
+
+func alertBlock(lines []string, width int) []string {
+	kind := strings.ToLower(alertStart.FindStringSubmatch(lines[0])[1])
+	var body []string
+	for _, line := range lines[1:] {
+		body = append(body, strings.TrimPrefix(quoteLine.ReplaceAllString(line, ""), " "))
+	}
+	color := lipgloss.NewStyle().Foreground(lipgloss.Color(alertColors[kind]))
+	margin, bar := strings.Repeat(" ", glamourMargin), color.Render("▎")
+	title := strings.ToUpper(kind[:1]) + kind[1:]
+	out := []string{margin + bar + " " + color.Bold(true).Render(icons.UI().Alerts[kind]+" "+title)}
+	for _, line := range trimIndent(markdownLines(strings.Join(body, "\n"), width-2)) {
+		out = append(out, margin+bar+" "+line)
+	}
+	return append(out, "")
 }
