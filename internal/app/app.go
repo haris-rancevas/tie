@@ -311,7 +311,7 @@ func (m *Model) OpenOnStart(path string) {
 }
 
 func (m *Model) Init() tea.Cmd {
-	return tea.Batch(m.startup, m.refreshGit(), m.scheduleGitRefresh(), m.watcher.Wait(), m.checkForUpdate())
+	return tea.Batch(m.startup, m.refreshGit(), m.watcher.Wait(), m.checkForUpdate())
 }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -356,8 +356,8 @@ func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 		m.tree.Refresh()
 		m.reloadChangedFiles()
 		return tea.Batch(m.refreshGit(), m.watcher.Wait())
-	case gitTickMsg:
-		return tea.Batch(m.refreshGit(), m.scheduleGitRefresh())
+	case tea.FocusMsg:
+		return m.refreshGit()
 	case diffMsg:
 		m.gotDiff(msg)
 	case update.AvailableMsg, update.InstalledMsg, update.FailedMsg:

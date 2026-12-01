@@ -87,7 +87,7 @@ func TestSchemaCoversEverySettingKey(t *testing.T) {
 			known[item.Key] = true
 		}
 	}
-	for _, key := range []string{"tabWidth", "syntaxTheme", "hoverDelayMs", "multiClickMs", "showHiddenFiles", "maxFileBytes", "sidebarWidth", "gitRefreshMs"} {
+	for _, key := range []string{"tabWidth", "syntaxTheme", "hoverDelayMs", "multiClickMs", "showHiddenFiles", "maxFileBytes", "sidebarWidth"} {
 		if !known[key] {
 			t.Errorf("schema has no entry for %s", key)
 		}

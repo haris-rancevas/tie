@@ -2,7 +2,6 @@ package app
 
 import (
 	"maps"
-	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -23,8 +22,7 @@ type (
 		path  string
 		lines map[int]git.LineChange
 	}
-	gitTickMsg struct{}
-	diffMsg    struct {
+	diffMsg struct {
 		path, text string
 		err        error
 	}
@@ -48,10 +46,6 @@ func refreshGitLines(e *editor.Model) tea.Cmd {
 		lines, _ := git.LineChanges(path)
 		return gitLinesMsg{path, lines}
 	}
-}
-
-func (m *Model) scheduleGitRefresh() tea.Cmd {
-	return tea.Tick(m.cfg.Settings.GitRefresh(), func(time.Time) tea.Msg { return gitTickMsg{} })
 }
 
 func (m *Model) refreshGit() tea.Cmd {

@@ -25,7 +25,6 @@ type Settings struct {
 	MaxFileBytes    int64     `json:"maxFileBytes"`
 	ShowHiddenFiles bool      `json:"showHiddenFiles"`
 	ShowIgnored     bool      `json:"showIgnoredFiles"`
-	GitRefreshMs    int       `json:"gitRefreshMs"`
 	CheckUpdates    bool      `json:"checkForUpdates"`
 	StatusBar       StatusBar `json:"statusBar"`
 }
@@ -35,8 +34,6 @@ type StatusBar struct {
 	Right []string `json:"right"`
 	Drop  []string `json:"drop"`
 }
-
-func (s Settings) GitRefresh() time.Duration { return time.Duration(s.GitRefreshMs) * time.Millisecond }
 
 func (s Settings) HoverDelay() time.Duration { return time.Duration(s.HoverDelayMs) * time.Millisecond }
 func (s Settings) MultiClick() time.Duration { return time.Duration(s.MultiClickMs) * time.Millisecond }

@@ -68,7 +68,7 @@ func TestPageShowsOnlyTheSelectedSection(t *testing.T) {
 func TestSectionListSelectsASection(t *testing.T) {
 	p := open(t)
 	sections := ansi.Strip(p.SectionsView(panelWidth, 10))
-	if !strings.Contains(sections, "Keybindings") || !strings.Contains(sections, "Git") {
+	if !strings.Contains(sections, "Keybindings") || !strings.Contains(sections, "Updates") {
 		t.Fatalf("sections:\n%s", sections)
 	}
 	p.SelectSection(len(p.schema.Categories) - 1)

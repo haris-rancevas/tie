@@ -8,7 +8,6 @@
   "multiClickMs": 400,
   "maxFileBytes": 4194304,
   "showHiddenFiles": false,
-  "gitRefreshMs": 30000,
   "statusBar": {
     "left": [
       "file",

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os/exec"
 	"slices"
 	"tie/config"
 	"tie/internal/icons"
@@ -654,5 +655,26 @@ func TestGitFolderIsWatchedSoOutsideCommitsShowUp(t *testing.T) {
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	if !slices.Contains(m.watcher.Watching(), filepath.Join(dir, ".git")) {
 		t.Fatalf("watching %v", m.watcher.Watching())
+	}
+}
+
+func TestComingBackToTieRefreshesGit(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	dir := t.TempDir()
+	file := filepath.Join(dir, "a.txt")
+	os.WriteFile(file, []byte("one\n"), 0o644)
+	for _, args := range [][]string{{"init", "-q"}, {"add", "."}, {"commit", "-qm", "init"}} {
+		exec.Command("git", append([]string{"-C", dir, "-c", "user.name=t", "-c", "user.email=t@t"}, args...)...).Run()
+	}
+	m := New(dir, &fakeClip{}, config.Default())
+	defer m.Close()
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	os.WriteFile(file, []byte("changed elsewhere\n"), 0o644)
+	_, cmd := m.Update(tea.FocusMsg{})
+	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(gitStatusMsg); return ok })
+	if m.gitChanged != 1 {
+		t.Fatalf("changed files %d after regaining focus", m.gitChanged)
 	}
 }
