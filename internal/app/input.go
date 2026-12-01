@@ -169,6 +169,9 @@ func (m *Model) paste(e *editor.Model) {
 
 func (m *Model) copy(ed *editor.Model, cut bool) {
 	s := ed.Buf.SelectedText()
+	if p := m.preview(ed); p != nil {
+		s, cut = p.SelectedText(), false
+	}
 	if s == "" {
 		return
 	}

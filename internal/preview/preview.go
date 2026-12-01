@@ -47,6 +47,7 @@ func jsonAsMarkdown(text string) string {
 type Pane struct {
 	links    []link
 	code     []string
+	selected selection
 	top      int
 	lines    []string
 	version  int
@@ -62,7 +63,11 @@ func (p *Pane) render(e *editor.Model, width int) {
 		return
 	}
 	p.links, p.code = findLinks(source), codeBlocks(source)
-	p.lines = renderWithImages(source, e.Path, width)
+	if strings.ToLower(filepath.Ext(e.Path)) == ".json" {
+		p.lines = markdownLines(source, width)
+	} else {
+		p.lines = renderWithImages(source, e.Path, width)
+	}
 	p.version, p.width, p.images, p.rendered = e.Buf.Version, width, images, true
 }
 
@@ -86,7 +91,7 @@ func (p *Pane) View(e *editor.Model, width, height int) string {
 	out := make([]string, height)
 	for y := range out {
 		if i := p.top + y; i < len(p.lines) {
-			out[y] = p.lines[i]
+			out[y] = p.highlight(i, p.lines[i])
 		}
 	}
 	return lipgloss.NewStyle().Width(width).MaxWidth(width).Render(strings.Join(out, "\n"))
@@ -122,7 +127,13 @@ func (p *Pane) Mouse(msg tea.MouseMsg, e *editor.Model, width, height int) (clic
 	case ui.IsWheel(msg):
 		p.scroll(ui.WheelDelta(msg), height)
 	case ui.IsLeftClick(msg):
-		return p.LinkAt(msg.X, msg.Y)
+		if link := p.LinkAt(msg.X, msg.Y); link != "" {
+			p.selected = selection{}
+			return link
+		}
+		p.selectMouse(msg)
+	case msg.Button == tea.MouseButtonLeft || msg.Action == tea.MouseActionRelease:
+		p.selectMouse(msg)
 	}
 	return ""
 }

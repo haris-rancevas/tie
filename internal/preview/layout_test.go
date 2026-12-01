@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
@@ -138,5 +139,56 @@ func TestBadgesShowAsLabelsInsteadOfDisappearing(t *testing.T) {
 	}
 	if strings.Contains(text, "<img") || strings.Contains(text, "shields.io") || strings.Contains(text, "⟦") {
 		t.Fatalf("badge markup should not show:\n%s", text)
+	}
+}
+
+func TestDraggingSelectsRenderedText(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "notes.md")
+	e := editor.New(path, "First line here.\n\nSecond line there.\n", config.Default().ResolvedSettings(), nil)
+	var pane Pane
+	pane.render(e, 60)
+	row := func(word string) (int, int) {
+		for y, line := range plain(pane.lines) {
+			if x := strings.Index(line, word); x >= 0 {
+				return y, x
+			}
+		}
+		t.Fatalf("no %q", word)
+		return 0, 0
+	}
+	fromY, fromX := row("line here")
+	toY, toX := row("there")
+	press := tea.MouseMsg{X: fromX, Y: fromY, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}
+	drag := tea.MouseMsg{X: toX + len("there"), Y: toY, Button: tea.MouseButtonLeft, Action: tea.MouseActionMotion}
+	release := tea.MouseMsg{X: toX + len("there"), Y: toY, Button: tea.MouseButtonLeft, Action: tea.MouseActionRelease}
+	for _, msg := range []tea.MouseMsg{press, drag, release} {
+		pane.Mouse(msg, e, 60, 20)
+	}
+	if got := pane.SelectedText(); got != "line here.\n\nSecond line there" {
+		t.Fatalf("selected %q", got)
+	}
+	pane.Mouse(press, e, 60, 20)
+	if pane.SelectedText() != "" {
+		t.Fatal("a new click clears the selection")
+	}
+}
+
+func TestJSONRendersAsPlainHighlightedCode(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "theme.json")
+	e := editor.New(path, `{"background": "", "accent": "#4fa3ff"}`, config.Default().ResolvedSettings(), nil)
+	var pane Pane
+	pane.render(e, 60)
+	text := strings.Join(plain(pane.lines), "\n")
+	if strings.Contains(text, "╭") || !strings.Contains(text, `"accent": "#4fa3ff"`) {
+		t.Fatalf("json should render unboxed:\n%s", text)
+	}
+}
+
+func TestCodeBoxHasNoBlankPaddingLines(t *testing.T) {
+	lines := plain(codeBox("```go\na := 1\nb := 2\n```", 50))
+	for _, line := range lines[1 : len(lines)-2] {
+		if strings.TrimSpace(strings.Trim(line, " │")) == "" {
+			t.Fatalf("blank line inside the box:\n%s", strings.Join(lines, "\n"))
+		}
 	}
 }

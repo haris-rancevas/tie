@@ -213,6 +213,7 @@ func codeBox(fenced string, width int) []string {
 	inner := boxWidth - 2 - 2*cellPadding
 	var code []string
 	for _, line := range trimIndent(markdownLines(fenced, unwrappedCode)) {
+		line = ansi.Cut(line, 0, lipgloss.Width(strings.TrimRight(ansi.Strip(line), " ")))
 		code = append(code, strings.Split(ansi.Hardwrap(line, inner, true), "\n")...)
 	}
 	code = trimIndent(code)

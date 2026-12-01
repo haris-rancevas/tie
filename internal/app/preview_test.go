@@ -145,3 +145,24 @@ func TestCopyButtonOnACodeBlockCopiesItsCode(t *testing.T) {
 	}
 	t.Fatalf("no copy button on screen:\n%s", strings.Join(screenLines(m), "\n"))
 }
+
+func TestCtrlCCopiesTextSelectedInThePreview(t *testing.T) {
+	m, dir, clip := setup(t)
+	path := filepath.Join(dir, "notes.md")
+	os.WriteFile(path, []byte("Copy these words please.\n"), 0o644)
+	m.Open(path)
+	for y, line := range screenLines(m) {
+		if x := strings.Index(line, "these"); x >= 0 {
+			from := len([]rune(line[:x]))
+			m.Update(mouseAt(from, y, tea.MouseActionPress, tea.MouseButtonLeft))
+			m.Update(mouseAt(from+len("these words"), y, tea.MouseActionMotion, tea.MouseButtonLeft))
+			m.Update(mouseAt(from+len("these words"), y, tea.MouseActionRelease, tea.MouseButtonLeft))
+			m.Update(key(tea.KeyCtrlC))
+			if clip.s != "these words" {
+				t.Fatalf("clipboard %q", clip.s)
+			}
+			return
+		}
+	}
+	t.Fatal("text not on screen")
+}
