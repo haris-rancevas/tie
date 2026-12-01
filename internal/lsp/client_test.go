@@ -235,3 +235,13 @@ func TestEditRangesSayWhereTheReplacementStarts(t *testing.T) {
 		t.Fatalf("from %v %v %v", items[0].From, items[1].From, items[2].From)
 	}
 }
+
+func TestDocumentationComesAsTextOrMarkup(t *testing.T) {
+	items := completions(json.RawMessage(`[
+		{"label":"a","documentation":"plain words"},
+		{"label":"b","documentation":{"kind":"markdown","value":"**bold** words"}},
+		{"label":"c"}]`))
+	if items[0].Documentation != "plain words" || items[1].Documentation != "**bold** words" || items[2].Documentation != "" {
+		t.Fatalf("%q %q %q", items[0].Documentation, items[1].Documentation, items[2].Documentation)
+	}
+}

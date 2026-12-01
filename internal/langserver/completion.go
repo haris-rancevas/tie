@@ -1,6 +1,8 @@
 package langserver
 
 import (
+	"strings"
+
 	tea "github.com/charmbracelet/bubbletea"
 
 	"ide/internal/editor"
@@ -49,4 +51,20 @@ func (s *Session) Resolve(e *editor.Model, item lsp.CompletionItem) tea.Cmd {
 		resolved, _ := c.ResolveCompletion(item)
 		return ResolvedMsg{path, resolved}
 	}
+}
+
+func (s *Session) Describe(item lsp.CompletionItem) string {
+	if item.Detail == "" && item.Documentation == "" {
+		return ""
+	}
+	key := item.Detail + "\x00" + item.Documentation
+	if key != s.described.key {
+		var md strings.Builder
+		if item.Detail != "" {
+			md.WriteString("```\n" + item.Detail + "\n```\n\n")
+		}
+		md.WriteString(item.Documentation)
+		s.described.key, s.described.text = key, strings.Join(fitPopup(strings.Split(s.markdown(md.String()), "\n")), "\n")
+	}
+	return s.described.text
 }

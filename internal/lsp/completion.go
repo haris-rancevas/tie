@@ -8,6 +8,7 @@ import (
 
 type CompletionItem struct {
 	Label, Kind, Detail, Insert string
+	Documentation               string
 	Snippet                     bool
 	From                        *Position
 	unresolved                  json.RawMessage
@@ -27,6 +28,7 @@ type completionItem struct {
 	Label            string          `json:"label"`
 	Kind             int             `json:"kind"`
 	Detail           string          `json:"detail"`
+	Documentation    markedString    `json:"documentation"`
 	SortText         string          `json:"sortText"`
 	InsertText       string          `json:"insertText"`
 	InsertTextFormat int             `json:"insertTextFormat"`
@@ -73,7 +75,7 @@ func completions(raw json.RawMessage) []CompletionItem {
 func completion(raw json.RawMessage) (CompletionItem, string) {
 	var c completionItem
 	json.Unmarshal(raw, &c)
-	item := CompletionItem{Label: c.Label, Kind: completionKinds[c.Kind], Detail: c.Detail, Insert: c.insert(), Snippet: c.InsertTextFormat == snippetFormat}
+	item := CompletionItem{Label: c.Label, Kind: completionKinds[c.Kind], Detail: c.Detail, Documentation: string(c.Documentation), Insert: c.insert(), Snippet: c.InsertTextFormat == snippetFormat}
 	if c.Data != nil {
 		item.unresolved = raw
 	}

@@ -28,14 +28,14 @@ func (m *Model) applyLSPEffect(effect langserver.Effect) tea.Cmd {
 	if effect.Symbols != nil {
 		m.showSymbols(effect.Symbols)
 	}
-	if effect.Completions != nil {
-		m.showCompletions(effect.Completions)
-	}
 	if effect.Resolved != nil {
-		m.finishAccept(effect.Resolved)
+		m.gotResolved(effect.Resolved)
 	}
 	if effect.Missing != nil {
 		m.offerInstall(*effect.Missing)
+	}
+	if effect.Completions != nil {
+		return m.showCompletions(effect.Completions)
 	}
 	return m.jumpTo(effect.Jump)
 }

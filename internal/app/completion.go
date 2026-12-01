@@ -15,7 +15,7 @@ import (
 func (m *Model) completionKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	switch m.completion.Key(msg) {
 	case completion.Moved:
-		return nil, true
+		return m.describeChosen(), true
 	case completion.Accepted:
 		return m.acceptCompletion(), true
 	case completion.Dismissed:
@@ -27,6 +27,7 @@ func (m *Model) completionKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 
 type pendingAccept struct {
 	path    string
+	label   string
 	start   buffer.Pos
 	version int
 }
@@ -36,7 +37,7 @@ func (m *Model) acceptCompletion() tea.Cmd {
 	m.completion = nil
 	if item.NeedsResolve() {
 		if cmd := m.lsp.Resolve(e, item); cmd != nil {
-			m.pendingAccept = pendingAccept{e.Path, m.completionStart, e.Buf.Version}
+			m.pendingAccept = pendingAccept{e.Path, item.Label, m.completionStart, e.Buf.Version}
 			return cmd
 		}
 	}
@@ -46,6 +47,9 @@ func (m *Model) acceptCompletion() tea.Cmd {
 
 func (m *Model) finishAccept(resolved *langserver.Resolved) {
 	accepted, e := m.pendingAccept, m.activeEditor()
+	if accepted.label != resolved.Item.Label {
+		return
+	}
 	m.pendingAccept = pendingAccept{}
 	if e != nil && e.Path == resolved.Path && accepted.path == e.Path && accepted.version == e.Buf.Version {
 		m.insertCompletion(e, accepted.start, resolved.Item)
@@ -102,7 +106,7 @@ func (m *Model) snippetKey(msg tea.KeyMsg) bool {
 func (m *Model) afterTyping(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
 	if m.completion != nil {
 		if start, prefix := e.WordBeforeCursor(); start == m.completionStart && m.completion.Filter(prefix) {
-			return nil
+			return m.describeChosen()
 		}
 		m.completion = nil
 	}
@@ -116,16 +120,32 @@ func startsCompletion(msg tea.KeyMsg) bool {
 	return msg.Type == tea.KeyRunes && !msg.Paste && len(msg.Runes) == 1 && (msg.Runes[0] == '.' || editor.IsIdentifierRune(msg.Runes[0]))
 }
 
-func (m *Model) showCompletions(found *langserver.Completions) {
+func (m *Model) showCompletions(found *langserver.Completions) tea.Cmd {
 	e := m.activeEditor()
 	if e == nil || e.Path != found.Path {
-		return
+		return nil
 	}
 	start, prefix := e.WordBeforeCursor()
 	m.completion, m.completionStart = completion.New(found.Items, prefix), start
+	return m.describeChosen()
+}
+
+func (m *Model) describeChosen() tea.Cmd {
+	if m.completion == nil || !m.completion.Chosen().NeedsResolve() {
+		return nil
+	}
+	return m.lsp.Resolve(m.activeEditor(), m.completion.Chosen())
+}
+
+func (m *Model) gotResolved(resolved *langserver.Resolved) {
+	if m.completion != nil && m.activeEditor() != nil && m.activeEditor().Path == resolved.Path {
+		m.completion.Describe(resolved.Item)
+	}
+	m.finishAccept(resolved)
 }
 
 func (m *Model) placeCompletion(screen string) string {
 	x, y := m.activeEditor().CursorScreen()
-	return ui.PlaceNear(screen, m.completion.View(), m.editorX()+x, editorTop+y, m.w, menuBarHeight, m.h-1-footerGap)
+	view := m.completion.View(m.lsp.Describe(m.completion.Chosen()))
+	return ui.PlaceNear(screen, view, m.editorX()+x, editorTop+y, m.w, menuBarHeight, m.h-1-footerGap)
 }

@@ -60,6 +60,16 @@ func (m *Model) Filter(prefix string) bool {
 
 func (m *Model) Chosen() lsp.CompletionItem { return m.shown[m.cursor] }
 
+func (m *Model) Describe(described lsp.CompletionItem) {
+	for _, list := range [][]lsp.CompletionItem{m.all, m.shown} {
+		for i, item := range list {
+			if item.Label == described.Label {
+				list[i] = described
+			}
+		}
+	}
+}
+
 func (m *Model) Key(msg tea.KeyMsg) Outcome {
 	switch msg.String() {
 	case "up":
@@ -82,7 +92,17 @@ func (m *Model) move(step int) {
 	m.top = max(m.top, m.cursor-maxRows+1)
 }
 
-func (m *Model) View() string {
+func (m *Model) View(details string) string {
+	list := m.list()
+	if details == "" {
+		return list
+	}
+	return lipgloss.JoinHorizontal(lipgloss.Top, list, box().Render(details))
+}
+
+func box() lipgloss.Style { return theme.Modal().Padding(0, 1) }
+
+func (m *Model) list() string {
 	visible := m.shown[m.top:min(len(m.shown), m.top+maxRows)]
 	labelWidth, kindWidth := 0, 0
 	for _, item := range visible {
@@ -98,5 +118,5 @@ func (m *Model) View() string {
 		label := ansi.Truncate(item.Label, maxLabel, labelOverrun)
 		rows[i] = row.Width(labelWidth).Render(label) + row.Render(kindGap) + row.Foreground(theme.Muted).Width(kindWidth).Render(item.Kind)
 	}
-	return theme.Modal().Padding(0, 1).Render(strings.Join(rows, "\n"))
+	return box().Render(strings.Join(rows, "\n"))
 }

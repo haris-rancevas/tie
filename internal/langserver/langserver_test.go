@@ -385,3 +385,15 @@ func TestResolvedCompletionArrivesAsAnEffect(t *testing.T) {
 		t.Fatalf("effect %+v", effect)
 	}
 }
+
+func TestDescribeShowsSignatureThenDocumentation(t *testing.T) {
+	s := New(".")
+	got := ansi.Strip(s.Describe(lsp.CompletionItem{Label: "filter", Detail: "filter(predicate): T[]", Documentation: "Returns the **matching** elements."}))
+	signature, doc := strings.Index(got, "filter(predicate): T[]"), strings.Index(got, "Returns the matching elements.")
+	if signature < 0 || doc < 0 || doc < signature {
+		t.Fatalf("description %q", got)
+	}
+	if s.Describe(lsp.CompletionItem{Label: "x"}) != "" {
+		t.Fatal("nothing to say, no description")
+	}
+}

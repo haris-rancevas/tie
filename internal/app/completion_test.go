@@ -115,7 +115,7 @@ func TestResolvedSuggestionLandsOnlyIfNothingChangedMeanwhile(t *testing.T) {
 		m := openA(t)
 		e := m.activeEditor()
 		e.GoTo(buffer.Pos{Col: len("hello foo")})
-		m.pendingAccept = pendingAccept{path: e.Path, start: buffer.Pos{Col: len("hello ")}, version: e.Buf.Version}
+		m.pendingAccept = pendingAccept{path: e.Path, label: "foobar", start: buffer.Pos{Col: len("hello ")}, version: e.Buf.Version}
 		if typedMeanwhile {
 			m.Update(key(tea.KeyRunes, 'z'))
 		}
@@ -139,6 +139,35 @@ func TestServerRangeDecidesWhatTheSuggestionReplaces(t *testing.T) {
 	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: items}})
 	m.Update(key(tea.KeyEnter))
 	if line := string(e.Buf.Lines[0]); line != "hello_foobar" {
+		t.Fatalf("line %q", line)
+	}
+}
+
+func TestHighlightedSuggestionIsDescribedBesideTheList(t *testing.T) {
+	m := openA(t)
+	e := m.activeEditor()
+	e.GoTo(buffer.Pos{Col: len("hello foo")})
+	items := []lsp.CompletionItem{{Label: "foobar", Kind: "method", Insert: "foobar", Detail: "foobar(): string"}, {Label: "football", Kind: "field", Insert: "football"}}
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: items}})
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "foobar(): string") {
+		t.Fatalf("the highlighted item's signature should show:\n%s", view)
+	}
+	m.Update(key(tea.KeyDown))
+	described := lsp.CompletionItem{Label: "football", Kind: "field", Insert: "football", Documentation: "A ball game."}
+	m.applyLSPEffect(langserver.Effect{Resolved: &langserver.Resolved{Path: e.Path, Item: described}})
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "A ball game.") || strings.Contains(view, "foobar(): string") {
+		t.Fatalf("details follow the highlight and fill in when they arrive:\n%s", view)
+	}
+}
+
+func TestAReplyForAnotherSuggestionIsNotInserted(t *testing.T) {
+	m := openA(t)
+	e := m.activeEditor()
+	e.GoTo(buffer.Pos{Col: len("hello foo")})
+	m.pendingAccept = pendingAccept{path: e.Path, label: "football", start: buffer.Pos{Col: len("hello ")}, version: e.Buf.Version}
+	m.applyLSPEffect(langserver.Effect{Resolved: &langserver.Resolved{Path: e.Path, Item: lsp.CompletionItem{Label: "foobar", Insert: "foobar"}}})
+	m.applyLSPEffect(langserver.Effect{Resolved: &langserver.Resolved{Path: e.Path, Item: lsp.CompletionItem{Label: "football", Insert: "football"}}})
+	if line := string(e.Buf.Lines[0]); line != "hello football" {
 		t.Fatalf("line %q", line)
 	}
 }

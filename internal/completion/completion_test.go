@@ -67,11 +67,30 @@ func TestListShowsAFewRowsAndKeepsTheChoiceVisible(t *testing.T) {
 	for range maxRows + 2 {
 		m.Key(tea.KeyMsg{Type: tea.KeyDown})
 	}
-	view := ansi.Strip(m.View())
+	view := ansi.Strip(m.View(""))
 	if rows := strings.Count(view, "item"); rows != maxRows {
 		t.Fatalf("%d rows shown:\n%s", rows, view)
 	}
 	if !strings.Contains(view, m.Chosen().Label) || !strings.Contains(view, "function") {
 		t.Fatalf("the chosen item and its kind should show:\n%s", view)
+	}
+}
+
+func TestDescribedItemReplacesItsUnresolvedSelf(t *testing.T) {
+	m := New(items("filter", "find"), "fi")
+	m.Describe(lsp.CompletionItem{Label: "filter", Kind: "method", Detail: "(method) filter(predicate)", Insert: "filter($1)", Snippet: true})
+	if chosen := m.Chosen(); chosen.Detail != "(method) filter(predicate)" || !chosen.Snippet {
+		t.Fatalf("chosen %+v", chosen)
+	}
+}
+
+func TestDetailsSitBesideTheListOnlyWhenThereAreAny(t *testing.T) {
+	m := New(items("filter"), "")
+	if view := ansi.Strip(m.View("")); strings.Count(view, "╭") != 1 {
+		t.Fatalf("no details, one box:\n%s", view)
+	}
+	view := ansi.Strip(m.View("Returns the elements that match"))
+	if strings.Count(view, "╭") != 2 || !strings.Contains(strings.Split(view, "\n")[1], "Returns the elements") {
+		t.Fatalf("details box beside the list:\n%s", view)
 	}
 }

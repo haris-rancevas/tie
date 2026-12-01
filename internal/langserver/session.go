@@ -38,13 +38,14 @@ type server struct {
 }
 
 type Session struct {
-	root    string
-	servers map[string]server
-	synced  map[*editor.Model]int
-	diags   map[string][]lsp.Diagnostic
-	spinner spinner.Model
-	hover   hover
-	md      *glamour.TermRenderer
+	root      string
+	servers   map[string]server
+	synced    map[*editor.Model]int
+	diags     map[string][]lsp.Diagnostic
+	spinner   spinner.Model
+	hover     hover
+	md        *glamour.TermRenderer
+	described struct{ key, text string }
 }
 
 type Effect struct {
