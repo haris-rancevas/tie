@@ -15,4 +15,4 @@ TAPES := $(filter-out docs/tapes/shared.tape,$(wildcard docs/tapes/*.tape))
 
 demos:
 	go build -o tie ./cmd/tie
-	for tape in $(TAPES); do vhs $$tape; done
+	for tape in $(TAPES); do perl -p docs/tapes/mouse.pl $$tape > /tmp/tie-demo.tape && vhs /tmp/tie-demo.tape; done
