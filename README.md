@@ -56,7 +56,7 @@ Every [release](https://github.com/haris-rancevas/tie/releases/latest) has archi
 
 Autocomplete, errors and go to definition come from language servers. **tie** starts the right one when you open a file: `gopls` for Go, `rust-analyzer` for Rust, `typescript-language-server` for TypeScript and JavaScript, `pyright-langserver` for Python, `clangd` for C and C++, `lua-language-server` for Lua and `zls` for Zig. If one is missing, **tie** prompts you to install it.
 
-Videos play when `ffmpeg` is installed.
+Videos play when [FFmpeg](https://ffmpeg.org) is installed.
 
 ## Getting started
 
@@ -115,7 +115,7 @@ Most shortcuts are the ones you know from desktop IDEs, with <kbd>ctrl</kbd> in 
 </td>
 <td width="50%" valign="top">
 <h3>Previews</h3>
-<p>Markdown and JSON open rendered; images, GIFs and SVG show inline, and video plays with <code>ffmpeg</code>.</p>
+<p>Markdown and JSON open rendered; images, GIFs and SVG show inline, and video plays with <a href="https://ffmpeg.org">FFmpeg</a>.</p>
 <img src="docs/media/markdown.gif" alt="Opening the configuration guide from the explorer, then switching between code and preview from the tab bar">
 </td>
 </tr>
