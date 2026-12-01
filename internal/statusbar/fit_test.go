@@ -104,3 +104,15 @@ func TestPathShortensButTheFileNameStays(t *testing.T) {
 		t.Fatalf("forms %q, want %q then cut only at the screen edge", forms, want)
 	}
 }
+
+func TestSymbolNamesTheScopeAroundTheCursor(t *testing.T) {
+	e := editor.New("/repo/a.go", "a\nb\nc\n", config.Default().ResolvedSettings(), nil)
+	e.Scopes = []editor.Scope{{Name: "spawnPingWorker", FirstRow: 1, LastRow: 2}}
+	if got := Symbol(e).Text; got != "" {
+		t.Fatalf("outside any scope: %q", got)
+	}
+	e.Buf.Cursor.Row = 1
+	if got := Symbol(e).Text; got != icons.Label(icons.UI().Symbol, "spawnPingWorker") {
+		t.Fatalf("inside: %q", got)
+	}
+}

@@ -12,17 +12,19 @@
   "statusBar": {
     "left": [
       "file",
-      "cursor",
+      "symbol",
       "diagnostics",
       "message"
     ],
     "right": [
       "gitBranch",
       "language",
-      "lsp"
+      "lsp",
+      "cursor"
     ],
     "drop": [
       "message",
+      "symbol",
       "language",
       "lsp",
       "cursor",

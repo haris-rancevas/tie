@@ -108,6 +108,7 @@ type UIIcons struct {
 	Refresh    string `json:"refresh"`
 	Jump       string `json:"jump"`
 	Separator  string `json:"separator"`
+	Symbol     string `json:"symbol"`
 	Ahead      string `json:"ahead"`
 	Behind     string `json:"behind"`
 	Changed    string `json:"changed"`

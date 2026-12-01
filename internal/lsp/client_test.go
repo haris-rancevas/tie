@@ -138,13 +138,13 @@ func TestForPath(t *testing.T) {
 }
 
 func TestSymbolsFlattenTheHierarchyAndAcceptFlatLists(t *testing.T) {
-	nested := json.RawMessage(`[{"name":"Server","kind":23,"selectionRange":{"start":{"line":3,"character":5}},"children":[{"name":"Start","kind":6,"selectionRange":{"start":{"line":7,"character":1}}}]}]`)
+	nested := json.RawMessage(`[{"name":"Server","kind":23,"range":{"start":{"line":3},"end":{"line":20}},"selectionRange":{"start":{"line":3,"character":5}},"children":[{"name":"Start","kind":6,"selectionRange":{"start":{"line":7,"character":1}}}]}]`)
 	got := symbols(nested)
-	if len(got) != 2 || got[1].Name != "Server.Start" || got[1].Kind != "method" || got[1].Position.Line != 7 {
+	if len(got) != 2 || got[1].Name != "Server.Start" || got[1].Kind != "method" || got[1].Position.Line != 7 || got[0].Span.End.Line != 20 {
 		t.Fatalf("nested %+v", got)
 	}
 	flat := json.RawMessage(`[{"name":"main","kind":12,"location":{"uri":"file:///x.go","range":{"start":{"line":2,"character":5}}}}]`)
-	if got := symbols(flat); len(got) != 1 || got[0].Kind != "function" || got[0].Position.Line != 2 {
+	if got := symbols(flat); len(got) != 1 || got[0].Kind != "function" || got[0].Position.Line != 2 || got[0].Span.Start.Line != 2 {
 		t.Fatalf("flat %+v", got)
 	}
 }

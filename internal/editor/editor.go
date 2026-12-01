@@ -32,12 +32,18 @@ type Diag struct {
 	Message         string
 }
 
+type Scope struct {
+	Name, Kind        string
+	FirstRow, LastRow int
+}
+
 type Model struct {
 	link     link
 	Buf      *buffer.Buffer
 	Path     string
 	Query    string
 	Diags    []Diag
+	Scopes   []Scope
 	GitLines map[int]git.LineChange
 
 	highlighter *highlighter
@@ -563,4 +569,20 @@ func UnsavedMark(dirty bool) string {
 		return unsavedMarker
 	}
 	return ""
+}
+
+func (m *Model) ScopeAtCursor() (Scope, bool) {
+	row := m.Buf.Cursor.Row
+	var innermost Scope
+	found := false
+	for _, s := range m.Scopes {
+		if s.FirstRow <= row && row <= s.LastRow && (!found || s.LastRow-s.FirstRow <= innermost.LastRow-innermost.FirstRow) {
+			innermost, found = s, true
+		}
+	}
+	return innermost, found
+}
+
+func (m *Model) ScrollPercent() int {
+	return (m.Buf.Cursor.Row + 1) * 100 / len(m.Buf.Lines)
 }

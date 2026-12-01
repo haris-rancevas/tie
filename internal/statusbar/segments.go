@@ -2,6 +2,7 @@ package statusbar
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -48,7 +49,7 @@ func Branch(name string, ahead, behind, changed int) Segment {
 			counts = append(counts, Part{Text: " "}, Part{Text: icons.Label(count.glyph, fmt.Sprint(count.n)), Color: gitColor(count.gitColor)})
 		}
 	}
-	segment := copyable(icons.UI().Branch, name, copyBranchAction, counts...)
+	segment := copyable(icons.UI().Branch, []Part{{Text: name, Link: true}}, copyBranchAction, counts...)
 	segment.Shrink = func(overflow int) Segment {
 		if squeezed, ok := squeeze(name, overflow); ok {
 			return Branch(squeezed, ahead, behind, changed)
@@ -69,11 +70,8 @@ func gitColor(status string) lipgloss.TerminalColor {
 	return style.GetForeground()
 }
 
-func copyable(glyph, name, action string, after ...Part) Segment {
-	parts := append([]Part{
-		{Text: glyph + " ", HoverText: icons.UI().Copy + " "},
-		{Text: name, Link: true},
-	}, after...)
+func copyable(glyph string, name []Part, action string, after ...Part) Segment {
+	parts := append(append([]Part{{Text: glyph + " ", HoverText: icons.UI().Copy + " "}}, name...), after...)
 	var text strings.Builder
 	for _, p := range parts {
 		text.WriteString(p.Text)
@@ -84,7 +82,9 @@ func copyable(glyph, name, action string, after ...Part) Segment {
 }
 
 func File(e *editor.Model, relativePath string) Segment {
-	segment := copyable(icons.For(e.Path, false, false).Glyph, relativePath, copyPathAction, Part{Text: editor.UnsavedMark(e.Buf.Dirty) + readOnlyMark(e.Buf.ReadOnly)})
+	folder, name := filepath.Split(relativePath)
+	path := []Part{{Text: folder, Link: true}, {Text: name, Link: true, Bold: true, Color: theme.Fg}}
+	segment := copyable(icons.For(e.Path, false, false).Glyph, path, copyPathAction, Part{Text: editor.UnsavedMark(e.Buf.Dirty) + readOnlyMark(e.Buf.ReadOnly)})
 	segment.Shrink = func(int) Segment { return File(e, shorterPath(relativePath)) }
 	return segment
 }
@@ -98,7 +98,15 @@ func readOnlyMark(readOnly bool) string {
 
 func Cursor(e *editor.Model) Segment {
 	c := e.Buf.Cursor
-	return Plain(fmt.Sprintf("Ln %d, Col %d", c.Row+1, c.Col+1))
+	return Plain(fmt.Sprintf("%d%%  %d:%d", e.ScrollPercent(), c.Row+1, c.Col+1))
+}
+
+func Symbol(e *editor.Model) Segment {
+	scope, inside := e.ScopeAtCursor()
+	if !inside {
+		return Segment{}
+	}
+	return Plain(icons.Label(icons.UI().Symbol, scope.Name))
 }
 
 func Diagnostics(e *editor.Model) Segment {

@@ -32,7 +32,7 @@ func TestStatusBarShowsFileFacts(t *testing.T) {
 	m := openA(t)
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 	line := statusLine(m)
-	for _, want := range []string{"a.txt", "Ln 1, Col 1", "plaintext"} {
+	for _, want := range []string{"a.txt", "50%  1:1", "plaintext"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("status bar %q lacks %q", line, want)
 		}
@@ -85,8 +85,8 @@ func TestClickingTheFilePathCopiesItAndHoverUnderlinesIt(t *testing.T) {
 	line := statusLine(m)
 	x := len([]rune(line[:strings.Index(line, "a.txt")]))
 	m.Update(mouseAt(x, m.h-1, tea.MouseActionMotion, tea.MouseButtonNone))
-	if footer := strings.Split(m.View(), "\n")[m.h-1]; !strings.Contains(footer, "\x1b[4") || !strings.Contains(footer, icons.UI().Copy) {
-		t.Fatal("hovering the path should underline it and show the copy icon")
+	if footer := strings.Split(m.View(), "\n")[m.h-1]; !strings.Contains(footer, "\x1b[4") && !strings.Contains(footer, "\x1b[1;4") || !strings.Contains(footer, icons.UI().Copy) {
+		t.Fatalf("hovering the path should underline it and show the copy icon: %q", footer)
 	}
 	m.Update(mouseAt(x, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
 	if clip.s != "a.txt" {

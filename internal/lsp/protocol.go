@@ -180,6 +180,7 @@ type Symbol struct {
 	Name     string
 	Kind     string
 	Position Position
+	Span     Range
 }
 
 var symbolKinds = map[int]string{
@@ -191,6 +192,7 @@ var symbolKinds = map[int]string{
 type documentSymbol struct {
 	Name           string           `json:"name"`
 	Kind           int              `json:"kind"`
+	Range          *Range           `json:"range"`
 	SelectionRange *Range           `json:"selectionRange"`
 	Location       *Location        `json:"location"`
 	Children       []documentSymbol `json:"children"`
@@ -206,6 +208,16 @@ func (d documentSymbol) position() Position {
 	return Position{}
 }
 
+func (d documentSymbol) span() Range {
+	if d.Range != nil {
+		return *d.Range
+	}
+	if d.Location != nil {
+		return d.Location.Range
+	}
+	return Range{}
+}
+
 func symbols(raw json.RawMessage) []Symbol {
 	var found []documentSymbol
 	json.Unmarshal(raw, &found)
@@ -217,7 +229,7 @@ func symbols(raw json.RawMessage) []Symbol {
 			if parent != "" {
 				name = parent + "." + d.Name
 			}
-			out = append(out, Symbol{Name: name, Kind: symbolKinds[d.Kind], Position: d.position()})
+			out = append(out, Symbol{Name: name, Kind: symbolKinds[d.Kind], Position: d.position(), Span: d.span()})
 			walk(d.Children, name)
 		}
 	}

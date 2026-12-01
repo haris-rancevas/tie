@@ -203,6 +203,7 @@ func (s *Session) Update(msg tea.Msg, editors []*editor.Model, active *editor.Mo
 	case DefinitionMsg:
 		return nil, gotDefinition(msg), true
 	case SymbolsMsg:
+		applyScopes(editors, msg)
 		return nil, Effect{Symbols: &Symbols{msg.path, msg.symbols}}, true
 	}
 	return nil, Effect{}, false
@@ -245,12 +246,14 @@ func listen(c *lsp.Client) tea.Cmd {
 
 func (s *Session) gotDiagnostics(msg DiagnosticsMsg, editors []*editor.Model) tea.Cmd {
 	s.diags[msg.d.Path] = msg.d.Items
+	cmds := []tea.Cmd{listen(msg.client)}
 	for _, e := range editors {
 		if e.Path == msg.d.Path {
 			applyDiags(e, msg.d.Items)
+			cmds = append(cmds, s.Symbols(e))
 		}
 	}
-	return listen(msg.client)
+	return tea.Batch(cmds...)
 }
 
 func applyDiags(e *editor.Model, items []lsp.Diagnostic) {

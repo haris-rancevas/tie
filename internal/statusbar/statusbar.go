@@ -28,6 +28,7 @@ type Part struct {
 	Color     lipgloss.TerminalColor
 	HoverText string
 	Link      bool
+	Bold      bool
 }
 
 type Source func() Segment
@@ -121,6 +122,7 @@ func (s Segment) body(hovered bool) string {
 	var out strings.Builder
 	for _, p := range s.Parts {
 		style := s.Style.Underline(hovered && (underlineAll || p.Link))
+		style = style.Bold(p.Bold)
 		if p.Color != nil {
 			style = style.Foreground(p.Color)
 		}

@@ -21,6 +21,7 @@ func (m *Model) statusSources() map[string]statusbar.Source {
 		"lsp":         m.lspSegment,
 		"file":        statusbar.ForEditor(active, func(e *editor.Model) statusbar.Segment { return statusbar.File(e, m.rel(e.Path)) }),
 		"cursor":      statusbar.ForEditor(active, statusbar.Cursor),
+		"symbol":      statusbar.ForEditor(active, statusbar.Symbol),
 		"diagnostics": statusbar.ForEditor(active, statusbar.Diagnostics),
 		"language":    statusbar.ForEditor(active, statusbar.Language),
 		"lineEnding":  statusbar.ForEditor(active, statusbar.LineEnding),

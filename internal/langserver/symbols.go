@@ -28,3 +28,16 @@ func (s *Session) Symbols(e *editor.Model) tea.Cmd {
 		return SymbolsMsg{path, found}
 	}
 }
+
+// shortcut: scopes refresh only when the server publishes diagnostics; poll on edits if a server stays quiet.
+func applyScopes(editors []*editor.Model, msg SymbolsMsg) {
+	for _, e := range editors {
+		if e.Path != msg.path {
+			continue
+		}
+		e.Scopes = e.Scopes[:0]
+		for _, s := range msg.symbols {
+			e.Scopes = append(e.Scopes, editor.Scope{Name: s.Name, Kind: s.Kind, FirstRow: s.Span.Start.Line, LastRow: s.Span.End.Line})
+		}
+	}
+}

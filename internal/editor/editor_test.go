@@ -440,3 +440,22 @@ func TestHiddenAboveAndBelowFollowTheScroll(t *testing.T) {
 		t.Fatal("a file that fits hides nothing")
 	}
 }
+
+func TestScopeAtCursorIsTheInnermostEnclosingSymbol(t *testing.T) {
+	m := New("x.go", "a\nb\nc\nd\ne\n", config.Default().ResolvedSettings(), nil)
+	m.Scopes = []Scope{{Name: "Server", FirstRow: 0, LastRow: 4}, {Name: "Server.Start", FirstRow: 2, LastRow: 3}}
+	for row, want := range map[int]string{0: "Server", 2: "Server.Start", 3: "Server.Start", 4: "Server", 5: ""} {
+		m.Buf.Cursor.Row = row
+		if got, _ := m.ScopeAtCursor(); got.Name != want {
+			t.Errorf("row %d: %q, want %q", row, got.Name, want)
+		}
+	}
+}
+
+func TestScrollPercentFollowsTheCursorLine(t *testing.T) {
+	m := New("x.go", "a\nb\nc\n", config.Default().ResolvedSettings(), nil)
+	m.Buf.Cursor.Row = 1
+	if got := m.ScrollPercent(); got != 50 {
+		t.Fatalf("%d%%, want 50%%", got)
+	}
+}
