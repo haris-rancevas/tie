@@ -31,6 +31,14 @@ func (m *Model) updateMedia(msg tea.Msg) (tea.Cmd, bool) {
 	return nil, false
 }
 
+func (m *Model) showActiveViewer() tea.Cmd {
+	var cmds []tea.Cmd
+	for e, v := range m.viewers {
+		cmds = append(cmds, v.SetVisible(e == m.activeEditor()))
+	}
+	return tea.Batch(cmds...)
+}
+
 func (m *Model) mediaKey(v *media.Viewer, msg tea.KeyMsg) tea.Cmd {
 	if msg.String() == playPauseKey {
 		return v.TogglePlay()

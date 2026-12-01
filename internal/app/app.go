@@ -313,7 +313,7 @@ func (m *Model) Init() tea.Cmd {
 }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	cmd := m.update(msg)
+	cmd := tea.Batch(m.update(msg), m.showActiveViewer())
 	m.pinEditedPreview()
 	m.lsp.Sync(m.tabs.Editors)
 	m.followActiveTab()

@@ -27,7 +27,9 @@ func detect(getenv func(string) string) Renderer {
 
 var detected = sync.OnceValue(func() Renderer { return detect(os.Getenv) })
 
-func newKitty() *kittyPlaceholders { return &kittyPlaceholders{files: map[image.Image]stored{}} }
+func newKitty() *kittyPlaceholders {
+	return &kittyPlaceholders{files: map[image.Image]stored{}, owned: map[uint32][]string{}}
+}
 
 func DefaultRenderer() Renderer { return detected() }
 

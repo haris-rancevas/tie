@@ -21,12 +21,13 @@ type kittyPlaceholders struct {
 	written atomic.Int64
 	mu      sync.Mutex
 	files   map[image.Image]stored
+	owned   map[uint32][]string
 }
 
 type stored struct{ path string }
 
 func (k *kittyPlaceholders) Lines(img image.Image, cols, rows int, id uint32) []string {
-	file, err := k.store(img)
+	file, err := k.store(img, id)
 	if err != nil {
 		return blocks{}.Lines(img, cols, rows, id)
 	}
@@ -49,7 +50,7 @@ func (k *kittyPlaceholders) Lines(img image.Image, cols, rows int, id uint32) []
 	return lines
 }
 
-func (k *kittyPlaceholders) store(img image.Image) (stored, error) {
+func (k *kittyPlaceholders) store(img image.Image, id uint32) (stored, error) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	if file, ok := k.files[img]; ok {
@@ -58,6 +59,7 @@ func (k *kittyPlaceholders) store(img image.Image) (stored, error) {
 	file, err := k.write(img)
 	if err == nil {
 		k.files[img] = file
+		k.owned[id] = append(k.owned[id], file.path)
 	}
 	return file, err
 }
@@ -87,13 +89,39 @@ func (k *kittyPlaceholders) forget(img image.Image) {
 	}
 }
 
+// release lets go of an image's pixels; its file stays, since lines already sent refer to it.
+func (k *kittyPlaceholders) release(img image.Image) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	delete(k.files, img)
+}
+
+func (k *kittyPlaceholders) forgetID(id uint32) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	gone := map[string]bool{}
+	for _, path := range k.owned[id] {
+		os.Remove(path)
+		gone[path] = true
+	}
+	delete(k.owned, id)
+	for img, file := range k.files {
+		if gone[file.path] {
+			delete(k.files, img)
+		}
+	}
+}
+
 func (k *kittyPlaceholders) Cleanup() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	for img, file := range k.files {
-		os.Remove(file.path)
-		delete(k.files, img)
+	for id, paths := range k.owned {
+		for _, path := range paths {
+			os.Remove(path)
+		}
+		delete(k.owned, id)
 	}
+	k.files = map[image.Image]stored{}
 }
 
 type cleaner interface{ Cleanup() }

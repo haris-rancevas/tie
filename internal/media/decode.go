@@ -90,20 +90,63 @@ func decodeGIF(path string, side int) ([]Frame, error) {
 	return composite(animation, side), nil
 }
 
-func composite(animation *gif.GIF, side int) []Frame {
-	bounds := image.Rect(0, 0, animation.Config.Width, animation.Config.Height)
-	canvas := image.NewRGBA(bounds)
-	frames := make([]Frame, len(animation.Image))
-	for i, paletted := range animation.Image {
-		var before *image.RGBA
-		if i < len(animation.Disposal) && animation.Disposal[i] == gif.DisposalPrevious {
-			before = snapshot(canvas)
-		}
-		draw.Draw(canvas, paletted.Bounds(), paletted, paletted.Bounds().Min, draw.Over)
-		frames[i] = Frame{Image: shrunkCopy(canvas, side), Delay: gifDelay(animation.Delay[i])}
-		dispose(canvas, before, paletted.Bounds(), animation.Disposal, i)
+func composite(source *gif.GIF, side int) []Frame {
+	anim := &animation{source: source, side: side}
+	frames := make([]Frame, len(source.Image))
+	for i := range frames {
+		frames[i] = Frame{Image: anim.frame(i), Delay: gifDelay(source.Delay[i])}
 	}
 	return frames
+}
+
+// An animation builds frames from the compact GIF when they are due, so only one canvas
+// is held instead of every frame at full size.
+type animation struct {
+	source *gif.GIF
+	canvas *image.RGBA
+	next   int
+	side   int
+}
+
+func loadAnimation(path string, side int) (*animation, []Frame, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer file.Close()
+	source, err := gif.DecodeAll(file)
+	if err != nil {
+		return nil, nil, err
+	}
+	frames := make([]Frame, len(source.Image))
+	for i := range frames {
+		frames[i].Delay = gifDelay(source.Delay[i])
+	}
+	return &animation{source: source, side: side}, frames, nil
+}
+
+func (a *animation) bounds() image.Rectangle {
+	return image.Rect(0, 0, a.source.Config.Width, a.source.Config.Height)
+}
+
+func (a *animation) frame(i int) image.Image {
+	if a.canvas == nil || i < a.next {
+		a.canvas, a.next = image.NewRGBA(a.bounds()), 0
+	}
+	var shown image.Image
+	for ; a.next <= i; a.next++ {
+		paletted := a.source.Image[a.next]
+		var before *image.RGBA
+		if a.next < len(a.source.Disposal) && a.source.Disposal[a.next] == gif.DisposalPrevious {
+			before = snapshot(a.canvas)
+		}
+		draw.Draw(a.canvas, paletted.Bounds(), paletted, paletted.Bounds().Min, draw.Over)
+		if a.next == i {
+			shown = shrunkCopy(a.canvas, a.side)
+		}
+		dispose(a.canvas, before, paletted.Bounds(), a.source.Disposal, a.next)
+	}
+	return shown
 }
 
 func dispose(canvas, before *image.RGBA, area image.Rectangle, disposal []byte, i int) {

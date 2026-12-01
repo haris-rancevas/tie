@@ -1,6 +1,7 @@
 package media
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"image/gif"
@@ -135,11 +136,11 @@ func TestAnimationsAdvanceOnTheirTimerUntilPaused(t *testing.T) {
 		t.Fatalf("a tick shows the next frame, current %d", v.current)
 	}
 	other, _ := Open(writeGIF(t), blocks{}, 20, 10)
-	if _, handled := v.Update(tickMsg{other}); handled {
+	if _, handled := v.Update(tickMsg{other, other.generation}); handled {
 		t.Fatal("ticks for another viewer are ignored")
 	}
 	v.TogglePlay()
-	if next, _ := v.Update(tickMsg{v}); next != nil || v.current != 1 {
+	if next, _ := v.Update(tickMsg{v, v.generation}); next != nil || v.current != 1 {
 		t.Fatal("a paused animation stays on its frame")
 	}
 }
@@ -292,16 +293,65 @@ func TestAnimationsAreNotCachedSoClosingFreesThem(t *testing.T) {
 	})
 }
 
-func TestClosingAViewerReleasesTheImagesItShowed(t *testing.T) {
+func TestAnimationFramesBuiltOnDemandMatchTheFullDecode(t *testing.T) {
+	path := writeGIF(t)
+	all, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	anim, frames, err := loadAnimation(path, Quality())
+	if err != nil || len(frames) != len(all) {
+		t.Fatalf("frames %d err %v", len(frames), err)
+	}
+	for _, i := range []int{0, 1, 0, 1} {
+		got, want := anim.frame(i).(*image.RGBA), all[i].Image.(*image.RGBA)
+		if !bytes.Equal(got.Pix, want.Pix) || frames[i].Delay != all[i].Delay {
+			t.Fatalf("frame %d differs", i)
+		}
+	}
+}
+
+func TestPlayingAGIFKeepsFilesNotPixelsAndCloseDeletesThem(t *testing.T) {
 	k := newKitty()
 	v, load := Open(writeGIF(t), k, 20, 10)
 	v.Update(load())
-	v.View(20, 10)
-	if len(k.files) == 0 {
-		t.Fatal("viewing should have sent an image")
+	for range 4 {
+		v.View(20, 10)
+		v.Update(tickMsg{v, v.generation})
 	}
+	if len(k.files) != 0 || len(k.owned[v.id]) == 0 {
+		t.Fatalf("pixels kept for %d images, files %d", len(k.files), len(k.owned[v.id]))
+	}
+	files := k.owned[v.id]
 	v.Close()
-	if len(k.files) != 0 {
-		t.Fatalf("%d images still stored after close", len(k.files))
+	for _, file := range files {
+		if _, err := os.Stat(file); err == nil {
+			t.Fatalf("%s should be deleted on close", file)
+		}
+	}
+}
+
+func TestAClosedViewerStopsTicking(t *testing.T) {
+	v, load := Open(writeGIF(t), newKitty(), 20, 10)
+	v.Update(load())
+	v.Close()
+	if cmd, _ := v.Update(tickMsg{v, v.generation}); cmd != nil {
+		t.Fatal("a closed viewer must not schedule more frames")
+	}
+}
+
+func TestHiddenViewersPauseAndResumeWithoutDoubleSpeed(t *testing.T) {
+	v, load := Open(writeGIF(t), newKitty(), 20, 10)
+	v.Update(load())
+	inFlight := tickMsg{v, v.generation}
+	v.SetVisible(false)
+	if cmd, _ := v.Update(inFlight); cmd != nil {
+		t.Fatal("a hidden viewer must not schedule more frames")
+	}
+	if v.SetVisible(true) == nil {
+		t.Fatal("showing it again should resume playback")
+	}
+	if cmd, _ := v.Update(inFlight); cmd != nil {
+		t.Fatal("a tick from before the pause must not start a second timer")
 	}
 }
