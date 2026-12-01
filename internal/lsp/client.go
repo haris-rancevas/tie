@@ -25,7 +25,8 @@ type Client struct {
 	next    int
 	pending map[int]chan rawMsg
 
-	closeFn func()
+	closeFn  func()
+	settings json.RawMessage
 }
 
 func NewClient(r io.Reader, w io.Writer) *Client {
@@ -34,7 +35,7 @@ func NewClient(r io.Reader, w io.Writer) *Client {
 	return c
 }
 
-func Start(root string, argv []string) (*Client, error) {
+func Start(root string, argv []string, settings json.RawMessage) (*Client, error) {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = root
 	cmd.Stderr = io.Discard
@@ -51,14 +52,15 @@ func Start(root string, argv []string) (*Client, error) {
 	}
 	c := NewClient(out, in)
 	c.closeFn = func() { in.Close(); cmd.Process.Kill(); cmd.Wait() }
-	if err := c.initialize(root); err != nil {
+	if err := c.initialize(root, settings); err != nil {
 		c.closeFn()
 		return nil, fmt.Errorf("%s: %w", argv[0], err)
 	}
 	return c, nil
 }
 
-func (c *Client) initialize(root string) error {
+func (c *Client) initialize(root string, settings json.RawMessage) error {
+	c.settings = settings
 	params := map[string]any{
 		"processId": os.Getpid(),
 		"rootUri":   pathToURI(root),
@@ -70,17 +72,23 @@ func (c *Client) initialize(root string) error {
 				"hover":              map[string]any{"contentFormat": []string{"markdown", "plaintext"}},
 				"definition":         map[string]any{"linkSupport": true},
 				"documentSymbol":     map[string]any{"hierarchicalDocumentSymbolSupport": true},
-				"completion":         map[string]any{"completionItem": map[string]any{"snippetSupport": false}},
+				"completion":         map[string]any{"completionItem": map[string]any{"snippetSupport": true}},
 				"publishDiagnostics": map[string]any{"tagSupport": map[string]any{"valueSet": []int{TagUnnecessary, TagDeprecated}}},
 				"synchronization":    map[string]any{"didSave": true},
 			},
 			"workspace": map[string]any{"configuration": true, "workspaceFolders": true},
 		},
 	}
+	if settings != nil {
+		params["initializationOptions"] = settings
+	}
 	if _, err := c.call("initialize", params); err != nil {
 		return err
 	}
-	return c.notify("initialized", map[string]any{})
+	if err := c.notify("initialized", map[string]any{}); err != nil || settings == nil {
+		return err
+	}
+	return c.notify("workspace/didChangeConfiguration", map[string]any{"settings": settings})
 }
 
 func (c *Client) Close() {
@@ -196,7 +204,11 @@ func (c *Client) answerServer(m rawMsg) {
 	if m.Method == "workspace/configuration" {
 		var p struct{ Items []json.RawMessage }
 		json.Unmarshal(m.Params, &p)
-		result = make([]any, len(p.Items))
+		answers := make([]any, len(p.Items))
+		for i := range answers {
+			answers[i] = c.settings
+		}
+		result = answers
 	}
 	c.send(map[string]any{"jsonrpc": "2.0", "id": m.ID, "result": result})
 }

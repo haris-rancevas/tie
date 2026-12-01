@@ -17,6 +17,10 @@
     "lua": [".luarc.json"],
     "zig": ["build.zig"]
   },
+  "settings": {
+    "go": { "usePlaceholders": true },
+    "typescript": { "completions": { "completeFunctionCalls": true } }
+  },
   "fallback": {
     "typescript": ["tsc", "--lsp", "--stdio"]
   },

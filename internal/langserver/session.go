@@ -52,6 +52,7 @@ type Effect struct {
 	Jump        *lsp.Location
 	Symbols     *Symbols
 	Completions *Completions
+	Resolved    *Resolved
 	Missing     *lsp.Server
 }
 
@@ -163,9 +164,9 @@ func (s *Session) launch(srv lsp.Server, from int, earlier []string) tea.Cmd {
 			continue
 		}
 		s.servers[srv.Key()] = server{status: starting, name: all[i][0]}
-		root, argv := srv.Root, append([]string{program}, all[i][1:]...)
+		root, argv, settings := srv.Root, append([]string{program}, all[i][1:]...), srv.Settings
 		return tea.Batch(s.spinner.Tick, func() tea.Msg {
-			c, err := lsp.Start(root, argv)
+			c, err := lsp.Start(root, argv, settings)
 			return startedMsg{srv: srv, tried: i, earlier: earlier, client: c, err: err}
 		})
 	}
@@ -205,6 +206,8 @@ func (s *Session) Update(msg tea.Msg, editors []*editor.Model, active *editor.Mo
 		return nil, s.gotHover(msg), true
 	case DefinitionMsg:
 		return nil, gotDefinition(msg), true
+	case ResolvedMsg:
+		return nil, Effect{Resolved: &Resolved{msg.path, msg.item}}, true
 	case CompletionMsg:
 		return nil, Effect{Completions: &Completions{msg.path, msg.items}}, true
 	case SymbolsMsg:

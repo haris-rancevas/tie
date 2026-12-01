@@ -373,3 +373,15 @@ func TestCompletionsArriveAsAnEffectForTheirFile(t *testing.T) {
 		t.Fatalf("effect %+v", effect)
 	}
 }
+
+func TestResolvedCompletionArrivesAsAnEffect(t *testing.T) {
+	s, e := New("."), goEditor()
+	if cmd := s.Resolve(e, lsp.CompletionItem{Label: "x"}); cmd != nil {
+		t.Fatal("no running server, no request")
+	}
+	item := lsp.CompletionItem{Label: "filter", Insert: "filter(${1:p})", Snippet: true}
+	_, effect, _ := s.Update(ResolvedMsg{path: e.Path, item: item}, nil, e)
+	if effect.Resolved == nil || effect.Resolved.Item.Insert != item.Insert || effect.Resolved.Path != e.Path {
+		t.Fatalf("effect %+v", effect)
+	}
+}

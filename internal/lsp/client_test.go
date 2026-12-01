@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"io"
-	"slices"
+	"reflect"
 	"testing"
 )
 
@@ -158,13 +158,80 @@ func TestCompletionsAcceptAListOrBareItemsAndPreferTheEditText(t *testing.T) {
 	got := completions(list)
 	want := []CompletionItem{
 		{Label: "Printf", Kind: "function", Insert: "Printf"},
-		{Label: "Println", Kind: "function", Detail: "func(a ...any)", Insert: "Println"},
-		{Label: "snippet", Kind: "snippet", Insert: "snippet"},
+		{Label: "Println", Kind: "function", Detail: "func(a ...any)", Insert: "Println", From: &Position{}},
+		{Label: "snippet", Kind: "snippet", Insert: "for ${1:i} := range ${2:x}", Snippet: true},
 	}
-	if !slices.Equal(got, want) {
+	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v", got)
 	}
 	if bare := completions(json.RawMessage(`[{"label":"x"}]`)); len(bare) != 1 || bare[0].Insert != "x" {
 		t.Fatalf("bare %+v", bare)
+	}
+}
+
+func TestServerSettingsGoOutAtStartAndOnRequest(t *testing.T) {
+	c, s := newPair(t, nil)
+	settings := json.RawMessage(`{"usePlaceholders":true}`)
+	go c.initialize("/r", settings)
+	var init struct {
+		InitializationOptions json.RawMessage `json:"initializationOptions"`
+		Capabilities          struct {
+			TextDocument struct {
+				Completion struct {
+					CompletionItem struct {
+						SnippetSupport bool `json:"snippetSupport"`
+					} `json:"completionItem"`
+				} `json:"completion"`
+			} `json:"textDocument"`
+		} `json:"capabilities"`
+	}
+	json.Unmarshal(s.next("initialize").Params, &init)
+	if string(init.InitializationOptions) != string(settings) || !init.Capabilities.TextDocument.Completion.CompletionItem.SnippetSupport {
+		t.Fatalf("initialize %+v", init)
+	}
+	var changed struct{ Settings json.RawMessage }
+	json.Unmarshal(s.next("workspace/didChangeConfiguration").Params, &changed)
+	if string(changed.Settings) != string(settings) {
+		t.Fatalf("didChangeConfiguration %s", changed.Settings)
+	}
+	s.send(map[string]any{"jsonrpc": "2.0", "id": 99, "method": "workspace/configuration", "params": map[string]any{"items": []any{map[string]any{"section": "gopls"}}}})
+	for m := range s.got {
+		if m.ID != nil && m.Method == "" {
+			if string(m.Result) != `[{"usePlaceholders":true}]` {
+				t.Fatalf("configuration answer %s", m.Result)
+			}
+			return
+		}
+	}
+}
+
+func TestItemsWithDataAreResolvedForTheirFullInsertText(t *testing.T) {
+	c, s := newPair(t, map[string]string{
+		"textDocument/completion": `{"items":[{"label":"filter","kind":2,"data":{"cacheId":7}},{"label":"plain","kind":6}]}`,
+		"completionItem/resolve":  `{"label":"filter","kind":2,"insertText":"filter(${1:predicate})","insertTextFormat":2}`,
+	})
+	items, _ := c.Completion("/x/a.ts", Position{})
+	if !items[0].NeedsResolve() || items[1].NeedsResolve() {
+		t.Fatalf("only items carrying data need resolving: %+v", items)
+	}
+	resolved, err := c.ResolveCompletion(items[0])
+	if err != nil || resolved.Insert != "filter(${1:predicate})" || !resolved.Snippet || resolved.NeedsResolve() {
+		t.Fatalf("resolved %+v err %v", resolved, err)
+	}
+	var sent struct{ Data json.RawMessage }
+	json.Unmarshal(s.next("completionItem/resolve").Params, &sent)
+	if string(sent.Data) != `{"cacheId":7}` {
+		t.Fatalf("the original item goes back to the server, got data %s", sent.Data)
+	}
+}
+
+func TestEditRangesSayWhereTheReplacementStarts(t *testing.T) {
+	raw := json.RawMessage(`{"items":[
+		{"label":"a","textEdit":{"range":{"start":{"line":1,"character":2},"end":{"line":1,"character":7}},"newText":".filter($1)"}},
+		{"label":"b","textEdit":{"insert":{"start":{"line":4,"character":5},"end":{"line":4,"character":6}},"replace":{"start":{"line":4,"character":5},"end":{"line":4,"character":9}},"newText":"b"}},
+		{"label":"c","insertText":"c"}]}`)
+	items := completions(raw)
+	if items[0].From == nil || *items[0].From != (Position{1, 2}) || items[1].From == nil || *items[1].From != (Position{4, 5}) || items[2].From != nil {
+		t.Fatalf("from %v %v %v", items[0].From, items[1].From, items[2].From)
 	}
 }

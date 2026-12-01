@@ -88,3 +88,57 @@ func TestGoplsSuggestsAsYouType(t *testing.T) {
 		t.Fatalf("accepted line %q", line)
 	}
 }
+
+func TestSnippetFillsTheCallAndTabWalksItsPlaceholders(t *testing.T) {
+	m := openA(t)
+	e := m.activeEditor()
+	e.GoTo(buffer.Pos{Col: len("hello foo")})
+	items := []lsp.CompletionItem{{Label: "foobar", Kind: "method", Insert: "foobar(${1:n})", Snippet: true}}
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: items}})
+	m.Update(key(tea.KeyEnter))
+	if line, selected := string(e.Buf.Lines[0]), e.Buf.SelectedText(); line != "hello foobar(n)" || selected != "n" {
+		t.Fatalf("line %q selected %q", line, selected)
+	}
+	m.Update(key(tea.KeyRunes, 'x'))
+	m.Update(key(tea.KeyTab))
+	if line, cursor := string(e.Buf.Lines[0]), e.Buf.Cursor.Col; line != "hello foobar(x)" || cursor != len(line) {
+		t.Fatalf("line %q cursor %d", line, cursor)
+	}
+	m.Update(key(tea.KeyTab))
+	if line := string(e.Buf.Lines[0]); line == "hello foobar(x)" {
+		t.Fatal("once the snippet is done, tab is an ordinary tab again")
+	}
+}
+
+func TestResolvedSuggestionLandsOnlyIfNothingChangedMeanwhile(t *testing.T) {
+	for _, typedMeanwhile := range []bool{false, true} {
+		m := openA(t)
+		e := m.activeEditor()
+		e.GoTo(buffer.Pos{Col: len("hello foo")})
+		m.pendingAccept = pendingAccept{path: e.Path, start: buffer.Pos{Col: len("hello ")}, version: e.Buf.Version}
+		if typedMeanwhile {
+			m.Update(key(tea.KeyRunes, 'z'))
+		}
+		resolved := lsp.CompletionItem{Label: "foobar", Insert: "foobar(${1:n})", Snippet: true}
+		m.applyLSPEffect(langserver.Effect{Resolved: &langserver.Resolved{Path: e.Path, Item: resolved}})
+		got, want := string(e.Buf.Lines[0]), "hello foobar(n)"
+		if typedMeanwhile {
+			want = "hello fooz"
+		}
+		if got != want {
+			t.Fatalf("typed meanwhile %v: line %q, want %q", typedMeanwhile, got, want)
+		}
+	}
+}
+
+func TestServerRangeDecidesWhatTheSuggestionReplaces(t *testing.T) {
+	m := openA(t)
+	e := m.activeEditor()
+	e.GoTo(buffer.Pos{Col: len("hello foo")})
+	items := []lsp.CompletionItem{{Label: "foobar", Insert: "_foobar", From: &lsp.Position{Line: 0, Character: len("hello")}}}
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: items}})
+	m.Update(key(tea.KeyEnter))
+	if line := string(e.Buf.Lines[0]); line != "hello_foobar" {
+		t.Fatalf("line %q", line)
+	}
+}

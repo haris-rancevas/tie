@@ -31,6 +31,9 @@ func (m *Model) applyLSPEffect(effect langserver.Effect) tea.Cmd {
 	if effect.Completions != nil {
 		m.showCompletions(effect.Completions)
 	}
+	if effect.Resolved != nil {
+		m.finishAccept(effect.Resolved)
+	}
 	if effect.Missing != nil {
 		m.offerInstall(*effect.Missing)
 	}

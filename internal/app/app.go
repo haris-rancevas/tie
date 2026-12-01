@@ -25,6 +25,7 @@ import (
 	"ide/internal/preview"
 	"ide/internal/prompt"
 	"ide/internal/settings"
+	"ide/internal/snippet"
 	"ide/internal/statusbar"
 	"ide/internal/tabs"
 	"ide/internal/theme"
@@ -90,6 +91,8 @@ type Model struct {
 	confirm              *confirm.Dialog
 	completion           *completion.Model
 	completionStart      buffer.Pos
+	snippet              *snippet.Session
+	pendingAccept        pendingAccept
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {

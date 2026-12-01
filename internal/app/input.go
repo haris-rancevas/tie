@@ -80,7 +80,7 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 	m.clearHover()
 	action := m.cfg.Keymap.Global[msg.String()]
 	if command, bound := commands[action]; bound && (m.settings == nil || actionsOverSettings[action]) {
-		m.completion = nil
+		m.completion, m.snippet = nil, nil
 		return command(m, m.activeEditor(), pending)
 	}
 	return m.focusedKey(msg)
@@ -89,8 +89,13 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 var actionsOverSettings = map[string]bool{"settings": true, "quit": true, "palette": true}
 
 func (m *Model) modalKey(msg tea.KeyMsg) (tea.Cmd, bool) {
+	if m.completion != nil {
+		if cmd, handled := m.completionKey(msg); handled {
+			return cmd, true
+		}
+	}
 	switch {
-	case m.completion != nil && m.completionKey(msg):
+	case m.snippet != nil && m.snippetKey(msg):
 		return nil, true
 	case m.confirm != nil:
 		return m.confirmKey(msg), true
@@ -311,7 +316,7 @@ func isPointerMove(msg tea.MouseMsg) bool {
 func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 	defer func() { m.pointer = m.pointerAt(msg.X, msg.Y) }()
 	if ui.IsClick(msg) {
-		m.completion = nil
+		m.completion, m.snippet = nil, nil
 	}
 	if cmd, handled := m.modalMouse(msg); handled {
 		return cmd

@@ -19,7 +19,7 @@ func TestRealGopls(t *testing.T) {
 	path := filepath.Join(dir, "main.go")
 	os.WriteFile(path, []byte(src), 0o644)
 
-	c, err := Start(dir, []string{"gopls"})
+	c, err := Start(dir, []string{"gopls"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
