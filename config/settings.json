@@ -18,14 +18,12 @@
     ],
     "right": [
       "gitBranch",
-      "lsp",
-      "cursor"
+      "lsp"
     ],
     "drop": [
       "message",
       "symbol",
       "lsp",
-      "cursor",
       "gitBranch",
       "file",
       "diagnostics"

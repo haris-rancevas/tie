@@ -32,7 +32,7 @@ func TestStatusBarShowsFileFacts(t *testing.T) {
 	m := openA(t)
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 	line := statusLine(m)
-	for _, want := range []string{"a.txt", " 1:1 "} {
+	for _, want := range []string{"a.txt"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("status bar %q lacks %q", line, want)
 		}

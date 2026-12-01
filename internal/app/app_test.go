@@ -582,6 +582,11 @@ func quits(cmd tea.Cmd) bool {
 func TestQuitWithUnsavedChangesAsksAndNamesTheFiles(t *testing.T) {
 	m, _ := dirtyQuitDialog(t)
 	view := ansi.Strip(m.View())
+	for _, label := range []string{"Save", "Discard", "Cancel"} {
+		if !strings.Contains(view, " "+label+" ") {
+			t.Errorf("missing short button %q", label)
+		}
+	}
 	if !strings.Contains(view, "Quit without saving?") || !strings.Contains(view, "a.txt") {
 		t.Fatalf("dialog should ask and name the file:\n%s", view)
 	}
@@ -605,7 +610,11 @@ func TestEnterSavesEverythingThenQuits(t *testing.T) {
 func TestQuitWithoutSavingLeavesTheFileAsItWas(t *testing.T) {
 	m, path := dirtyQuitDialog(t)
 	for y, line := range screenLines(m) {
-		if x := strings.Index(line, "Quit without saving"); x >= 0 && !strings.Contains(line, "?") {
+		if x := strings.Index(line, "Discard"); x >= 0 {
+			m.Update(mouseAt(len([]rune(line[:x]))+1, y, tea.MouseActionMotion, tea.MouseButtonNone))
+			if m.pointer != pointerHand {
+				t.Fatal("a dialog button should show the hand pointer")
+			}
 			_, cmd := m.Update(mouseAt(len([]rune(line[:x]))+1, y, tea.MouseActionPress, tea.MouseButtonLeft))
 			if b, _ := os.ReadFile(path); string(b) != "hello foo\n" || !quits(cmd) {
 				t.Fatalf("file %q, quit %v", b, quits(cmd))
@@ -613,5 +622,5 @@ func TestQuitWithoutSavingLeavesTheFileAsItWas(t *testing.T) {
 			return
 		}
 	}
-	t.Fatal("no Quit without saving button")
+	t.Fatal("no Discard button")
 }

@@ -5,9 +5,12 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 
 	"ide/config"
+	"ide/internal/theme"
 )
 
 var choices = []config.MenuItem{{Label: "Install", Action: "installServer"}, {Label: "Not now", Action: ""}}
@@ -93,5 +96,21 @@ func TestLongDetailsWrapAndButtonsStillWork(t *testing.T) {
 	x, y := locate(t, d, "Not now")
 	if _, done := d.Mouse(tea.MouseMsg{X: x, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}); !done {
 		t.Fatal("buttons below a wrapped detail should still be clickable")
+	}
+}
+
+func TestHoveringAButtonHighlightsItAndMarksItClickable(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+	d := dialog()
+	resting := d.View()
+	x, y := locate(t, d, "Not now")
+	if !d.HasButtonAt(x, y) || d.HasButtonAt(x, y-1) {
+		t.Fatal("only buttons are clickable")
+	}
+	d.Mouse(tea.MouseMsg{X: x, Y: y, Action: tea.MouseActionMotion})
+	highlighted := lipgloss.NewStyle().Foreground(theme.Muted).Background(theme.SelBg).Padding(0, 1).Render("Not now")
+	if d.View() == resting || !strings.Contains(d.View(), highlighted) {
+		t.Fatal("the hovered button should get the selection background")
 	}
 }

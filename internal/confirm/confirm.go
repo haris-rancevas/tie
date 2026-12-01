@@ -15,7 +15,7 @@ import (
 const (
 	yesKey       = "y"
 	noKey        = "n"
-	buttonGap    = "   "
+	buttonGap    = " "
 	contentTop   = 2
 	contentLeft  = 3
 	maxTextWidth = 72
@@ -85,7 +85,7 @@ func (d *Dialog) buttonSpans() []ui.Span {
 	spans := make([]ui.Span, len(d.choices))
 	x := d.x + contentLeft
 	for i, choice := range d.choices {
-		spans[i] = ui.Span{Start: x, End: x + lipgloss.Width(choice.Label)}
+		spans[i] = ui.Span{Start: x, End: x + lipgloss.Width(d.buttonStyle(i).Render(choice.Label))}
 		x = spans[i].End + len(buttonGap)
 	}
 	return spans
@@ -105,5 +105,10 @@ func (d *Dialog) buttonStyle(i int) lipgloss.Style {
 	if i == 0 {
 		style = lipgloss.NewStyle().Foreground(theme.Accent).Bold(true)
 	}
-	return style.Underline(i == d.hover)
+	if i == d.hover {
+		style = style.Background(theme.SelBg)
+	}
+	return style.Padding(0, 1)
 }
+
+func (d *Dialog) HasButtonAt(x, y int) bool { return d.buttonAt(x, y) >= 0 }

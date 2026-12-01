@@ -191,11 +191,11 @@
   ],
   "confirmQuit": [
     {
-      "label": "Save and quit",
+      "label": "Save",
       "action": "saveAndQuit"
     },
     {
-      "label": "Quit without saving",
+      "label": "Discard",
       "action": "quitWithoutSaving"
     },
     {

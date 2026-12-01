@@ -25,6 +25,8 @@ func (m *Model) modalPointer(x, y int) (string, bool) {
 		return pointerIf(m.menu.HasItemAt(x, y)), true
 	case m.settings != nil:
 		return pointerIf(m.settingsClickableAt(x, y)), true
+	case m.confirm != nil:
+		return pointerIf(m.confirm.HasButtonAt(x, y)), true
 	}
 	return "", false
 }
