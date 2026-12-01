@@ -2,13 +2,13 @@ Output docs/media/markdown.gif
 Source docs/tapes/shared.tape
 
 Hide
+Type "tie ." Enter
+Sleep 2.5s
 Ctrl+P
 Sleep 500ms
-Type "README"
+Type "configuration"
 Enter
 Sleep 3s
-Down 30
-Sleep 1s
 Show
 Sleep 1s
 Down 6

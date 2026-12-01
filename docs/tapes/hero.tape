@@ -1,6 +1,12 @@
 Output docs/media/hero.gif
 Source docs/tapes/shared.tape
 
+Sleep 800ms
+Type "tie ."
+Sleep 500ms
+Enter
+Sleep 2.5s
+
 Sleep 1.5s
 Ctrl+P
 Sleep 700ms

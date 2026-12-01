@@ -3,7 +3,7 @@ project_name: tie
 builds:
   - main: ./cmd/tie
     env: [CGO_ENABLED=0]
-    goos: [darwin, linux]
+    goos: [darwin]
     goarch: [amd64, arm64]
     flags: [-trimpath]
     ldflags: [-s -w]
@@ -11,7 +11,7 @@ archives:
   - formats: [tar.gz]
     # named after `uname -s` and `uname -m` so the README's gh one-liner picks the right file
     name_template: >-
-      {{ .ProjectName }}_{{ title .Os }}_{{ if eq .Arch "amd64" }}x86_64{{ else if eq .Os "linux" }}aarch64{{ else }}{{ .Arch }}{{ end }}
+      {{ .ProjectName }}_{{ title .Os }}_{{ if eq .Arch "amd64" }}x86_64{{ else }}{{ .Arch }}{{ end }}
 checksum:
   name_template: checksums.txt
 changelog:

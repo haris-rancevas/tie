@@ -1,6 +1,8 @@
 Output docs/media/settings.gif
 Source docs/tapes/shared.tape
 Hide
+Type "tie ." Enter
+Sleep 2.5s
 
 Ctrl+P
 Sleep 500ms
