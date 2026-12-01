@@ -388,12 +388,12 @@ func TestResolvedCompletionArrivesAsAnEffect(t *testing.T) {
 
 func TestDescribeShowsSignatureThenDocumentation(t *testing.T) {
 	s := New(".")
-	got := ansi.Strip(s.Describe(lsp.CompletionItem{Label: "filter", Detail: "filter(predicate): T[]", Documentation: "Returns the **matching** elements."}))
+	got := ansi.Strip(s.Describe(lsp.CompletionItem{Label: "filter", Detail: "filter(predicate): T[]", Documentation: "Returns the **matching** elements."}, true))
 	signature, doc := strings.Index(got, "filter(predicate): T[]"), strings.Index(got, "Returns the matching elements.")
 	if signature < 0 || doc < 0 || doc < signature {
 		t.Fatalf("description %q", got)
 	}
-	if s.Describe(lsp.CompletionItem{Label: "x"}) != "" {
+	if s.Describe(lsp.CompletionItem{Label: "x"}, true) != "" {
 		t.Fatal("nothing to say, no description")
 	}
 }

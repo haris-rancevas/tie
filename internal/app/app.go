@@ -93,6 +93,7 @@ type Model struct {
 	completionStart      buffer.Pos
 	snippet              *snippet.Session
 	pendingAccept        pendingAccept
+	completionDocs       bool
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {

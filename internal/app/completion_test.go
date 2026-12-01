@@ -153,9 +153,9 @@ func TestHighlightedSuggestionIsDescribedBesideTheList(t *testing.T) {
 		t.Fatalf("the highlighted item's signature should show:\n%s", view)
 	}
 	m.Update(key(tea.KeyDown))
-	described := lsp.CompletionItem{Label: "football", Kind: "field", Insert: "football", Documentation: "A ball game."}
+	described := lsp.CompletionItem{Label: "football", Kind: "field", Insert: "football", Detail: "football: game"}
 	m.applyLSPEffect(langserver.Effect{Resolved: &langserver.Resolved{Path: e.Path, Item: described}})
-	if view := ansi.Strip(m.View()); !strings.Contains(view, "A ball game.") || strings.Contains(view, "foobar(): string") {
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "football: game") || strings.Contains(view, "foobar(): string") {
 		t.Fatalf("details follow the highlight and fill in when they arrive:\n%s", view)
 	}
 }
@@ -169,5 +169,20 @@ func TestAReplyForAnotherSuggestionIsNotInserted(t *testing.T) {
 	m.applyLSPEffect(langserver.Effect{Resolved: &langserver.Resolved{Path: e.Path, Item: lsp.CompletionItem{Label: "football", Insert: "football"}}})
 	if line := string(e.Buf.Lines[0]); line != "hello football" {
 		t.Fatalf("line %q", line)
+	}
+}
+
+func TestSignatureShowsByDefaultAndCtrlSpaceAddsTheDocs(t *testing.T) {
+	m := openA(t)
+	e := m.activeEditor()
+	e.GoTo(buffer.Pos{Col: len("hello foo")})
+	items := []lsp.CompletionItem{{Label: "foobar", Kind: "method", Insert: "foobar", Detail: "foobar(): string", Documentation: "Makes a foobar."}}
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: items}})
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "foobar(): string") || strings.Contains(view, "Makes a foobar.") {
+		t.Fatalf("signature only at first:\n%s", view)
+	}
+	m.Update(key(tea.KeyCtrlAt))
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "Makes a foobar.") || m.completion == nil {
+		t.Fatalf("ctrl+space shows the docs and keeps the list open:\n%s", view)
 	}
 }

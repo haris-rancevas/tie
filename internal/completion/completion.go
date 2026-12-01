@@ -25,6 +25,7 @@ const (
 	Moved
 	Accepted
 	Dismissed
+	ToggleDetails
 )
 
 type Model struct {
@@ -82,6 +83,8 @@ func (m *Model) Key(msg tea.KeyMsg) Outcome {
 		return Accepted
 	case "esc":
 		return Dismissed
+	case "ctrl+@":
+		return ToggleDetails
 	}
 	return Ignored
 }
@@ -97,7 +100,11 @@ func (m *Model) View(details string) string {
 	if details == "" {
 		return list
 	}
-	return lipgloss.JoinHorizontal(lipgloss.Top, list, box().Render(details))
+	lines := strings.Split(details, "\n")
+	if len(lines) > maxRows {
+		lines = append(lines[:maxRows-1], labelOverrun)
+	}
+	return lipgloss.JoinHorizontal(lipgloss.Top, list, box().Render(strings.Join(lines, "\n")))
 }
 
 func box() lipgloss.Style { return theme.Modal().Padding(0, 1) }

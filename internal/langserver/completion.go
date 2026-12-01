@@ -3,6 +3,8 @@ package langserver
 import (
 	"strings"
 
+	"github.com/charmbracelet/x/ansi"
+
 	tea "github.com/charmbracelet/bubbletea"
 
 	"ide/internal/editor"
@@ -53,9 +55,11 @@ func (s *Session) Resolve(e *editor.Model, item lsp.CompletionItem) tea.Cmd {
 	}
 }
 
-func (s *Session) Describe(item lsp.CompletionItem) string {
-	if item.Detail == "" && item.Documentation == "" {
-		return ""
+const signatureWidth = 60
+
+func (s *Session) Describe(item lsp.CompletionItem, withDocs bool) string {
+	if !withDocs || item.Documentation == "" {
+		return ansi.Truncate(item.Detail, signatureWidth, "…")
 	}
 	key := item.Detail + "\x00" + item.Documentation
 	if key != s.described.key {

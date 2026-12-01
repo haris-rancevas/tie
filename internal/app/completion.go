@@ -21,6 +21,9 @@ func (m *Model) completionKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	case completion.Dismissed:
 		m.completion = nil
 		return nil, true
+	case completion.ToggleDetails:
+		m.completionDocs = !m.completionDocs
+		return m.describeChosen(), true
 	}
 	return nil, false
 }
@@ -146,6 +149,6 @@ func (m *Model) gotResolved(resolved *langserver.Resolved) {
 
 func (m *Model) placeCompletion(screen string) string {
 	x, y := m.activeEditor().CursorScreen()
-	view := m.completion.View(m.lsp.Describe(m.completion.Chosen()))
+	view := m.completion.View(m.lsp.Describe(m.completion.Chosen(), m.completionDocs))
 	return ui.PlaceNear(screen, view, m.editorX()+x, editorTop+y, m.w, menuBarHeight, m.h-1-footerGap)
 }

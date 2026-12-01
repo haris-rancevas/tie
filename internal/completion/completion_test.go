@@ -94,3 +94,14 @@ func TestDetailsSitBesideTheListOnlyWhenThereAreAny(t *testing.T) {
 		t.Fatalf("details box beside the list:\n%s", view)
 	}
 }
+
+func TestCtrlSpaceTogglesDetailsAndTheyNeverOutgrowTheList(t *testing.T) {
+	m := New(items("filter"), "")
+	if got := m.Key(tea.KeyMsg{Type: tea.KeyCtrlAt}); got != ToggleDetails {
+		t.Fatalf("ctrl+space %v", got)
+	}
+	long := strings.TrimSuffix(strings.Repeat("line\n", maxRows*2), "\n")
+	if rows := strings.Count(ansi.Strip(m.View(long)), "line"); rows >= maxRows {
+		t.Fatalf("%d detail lines shown", rows)
+	}
+}
