@@ -612,7 +612,3 @@ func (m *Model) ScopeAtCursor() (Scope, bool) {
 	}
 	return innermost, found
 }
-
-func (m *Model) ScrollPercent() int {
-	return (m.Buf.Cursor.Row + 1) * 100 / len(m.Buf.Lines)
-}

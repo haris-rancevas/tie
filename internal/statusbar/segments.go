@@ -98,7 +98,7 @@ func readOnlyMark(readOnly bool) string {
 
 func Cursor(e *editor.Model) Segment {
 	c := e.Buf.Cursor
-	return Plain(fmt.Sprintf("%d%%  %d:%d", e.ScrollPercent(), c.Row+1, c.Col+1))
+	return Plain(fmt.Sprintf("%d:%d", c.Row+1, c.Col+1))
 }
 
 func Symbol(e *editor.Model) Segment {

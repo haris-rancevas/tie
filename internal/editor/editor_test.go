@@ -453,14 +453,6 @@ func TestScopeAtCursorIsTheInnermostEnclosingSymbol(t *testing.T) {
 	}
 }
 
-func TestScrollPercentFollowsTheCursorLine(t *testing.T) {
-	m := New("x.go", "a\nb\nc\n", config.Default().ResolvedSettings(), nil)
-	m.Buf.Cursor.Row = 1
-	if got := m.ScrollPercent(); got != 50 {
-		t.Fatalf("%d%%, want 50%%", got)
-	}
-}
-
 func TestProblemMessageTrailsItsLineAndFitsTheWidth(t *testing.T) {
 	m := New("x.go", "let tx = 1\nok\n", config.Default().ResolvedSettings(), nil)
 	m.SetSize(40, 3)
