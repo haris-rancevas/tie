@@ -2,6 +2,7 @@ package app
 
 import (
 	"tie/config"
+	"tie/internal/watch"
 	"tie/internal/icons"
 
 	"fmt"
@@ -625,4 +626,21 @@ func TestQuitWithoutSavingLeavesTheFileAsItWas(t *testing.T) {
 		}
 	}
 	t.Fatal("no Discard button")
+}
+
+func TestOpenFilesFollowChangesMadeOutsideTie(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.Open(filepath.Join(dir, "a.txt"))
+	m.Open(filepath.Join(dir, "b.txt"))
+	clean, dirty := m.tabs.Editors[0], m.tabs.Editors[1]
+	dirty.Buf.Insert("mine ")
+	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("changed outside\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "b.txt"), []byte("also changed\n"), 0o644)
+	m.Update(watch.ChangedMsg{})
+	if clean.Buf.String() != "changed outside\n" {
+		t.Fatalf("clean tab should reload, has %q", clean.Buf.String())
+	}
+	if !strings.HasPrefix(dirty.Buf.String(), "mine ") {
+		t.Fatalf("unsaved edits must win, has %q", dirty.Buf.String())
+	}
 }

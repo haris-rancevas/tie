@@ -196,3 +196,14 @@ func TestLineEndingConversionIsOneUndoStep(t *testing.T) {
 		t.Fatalf("one undo should restore CRLF: %q", b.String())
 	}
 }
+
+func TestReloadTakesTheNewTextAndStartsFresh(t *testing.T) {
+	b := New("one\ntwo\nthree")
+	b.Cursor = Pos{Row: 2, Col: 4}
+	b.Insert("!")
+	version := b.Version
+	b.Reload("short")
+	if b.String() != "short" || b.Cursor != (Pos{Row: 0, Col: 5}) || b.Dirty || b.Version == version || b.Undo() {
+		t.Fatalf("text %q cursor %v dirty %v version %d undo-able", b.String(), b.Cursor, b.Dirty, b.Version)
+	}
+}

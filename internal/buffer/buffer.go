@@ -402,3 +402,11 @@ func (b *Buffer) WordAt(p Pos) (start, end Pos, ok bool) {
 	line := b.Lines[p.Row]
 	return start, end, p.Col < len(line) && isWordRune(line[p.Col])
 }
+
+func (b *Buffer) Reload(s string) {
+	b.Lines = New(s).Lines
+	b.Cursor, b.HasSel = b.Clamp(b.Cursor), false
+	b.undo, b.redo = nil, nil
+	b.Version++
+	b.Dirty = false
+}

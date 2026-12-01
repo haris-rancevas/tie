@@ -347,6 +347,7 @@ func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 		m.gotGitLines(msg)
 	case watch.ChangedMsg:
 		m.tree.Refresh()
+		m.reloadChangedFiles()
 		return tea.Batch(m.refreshGit(), m.watcher.Wait())
 	case gitTickMsg:
 		return tea.Batch(m.refreshGit(), m.scheduleGitRefresh())
@@ -356,6 +357,18 @@ func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 		return m.updateLSP(msg)
 	}
 	return nil
+}
+
+// shortcut: a tab with unsaved edits keeps them silently; ask which version to keep once that matters.
+func (m *Model) reloadChangedFiles() {
+	for _, e := range m.tabs.Editors {
+		if e.Buf.Dirty || m.viewers[e] != nil {
+			continue
+		}
+		if onDisk, err := os.ReadFile(e.Path); err == nil && string(onDisk) != e.Buf.String() {
+			e.Buf.Reload(string(onDisk))
+		}
+	}
 }
 
 func (m *Model) followActiveTab() {
