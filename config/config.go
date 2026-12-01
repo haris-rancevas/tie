@@ -189,6 +189,7 @@ type Config struct {
 	Keymap    Keymap
 	Menus     Menus
 	Schema    SettingsSchema
+	Snippets  map[string]map[string]string
 }
 
 func (c *Config) files() map[string]any {
@@ -200,6 +201,7 @@ func (c *Config) files() map[string]any {
 		"menus.json":           &c.Menus,
 		"settings_schema.json": &c.Schema,
 		"theme.json":           &c.Theme,
+		"snippets.json":        &c.Snippets,
 	}
 }
 

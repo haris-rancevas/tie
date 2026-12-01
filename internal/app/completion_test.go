@@ -186,3 +186,39 @@ func TestShortDetailsByDefaultAndCtrlSpaceShowsAllTheDocs(t *testing.T) {
 		t.Fatalf("ctrl+space shows the docs and keeps the list open:\n%s", view)
 	}
 }
+
+func TestPromiseSnippetExpandsToTheWholeBlock(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.ts")
+	os.WriteFile(path, []byte("Promi\n"), 0o644)
+	m := New(dir, &fakeClip{}, config.Default())
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 20})
+	m.Open(path)
+	e := m.activeEditor()
+	e.GoTo(buffer.Pos{Col: len("Promi")})
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path}})
+	if !strings.Contains(ansi.Strip(m.View()), "Promise  snippet") {
+		t.Fatalf("snippet should be offered:\n%s", ansi.Strip(m.View()))
+	}
+	m.Update(key(tea.KeyEnter))
+	if got := e.Buf.String(); !strings.HasPrefix(got, "new Promise((resolve, reject) => {\n\t\n})") || e.Buf.SelectedText() != "resolve" {
+		t.Fatalf("text %q selected %q", got, e.Buf.SelectedText())
+	}
+}
+
+func TestTrySnippetKeepsTheLinesIndentation(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.ts")
+	os.WriteFile(path, []byte("  try\n"), 0o644)
+	m := New(dir, &fakeClip{}, config.Default())
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 20})
+	m.Open(path)
+	e := m.activeEditor()
+	e.GoTo(buffer.Pos{Col: len("  try")})
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path}})
+	m.Update(key(tea.KeyEnter))
+	want := "  try {\n  \t\n  } catch (error) {\n  \t\n  } finally {\n  \t\n  }\n"
+	if got := e.Buf.String(); got != want {
+		t.Fatalf("got %q", got)
+	}
+}

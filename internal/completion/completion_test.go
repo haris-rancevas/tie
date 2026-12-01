@@ -78,7 +78,7 @@ func TestListShowsAFewRowsAndKeepsTheChoiceVisible(t *testing.T) {
 
 func TestDescribedItemReplacesItsUnresolvedSelf(t *testing.T) {
 	m := New(items("filter", "find"), "fi")
-	m.Describe(lsp.CompletionItem{Label: "filter", Kind: "method", Detail: "(method) filter(predicate)", Insert: "filter($1)", Snippet: true})
+	m.Describe(lsp.CompletionItem{Label: "filter", Kind: "function", Detail: "(method) filter(predicate)", Insert: "filter($1)", Snippet: true})
 	if chosen := m.Chosen(); chosen.Detail != "(method) filter(predicate)" || !chosen.Snippet {
 		t.Fatalf("chosen %+v", chosen)
 	}

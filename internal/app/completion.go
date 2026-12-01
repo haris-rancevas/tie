@@ -1,6 +1,10 @@
 package app
 
 import (
+	"maps"
+	"slices"
+	"strings"
+
 	tea "github.com/charmbracelet/bubbletea"
 
 	"ide/internal/buffer"
@@ -68,7 +72,7 @@ func (m *Model) insertCompletion(e *editor.Model, start buffer.Pos, item lsp.Com
 		e.Buf.Insert(item.Insert)
 		return
 	}
-	text, stops := snippet.Parse(item.Insert)
+	text, stops := snippet.Parse(strings.ReplaceAll(item.Insert, "\n", "\n"+e.Indentation()))
 	e.Buf.Insert(text)
 	if len(stops) > 0 {
 		m.snippet = snippet.NewSession(start, text, stops)
@@ -129,8 +133,22 @@ func (m *Model) showCompletions(found *langserver.Completions) tea.Cmd {
 		return nil
 	}
 	start, prefix := e.WordBeforeCursor()
-	m.completion, m.completionStart = completion.New(found.Items, prefix), start
+	m.completion, m.completionStart = completion.New(append(m.snippetItems(e.Path), found.Items...), prefix), start
 	return m.describeChosen()
+}
+
+const snippetKind = "snippet"
+
+func (m *Model) snippetItems(path string) []lsp.CompletionItem {
+	srv, _ := lsp.ForPath(path)
+	bodies := m.cfg.Snippets[srv.ID]
+	var items []lsp.CompletionItem
+	for _, name := range slices.Sorted(maps.Keys(bodies)) {
+		text, _ := snippet.Parse(bodies[name])
+		firstLine, _, _ := strings.Cut(text, "\n")
+		items = append(items, lsp.CompletionItem{Label: name, Kind: snippetKind, Detail: firstLine, Insert: bodies[name], Snippet: true})
+	}
+	return items
 }
 
 func (m *Model) describeChosen() tea.Cmd {

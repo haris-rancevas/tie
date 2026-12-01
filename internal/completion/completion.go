@@ -64,7 +64,7 @@ func (m *Model) Chosen() lsp.CompletionItem { return m.shown[m.cursor] }
 func (m *Model) Describe(described lsp.CompletionItem) {
 	for _, list := range [][]lsp.CompletionItem{m.all, m.shown} {
 		for i, item := range list {
-			if item.Label == described.Label {
+			if item.Label == described.Label && item.Kind == described.Kind {
 				list[i] = described
 			}
 		}

@@ -145,7 +145,7 @@ var actions = map[string]func(m *Model){
 	"documentStart": moveTo(docStart), "documentEnd": moveTo(docEnd),
 	"space":          insert(" "),
 	"indent":         insert("\t"),
-	"newline":        func(m *Model) { m.Buf.Insert("\n" + m.indent()) },
+	"newline":        func(m *Model) { m.Buf.Insert("\n" + m.Indentation()) },
 	"deleteBackward": func(m *Model) { m.Buf.Backspace() },
 	"deleteForward":  func(m *Model) { m.Buf.Delete() },
 	"undo":           func(m *Model) { m.Buf.Undo() },
@@ -173,7 +173,7 @@ func (m *Model) Key(msg tea.KeyMsg) {
 	m.follow()
 }
 
-func (m *Model) indent() string {
+func (m *Model) Indentation() string {
 	c := m.Buf.Cursor
 	return leadingSpace(m.Buf.Lines[c.Row][:c.Col])
 }
