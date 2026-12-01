@@ -189,6 +189,8 @@
     "jump": "\uf06e",
     "separator": "\u203a",
     "problem": "\u25cf",
+    "problemDigits": "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079",
+    "problemMany": "\u207a",
     "symbol": "\udb80\ude95",
     "ahead": "\u2191",
     "behind": "\u2193",

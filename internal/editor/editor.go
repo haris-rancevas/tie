@@ -385,10 +385,33 @@ func (s Severity) Color() lipgloss.Color {
 }
 
 func (m *Model) marker(row int) string {
-	if d, ok := m.DiagAt(row); ok {
-		return SeverityStyle(d.Severity).Render(icons.UI().Problem)
+	d, ok := m.DiagAt(row)
+	if !ok {
+		return " "
 	}
-	return " "
+	return SeverityStyle(d.Severity).Render(problemMarker(m.problemsOnRow(row)))
+}
+
+func problemMarker(count int) string {
+	digits := []rune(icons.UI().ProblemDigits)
+	switch {
+	case count <= 1:
+		return icons.UI().Problem
+	case count < len(digits):
+		return string(digits[count])
+	default:
+		return icons.UI().ProblemMany
+	}
+}
+
+func (m *Model) problemsOnRow(row int) int {
+	count := 0
+	for _, d := range m.Diags {
+		if d.Row == row && d.Severity.isProblem() {
+			count++
+		}
+	}
+	return count
 }
 
 func (m *Model) DiagAt(row int) (Diag, bool) {

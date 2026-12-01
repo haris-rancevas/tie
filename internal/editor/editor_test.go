@@ -493,3 +493,24 @@ func TestProblemsAreMarkedInTheGutterWithoutTheirMessage(t *testing.T) {
 		t.Fatalf("row %q", row)
 	}
 }
+
+func TestGutterCountsSeveralProblemsOnALine(t *testing.T) {
+	m := New("x.go", "a\nb\nc\nd\n", config.Default().ResolvedSettings(), nil)
+	m.SetSize(30, 4)
+	many := make([]Diag, 12)
+	for i := range many {
+		many[i] = Diag{Row: 3, Severity: SevError}
+	}
+	m.Diags = append([]Diag{
+		{Row: 0, Severity: SevError},
+		{Row: 1, Severity: SevError}, {Row: 1, Severity: SevWarning}, {Row: 1, Severity: SevWarning}, {Row: 1, Severity: SevHint},
+		{Row: 2, Severity: SevHint}, {Row: 2, Severity: SevHint},
+	}, many...)
+	digits := []rune(icons.UI().ProblemDigits)
+	want := []string{icons.UI().Problem, string(digits[3]), icons.UI().Problem, icons.UI().ProblemMany}
+	for row, line := range strings.Split(ansi.Strip(m.View(false)), "\n") {
+		if marker := strings.TrimSpace(strings.TrimRight(line, "abcd ")); !strings.HasPrefix(marker, want[row]) {
+			t.Errorf("row %d gutter %q, want %q", row, marker, want[row])
+		}
+	}
+}
