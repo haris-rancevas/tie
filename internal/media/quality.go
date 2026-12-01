@@ -3,7 +3,7 @@ package media
 import (
 	"sync/atomic"
 
-	"ide/config"
+	"tie/config"
 )
 
 var quality atomic.Int64

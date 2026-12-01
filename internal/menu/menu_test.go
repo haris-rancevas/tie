@@ -8,7 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/config"
+	"tie/config"
 )
 
 var items = []config.MenuItem{

@@ -9,8 +9,8 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
 
-	"ide/config"
-	"ide/internal/theme"
+	"tie/config"
+	"tie/internal/theme"
 )
 
 var choices = []config.MenuItem{{Label: "Install", Action: "installServer"}, {Label: "Not now", Action: ""}}

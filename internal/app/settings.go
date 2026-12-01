@@ -6,11 +6,11 @@ import (
 	"github.com/alecthomas/chroma/v2/styles"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/config"
-	"ide/internal/editor"
-	"ide/internal/media"
-	"ide/internal/settings"
-	"ide/internal/theme"
+	"tie/config"
+	"tie/internal/editor"
+	"tie/internal/media"
+	"tie/internal/settings"
+	"tie/internal/theme"
 )
 
 func (m *Model) openSettings() tea.Cmd {

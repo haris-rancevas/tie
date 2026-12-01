@@ -4,10 +4,10 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/internal/editor"
-	"ide/internal/icons"
-	"ide/internal/theme"
-	"ide/internal/ui"
+	"tie/internal/editor"
+	"tie/internal/icons"
+	"tie/internal/theme"
+	"tie/internal/ui"
 )
 
 const buttonGap = " "

@@ -7,7 +7,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/lucasb-eyer/go-colorful"
 
-	"ide/internal/theme"
+	"tie/internal/theme"
 )
 
 const (

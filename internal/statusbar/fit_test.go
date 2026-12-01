@@ -8,9 +8,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/config"
-	"ide/internal/editor"
-	"ide/internal/icons"
+	"tie/config"
+	"tie/internal/editor"
+	"tie/internal/icons"
 )
 
 var crowded = config.StatusBar{

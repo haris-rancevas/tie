@@ -5,7 +5,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/config"
+	"tie/config"
 )
 
 var (

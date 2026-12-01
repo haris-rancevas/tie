@@ -11,8 +11,8 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/sahilm/fuzzy"
 
-	"ide/internal/icons"
-	"ide/internal/theme"
+	"tie/internal/icons"
+	"tie/internal/theme"
 )
 
 type Entry struct {

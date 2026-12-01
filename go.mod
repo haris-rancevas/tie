@@ -1,4 +1,4 @@
-module ide
+module tie
 
 go 1.27.1
 

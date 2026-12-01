@@ -10,10 +10,10 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
 
-	"ide/config"
-	"ide/internal/buffer"
-	"ide/internal/git"
-	"ide/internal/icons"
+	"tie/config"
+	"tie/internal/buffer"
+	"tie/internal/git"
+	"tie/internal/icons"
 )
 
 func key(t tea.KeyType, r ...rune) tea.KeyMsg { return tea.KeyMsg{Type: t, Runes: r} }

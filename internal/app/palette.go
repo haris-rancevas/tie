@@ -7,11 +7,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/buffer"
-	"ide/internal/langserver"
-	"ide/internal/palette"
-	"ide/internal/settings"
-	"ide/internal/ui"
+	"tie/internal/buffer"
+	"tie/internal/langserver"
+	"tie/internal/palette"
+	"tie/internal/settings"
+	"tie/internal/ui"
 )
 
 const (

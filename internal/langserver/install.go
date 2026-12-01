@@ -6,7 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/lsp"
+	"tie/internal/lsp"
 )
 
 func offerInstall(srv lsp.Server) tea.Cmd {

@@ -10,8 +10,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/internal/editor"
-	"ide/internal/theme"
+	"tie/internal/editor"
+	"tie/internal/theme"
 )
 
 const (

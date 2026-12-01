@@ -10,11 +10,11 @@ import (
 	"github.com/charmbracelet/glamour"
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/internal/buffer"
-	"ide/internal/editor"
-	"ide/internal/icons"
-	"ide/internal/lsp"
-	"ide/internal/theme"
+	"tie/internal/buffer"
+	"tie/internal/editor"
+	"tie/internal/icons"
+	"tie/internal/lsp"
+	"tie/internal/theme"
 )
 
 type status int

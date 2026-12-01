@@ -6,8 +6,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/editor"
-	"ide/internal/preview"
+	"tie/internal/editor"
+	"tie/internal/preview"
 )
 
 func (m *Model) togglePreview(e *editor.Model) tea.Cmd {

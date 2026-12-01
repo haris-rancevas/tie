@@ -7,9 +7,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/editor"
-	"ide/internal/lsp"
-	"ide/internal/theme"
+	"tie/internal/editor"
+	"tie/internal/lsp"
+	"tie/internal/theme"
 )
 
 type CompletionMsg struct {

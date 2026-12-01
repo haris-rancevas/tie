@@ -281,13 +281,13 @@ func save(userDir, name string, v any) error {
 
 func UserDir() string {
 	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
-		return filepath.Join(xdg, "ide")
+		return filepath.Join(xdg, "tie")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(home, ".config", "ide")
+	return filepath.Join(home, ".config", "tie")
 }
 
 const previewSamplePath = "samples/preview.go.txt"

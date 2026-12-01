@@ -10,11 +10,11 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/internal/editor"
-	"ide/internal/git"
-	"ide/internal/icons"
-	"ide/internal/theme"
-	"ide/internal/ui"
+	"tie/internal/editor"
+	"tie/internal/git"
+	"tie/internal/icons"
+	"tie/internal/theme"
+	"tie/internal/ui"
 )
 
 type Node struct {

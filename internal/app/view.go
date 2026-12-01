@@ -2,16 +2,16 @@ package app
 
 import (
 	"fmt"
-	"ide/internal/ui"
 	"path/filepath"
 	"strings"
+	"tie/internal/ui"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/internal/editor"
-	"ide/internal/icons"
-	"ide/internal/theme"
+	"tie/internal/editor"
+	"tie/internal/icons"
+	"tie/internal/theme"
 )
 
 func (m *Model) View() string {

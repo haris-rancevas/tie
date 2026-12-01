@@ -8,7 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/internal/lsp"
+	"tie/internal/lsp"
 )
 
 func items(labels ...string) []lsp.CompletionItem {

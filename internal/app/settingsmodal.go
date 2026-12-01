@@ -6,10 +6,10 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/internal/icons"
-	"ide/internal/settings"
-	"ide/internal/theme"
-	"ide/internal/ui"
+	"tie/internal/icons"
+	"tie/internal/settings"
+	"tie/internal/theme"
+	"tie/internal/ui"
 )
 
 const (

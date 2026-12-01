@@ -1,16 +1,16 @@
 package app
 
 import (
-	"ide/internal/icons"
 	"strings"
 	"testing"
+	"tie/internal/icons"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
 
-	"ide/internal/editor"
+	"tie/internal/editor"
 )
 
 func statusLine(m *Model) string {

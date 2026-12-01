@@ -5,9 +5,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/buffer"
-	"ide/internal/editor"
-	"ide/internal/lsp"
+	"tie/internal/buffer"
+	"tie/internal/editor"
+	"tie/internal/lsp"
 )
 
 const noServerStatus = "no language server for this file"

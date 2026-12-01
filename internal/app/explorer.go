@@ -1,19 +1,19 @@
 package app
 
 import (
-	"ide/internal/preview"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"tie/internal/preview"
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/config"
-	"ide/internal/files"
-	"ide/internal/filetree"
-	"ide/internal/menu"
-	"ide/internal/prompt"
+	"tie/config"
+	"tie/internal/files"
+	"tie/internal/filetree"
+	"tie/internal/menu"
+	"tie/internal/prompt"
 )
 
 type explorerAction func(m *Model, target string) tea.Cmd

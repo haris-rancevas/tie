@@ -6,8 +6,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/editor"
-	"ide/internal/git"
+	"tie/internal/editor"
+	"tie/internal/git"
 )
 
 type (

@@ -4,7 +4,7 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/theme"
+	"tie/internal/theme"
 )
 
 type Model struct {

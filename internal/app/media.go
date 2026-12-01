@@ -3,8 +3,8 @@ package app
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/editor"
-	"ide/internal/media"
+	"tie/internal/editor"
+	"tie/internal/media"
 )
 
 const playPauseKey = " "

@@ -9,9 +9,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/internal/icons"
-	"ide/internal/langserver"
-	"ide/internal/lsp"
+	"tie/internal/icons"
+	"tie/internal/langserver"
+	"tie/internal/lsp"
 )
 
 func typeInto(m *Model, text string) {

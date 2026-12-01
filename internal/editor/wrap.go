@@ -1,6 +1,6 @@
 package editor
 
-import "ide/internal/buffer"
+import "tie/internal/buffer"
 
 type visualRow struct {
 	row, start, end int

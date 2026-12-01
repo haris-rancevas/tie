@@ -7,13 +7,13 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/buffer"
-	"ide/internal/completion"
-	"ide/internal/editor"
-	"ide/internal/langserver"
-	"ide/internal/lsp"
-	"ide/internal/snippet"
-	"ide/internal/ui"
+	"tie/internal/buffer"
+	"tie/internal/completion"
+	"tie/internal/editor"
+	"tie/internal/langserver"
+	"tie/internal/lsp"
+	"tie/internal/snippet"
+	"tie/internal/ui"
 )
 
 func (m *Model) completionKey(msg tea.KeyMsg) (tea.Cmd, bool) {

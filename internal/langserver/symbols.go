@@ -3,8 +3,8 @@ package langserver
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/editor"
-	"ide/internal/lsp"
+	"tie/internal/editor"
+	"tie/internal/lsp"
 )
 
 type SymbolsMsg struct {

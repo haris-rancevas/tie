@@ -3,15 +3,15 @@ package app
 import (
 	"time"
 
-	"ide/internal/ui"
 	"regexp"
 	"strings"
+	"tie/internal/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/buffer"
-	"ide/internal/editor"
-	"ide/internal/lsp"
+	"tie/internal/buffer"
+	"tie/internal/editor"
+	"tie/internal/lsp"
 )
 
 type command func(m *Model, e *editor.Model, pending string) tea.Cmd

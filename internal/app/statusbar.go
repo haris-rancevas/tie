@@ -1,13 +1,13 @@
 package app
 
 import (
-	"ide/internal/ui"
+	"tie/internal/ui"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/editor"
-	"ide/internal/statusbar"
+	"tie/internal/editor"
+	"tie/internal/statusbar"
 )
 
 func (m *Model) statusSources() map[string]statusbar.Source {

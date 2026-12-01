@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"ide/internal/media"
+	"tie/internal/media"
 )
 
 const (

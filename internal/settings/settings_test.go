@@ -8,8 +8,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/config"
-	"ide/internal/icons"
+	"tie/config"
+	"tie/internal/icons"
 )
 
 const panelWidth, panelHeight = PageWidth, 60

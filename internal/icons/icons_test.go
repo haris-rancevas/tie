@@ -3,7 +3,7 @@ package icons
 import (
 	"testing"
 
-	"ide/config"
+	"tie/config"
 )
 
 func TestIconsComeFromConfig(t *testing.T) {

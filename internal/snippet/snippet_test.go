@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"ide/internal/buffer"
+	"tie/internal/buffer"
 )
 
 func TestPlaceholdersBecomeTextAndStopsInOrder(t *testing.T) {

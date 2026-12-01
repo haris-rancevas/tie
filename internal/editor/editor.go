@@ -12,12 +12,12 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/mattn/go-runewidth"
 
-	"ide/config"
-	"ide/internal/buffer"
-	"ide/internal/git"
-	"ide/internal/icons"
-	"ide/internal/theme"
-	"ide/internal/ui"
+	"tie/config"
+	"tie/internal/buffer"
+	"tie/internal/git"
+	"tie/internal/icons"
+	"tie/internal/theme"
+	"tie/internal/ui"
 )
 
 type Severity int

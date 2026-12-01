@@ -3,8 +3,8 @@ package settings
 import (
 	"strconv"
 
-	"ide/config"
-	"ide/internal/menu"
+	"tie/config"
+	"tie/internal/menu"
 )
 
 const dropdownMinRows = 3

@@ -6,8 +6,8 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/config"
-	"ide/internal/theme"
+	"tie/config"
+	"tie/internal/theme"
 )
 
 type Icon struct {

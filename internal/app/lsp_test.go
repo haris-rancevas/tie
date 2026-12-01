@@ -1,10 +1,10 @@
 package app
 
 import (
-	"ide/config"
-	"ide/internal/icons"
-	"ide/internal/langserver"
-	"ide/internal/lsp"
+	"tie/config"
+	"tie/internal/icons"
+	"tie/internal/langserver"
+	"tie/internal/lsp"
 
 	"os"
 	"os/exec"
@@ -104,7 +104,7 @@ func TestLSPWithGopls(t *testing.T) {
 func fakeMissingServer(t *testing.T, dir string) (path, marker string) {
 	marker = filepath.Join(dir, "ran-install")
 	lsp.Configure(config.Languages{
-		Servers:    map[string][]string{"fake": {"ide-test-no-such-server"}},
+		Servers:    map[string][]string{"fake": {"tie-test-no-such-server"}},
 		Install:    map[string][]string{"fake": {"touch", marker}},
 		Extensions: map[string]config.FileType{".zz": {Server: "fake", LanguageID: "zz"}},
 	})
@@ -119,7 +119,7 @@ func TestOpeningFileWithMissingServerAsksInADialog(t *testing.T) {
 	path, marker := fakeMissingServer(t, dir)
 	drive(t, m, m.Open(path), func(tea.Msg) bool { return m.confirm != nil })
 	view := ansi.Strip(m.View())
-	if !strings.Contains(view, "ide-test-no-such-server isn't installed") || !strings.Contains(view, "touch") || !strings.Contains(view, "ran-install") {
+	if !strings.Contains(view, "tie-test-no-such-server isn't installed") || !strings.Contains(view, "touch") || !strings.Contains(view, "ran-install") {
 		t.Fatalf("dialog should name the server and the command it runs:\n%s", view)
 	}
 	if strings.Contains(statusLine(m), "isn't installed") || strings.Contains(statusLine(m), "unavailable") {

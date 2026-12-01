@@ -9,9 +9,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/config"
-	"ide/internal/editor"
-	"ide/internal/icons"
+	"tie/config"
+	"tie/internal/editor"
+	"tie/internal/icons"
 )
 
 const barWidth = 40

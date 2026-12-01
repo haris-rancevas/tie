@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"ide/config"
+	"tie/config"
 )
 
 type Server struct {

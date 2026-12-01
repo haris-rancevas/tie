@@ -1,26 +1,62 @@
-# ide
+# tie
 
-A terminal IDE written in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and the Charm libraries. It is inspired by [Fresh](https://github.com/sinelaw/fresh), and deliberately has no AI features: it is a fast, mouse-friendly editor that lives in your terminal.
+A fast, mouse-friendly code editor that lives in your terminal. No AI features, no setup: open a folder and start editing.
 
 ![Opening a Bun API project, jumping to a file from the palette, switching the syntax theme and opening the rendered README](docs/media/hero.gif)
 
+## Install
+
+```sh
+make install
+```
+
+This puts an `tie` binary in `~/.local/bin` and installs the [Nerd Font](https://www.nerdfonts.com/) symbols used for file icons. Use `make install BIN_DIR=/some/dir` to install elsewhere.
+
+## Requirements
+
+- Go 1.27 or newer to build.
+- Optional: language servers on your `PATH`. When one is missing, click the red dot in the footer to install it.
+
+  | Language | Server |
+  |---|---|
+  | Go | `gopls` |
+  | Rust | `rust-analyzer` |
+  | TypeScript / JavaScript | `typescript-language-server` |
+  | Python | `pyright-langserver` |
+  | C / C++ | `clangd` |
+  | Lua | `lua-language-server` |
+  | Zig | `zls` |
+
+- A supported terminal (see below).
+- Optional: `ffmpeg` to play videos.
+
+### Terminals
+
+| Terminal | Status |
+|---|---|
+| Ghostty | ![supported](https://img.shields.io/badge/supported-2ea44f) |
+| cmux | ![supported](https://img.shields.io/badge/supported-2ea44f) |
+| iTerm2 | ![unsupported](https://img.shields.io/badge/unsupported-d73a49) |
+| Terminal.app | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
+| Kitty | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
+| WezTerm | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
+| Alacritty | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
+| Warp | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
+| Rio | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
+
 ## Features
 
-- **Editor** with syntax highlighting (Chroma), soft wrap, undo/redo, find, mouse selection and double/triple click.
-- **File explorer** with Nerd Font icons, git status badges, hidden and gitignored files dimmed or hidden, and create / rename / delete / copy path from the right-click menu.
-- **Tabs** with drag to reorder, smooth horizontal scrolling with fading edges, and **preview tabs**: a single click in the explorer opens a tab that the next single click replaces; double-click or start typing to keep it.
-- **Language servers** (LSP): diagnostics, hover documentation, go to definition (ctrl+click or `ctrl+d`) and document symbols. Servers start automatically when they are installed.
-- **Command palette** (`ctrl+p`):
-  - type to find files (recent files first)
-  - `>` commands and settings
-  - `#` open tabs
-  - `@` symbols in the current file
-  - `:` go to line
-- **Markdown and JSON preview** rendered with Glamour; these files open rendered and switch to code with one click, and their links open files or your browser.
-- **Git**: file and line change markers, current branch in the footer, and a diff view (`ctrl+g`).
-- **Settings modal** (`ctrl+o`) with live syntax theme preview, a code sample, and editable keybindings.
-- **Syntax themes**: any Chroma style, previewed live.
-- Footer path you can click to copy, a resize handle for the explorer, and pointer shapes in terminals that support them.
+| | |
+|---|---|
+| **Editor** | Syntax highlighting, wrap, undo, find, mouse selection |
+| **Explorer** | Icons, git status, live updates, right-click actions |
+| **Tabs** | Drag to reorder, preview tabs |
+| **Language servers** | Autocomplete, errors and warnings, hover docs, go to definition |
+| **Command palette** | Files, `>` commands, `#` tabs, `@` symbols, `:` line |
+| **Preview** | Markdown and JSON rendered, toggle to code |
+| **Media** | Images, GIFs, SVG; video with `ffmpeg` |
+| **Git** | Changed lines, branch, diff view |
+| **Settings** | Live theme preview, editable keys |
 
 ### Command palette
 
@@ -46,40 +82,12 @@ Markdown and JSON open rendered; one key switches between the preview and the co
 
 ![The demo API README rendered, scrolled, then toggled to code and back](docs/media/markdown.gif)
 
-The recordings use the small Bun + SQLite API in [`examples/bun-api`](examples/bun-api). They are made with [VHS](https://github.com/charmbracelet/vhs) from the scripts in [`docs/tapes`](docs/tapes); run `make demos` to record them again.
-
-## Requirements
-
-- Go 1.27 or newer to build.
-- A [Nerd Font](https://www.nerdfonts.com/) in your terminal, for the icons.
-- Optional: language servers on your `PATH`:
-
-  | Language | Server |
-  |---|---|
-  | Go | `gopls` |
-  | Rust | `rust-analyzer` |
-  | TypeScript / JavaScript | `typescript-language-server` |
-  | Python | `pyright-langserver` |
-  | C / C++ | `clangd` |
-  | Lua | `lua-language-server` |
-  | Zig | `zls` |
-
-- Optional: a terminal that understands pointer shapes (OSC 22), such as Ghostty, Kitty, WezTerm or foot, for hand and text cursors on hover. Other terminals simply ignore it.
-
-## Install
-
-```sh
-make install
-```
-
-This builds the editor and puts an `ide` binary in `~/.local/bin`. Use `make install BIN_DIR=/some/dir` to install elsewhere. Re-run it after pulling changes.
-
 ## Usage
 
 ```sh
-ide                      # open the current folder
-ide ~/code/project       # open a folder
-ide ~/code/project/main.go   # open a file; its folder becomes the project
+tie                          # open the current folder
+tie ~/code/project           # open a folder
+tie ~/code/project/main.go   # open a file; its folder becomes the project
 ```
 
 ### Default keys
@@ -92,59 +100,41 @@ ide ~/code/project/main.go   # open a file; its folder becomes the project
 | `ctrl+w` | Close tab |
 | `ctrl+]` | Next tab |
 | `ctrl+f` | Find in file |
+| `ctrl+space` | Suggestions |
 | `ctrl+d` / ctrl+click | Go to definition |
 | `ctrl+k` | Show documentation |
 | `ctrl+g` | Git diff |
 | `ctrl+e` | Toggle Markdown / JSON preview |
 | `ctrl+b` | Switch focus between explorer and editor |
-| `ctrl+q` | Quit (asks again if anything is unsaved) |
+| `ctrl+q` | Quit (asks first if anything is unsaved) |
 
-All keys can be changed in Settings → Keybindings. Function keys are never used.
+In the explorer: arrows or `h` `j` `k` `l` to move, `n` new file, `N` new folder, `r` rename, `delete` to delete.
+
+All keys can be changed in Settings → Keybindings.
 
 ## Configuration
 
-Your settings live in `~/.config/ide/` (or `$XDG_CONFIG_HOME/ide/`). The settings modal writes them for you, but you can also edit them by hand. Each file only needs the values you want to change; everything else falls back to the built-in defaults in [`config/`](config/).
+Settings live in `~/.config/tie/` (or `$XDG_CONFIG_HOME/tie/`). The settings modal writes them for you, but you can also edit them by hand. Each file only needs the values you want to change; everything else keeps its default.
 
 | File | Holds |
 |---|---|
-| `settings.json` | syntax theme, tab width, explorer width, hover delay, status bar layout, … |
-| `keymap.json` | keybindings for global, editor and explorer contexts |
-| `icons.json` | file icons by name and extension, and every interface glyph |
-| `languages.json` | language servers and which file extensions use them |
-| `menus.json` | menu bar, right-click menus and the command palette's command list |
-| `theme.json` | the editor colors; set only the colors you want to change |
+| `settings.json` | syntax theme, tab width, word wrap, explorer width, hidden files, media quality, status bar layout, … |
+| `keymap.json` | keybindings for the editor, explorer and everywhere else |
+| `icons.json` | file icons by name and extension, and interface glyphs |
+| `languages.json` | language servers, how to install them and which file extensions use them |
+| `menus.json` | menu bar, right-click menus and the command palette's commands |
+| `theme.json` | editor colors; set only the ones you want to change |
 
-## Project layout
+## Built with
 
-```
-cmd/ide          entry point
-config           built-in configuration, colors and loading/saving
-internal/
-  app            the shell: layout, focus, mouse routing and the update loop
-  buffer         text buffer, cursor, selection, undo
-  editor         the code editor view
-  filetree       file explorer
-  files          create / rename / trash files
-  git            git status, line changes and diffs
-  icons          icon lookup and rendering
-  langserver     language server sessions, diagnostics, hover, definition, symbols
-  lsp            the LSP protocol client
-  menu           dropdown and context menus
-  palette        command palette
-  preview        Markdown / JSON preview
-  prompt         one-line input prompts
-  settings       settings modal and keybinding editor
-  statusbar      the footer
-  tabs           the tab strip
-  theme          the editor's colors and styles
-  toast          short floating messages
-  ui             shared helpers: hit areas, mouse, overlays, labels
-tools/
-  ptyshot        runs the app in a virtual terminal and prints the screen
-  ifcount        lists functions with many if statements
-  crap.sh        lists complex functions that lack tests
-```
+- [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) for the interface
+- [Glamour](https://github.com/charmbracelet/glamour) for Markdown preview
+- [Chroma](https://github.com/alecthomas/chroma) for syntax highlighting and themes
+- [Nerd Fonts](https://www.nerdfonts.com/) for icons
+- [fsnotify](https://github.com/fsnotify/fsnotify) for live file updates
+- [sahilm/fuzzy](https://github.com/sahilm/fuzzy) for palette search
+- [oksvg](https://github.com/srwiley/oksvg) for SVG rendering
 
-## Contributing
+## License
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+[GPL-3.0](LICENSE)

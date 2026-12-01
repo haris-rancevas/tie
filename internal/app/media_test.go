@@ -10,8 +10,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/config"
-	"ide/internal/media"
+	"tie/config"
+	"tie/internal/media"
 )
 
 func writeImage(t *testing.T, dir string) string {

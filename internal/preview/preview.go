@@ -12,8 +12,8 @@ import (
 	"github.com/charmbracelet/glamour/styles"
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/internal/editor"
-	"ide/internal/ui"
+	"tie/internal/editor"
+	"tie/internal/ui"
 )
 
 const (

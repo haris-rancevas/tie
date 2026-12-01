@@ -12,13 +12,13 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
 
-	"ide/config"
-	"ide/internal/buffer"
-	"ide/internal/editor"
-	"ide/internal/icons"
-	"ide/internal/lsp"
-	"ide/internal/theme"
-	"ide/internal/ui"
+	"tie/config"
+	"tie/internal/buffer"
+	"tie/internal/editor"
+	"tie/internal/icons"
+	"tie/internal/lsp"
+	"tie/internal/theme"
+	"tie/internal/ui"
 )
 
 func goEditor() *editor.Model {
@@ -102,7 +102,7 @@ func TestHoverPopupIsCompact(t *testing.T) {
 }
 
 func missingServer(install ...string) lsp.Server {
-	return lsp.Server{ID: "fake", Cmd: []string{"ide-test-no-such-server"}, Install: install}
+	return lsp.Server{ID: "fake", Cmd: []string{"tie-test-no-such-server"}, Install: install}
 }
 
 func TestMissingServerOffersInstallOnlyWhenItKnowsHow(t *testing.T) {
@@ -118,8 +118,8 @@ func TestMissingServerOffersInstallOnlyWhenItKnowsHow(t *testing.T) {
 
 func TestInstallReportsFailureAndMissingPath(t *testing.T) {
 	cases := map[string][]string{
-		"installing ide-test-no-such-server failed: boom":              {"sh", "-c", "echo boom; exit 1"},
-		"ide-test-no-such-server installed, but it isn't on your PATH": {"true"},
+		"installing tie-test-no-such-server failed: boom":              {"sh", "-c", "echo boom; exit 1"},
+		"tie-test-no-such-server installed, but it isn't on your PATH": {"true"},
 	}
 	for want, install := range cases {
 		s := New(".")
@@ -272,7 +272,7 @@ func TestFallbackStartsWhenTheMainServerCrashes(t *testing.T) {
 }
 
 func TestFallbackIsUsedWhenTheMainServerIsNotInstalled(t *testing.T) {
-	e := serverWith(t, []string{"ide-test-no-such-server"}, []string{"sh", "-c", crash})
+	e := serverWith(t, []string{"tie-test-no-such-server"}, []string{"sh", "-c", crash})
 	s := New(".")
 	runUntilSettled(t, s, s.Opened(e))
 	if s.Missing(e) {

@@ -1,16 +1,16 @@
 package app
 
 import (
-	"ide/internal/ui"
 	"maps"
 	"slices"
 	"strings"
+	"tie/internal/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/internal/icons"
-	"ide/internal/theme"
+	"tie/internal/icons"
+	"tie/internal/theme"
 )
 
 const (

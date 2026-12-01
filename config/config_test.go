@@ -63,11 +63,11 @@ func TestSaveSettingsRoundTrips(t *testing.T) {
 
 func TestUserDirFollowsXDG(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", "/tmp/xdg")
-	if got := UserDir(); got != "/tmp/xdg/ide" {
+	if got := UserDir(); got != "/tmp/xdg/tie" {
 		t.Fatalf("got %s", got)
 	}
 	t.Setenv("XDG_CONFIG_HOME", "")
-	if got := UserDir(); !strings.HasSuffix(got, "/.config/ide") {
+	if got := UserDir(); !strings.HasSuffix(got, "/.config/tie") {
 		t.Fatalf("got %s", got)
 	}
 }

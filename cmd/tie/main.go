@@ -10,8 +10,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/config"
-	"ide/internal/app"
+	"tie/config"
+	"tie/internal/app"
 )
 
 type systemClipboard struct{}
@@ -21,7 +21,7 @@ func (systemClipboard) WriteAll(s string) error  { return clipboard.WriteAll(s) 
 
 func main() {
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "ide:", err)
+		fmt.Fprintln(os.Stderr, "tie:", err)
 		os.Exit(1)
 	}
 }

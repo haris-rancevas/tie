@@ -9,10 +9,10 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
 
-	"ide/config"
-	"ide/internal/editor"
-	"ide/internal/icons"
-	"ide/internal/theme"
+	"tie/config"
+	"tie/internal/editor"
+	"tie/internal/icons"
+	"tie/internal/theme"
 )
 
 const width = 40

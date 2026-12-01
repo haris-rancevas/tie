@@ -6,11 +6,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/buffer"
-	"ide/internal/confirm"
-	"ide/internal/editor"
-	"ide/internal/langserver"
-	"ide/internal/lsp"
+	"tie/internal/buffer"
+	"tie/internal/confirm"
+	"tie/internal/editor"
+	"tie/internal/langserver"
+	"tie/internal/lsp"
 )
 
 func (m *Model) updateLSP(msg tea.Msg) tea.Cmd {

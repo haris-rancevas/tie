@@ -7,9 +7,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/config"
-	"ide/internal/theme"
-	"ide/internal/ui"
+	"tie/config"
+	"tie/internal/theme"
+	"tie/internal/ui"
 )
 
 const (

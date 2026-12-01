@@ -11,8 +11,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 
-	"ide/config"
-	"ide/internal/theme"
+	"tie/config"
+	"tie/internal/theme"
 )
 
 func TestChangingSyntaxThemeRecolorsOpenEditors(t *testing.T) {

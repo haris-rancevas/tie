@@ -15,7 +15,7 @@ import (
 	"github.com/charmbracelet/x/ansi/kitty"
 )
 
-const cacheFolder = "ide-media"
+const cacheFolder = "tie-media"
 
 type kittyPlaceholders struct {
 	written atomic.Int64

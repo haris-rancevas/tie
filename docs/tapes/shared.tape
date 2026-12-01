@@ -11,9 +11,9 @@ Set WindowBar Colorful
 Set BorderRadius 10
 Set Margin 24
 Set MarginFill "#16161e"
-Env XDG_CONFIG_HOME "/tmp/ide-demo-config"
+Env XDG_CONFIG_HOME "/tmp/tie-demo-config"
 
 Hide
-Type "rm -rf /tmp/ide-demo-config && cd examples/bun-api && bun install --silent && clear && ../../ide ." Enter
+Type "rm -rf /tmp/tie-demo-config && cd examples/bun-api && bun install --silent && clear && ../../tie ." Enter
 Sleep 2.5s
 Show

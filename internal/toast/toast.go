@@ -6,7 +6,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/internal/theme"
+	"tie/internal/theme"
 )
 
 const Lifetime = 2 * time.Second

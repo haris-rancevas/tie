@@ -8,7 +8,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 
-	"ide/internal/ui"
+	"tie/internal/ui"
 )
 
 func TestEdgesFadeOnlyWhereTabsAreHidden(t *testing.T) {

@@ -10,10 +10,10 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/config"
-	"ide/internal/buffer"
-	"ide/internal/langserver"
-	"ide/internal/lsp"
+	"tie/config"
+	"tie/internal/buffer"
+	"tie/internal/langserver"
+	"tie/internal/lsp"
 )
 
 func suggest(m *Model, labels ...string) {

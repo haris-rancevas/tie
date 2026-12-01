@@ -10,8 +10,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/config"
-	"ide/internal/icons"
+	"tie/config"
+	"tie/internal/icons"
 )
 
 type rowKind int

@@ -8,9 +8,9 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"ide/internal/editor"
-	"ide/internal/icons"
-	"ide/internal/theme"
+	"tie/internal/editor"
+	"tie/internal/icons"
+	"tie/internal/theme"
 )
 
 const clockFormat = "15:04"

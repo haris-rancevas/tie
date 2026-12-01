@@ -1,8 +1,8 @@
 package app
 
 import (
-	"ide/config"
-	"ide/internal/icons"
+	"tie/config"
+	"tie/internal/icons"
 
 	"os"
 	"path/filepath"

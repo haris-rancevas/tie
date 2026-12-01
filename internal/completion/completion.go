@@ -7,8 +7,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/internal/lsp"
-	"ide/internal/theme"
+	"tie/internal/lsp"
+	"tie/internal/theme"
 )
 
 const (

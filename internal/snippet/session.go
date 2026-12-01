@@ -1,6 +1,6 @@
 package snippet
 
-import "ide/internal/buffer"
+import "tie/internal/buffer"
 
 type Range struct{ Start, End buffer.Pos }
 

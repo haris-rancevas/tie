@@ -5,9 +5,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"ide/internal/buffer"
-	"ide/internal/editor"
-	"ide/internal/ui"
+	"tie/internal/buffer"
+	"tie/internal/editor"
+	"tie/internal/ui"
 )
 
 type hover struct {

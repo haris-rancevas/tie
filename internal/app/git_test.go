@@ -10,8 +10,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/config"
-	"ide/internal/git"
+	"tie/config"
+	"tie/internal/git"
 )
 
 func repoWithModifiedFile(t *testing.T) (dir, path string) {

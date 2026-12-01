@@ -9,8 +9,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"ide/config"
-	"ide/internal/buffer"
+	"tie/config"
+	"tie/internal/buffer"
 )
 
 const longLine = "aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeee"
