@@ -79,6 +79,12 @@ struct Demo {
 
     // Ghostty can draw its grid a few points off the window frame, so find it from the cells Ghostty reports.
     mutating func calibrate() {
+        var calibrated = false
+        for _ in 0..<3 where !calibrated { calibrated = tryCalibrate() }
+        if !calibrated { fail("calibration got no mouse reports") }
+    }
+
+    mutating func tryCalibrate() -> Bool {
         let reports = "/tmp/tie-demo-calibration"
         try? FileManager.default.removeItem(atPath: reports)
         type("stty -icanon -echo; printf '\\e[?1000h\\e[?1006h'; cat -uv > \(reports)")
@@ -111,7 +117,7 @@ struct Demo {
             return report.dropFirst(report.prefix { $0 != "M" && $0 != "m" }.count).first == "M" && numbers.count == 2
                 ? (numbers[0], numbers[1]) : nil
         }
-        guard cells.count == taps.count else { fail("calibration got \(cells.count) of \(taps.count) mouse reports") }
+        guard cells.count == taps.count else { return false }
         var offset = 0
         let edges = sweeps.map { sweep -> (position: Double, cell: Int) in
             let points = taps[offset..<offset + sweep.count], reported = cells[offset..<offset + sweep.count]
@@ -125,7 +131,7 @@ struct Demo {
         let height = (edges[3].position - edges[2].position) / Double(edges[3].cell - edges[2].cell)
         grid = CGRect(x: edges[0].position - Double(edges[0].cell - 1) * width, y: edges[2].position - Double(edges[2].cell - 1) * height,
                       width: width * columns, height: height * rows)
-        FileHandle.standardError.write("drive: grid \(grid)\n".data(using: .utf8)!)
+        return true
     }
 
     mutating func tap(_ at: CGPoint) {
