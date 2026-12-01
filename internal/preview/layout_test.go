@@ -205,3 +205,10 @@ func TestGitHubAlertsRenderAsTitledBlocks(t *testing.T) {
 		}
 	}
 }
+
+func TestTableCellsHugTheirBorders(t *testing.T) {
+	lines := plain(renderWithImages("<table><tr><td><h3>Left</h3><p>one</p></td><td><p>two</p></td></tr></table>\n", "README.md", 60))
+	if len(lines) < 2 || !strings.HasPrefix(lines[1], "│ Left") {
+		t.Fatalf("first row should start right after the border:\n%s", strings.Join(lines, "\n"))
+	}
+}

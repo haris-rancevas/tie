@@ -168,7 +168,7 @@ func htmlTable(block, from string, width int) []string {
 		tallest := 0
 		for i := range columns {
 			if i < len(cells) {
-				rendered[i] = renderWithImages(htmlToMarkdown(cells[i]), from, cellWidth)
+				rendered[i] = trimIndent(renderWithImages(htmlToMarkdown(cells[i]), from, cellWidth+2*glamourMargin))
 			}
 			tallest = max(tallest, len(rendered[i]))
 		}
