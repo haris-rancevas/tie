@@ -16,7 +16,7 @@
 
 <p align="center"><img src="docs/media/hero.gif" width="75%" alt="Typing &quot;tie .&quot; in a terminal, clicking through the explorer to a file, then switching the syntax theme from the palette"></p>
 
-## In short
+## TL;DR
 
 **tie** is a minimal IDE for people who live in the terminal but don’t want to learn Vim. It has the basics without the bloat: explorer, tabs, command palette, language servers and previews.
 
