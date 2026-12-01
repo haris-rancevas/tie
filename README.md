@@ -75,10 +75,7 @@
 
 ## Install
 
-**tie** currently supports these macOS terminals:
-
-- **Supported:** <img src="https://img.shields.io/badge/Ghostty-2ea44f" alt="Ghostty" align="absmiddle"> <img src="https://img.shields.io/badge/cmux-2ea44f" alt="cmux" align="absmiddle">
-- **Unsupported:** <img src="https://img.shields.io/badge/iTerm2-d73a49" alt="iTerm2" align="absmiddle">
+**tie** currently supports <img src="https://img.shields.io/badge/Ghostty-2ea44f" alt="Ghostty" align="absmiddle"> <img src="https://img.shields.io/badge/cmux-2ea44f" alt="cmux" align="absmiddle"> macOS terminals, but doesn’t support <img src="https://img.shields.io/badge/iTerm2-d73a49" alt="iTerm2" align="absmiddle"> <img src="https://img.shields.io/badge/Terminal.app-d73a49" alt="Terminal.app" align="absmiddle">.
 
 ### Prebuilt binary
 
