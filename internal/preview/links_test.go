@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"tie/config"
+	"tie/internal/editor"
 )
 
 func TestLinksAreFoundInMarkdown(t *testing.T) {
@@ -94,5 +97,26 @@ func TestHTMLImagesRenderAndPicturesShowTheirDarkVariant(t *testing.T) {
 		if strings.Contains(part.text, "light.png") {
 			t.Fatalf("the skipped fallback must not show as text: %q", part.text)
 		}
+	}
+}
+
+func TestPreviewRedrawsWhenAnImageItShowsChanges(t *testing.T) {
+	dir := t.TempDir()
+	write := func(height int) {
+		file, _ := os.Create(filepath.Join(dir, "shot.png"))
+		png.Encode(file, image.NewRGBA(image.Rect(0, 0, 40, height)))
+		file.Close()
+	}
+	write(20)
+	path := filepath.Join(dir, "README.md")
+	os.WriteFile(path, []byte("![shot](shot.png)\n"), 0o644)
+	e := editor.New(path, "![shot](shot.png)\n", config.Default().ResolvedSettings(), nil)
+	var pane Pane
+	pane.render(e, 60)
+	before := len(pane.lines)
+	write(60)
+	pane.render(e, 60)
+	if len(pane.lines) == before {
+		t.Fatal("a changed image should be redrawn without editing the Markdown")
 	}
 }

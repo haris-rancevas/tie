@@ -47,17 +47,19 @@ type Pane struct {
 	lines    []string
 	version  int
 	width    int
+	images   string
 	rendered bool
 }
 
 func (p *Pane) render(e *editor.Model, width int) {
-	if p.rendered && p.version == e.Buf.Version && p.width == width {
+	source := renderers[strings.ToLower(filepath.Ext(e.Path))](e.Buf.String())
+	images := imageStamp(source, e.Path)
+	if p.rendered && p.version == e.Buf.Version && p.width == width && p.images == images {
 		return
 	}
-	source := renderers[strings.ToLower(filepath.Ext(e.Path))](e.Buf.String())
 	p.links = findLinks(source)
 	p.lines = renderWithImages(source, e.Path, width)
-	p.version, p.width, p.rendered = e.Buf.Version, width, true
+	p.version, p.width, p.images, p.rendered = e.Buf.Version, width, images, true
 }
 
 func markdownLines(source string, width int) []string {

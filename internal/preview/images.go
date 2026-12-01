@@ -1,6 +1,8 @@
 package preview
 
 import (
+	"fmt"
+	"os"
 	"regexp"
 	"strings"
 
@@ -109,4 +111,18 @@ func renderWithImages(source, from string, width int) []string {
 		lines = append(lines, markdownLines(s.text, width)...)
 	}
 	return lines
+}
+
+func imageStamp(source, from string) string {
+	var stamp strings.Builder
+	for _, line := range strings.Split(source, "\n") {
+		target, found := imageTarget(line, true, false)
+		if !found || IsExternal(target) {
+			continue
+		}
+		if info, err := os.Stat(ResolvePath(target, from)); err == nil {
+			fmt.Fprintf(&stamp, "%s %d %d\n", target, info.ModTime().UnixNano(), info.Size())
+		}
+	}
+	return stamp.String()
 }
