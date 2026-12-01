@@ -14,12 +14,11 @@ Sleep 500ms
 Type ":572"
 Enter
 Sleep 800ms
-Right 4
 Show
 Sleep 800ms
-Ctrl+K
+Hover 61 34
 Sleep 4s
-Ctrl+D
+CtrlClick 61 34
 Sleep 3.5s
 Hide
 Ctrl+Q
