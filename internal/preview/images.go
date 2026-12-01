@@ -49,6 +49,9 @@ func splitImages(source, from string, width int) []section {
 		if strings.Contains(line, "<picture") {
 			inPicture, pictureShown = true, false
 		}
+		if inPicture && pictureShown && htmlImage.MatchString(line) {
+			continue
+		}
 		if target, found := imageTarget(line, inPicture, pictureShown); found && !inFence {
 			if picture, ok := imageFile(target, from, width); ok {
 				s.addImage(picture)
@@ -71,7 +74,7 @@ func imageTarget(line string, inPicture, pictureShown bool) (string, bool) {
 	if match := darkSource.FindStringSubmatch(line); match != nil && inPicture {
 		return match[1], true
 	}
-	if match := htmlImage.FindStringSubmatch(line); match != nil && !(inPicture && pictureShown) {
+	if match := htmlImage.FindStringSubmatch(line); match != nil {
 		return match[1], true
 	}
 	return "", false

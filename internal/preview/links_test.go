@@ -90,4 +90,9 @@ func TestHTMLImagesRenderAndPicturesShowTheirDarkVariant(t *testing.T) {
 	if len(images) != 2 || len(images[0]) != len(dark) {
 		t.Fatalf("want the dark logo and the local shot, got %d images (first %d lines, dark is %d)", len(images), len(images[0]), len(dark))
 	}
+	for _, part := range splitImages(source, from, 60) {
+		if strings.Contains(part.text, "light.png") {
+			t.Fatalf("the skipped fallback must not show as text: %q", part.text)
+		}
+	}
 }
