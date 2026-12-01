@@ -13,6 +13,7 @@ import (
 	"ide/config"
 	"ide/internal/buffer"
 	"ide/internal/git"
+	"ide/internal/icons"
 )
 
 func key(t tea.KeyType, r ...rune) tea.KeyMsg { return tea.KeyMsg{Type: t, Runes: r} }
@@ -465,7 +466,7 @@ func TestProblemMessageTrailsItsLineAndFitsTheWidth(t *testing.T) {
 	m.SetSize(40, 3)
 	m.Diags = []Diag{{Row: 0, Severity: SevWarning, Message: "unused variable: `tx`\nhelp: prefix it"}, {Row: 1, Severity: SevHint, Message: "hint"}}
 	lines := strings.Split(ansi.Strip(m.View(false)), "\n")
-	if !strings.Contains(lines[0], "let tx = 1     "+diagDot+" unused variable: `") || strings.Contains(lines[0], "help") {
+	if !strings.Contains(lines[0], "let tx = 1     "+icons.UI().Problem+" unused variable: `") || strings.Contains(lines[0], "help") {
 		t.Fatalf("warning row %q", lines[0])
 	}
 	if width := lipgloss.Width(lines[0]); width > 40 {

@@ -237,13 +237,9 @@ func (b *Bar) scroll(step int) {
 }
 
 func problems(e *editor.Model, style lipgloss.Style) string {
-	for _, kind := range []struct {
-		severity editor.Severity
-		glyph    string
-		color    lipgloss.TerminalColor
-	}{{editor.SevError, icons.UI().Errors, theme.ErrorFg}, {editor.SevWarning, icons.UI().Warnings, theme.WarnFg}} {
-		if _, total := e.ProblemPosition(kind.severity); total > 0 {
-			return style.Foreground(kind.color).Render(" " + icons.Label(kind.glyph, fmt.Sprint(total)))
+	for _, severity := range editor.Problems {
+		if _, total := e.ProblemPosition(severity); total > 0 {
+			return style.Foreground(severity.Color()).Render(" " + icons.Label(severity.Glyph(), fmt.Sprint(total)))
 		}
 	}
 	return ""

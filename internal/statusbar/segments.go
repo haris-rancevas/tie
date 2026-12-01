@@ -110,25 +110,17 @@ func Symbol(e *editor.Model) Segment {
 }
 
 func Diagnostics(e *editor.Model) Segment {
-	kinds := []struct {
-		severity editor.Severity
-		glyph    string
-		color    lipgloss.TerminalColor
-	}{
-		{editor.SevError, icons.UI().Errors, theme.ErrorFg},
-		{editor.SevWarning, icons.UI().Warnings, theme.WarnFg},
-	}
 	var parts []Part
 	var text strings.Builder
-	for _, kind := range kinds {
-		index, total := e.ProblemPosition(kind.severity)
+	for _, severity := range editor.Problems {
+		index, total := e.ProblemPosition(severity)
 		if total == 0 {
 			continue
 		}
 		if len(parts) > 0 {
 			parts = append(parts, Part{Text: " "})
 		}
-		parts = append(parts, Part{Text: icons.Label(kind.glyph, problemCount(index, total)), Color: kind.color})
+		parts = append(parts, Part{Text: icons.Label(severity.Glyph(), problemCount(index, total)), Color: severity.Color()})
 	}
 	if len(parts) == 0 {
 		return Segment{}

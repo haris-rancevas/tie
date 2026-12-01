@@ -15,6 +15,7 @@ import (
 	"ide/config"
 	"ide/internal/buffer"
 	"ide/internal/git"
+	"ide/internal/icons"
 	"ide/internal/theme"
 )
 
@@ -314,11 +315,20 @@ func (m *Model) gutter(vr visualRow) string {
 	return theme.GitGutter(m.GitLines[vr.row].String()) + m.marker(vr.row) + number.Render(fmt.Sprintf("%*d ", m.GutterWidth()-3, vr.row+1))
 }
 
-func SeverityStyle(s Severity) lipgloss.Style {
-	return lipgloss.NewStyle().Foreground(severityColor(s))
+var Problems = []Severity{SevError, SevWarning}
+
+func (s Severity) Glyph() string {
+	if s == SevError {
+		return icons.UI().Errors
+	}
+	return icons.UI().Warnings
 }
 
-func severityColor(s Severity) lipgloss.Color {
+func SeverityStyle(s Severity) lipgloss.Style {
+	return lipgloss.NewStyle().Foreground(s.Color())
+}
+
+func (s Severity) Color() lipgloss.Color {
 	switch s {
 	case SevError:
 		return theme.ErrorFg
@@ -333,7 +343,7 @@ func severityColor(s Severity) lipgloss.Color {
 
 func (m *Model) marker(row int) string {
 	if d, ok := m.DiagAt(row); ok {
-		return SeverityStyle(d.Severity).Render(diagDot)
+		return SeverityStyle(d.Severity).Render(icons.UI().Problem)
 	}
 	return " "
 }
@@ -421,7 +431,7 @@ func (m *Model) renderLine(vr visualRow, focused bool) string {
 	}
 	if text, severity := m.inlineDiag(vr, runs.width); text != "" {
 		width := lipgloss.Width(text)
-		runs.add(cell{fg: severityColor(severity), line: ctx.curRow}, text, width)
+		runs.add(cell{fg: severity.Color(), line: ctx.curRow}, text, width)
 	}
 	if ctx.curRow {
 		runs.add(cell{line: true}, strings.Repeat(" ", max(0, m.textWidth()-runs.width)), 0)
@@ -429,10 +439,7 @@ func (m *Model) renderLine(vr visualRow, focused bool) string {
 	return runs.String()
 }
 
-const (
-	diagDot       = "●"
-	inlineDiagGap = 4
-)
+const inlineDiagGap = 4
 
 func (m *Model) inlineDiag(vr visualRow, used int) (string, Severity) {
 	d, ok := m.DiagAt(vr.row)
@@ -440,7 +447,7 @@ func (m *Model) inlineDiag(vr visualRow, used int) (string, Severity) {
 		return "", 0
 	}
 	firstLine, _, _ := strings.Cut(d.Message, "\n")
-	return ansi.Truncate(strings.Repeat(" ", inlineDiagGap)+diagDot+" "+firstLine, max(0, m.textWidth()-used), "…"), d.Severity
+	return ansi.Truncate(strings.Repeat(" ", inlineDiagGap)+icons.UI().Problem+" "+firstLine, max(0, m.textWidth()-used), "…"), d.Severity
 }
 
 type screenCell struct {
