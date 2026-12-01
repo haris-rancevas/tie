@@ -22,6 +22,7 @@ const (
 	labelPadding   = "  "
 	scrollColumns  = 4
 	previewGap     = " "
+	badgeGap       = " "
 )
 
 type Click int
@@ -143,7 +144,7 @@ func (b *Bar) keepInView(total int) {
 func (b *Bar) Label(i int) string {
 	e := b.Editors[i]
 	style := b.style(i)
-	name := style.Render(" "+filepath.Base(e.Path)) + problems(e, style) + style.Render(editor.UnsavedMark(e.Buf.Dirty))
+	name := style.Render(" "+filepath.Base(e.Path)+editor.UnsavedMark(e.Buf.Dirty)) + problems(e, style)
 	if b.IsPreview(i) {
 		name += lipgloss.NewStyle().Foreground(theme.Muted).Render(" "+icons.UI().PreviewTab) + previewGap
 	}
@@ -239,7 +240,7 @@ func (b *Bar) scroll(step int) {
 func problems(e *editor.Model, style lipgloss.Style) string {
 	for _, severity := range editor.Problems {
 		if _, total := e.ProblemPosition(severity); total > 0 {
-			return style.Foreground(severity.Color()).Render(" " + icons.Label(severity.Glyph(), fmt.Sprint(total)))
+			return style.Foreground(severity.Color()).Render(" "+icons.Label(severity.Glyph(), fmt.Sprint(total))) + style.Render(badgeGap)
 		}
 	}
 	return ""

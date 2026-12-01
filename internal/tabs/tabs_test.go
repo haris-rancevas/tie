@@ -107,3 +107,15 @@ func TestTabShowsItsWorstProblemCount(t *testing.T) {
 		t.Fatalf("errors outrank warnings: %q", label)
 	}
 }
+
+func TestProblemBadgeKeepsClearOfTheNameMarkAndClose(t *testing.T) {
+	b := barWithTabs(1)
+	e := b.Editors[0]
+	e.Buf.Insert("x")
+	e.Diags = []editor.Diag{{Severity: editor.SevError}}
+	label := ansi.Strip(b.Label(0))
+	want := "file00.go" + editor.UnsavedMark(true) + " " + icons.Label(icons.UI().Errors, "1") + "  " + icons.UI().TabClose
+	if !strings.Contains(label, want) {
+		t.Fatalf("label %q, want %q", label, want)
+	}
+}
