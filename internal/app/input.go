@@ -26,15 +26,12 @@ func withEditor(f func(m *Model, e *editor.Model) tea.Cmd) command {
 }
 
 var commands = map[string]command{
-	"installServer": func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.installServer() },
-	"explainServer": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.explainServer() }),
-	"restartServer": withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.lsp.Restart(e) }),
-	"quit": func(m *Model, _ *editor.Model, pending string) tea.Cmd {
-		if m.guard(m.anyDirty(), "quit", pending, "unsaved changes — press ctrl+q again to quit") {
-			return tea.Quit
-		}
-		return nil
-	},
+	"installServer":     func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.installServer() },
+	"explainServer":     withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.explainServer() }),
+	"restartServer":     withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.lsp.Restart(e) }),
+	"quit":              func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.quit() },
+	"saveAndQuit":       func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.saveAndQuit() },
+	"quitWithoutSaving": func(*Model, *editor.Model, string) tea.Cmd { return tea.Quit },
 	"closeTab": func(m *Model, e *editor.Model, pending string) tea.Cmd {
 		if e != nil {
 			m.closeTab(m.tabs.Active, pending)

@@ -6,6 +6,7 @@ import (
 	"ide/internal/ui"
 	"os"
 	"path/filepath"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -242,6 +243,35 @@ func (m *Model) closeTab(i int, pending string) {
 	m.forget(m.tabs.Editors[i])
 	m.tabs.Remove(i)
 	m.setFocus(m.focus)
+}
+
+const quitQuestion = "Quit without saving?"
+
+func (m *Model) quit() tea.Cmd {
+	var unsaved []string
+	for _, e := range m.tabs.Editors {
+		if e.Buf.Dirty {
+			unsaved = append(unsaved, m.rel(e.Path))
+		}
+	}
+	if len(unsaved) == 0 {
+		return tea.Quit
+	}
+	m.confirm = confirm.New(quitQuestion, strings.Join(unsaved, ", "), m.cfg.Menus.ConfirmQuit)
+	m.confirm.Place(m.w, m.h)
+	return nil
+}
+
+func (m *Model) saveAndQuit() tea.Cmd {
+	for _, e := range m.tabs.Editors {
+		if e.Buf.Dirty {
+			m.save(e)
+		}
+	}
+	if m.anyDirty() {
+		return nil
+	}
+	return tea.Quit
 }
 
 func (m *Model) anyDirty() bool {

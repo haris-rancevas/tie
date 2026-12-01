@@ -189,6 +189,20 @@
       "action": ""
     }
   ],
+  "confirmQuit": [
+    {
+      "label": "Save and quit",
+      "action": "saveAndQuit"
+    },
+    {
+      "label": "Quit without saving",
+      "action": "quitWithoutSaving"
+    },
+    {
+      "label": "Cancel",
+      "action": ""
+    }
+  ],
   "confirmDelete": [
     {
       "label": "Move to Trash",

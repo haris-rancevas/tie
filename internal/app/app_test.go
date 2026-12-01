@@ -49,6 +49,7 @@ func TestOpenEditSaveQuitGuard(t *testing.T) {
 	if _, cmd := m.Update(key(tea.KeyCtrlQ)); cmd != nil {
 		t.Fatal("quit with unsaved changes must ask first")
 	}
+	m.Update(key(tea.KeyEsc))
 	m.Update(key(tea.KeyCtrlS))
 	if b, _ := os.ReadFile(filepath.Join(dir, "a.txt")); string(b) != "!hello foo\n" {
 		t.Fatalf("saved %q", b)
@@ -556,4 +557,61 @@ func TestTypingKeepsThePreviewTab(t *testing.T) {
 	if len(m.tabs.Editors) != 2 || m.tabs.IsPreview(0) {
 		t.Fatalf("an edited preview should become a normal tab: %s", tabNames(m))
 	}
+}
+
+func dirtyQuitDialog(t *testing.T) (*Model, string) {
+	t.Helper()
+	m, dir, _ := setup(t)
+	m.Update(key(tea.KeyEnter))
+	m.Update(key(tea.KeyRunes, '!'))
+	m.Update(key(tea.KeyCtrlQ))
+	if m.confirm == nil {
+		t.Fatal("quitting with unsaved changes should open a dialog")
+	}
+	return m, filepath.Join(dir, "a.txt")
+}
+
+func quits(cmd tea.Cmd) bool {
+	if cmd == nil {
+		return false
+	}
+	_, ok := cmd().(tea.QuitMsg)
+	return ok
+}
+
+func TestQuitWithUnsavedChangesAsksAndNamesTheFiles(t *testing.T) {
+	m, _ := dirtyQuitDialog(t)
+	view := ansi.Strip(m.View())
+	if !strings.Contains(view, "Quit without saving?") || !strings.Contains(view, "a.txt") {
+		t.Fatalf("dialog should ask and name the file:\n%s", view)
+	}
+	if _, cmd := m.Update(key(tea.KeyCtrlQ)); quits(cmd) {
+		t.Fatal("a second ctrl+q must not slip past the dialog")
+	}
+	m.Update(key(tea.KeyEsc))
+	if m.confirm != nil || !m.activeEditor().Buf.Dirty {
+		t.Fatal("esc cancels and keeps the edit")
+	}
+}
+
+func TestEnterSavesEverythingThenQuits(t *testing.T) {
+	m, path := dirtyQuitDialog(t)
+	_, cmd := m.Update(key(tea.KeyEnter))
+	if b, _ := os.ReadFile(path); string(b) != "!hello foo\n" || !quits(cmd) {
+		t.Fatalf("saved %q, quit %v", b, quits(cmd))
+	}
+}
+
+func TestQuitWithoutSavingLeavesTheFileAsItWas(t *testing.T) {
+	m, path := dirtyQuitDialog(t)
+	for y, line := range screenLines(m) {
+		if x := strings.Index(line, "Quit without saving"); x >= 0 && !strings.Contains(line, "?") {
+			_, cmd := m.Update(mouseAt(len([]rune(line[:x]))+1, y, tea.MouseActionPress, tea.MouseButtonLeft))
+			if b, _ := os.ReadFile(path); string(b) != "hello foo\n" || !quits(cmd) {
+				t.Fatalf("file %q, quit %v", b, quits(cmd))
+			}
+			return
+		}
+	}
+	t.Fatal("no Quit without saving button")
 }
