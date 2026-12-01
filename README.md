@@ -66,7 +66,7 @@ tie ~/code/project           # open a folder
 tie ~/code/project/main.go   # open a file; its folder becomes the project
 ```
 
-Press <kbd>ctrl</kbd> + <kbd>p</kbd> to find a file or run any command, and <kbd>ctrl</kbd> + <kbd>o</kbd> for settings. Everything in the menus also works with the mouse.
+Most shortcuts are the ones you know from desktop IDEs, with <kbd>ctrl</kbd> in place of <kbd>cmd</kbd>: <kbd>ctrl</kbd> + <kbd>p</kbd> finds a file or runs any command, <kbd>ctrl</kbd> + <kbd>s</kbd> saves. Every shortcut is listed, and can be changed, in Settings → Keybindings (<kbd>ctrl</kbd> + <kbd>o</kbd>). Everything in the menus also works with the mouse.
 
 ## Features
 
