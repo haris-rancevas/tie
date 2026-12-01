@@ -85,12 +85,10 @@
 You need Go 1.27 or newer.
 
 ```sh
-git clone https://github.com/haris-rancevas/tie.git
-cd tie
-make install
+tmp=$(mktemp -d) && git clone --depth 1 https://github.com/haris-rancevas/tie.git "$tmp" && make -C "$tmp" install; rm -rf "$tmp"
 ```
 
-This puts a `tie` binary in `~/.local/bin` and installs the [Nerd Font](https://www.nerdfonts.com/) symbols used for file icons. Use `make install BIN_DIR=/some/dir` to install somewhere else.
+This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bin` and installs the [Nerd Font](https://www.nerdfonts.com/) symbols used for file icons, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
 
 ### Prebuilt binaries
 
