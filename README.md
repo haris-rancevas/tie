@@ -18,7 +18,7 @@
 
 ## In short
 
-**tie** is a minimal IDE for people who live in the terminal and are tired of switching to a desktop IDE, but don’t want to learn Vim keybindings either. It has the basics without the bloat: a file explorer, tabs, a command palette, language servers and rendered previews.
+**tie** is a minimal IDE for people who live in the terminal but don’t want to learn Vim. It has the basics without the bloat: explorer, tabs, command palette, language servers and previews.
 
 ## Features
 
@@ -75,7 +75,7 @@
 
 ## Install
 
-**tie** currently supports <img src="https://img.shields.io/badge/Ghostty-2ea44f" alt="Ghostty" align="absmiddle"> <img src="https://img.shields.io/badge/cmux-2ea44f" alt="cmux" align="absmiddle"> macOS terminals, but doesn’t support <img src="https://img.shields.io/badge/iTerm2-d73a49" alt="iTerm2" align="absmiddle"> <img src="https://img.shields.io/badge/Terminal.app-d73a49" alt="Terminal.app" align="absmiddle">.
+**tie** currently supports <img src="https://img.shields.io/badge/Ghostty-2ea44f" alt="Ghostty" align="absmiddle"> <img src="https://img.shields.io/badge/cmux-2ea44f" alt="cmux" align="absmiddle"> macOS terminals and doesn’t support <img src="https://img.shields.io/badge/iTerm2-d73a49" alt="iTerm2" align="absmiddle"> <img src="https://img.shields.io/badge/Terminal.app-d73a49" alt="Terminal.app" align="absmiddle">.
 
 ### Prebuilt binary
 
