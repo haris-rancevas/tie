@@ -16,13 +16,13 @@ click 8 9
 sleep 1.5
 click 113 7
 sleep 1
-move 98 12
+move 98 14
 sleep 1.3
-move 98 18
+move 98 20
 sleep 1.3
-move 98 23
+move 98 25
 sleep 1.3
-click 98 27
+click 98 31
 sleep 1.5
 key escape
 sleep 2

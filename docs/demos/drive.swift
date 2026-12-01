@@ -12,7 +12,10 @@ let glideSteps = 24
 let glideStepDelay: useconds_t = 16_000
 let clickPause: useconds_t = 350_000
 let gifWidth = 1400
-let gifMargin = 28
+let captureMargin = 32.0
+let backdropKey = (color: NSColor.black, key: "0x000000", similarity: "0.04")
+let gifFPS = 24
+let conversionLimit = 120.0
 
 let keyCodes: [String: CGKeyCode] = [
     "enter": 36, "tab": 48, "space": 49, "backspace": 51, "escape": 53,
@@ -56,7 +59,7 @@ func launch(repo: String) -> (pid: pid_t, frame: CGRect) {
     _ = run(["open", "-na", ghostty, "--args",
              "--window-width=\(Int(columns))", "--window-height=\(Int(rows))",
              "--window-position-x=40", "--window-position-y=60", "--title=\(windowTitle)",
-             "--background-opacity=1", "--background-blur=false",
+             "--background-opacity=1", "--background-blur=false", "--macos-window-shadow=false",
              "--window-save-state=never", "--confirm-close-surface=false", "--quit-after-last-window-closed=true",
              "--command=/bin/bash \(repo)/docs/demos/session.sh"])
     for _ in 0..<100 {
@@ -66,12 +69,30 @@ func launch(repo: String) -> (pid: pid_t, frame: CGRect) {
     fail("the demo window did not open; grant Screen Recording to your terminal if it is missing")
 }
 
+// A plain window behind the demo keeps the desktop and other apps out of the margin around it.
+func showBackdrop(around window: CGRect, for pid: pid_t) -> NSWindow {
+    NSApplication.shared.setActivationPolicy(.accessory)
+    let screenHeight = NSScreen.screens.first!.frame.height
+    let area = window.insetBy(dx: -2 * captureMargin, dy: -2 * captureMargin)
+    let backdrop = NSWindow(contentRect: NSRect(x: area.minX, y: screenHeight - area.maxY, width: area.width, height: area.height),
+                            styleMask: .borderless, backing: .buffered, defer: false)
+    backdrop.backgroundColor = backdropKey.color
+    backdrop.ignoresMouseEvents = true
+    backdrop.orderFrontRegardless()
+    RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+    NSRunningApplication(processIdentifier: pid)?.activate()
+    usleep(500_000)
+    return backdrop
+}
+
 struct Demo {
     let pid: pid_t
     let frame: CGRect
     lazy var grid = frame
     var pointer = CGEvent(source: nil)!.location
     var recorder: (process: Process, input: Pipe, movie: String)?
+
+    var capture: CGRect { frame.insetBy(dx: -captureMargin, dy: -captureMargin) }
 
     mutating func point(_ column: Double, _ row: Double) -> CGPoint {
         CGPoint(x: grid.minX + (column - 0.5) * grid.width / columns, y: grid.minY + (row - 0.5) * grid.height / rows)
@@ -214,7 +235,7 @@ struct Demo {
     var crop: String {
         mutating get {
         let scale = NSScreen.screens.first!.backingScaleFactor
-        return "crop=\(Int(frame.width * scale)):\(Int(frame.height * scale)):\(Int(frame.minX * scale)):\(Int(frame.minY * scale))"
+        return "crop=\(Int(capture.width * scale)):\(Int(capture.height * scale)):\(Int(capture.minX * scale)):\(Int(capture.minY * scale))"
         }
     }
 
@@ -238,10 +259,16 @@ struct Demo {
         guard let recorder else { fail("stop without record") }
         recorder.input.fileHandleForWriting.write("q".data(using: .utf8)!)
         recorder.process.waitUntilExit()
-        let filters = "fps=24,scale=\(gifWidth - 2 * gifMargin):-1:flags=lanczos,pad=iw+\(2 * gifMargin):ih+\(2 * gifMargin):\(gifMargin):\(gifMargin):black,"
-            + "split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle"
+        let height = Int((Double(gifWidth) * capture.height / capture.width / 2).rounded()) * 2
+        let filters = "fps=\(gifFPS),scale=\(gifWidth):\(height):flags=lanczos,format=rgba,colorkey=\(backdropKey.key):\(backdropKey.similarity):0,split[a][b];"
+            + "[a]palettegen=reserve_transparent=1:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle:alpha_threshold=128"
         let convert = run(["ffmpeg", "-y", "-ss", recorderWarmup, "-i", recorder.movie, "-vf", filters, output])
-        convert.waitUntilExit()
+        let deadline = Date().addingTimeInterval(conversionLimit)
+        while convert.isRunning && Date() < deadline { usleep(200_000) }
+        if convert.isRunning {
+            convert.terminate()
+            fail("making \(output) took over \(Int(conversionLimit))s; stopped it")
+        }
         self.recorder = nil
     }
 }
@@ -259,6 +286,7 @@ let repo = FileManager.default.currentDirectoryPath
 guard let script = try? String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8) else { fail("cannot read \(CommandLine.arguments[1])") }
 let (pid, frame) = launch(repo: repo)
 demoPID = pid
+let backdrop = showBackdrop(around: frame, for: pid)
 var demo = Demo(pid: pid, frame: frame)
 var output = ""
 usleep(1_500_000)
@@ -288,3 +316,4 @@ for line in script.split(separator: "\n") where !line.trimmingCharacters(in: .wh
 }
 
 NSRunningApplication(processIdentifier: pid)?.terminate()
+backdrop.close()

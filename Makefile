@@ -17,3 +17,4 @@ demos:
 	go build -o tie ./cmd/tie
 	swiftc -O -o /tmp/tie-demo-drive docs/demos/drive.swift
 	for demo in $(DEMOS); do /tmp/tie-demo-drive $$demo || exit 1; done
+	go run ./docs/demos/shrink docs/media/*.gif
