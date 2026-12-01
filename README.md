@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
 </p>
 
-![Typing "tie ." in a terminal, then jumping to a file from the palette and switching the syntax theme](docs/media/hero.gif)
+![Typing "tie ." in a terminal, clicking through the explorer to a file, then switching the syntax theme from the palette](docs/media/hero.gif)
 
 **tie** is a minimal code editor for people who live in the terminal but miss the comforts of an IDE. It has a file explorer, tabs, a command palette, language servers and rendered previews, and you can drive all of it with the mouse or the keyboard.
 
@@ -74,41 +74,41 @@ Press <kbd>ctrl</kbd> + <kbd>p</kbd> to find a file or run any command, and <kbd
 
 One box to find files, run commands, change settings, and jump to symbols, tabs or lines.
 
-![Finding the status bar, browsing settings commands and jumping to a symbol with @](docs/media/palette.gif)
+![Opening the palette from its button to find a file, browse settings commands and jump to a symbol with @](docs/media/palette.gif)
 
 ### Language servers
 
 Suggestions with signatures and snippets as you type, errors in the gutter, documentation on hover and go to definition.
 
-![Hover documentation for Buf, then jumping to its definition](docs/media/lsp.gif)
+![Hovering MoveTo with the mouse for its documentation, then ctrl+clicking to its definition](docs/media/lsp.gif)
 
-![Typing m.Buf.Ins and accepting Insert from the suggestions, then filling in its argument](docs/media/complete.gif)
+![Clicking at the end of a line, typing m.Buf.Ins and accepting Insert from the suggestions](docs/media/complete.gif)
 
-![Typing two broken lines; errors appear in the gutter, on the tab, in the explorer and in the footer](docs/media/problems.gif)
+![Typing two broken lines; errors appear in the gutter, on the tab, in the explorer and in the footer, and hovering one shows its message](docs/media/problems.gif)
 
 ### Explorer
 
 Browse the project from the keyboard or mouse, with file icons and git status.
 
-![Opening the explorer, expanding internal and editor, then opening editor.go](docs/media/explorer.gif)
+![Clicking folders open, opening and scrolling editor.go, then creating notes.md from the right-click menu](docs/media/explorer.gif)
 
 ### Git
 
 Changed lines show in the gutter, and one key opens the diff of the current file.
 
-![Saving a change to editor.go, then opening its diff](docs/media/diff.gif)
+![Editing editor.go, saving from the File menu, then opening its diff from the View menu](docs/media/diff.gif)
 
 ### Themes and settings
 
 Syntax themes apply live while you browse them, and every keybinding can be changed from the same panel.
 
-![Opening settings and previewing syntax themes from the dropdown](docs/media/settings.gif)
+![Opening settings from the File menu and previewing syntax themes by hovering the dropdown](docs/media/settings.gif)
 
 ### Previews
 
 Markdown and JSON open rendered, and one key switches between the preview and the code.
 
-![The configuration guide rendered, scrolled, then toggled to code and back](docs/media/markdown.gif)
+![Opening the configuration guide from the explorer, then switching between code and preview from the tab bar](docs/media/markdown.gif)
 
 ### Feature overview
 
