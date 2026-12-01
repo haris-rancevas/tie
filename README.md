@@ -73,7 +73,8 @@
 
 ## Install
 
-**tie** currently supports the [Ghostty](https://ghostty.org) and [cmux](https://cmux.com) macOS terminals. Other terminals might not work as expected yet, but support will expand.
+> [!WARNING]
+> 🚧 **tie** currently supports the [Ghostty](https://ghostty.org) and [cmux](https://cmux.com) macOS terminals. Other terminals might not work as expected yet, but support will expand.
 
 ### Prebuilt binary
 
