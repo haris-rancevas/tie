@@ -124,3 +124,20 @@ func TestGitCountsUseGitColors(t *testing.T) {
 		t.Fatalf("changed count color %v, want the modified color", last.Color)
 	}
 }
+
+func TestHoveredServerShowsItsDotNotRawColourCodes(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+	layout := config.StatusBar{Right: []string{"lsp"}}
+	sources := map[string]Source{"lsp": func() Segment { return Server(icons.UI().Running, theme.Success) }}
+	var bar Bar
+	width := 30
+	bar.Hover(width - 2)
+	line := ansi.Strip(bar.View(width, layout, sources))
+	if !strings.Contains(line, "LSP "+icons.UI().Running) || strings.Contains(line, "[38") {
+		t.Fatalf("hovered server item %q", line)
+	}
+	if _, clickable := bar.SpanOf(serverAction); !clickable {
+		t.Fatal("the server item should be clickable")
+	}
+}

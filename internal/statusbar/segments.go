@@ -22,6 +22,7 @@ const (
 	lineEndingAction     = "toggleLineEnding"
 	copyPathAction       = "copyFilePath"
 	copyBranchAction     = "copyBranch"
+	serverAction         = "explainServer"
 )
 
 func Settings() Segment {
@@ -146,6 +147,17 @@ func LineEnding(e *editor.Model) Segment {
 		label = "CRLF"
 	}
 	return Clickable(label, lineEndingAction, theme.StatusMuted)
+}
+
+const serverLabel = "LSP"
+
+func Server(state string, color lipgloss.TerminalColor) Segment {
+	if state == "" {
+		return Segment{}
+	}
+	segment := Clickable(serverLabel+" "+state, serverAction, dim())
+	segment.Parts = []Part{{Text: serverLabel + " "}, {Text: state, Color: color}}
+	return segment
 }
 
 func Language(e *editor.Model) Segment { return Plain(e.Language()) }

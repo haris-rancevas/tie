@@ -7,6 +7,7 @@ import (
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/glamour"
+	"github.com/charmbracelet/lipgloss"
 
 	"ide/internal/buffer"
 	"ide/internal/editor"
@@ -295,31 +296,25 @@ func (s *Session) Forget(e *editor.Model) {
 	delete(s.synced, e)
 }
 
-const serverLabel = "LSP"
-
-func (s *Session) Label(e *editor.Model) string {
+func (s *Session) State(e *editor.Model) (string, lipgloss.TerminalColor) {
 	if e == nil {
-		return ""
+		return "", nil
 	}
 	srv, ok := s.serverFor(e)
 	if !ok {
-		return ""
+		return "", nil
 	}
-	var label string
-	current := s.servers[srv.Key()]
-	switch current.status {
+	switch s.servers[srv.Key()].status {
 	case starting:
-		label = s.spinner.View()
+		return s.spinner.View(), nil
 	case installing:
-		label = s.spinner.View() + " " + installingLabel
+		return s.spinner.View() + " " + installingLabel, nil
 	case running:
-		label = theme.StatusMuted.Foreground(theme.Success).Render(icons.UI().Running)
+		return icons.UI().Running, theme.Success
 	case unavailable, failed:
-		label = theme.StatusMuted.Foreground(theme.ErrorFg).Render(icons.UI().Running)
-	default:
-		return ""
+		return icons.UI().Running, theme.ErrorFg
 	}
-	return serverLabel + " " + label
+	return "", nil
 }
 
 func (s *Session) Name(e *editor.Model) string {

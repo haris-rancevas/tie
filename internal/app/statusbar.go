@@ -46,5 +46,5 @@ func (m *Model) now() time.Time { return time.Now() }
 func (m *Model) statusMessage() string { return m.status }
 
 func (m *Model) lspSegment() statusbar.Segment {
-	return statusbar.Clickable(m.lsp.Label(m.activeEditor()), "explainServer", statusbar.Plain("").Style)
+	return statusbar.Server(m.lsp.State(m.activeEditor()))
 }

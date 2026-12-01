@@ -26,11 +26,14 @@ func goEditor() *editor.Model {
 
 func TestLabelShowsTheServerState(t *testing.T) {
 	s, e := New("."), goEditor()
-	cases := map[status]string{running: "LSP ●", unavailable: "LSP ●", notStarted: ""}
+	cases := map[status]struct {
+		text  string
+		color lipgloss.TerminalColor
+	}{running: {icons.UI().Running, theme.Success}, unavailable: {icons.UI().Running, theme.ErrorFg}, notStarted: {"", nil}}
 	for state, want := range cases {
 		s.servers[keyOf(s, e)] = server{status: state}
-		if got := ansi.Strip(s.Label(e)); got != want {
-			t.Errorf("status %d: label %q, want %q", state, got, want)
+		if text, color := s.State(e); text != want.text || color != want.color {
+			t.Errorf("status %d: %q %v, want %q %v", state, text, color, want.text, want.color)
 		}
 	}
 }
@@ -45,10 +48,10 @@ func TestNameIsTheServerCommand(t *testing.T) {
 func TestSpinnerAnimatesWhileTheServerStarts(t *testing.T) {
 	s, e := New("."), goEditor()
 	s.servers[keyOf(s, e)] = server{status: starting}
-	first := s.Label(e)
+	first, _ := s.State(e)
 	s.Update(s.spinner.Tick(), nil, nil)
-	if s.Label(e) == first || !strings.Contains(s.Label(e), "LSP") {
-		t.Fatalf("spinner should animate: %q -> %q", first, s.Label(e))
+	if next, _ := s.State(e); next == first || next == "" {
+		t.Fatalf("spinner should animate: %q -> %q", first, next)
 	}
 }
 
@@ -153,8 +156,8 @@ func TestMissingServerIsMarkedInTheErrorColor(t *testing.T) {
 	defer lipgloss.SetColorProfile(termenv.Ascii)
 	s, e := New("."), goEditor()
 	s.servers[keyOf(s, e)] = server{status: unavailable}
-	if label := s.Label(e); !strings.Contains(label, lipgloss.NewStyle().Foreground(theme.ErrorFg).Render(icons.UI().Running)) {
-		t.Fatalf("label %q should carry a red dot", label)
+	if _, color := s.State(e); color != theme.ErrorFg {
+		t.Fatalf("%v should be the error color", color)
 	}
 	if !s.Missing(e) {
 		t.Fatal("gopls has an install command, so it should count as installable-missing")
@@ -208,7 +211,7 @@ func TestServerThatFailsToStartIsNotMistakenForMissing(t *testing.T) {
 	if effect.Status != "" {
 		t.Fatalf("the footer should not spell out the error: %q", effect.Status)
 	}
-	if !strings.Contains(s.Label(e), serverLabel) || s.Opened(e) != nil || s.Retry(e) != nil {
+	if text, _ := s.State(e); text == "" || s.Opened(e) != nil || s.Retry(e) != nil {
 		t.Fatal("a failed server shows in the footer and is only restarted on request")
 	}
 	if s.Restart(e) == nil || s.servers[keyOf(s, e)].status != starting {
