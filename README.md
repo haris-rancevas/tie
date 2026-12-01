@@ -99,13 +99,13 @@ This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bi
 
 Autocomplete, errors and go to definition come from language servers. **tie** starts the right one when you open a file:
 
-- [gopls](https://github.com/golang/tools/tree/master/gopls) for Go
-- [rust-analyzer](https://github.com/rust-lang/rust-analyzer) for Rust
-- [typescript-language-server](https://github.com/typescript-language-server/typescript-language-server) for TypeScript and JavaScript
-- [pyright](https://github.com/microsoft/pyright) for Python
-- [clangd](https://github.com/clangd/clangd) for C and C++
-- [lua-language-server](https://github.com/LuaLS/lua-language-server) for Lua
-- [zls](https://github.com/zigtools/zls) for Zig
+- <img src="https://img.shields.io/badge/Go-00ADD8?logo=go&logoColor=white" alt="Go" align="absmiddle"> [gopls](https://github.com/golang/tools/tree/master/gopls)
+- <img src="https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white" alt="Rust" align="absmiddle"> [rust-analyzer](https://github.com/rust-lang/rust-analyzer)
+- <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript" align="absmiddle"> <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black" alt="JavaScript" align="absmiddle"> [typescript-language-server](https://github.com/typescript-language-server/typescript-language-server)
+- <img src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white" alt="Python" align="absmiddle"> [pyright](https://github.com/microsoft/pyright)
+- <img src="https://img.shields.io/badge/C-A8B9CC?logo=c&logoColor=black" alt="C" align="absmiddle"> <img src="https://img.shields.io/badge/C%2B%2B-00599C?logo=cplusplus&logoColor=white" alt="C++" align="absmiddle"> [clangd](https://github.com/clangd/clangd)
+- <img src="https://img.shields.io/badge/Lua-2C2D72?logo=lua&logoColor=white" alt="Lua" align="absmiddle"> [lua-language-server](https://github.com/LuaLS/lua-language-server)
+- <img src="https://img.shields.io/badge/Zig-F7A41D?logo=zig&logoColor=black" alt="Zig" align="absmiddle"> [zls](https://github.com/zigtools/zls)
 
 If one is missing, **tie** prompts you to install it.
 
