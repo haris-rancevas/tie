@@ -16,7 +16,7 @@
 
 ![Typing "tie ." in a terminal, clicking through the explorer to a file, then switching the syntax theme from the palette](docs/media/hero.gif)
 
-**tie** is a minimal code editor for people who live in the terminal but miss the comforts of an IDE. It has a file explorer, tabs, a command palette, language servers and rendered previews, and you can drive all of it with the mouse or the keyboard.
+**tie** is a minimal IDE for people who live in the terminal and are tired of switching to a desktop IDE, but don't want to learn Vim keybindings either. It has the basics without the bloat: a file explorer, tabs, a command palette, language servers and rendered previews. It works out of the box with a simple config, and you can drive all of it with the mouse or the keyboard.
 
 ## Install
 
