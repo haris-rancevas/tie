@@ -61,10 +61,16 @@ Videos play when [FFmpeg](https://ffmpeg.org) is installed.
 
 ## Getting started
 
+Open the current folder:
+
 ```sh
-tie                          # open the current folder
-tie ~/code/project           # open a folder
-tie ~/code/project/main.go   # open a file; its folder becomes the project
+tie
+```
+
+Open another folder:
+
+```sh
+tie ~/code/project
 ```
 
 Shortcuts match desktop IDEs, with <kbd>ctrl</kbd> instead of <kbd>cmd</kbd>. See them all in Settings → Keybindings.
