@@ -94,3 +94,16 @@ func TestPreviewIndexFollowsClosedTabs(t *testing.T) {
 		t.Fatal("closing the preview clears it")
 	}
 }
+
+func TestTabShowsItsWorstProblemCount(t *testing.T) {
+	b := barWithTabs(1)
+	e := b.Editors[0]
+	e.Diags = []editor.Diag{{Severity: editor.SevWarning}, {Severity: editor.SevWarning}}
+	if label := ansi.Strip(b.Label(0)); !strings.Contains(label, "file00.go "+icons.Label(icons.UI().Warnings, "2")) {
+		t.Fatalf("warnings: %q", label)
+	}
+	e.Diags = append(e.Diags, editor.Diag{Severity: editor.SevError})
+	if label := ansi.Strip(b.Label(0)); !strings.Contains(label, icons.Label(icons.UI().Errors, "1")) || strings.Contains(label, icons.UI().Warnings) {
+		t.Fatalf("errors outrank warnings: %q", label)
+	}
+}

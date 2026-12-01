@@ -9,6 +9,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/mattn/go-runewidth"
 
 	"ide/config"
@@ -314,21 +315,25 @@ func (m *Model) gutter(vr visualRow) string {
 }
 
 func SeverityStyle(s Severity) lipgloss.Style {
+	return lipgloss.NewStyle().Foreground(severityColor(s))
+}
+
+func severityColor(s Severity) lipgloss.Color {
 	switch s {
 	case SevError:
-		return lipgloss.NewStyle().Foreground(theme.ErrorFg)
+		return theme.ErrorFg
 	case SevWarning:
-		return lipgloss.NewStyle().Foreground(theme.WarnFg)
+		return theme.WarnFg
 	case SevInfo:
-		return lipgloss.NewStyle().Foreground(theme.Accent)
+		return theme.Accent
 	default:
-		return lipgloss.NewStyle().Foreground(theme.Muted)
+		return theme.Muted
 	}
 }
 
 func (m *Model) marker(row int) string {
 	if d, ok := m.DiagAt(row); ok {
-		return SeverityStyle(d.Severity).Render("●")
+		return SeverityStyle(d.Severity).Render(diagDot)
 	}
 	return " "
 }
@@ -414,10 +419,28 @@ func (m *Model) renderLine(vr visualRow, focused bool) string {
 		c := ctx.cellAt(sc.col)
 		runs.add(c, glyph(sc.r, sc.width, c.cur), sc.width)
 	}
+	if text, severity := m.inlineDiag(vr, runs.width); text != "" {
+		width := lipgloss.Width(text)
+		runs.add(cell{fg: severityColor(severity), line: ctx.curRow}, text, width)
+	}
 	if ctx.curRow {
 		runs.add(cell{line: true}, strings.Repeat(" ", max(0, m.textWidth()-runs.width)), 0)
 	}
 	return runs.String()
+}
+
+const (
+	diagDot       = "●"
+	inlineDiagGap = 4
+)
+
+func (m *Model) inlineDiag(vr visualRow, used int) (string, Severity) {
+	d, ok := m.DiagAt(vr.row)
+	if !ok || !d.Severity.isProblem() || vr.end != len(m.Buf.Lines[vr.row]) {
+		return "", 0
+	}
+	firstLine, _, _ := strings.Cut(d.Message, "\n")
+	return ansi.Truncate(strings.Repeat(" ", inlineDiagGap)+diagDot+" "+firstLine, max(0, m.textWidth()-used), "…"), d.Severity
 }
 
 type screenCell struct {

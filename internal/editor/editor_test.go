@@ -459,3 +459,19 @@ func TestScrollPercentFollowsTheCursorLine(t *testing.T) {
 		t.Fatalf("%d%%, want 50%%", got)
 	}
 }
+
+func TestProblemMessageTrailsItsLineAndFitsTheWidth(t *testing.T) {
+	m := New("x.go", "let tx = 1\nok\n", config.Default().ResolvedSettings(), nil)
+	m.SetSize(40, 3)
+	m.Diags = []Diag{{Row: 0, Severity: SevWarning, Message: "unused variable: `tx`\nhelp: prefix it"}, {Row: 1, Severity: SevHint, Message: "hint"}}
+	lines := strings.Split(ansi.Strip(m.View(false)), "\n")
+	if !strings.Contains(lines[0], "let tx = 1     "+diagDot+" unused variable: `") || strings.Contains(lines[0], "help") {
+		t.Fatalf("warning row %q", lines[0])
+	}
+	if width := lipgloss.Width(lines[0]); width > 40 {
+		t.Fatalf("row is %d wide: %q", width, lines[0])
+	}
+	if strings.Contains(lines[1], "hint") {
+		t.Fatalf("hints stay quiet: %q", lines[1])
+	}
+}

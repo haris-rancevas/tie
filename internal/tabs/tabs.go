@@ -1,6 +1,7 @@
 package tabs
 
 import (
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -142,7 +143,7 @@ func (b *Bar) keepInView(total int) {
 func (b *Bar) Label(i int) string {
 	e := b.Editors[i]
 	style := b.style(i)
-	name := style.Render(" " + filepath.Base(e.Path) + editor.UnsavedMark(e.Buf.Dirty))
+	name := style.Render(" "+filepath.Base(e.Path)) + problems(e, style) + style.Render(editor.UnsavedMark(e.Buf.Dirty))
 	if b.IsPreview(i) {
 		name += lipgloss.NewStyle().Foreground(theme.Muted).Render(" "+icons.UI().PreviewTab) + previewGap
 	}
@@ -233,4 +234,17 @@ func wheelStep(msg tea.MouseMsg) (int, bool) {
 func (b *Bar) scroll(step int) {
 	b.follow = false
 	b.offset += step * scrollColumns
+}
+
+func problems(e *editor.Model, style lipgloss.Style) string {
+	for _, kind := range []struct {
+		severity editor.Severity
+		glyph    string
+		color    lipgloss.TerminalColor
+	}{{editor.SevError, icons.UI().Errors, theme.ErrorFg}, {editor.SevWarning, icons.UI().Warnings, theme.WarnFg}} {
+		if _, total := e.ProblemPosition(kind.severity); total > 0 {
+			return style.Foreground(kind.color).Render(" " + icons.Label(kind.glyph, fmt.Sprint(total)))
+		}
+	}
+	return ""
 }
