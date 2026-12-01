@@ -295,6 +295,8 @@ func (s *Session) Forget(e *editor.Model) {
 	delete(s.synced, e)
 }
 
+const serverLabel = "LSP"
+
 func (s *Session) Label(e *editor.Model) string {
 	if e == nil {
 		return ""
@@ -317,7 +319,15 @@ func (s *Session) Label(e *editor.Model) string {
 	default:
 		return ""
 	}
-	return cmp.Or(current.name, srv.Cmd[0]) + " " + label
+	return serverLabel + " " + label
+}
+
+func (s *Session) Name(e *editor.Model) string {
+	srv, ok := s.serverFor(e)
+	if !ok {
+		return ""
+	}
+	return cmp.Or(s.servers[srv.Key()].name, srv.Cmd[0])
 }
 
 func (s *Session) Missing(e *editor.Model) bool {

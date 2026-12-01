@@ -58,8 +58,10 @@ func (m *Model) explainServer() tea.Cmd {
 	if failure, failed := m.lsp.Failure(e); failed {
 		m.confirm = confirm.New(fmt.Sprintf(failedQuestion, srv.Cmd[0]), failure, m.cfg.Menus.ServerFailed)
 		m.confirm.Place(m.w, m.h)
+		return nil
 	}
-	return nil
+	span, _ := m.statusBar.SpanOf("explainServer")
+	return m.toast.Show(m.lsp.Name(e), span.Start, m.h-1)
 }
 
 func (m *Model) confirmKey(msg tea.KeyMsg) tea.Cmd {

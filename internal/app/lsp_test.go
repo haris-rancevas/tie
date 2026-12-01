@@ -72,6 +72,13 @@ func TestLSPWithGopls(t *testing.T) {
 	if !strings.Contains(ansi.Strip(m.View()), "●") {
 		t.Fatal("no diagnostic marker in view")
 	}
+	if footer := statusLine(m); !strings.Contains(footer, "LSP ●") || strings.Contains(footer, "gopls") {
+		t.Fatalf("footer names the server before it is asked: %q", footer)
+	}
+	clickStatus(t, m, "LSP")
+	if !strings.Contains(ansi.Strip(m.View()), "gopls") {
+		t.Fatal("clicking LSP should name the server")
+	}
 
 	_, cmd := m.Update(tea.MouseMsg{X: m.editorX() + m.activeEditor().GutterWidth() + 4 + 5, Y: editorY(5), Action: tea.MouseActionMotion, Button: tea.MouseButtonNone})
 	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(langserver.HoverMsg); return ok })
@@ -130,7 +137,7 @@ func TestDismissedInstallCanBeReopenedFromTheFooter(t *testing.T) {
 		t.Fatal("n should dismiss the dialog")
 	}
 	line := statusLine(m)
-	x := len([]rune(line[:strings.Index(line, "ide-test-no-such-server")]))
+	x := len([]rune(line[:strings.Index(line, "LSP")]))
 	m.Update(mouseAt(x, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
 	if m.confirm == nil {
 		t.Fatal("clicking the missing server in the footer should offer the install again")
@@ -160,7 +167,7 @@ func TestClickingAFailedServerExplainsWhyAndOffersARetry(t *testing.T) {
 	os.WriteFile(path, []byte("x\n"), 0o644)
 	drive(t, m, m.Open(path), func(tea.Msg) bool { _, failed := m.lsp.Failure(m.activeEditor()); return failed })
 	line := statusLine(m)
-	x := len([]rune(line[:strings.Index(line, "sh ")]))
+	x := len([]rune(line[:strings.Index(line, "LSP")]))
 	m.Update(mouseAt(x, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
 	if m.confirm == nil || !strings.Contains(ansi.Strip(m.View()), "sh couldn't start") {
 		t.Fatalf("clicking the red dot should explain the failure:\n%s", ansi.Strip(m.View()))

@@ -55,7 +55,7 @@ func TestFooterIsQuietText(t *testing.T) {
 	m := openA(t)
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 	line := statusLine(m)
-	if !strings.Contains(line, "plaintext "+icons.UI().Separator+" 50%  1:1") {
+	if !strings.Contains(line, "50%  1:1") || strings.Contains(line, "plaintext") {
 		t.Fatalf("status %q", line)
 	}
 	for _, clutter := range []string{"•", icons.UI().Settings, "UTF-8", "Palette"} {
