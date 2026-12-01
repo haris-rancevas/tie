@@ -1,6 +1,11 @@
-# tie
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo-light.svg" alt="tie" height="80">
+  </picture>
+</p>
 
-A fast, mouse-friendly code editor that lives in your terminal. No AI features, no setup: open a folder and start editing.
+<p align="center">A fast, mouse-friendly code editor that lives in your terminal.</p>
 
 ![Opening the tie repository, jumping to a file from the palette, switching the syntax theme and opening the rendered README](docs/media/hero.gif)
 
@@ -10,25 +15,9 @@ A fast, mouse-friendly code editor that lives in your terminal. No AI features, 
 make install
 ```
 
-This puts an `tie` binary in `~/.local/bin` and installs the [Nerd Font](https://www.nerdfonts.com/) symbols used for file icons. Use `make install BIN_DIR=/some/dir` to install elsewhere.
+This puts a `tie` binary in `~/.local/bin` and installs the [Nerd Font](https://www.nerdfonts.com/) symbols used for file icons. Use `make install BIN_DIR=/some/dir` to install elsewhere.
 
-## Requirements
-
-- Go 1.27 or newer to build.
-- Optional: language servers on your `PATH`. When one is missing, click the red dot in the footer to install it.
-
-  | Language | Server |
-  |---|---|
-  | Go | `gopls` |
-  | Rust | `rust-analyzer` |
-  | TypeScript / JavaScript | `typescript-language-server` |
-  | Python | `pyright-langserver` |
-  | C / C++ | `clangd` |
-  | Lua | `lua-language-server` |
-  | Zig | `zls` |
-
-- A supported terminal (see below).
-- Optional: `ffmpeg` to play videos.
+You need Go 1.27 or newer to build it.
 
 ### Terminals
 
@@ -43,6 +32,52 @@ This puts an `tie` binary in `~/.local/bin` and installs the [Nerd Font](https:/
 | Alacritty | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
 | Warp | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
 | Rio | ![not tested](https://img.shields.io/badge/not%20tested-lightgrey) |
+
+### Optional
+
+- **Language servers** for autocomplete, errors and go to definition. When one is missing, click the red dot in the footer to install it.
+
+  | Language | Server |
+  |---|---|
+  | Go | `gopls` |
+  | Rust | `rust-analyzer` |
+  | TypeScript / JavaScript | `typescript-language-server` |
+  | Python | `pyright-langserver` |
+  | C / C++ | `clangd` |
+  | Lua | `lua-language-server` |
+  | Zig | `zls` |
+
+- **`ffmpeg`** to play videos.
+
+## Usage
+
+```sh
+tie                          # open the current folder
+tie ~/code/project           # open a folder
+tie ~/code/project/main.go   # open a file; its folder becomes the project
+```
+
+### Keys
+
+| Key | Action |
+|---|---|
+| `ctrl+p` | Command palette |
+| `ctrl+o` | Settings |
+| `ctrl+s` | Save |
+| `ctrl+w` | Close tab |
+| `ctrl+]` | Next tab |
+| `ctrl+f` | Find in file |
+| `ctrl+space` | Suggestions |
+| `ctrl+d` / ctrl+click | Go to definition |
+| `ctrl+k` | Show documentation |
+| `ctrl+g` | Git diff |
+| `ctrl+e` | Toggle Markdown / JSON preview |
+| `ctrl+b` | Switch focus between explorer and editor |
+| `ctrl+q` | Quit (asks first if anything is unsaved) |
+
+In the explorer: arrows or `h` `j` `k` `l` to move, `n` new file, `N` new folder, `r` rename, `delete` to delete.
+
+All keys can be changed in Settings → Keybindings.
 
 ## Features
 
@@ -81,36 +116,6 @@ Syntax themes apply live while you browse them, with a code sample to compare co
 Markdown and JSON open rendered; one key switches between the preview and the code.
 
 ![The demo API README rendered, scrolled, then toggled to code and back](docs/media/markdown.gif)
-
-## Usage
-
-```sh
-tie                          # open the current folder
-tie ~/code/project           # open a folder
-tie ~/code/project/main.go   # open a file; its folder becomes the project
-```
-
-### Default keys
-
-| Key | Action |
-|---|---|
-| `ctrl+p` | Command palette |
-| `ctrl+o` | Settings |
-| `ctrl+s` | Save |
-| `ctrl+w` | Close tab |
-| `ctrl+]` | Next tab |
-| `ctrl+f` | Find in file |
-| `ctrl+space` | Suggestions |
-| `ctrl+d` / ctrl+click | Go to definition |
-| `ctrl+k` | Show documentation |
-| `ctrl+g` | Git diff |
-| `ctrl+e` | Toggle Markdown / JSON preview |
-| `ctrl+b` | Switch focus between explorer and editor |
-| `ctrl+q` | Quit (asks first if anything is unsaved) |
-
-In the explorer: arrows or `h` `j` `k` `l` to move, `n` new file, `N` new folder, `r` rename, `delete` to delete.
-
-All keys can be changed in Settings → Keybindings.
 
 ## Configuration
 
