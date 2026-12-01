@@ -40,6 +40,13 @@ func (w *Watcher) Watch(dirs []string) {
 	}
 }
 
+func (w *Watcher) Watching() []string {
+	if w == nil {
+		return nil
+	}
+	return w.fs.WatchList()
+}
+
 func (w *Watcher) Wait() tea.Cmd {
 	if w == nil {
 		return nil

@@ -17,6 +17,7 @@ import (
 	"tie/internal/editor"
 	"tie/internal/files"
 	"tie/internal/filetree"
+	"tie/internal/git"
 	"tie/internal/langserver"
 	"tie/internal/lsp"
 	"tie/internal/media"
@@ -87,6 +88,7 @@ type Model struct {
 	trashDir             string
 	lsp                  *langserver.Session
 	watcher              *watch.Watcher
+	gitDirs              []string
 	refreshButtonHover   bool
 	pendingInstall       lsp.Server
 	version              string
@@ -101,11 +103,11 @@ type Model struct {
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New()}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root)}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.Theme)
 	media.SetQuality(cfg.Settings.MediaQuality)
-	m.watcher.Watch(m.tree.OpenDirs())
+	m.watcher.Watch(append(m.tree.OpenDirs(), m.gitDirs...))
 	return m
 }
 
@@ -317,7 +319,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.pinEditedPreview()
 	m.lsp.Sync(m.tabs.Editors)
 	m.followActiveTab()
-	m.watcher.Watch(m.tree.OpenDirs())
+	m.watcher.Watch(append(m.tree.OpenDirs(), m.gitDirs...))
 	m.offerUpdate()
 	return m, cmd
 }

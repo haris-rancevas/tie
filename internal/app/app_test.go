@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"tie/config"
 	"tie/internal/icons"
 	"tie/internal/watch"
@@ -642,5 +643,16 @@ func TestOpenFilesFollowChangesMadeOutsideTie(t *testing.T) {
 	}
 	if !strings.HasPrefix(dirty.Buf.String(), "mine ") {
 		t.Fatalf("unsaved edits must win, has %q", dirty.Buf.String())
+	}
+}
+
+func TestGitFolderIsWatchedSoOutsideCommitsShowUp(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, ".git", "refs", "heads"), 0o755)
+	m := New(dir, &fakeClip{}, config.Default())
+	defer m.Close()
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	if !slices.Contains(m.watcher.Watching(), filepath.Join(dir, ".git")) {
+		t.Fatalf("watching %v", m.watcher.Watching())
 	}
 }

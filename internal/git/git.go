@@ -2,6 +2,7 @@ package git
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -31,7 +32,10 @@ const (
 )
 
 func run(dir string, args ...string) (string, error) {
-	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	// Without this, reading status rewrites .git/index, which the git watcher would see as a change.
+	cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=0")
+	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("git %s: %s", args[0], strings.TrimSpace(string(out)))
 	}
@@ -169,4 +173,18 @@ func Ignored(root string) map[string]bool {
 		ignored[filepath.Join(root, strings.TrimSuffix(path, "/"))] = true
 	}
 	return ignored
+}
+
+// WatchDirs are the folders whose changes mean git state moved: HEAD and the index live in
+// .git, branch tips in .git/refs/heads. Watching them replaces fast polling.
+func WatchDirs(root string) []string {
+	for dir := root; ; dir = filepath.Dir(dir) {
+		gitDir := filepath.Join(dir, ".git")
+		if info, err := os.Stat(gitDir); err == nil && info.IsDir() {
+			return []string{gitDir, filepath.Join(gitDir, "refs", "heads")}
+		}
+		if parent := filepath.Dir(dir); parent == dir {
+			return nil
+		}
+	}
 }

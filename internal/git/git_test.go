@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestParseStatus(t *testing.T) {
@@ -138,5 +139,40 @@ func TestIgnoredPaths(t *testing.T) {
 	}
 	if len(Ignored(t.TempDir())) != 0 {
 		t.Fatal("outside a repository nothing is ignored")
+	}
+}
+
+func TestReadingStatusNeverRewritesTheIndex(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	dir := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"add", "."}, {"commit", "-qm", "init", "--allow-empty"}} {
+		exec.Command("git", append([]string{"-C", dir, "-c", "user.name=t", "-c", "user.email=t@t"}, args...)...).Run()
+	}
+	file := filepath.Join(dir, "a.txt")
+	os.WriteFile(file, []byte("a"), 0o644)
+	exec.Command("git", "-C", dir, "add", "a.txt").Run()
+	future := time.Now().Add(time.Hour)
+	os.Chtimes(file, future, future)
+	index := filepath.Join(dir, ".git", "index")
+	before, _ := os.Stat(index)
+	time.Sleep(20 * time.Millisecond)
+	Statuses(dir)
+	if after, _ := os.Stat(index); !after.ModTime().Equal(before.ModTime()) {
+		t.Fatal("reading status rewrote .git/index, which would wake the watcher in a loop")
+	}
+}
+
+func TestGitFoldersToWatchAreFoundFromASubfolder(t *testing.T) {
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, ".git", "refs", "heads"), 0o755)
+	os.MkdirAll(filepath.Join(root, "src"), 0o755)
+	want := []string{filepath.Join(root, ".git"), filepath.Join(root, ".git", "refs", "heads")}
+	if got := WatchDirs(filepath.Join(root, "src")); len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("got %v", got)
+	}
+	if got := WatchDirs(t.TempDir()); len(got) != 0 {
+		t.Fatalf("outside a repo: %v", got)
 	}
 }
