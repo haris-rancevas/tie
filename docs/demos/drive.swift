@@ -3,7 +3,7 @@ import CoreGraphics
 
 let columns = 140.0
 let rows = 36.0
-let windowTitle = "tie-demo"
+let windowTitle = "tie"
 let ghostty = "/Applications/Ghostty.app"
 let bundleID = "com.mitchellh.ghostty"
 let typingDelay: useconds_t = 75_000
@@ -42,9 +42,9 @@ func ghosttyPIDs() -> Set<pid_t> {
     Set(NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).map(\.processIdentifier))
 }
 
-func demoWindow() -> CGRect? {
+func demoWindow(_ pid: pid_t) -> CGRect? {
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
-    for window in windows where window[kCGWindowName as String] as? String == windowTitle {
+    for window in windows where window[kCGWindowOwnerPID as String] as? pid_t == pid && window[kCGWindowLayer as String] as? Int == 0 {
         if let bounds = window[kCGWindowBounds as String] { return CGRect(dictionaryRepresentation: bounds as! CFDictionary) }
     }
     return nil
@@ -53,15 +53,14 @@ func demoWindow() -> CGRect? {
 func launch(repo: String) -> (pid: pid_t, frame: CGRect) {
     let before = ghosttyPIDs()
     _ = run(["open", "-na", ghostty, "--args",
-             "--config-default-files=false", "--font-family=JetBrainsMono Nerd Font", "--font-size=15",
-             "--theme=Builtin Dark", "--window-width=\(Int(columns))", "--window-height=\(Int(rows))",
-             "--window-position-x=40", "--window-position-y=60", "--window-padding-x=0", "--window-padding-y=0",
-             "--window-padding-balance=false", "--macos-titlebar-style=hidden", "--title=\(windowTitle)",
+             "--window-width=\(Int(columns))", "--window-height=\(Int(rows))",
+             "--window-position-x=40", "--window-position-y=60", "--title=\(windowTitle)",
+             "--background-opacity=1", "--background-blur=false",
              "--window-save-state=never", "--confirm-close-surface=false", "--quit-after-last-window-closed=true",
              "--command=/bin/bash \(repo)/docs/demos/session.sh"])
     for _ in 0..<100 {
         usleep(100_000)
-        if let pid = ghosttyPIDs().subtracting(before).first, let frame = demoWindow() { return (pid, frame) }
+        if let pid = ghosttyPIDs().subtracting(before).first, let frame = demoWindow(pid) { return (pid, frame) }
     }
     fail("the demo window did not open; grant Screen Recording to your terminal if it is missing")
 }
@@ -95,8 +94,8 @@ struct Demo {
         let sweeps: [(start: CGPoint, step: CGVector, count: Int)] = [
             (CGPoint(x: frame.minX + 9 * cell.width, y: frame.midY), CGVector(dx: 1, dy: 0), Int(cell.width) + 2),
             (CGPoint(x: frame.minX + 129 * cell.width, y: frame.midY), CGVector(dx: 1, dy: 0), Int(cell.width) + 2),
-            (CGPoint(x: frame.midX, y: frame.minY + 2 * cell.height), CGVector(dx: 0, dy: 1), Int(cell.height) + 2),
-            (CGPoint(x: frame.midX, y: frame.minY + 32 * cell.height), CGVector(dx: 0, dy: 1), Int(cell.height) + 2),
+            (CGPoint(x: frame.midX, y: frame.minY + 6 * cell.height), CGVector(dx: 0, dy: 1), Int(cell.height) + 2),
+            (CGPoint(x: frame.midX, y: frame.minY + 30 * cell.height), CGVector(dx: 0, dy: 1), Int(cell.height) + 2),
         ]
         var taps: [CGPoint] = []
         for sweep in sweeps {
@@ -212,7 +211,7 @@ struct Demo {
     var crop: String {
         mutating get {
         let scale = NSScreen.screens.first!.backingScaleFactor
-        return "crop=\(Int(grid.width * scale)):\(Int(grid.height * scale)):\(Int(grid.minX * scale)):\(Int(grid.minY * scale))"
+        return "crop=\(Int(frame.width * scale)):\(Int(frame.height * scale)):\(Int(frame.minX * scale)):\(Int(frame.minY * scale))"
         }
     }
 
