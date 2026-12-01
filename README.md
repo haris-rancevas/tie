@@ -70,58 +70,56 @@ Press <kbd>ctrl</kbd> + <kbd>p</kbd> to find a file or run any command, and <kbd
 
 ## Features
 
-### Command palette
-
-One box to find files, run commands, change settings, and jump to symbols, tabs or lines.
-
-![Opening the palette from its button to find a file, browse settings commands and jump to a symbol with @](docs/media/palette.gif)
-
-### Language servers
-
-Suggestions with signatures and snippets as you type, errors in the gutter, documentation on hover and go to definition.
-
-![Hovering MoveTo with the mouse for its documentation, then ctrl+clicking to its definition](docs/media/lsp.gif)
-
-![Clicking at the end of a line, typing m.Buf.Ins and accepting Insert from the suggestions](docs/media/complete.gif)
-
-![Typing two broken lines; errors appear in the gutter, on the tab, in the explorer and in the footer, and hovering one shows its message](docs/media/problems.gif)
-
-### Explorer
-
-Browse the project from the keyboard or mouse, with file icons and git status.
-
-![Clicking folders open, opening and scrolling editor.go, then creating notes.md from the right-click menu](docs/media/explorer.gif)
-
-### Git
-
-Changed lines show in the gutter, and one key opens the diff of the current file.
-
-![Editing editor.go, saving from the File menu, then opening its diff from the View menu](docs/media/diff.gif)
-
-### Themes and settings
-
-Syntax themes apply live while you browse them, and every keybinding can be changed from the same panel.
-
-![Opening settings from the File menu and previewing syntax themes by hovering the dropdown](docs/media/settings.gif)
-
-### Previews
-
-Markdown and JSON open rendered, and one key switches between the preview and the code.
-
-![Opening the configuration guide from the explorer, then switching between code and preview from the tab bar](docs/media/markdown.gif)
-
-### Feature overview
-
-| Area | Features |
-|---|---|
-| **Editing** | syntax highlighting, word wrap, undo/redo, find, mouse selection, snippets |
-| **Language servers** | suggestions with docs, errors and warnings, hover documentation, go to definition |
-| **Explorer** | file icons, git status, problem counts, live updates, right-click actions |
-| **Tabs** | drag to reorder, preview tabs, problem counts |
-| **Command palette** | files, `>` commands and settings, `@` symbols, `#` tabs, `:` line |
-| **Previews** | Markdown and JSON rendered; images, GIFs and SVG; video with `ffmpeg` |
-| **Git** | changed lines in the gutter, branch in the footer, diff view |
-| **Settings** | live theme preview, editable keybindings |
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>Command palette</h3>
+<p>One box for files, <code>&gt;</code> commands and settings, <code>@</code> symbols, <code>#</code> tabs and <code>:</code> lines.</p>
+<img src="docs/media/palette.gif" alt="Opening the palette from its button to find a file, browse settings commands and jump to a symbol with @">
+</td>
+<td width="50%" valign="top">
+<h3>Language servers</h3>
+<p>Documentation on hover and go to definition with <kbd>ctrl</kbd> + click.</p>
+<img src="docs/media/lsp.gif" alt="Hovering MoveTo with the mouse for its documentation, then ctrl+clicking to its definition">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Suggestions</h3>
+<p>Suggestions with signatures and snippets as you type, alongside syntax highlighting, word wrap, undo/redo, find and mouse selection.</p>
+<img src="docs/media/complete.gif" alt="Clicking at the end of a line, typing m.Buf.Ins and accepting Insert from the suggestions">
+</td>
+<td width="50%" valign="top">
+<h3>Problems</h3>
+<p>Errors and warnings in the gutter, at the end of the line, and as counts on tabs, the explorer and the footer.</p>
+<img src="docs/media/problems.gif" alt="Typing two broken lines; errors appear in the gutter, on the tab, in the explorer and in the footer, and hovering one shows its message">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Explorer and tabs</h3>
+<p>File icons, git status, problem counts, live updates and right-click actions; tabs drag to reorder and open as previews.</p>
+<img src="docs/media/explorer.gif" alt="Clicking folders open, opening and scrolling editor.go, then creating notes.md from the right-click menu">
+</td>
+<td width="50%" valign="top">
+<h3>Git</h3>
+<p>Changed lines in the gutter, the branch in the footer, and the diff of the current file.</p>
+<img src="docs/media/diff.gif" alt="Editing editor.go, saving from the File menu, then opening its diff from the View menu">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Themes and settings</h3>
+<p>Syntax themes apply live while you browse them, and every keybinding can be changed from the same panel.</p>
+<img src="docs/media/settings.gif" alt="Opening settings from the File menu and previewing syntax themes by hovering the dropdown">
+</td>
+<td width="50%" valign="top">
+<h3>Previews</h3>
+<p>Markdown and JSON open rendered; images, GIFs and SVG show inline, and video plays with <code>ffmpeg</code>.</p>
+<img src="docs/media/markdown.gif" alt="Opening the configuration guide from the explorer, then switching between code and preview from the tab bar">
+</td>
+</tr>
+</table>
 
 ## Keys
 
