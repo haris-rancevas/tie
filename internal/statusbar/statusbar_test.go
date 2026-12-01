@@ -156,7 +156,7 @@ func TestErrorAndWarningCountsAreSeparateButtons(t *testing.T) {
 }
 
 func TestProblemPositionKeepsItsWidthAsItCounts(t *testing.T) {
-	if got := problemCount(1, 12); got != " 1/12" {
+	if got := problemCount(1, 12); got != "01/12" {
 		t.Fatalf("%q", got)
 	}
 	if got := problemCount(0, 12); got != "12" {

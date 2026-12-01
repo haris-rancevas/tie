@@ -139,7 +139,7 @@ func problemCount(index, total int) string {
 	if index == 0 {
 		return fmt.Sprint(total)
 	}
-	return fmt.Sprintf("%*d/%d", len(fmt.Sprint(total)), index, total)
+	return fmt.Sprintf("%0*d/%d", len(fmt.Sprint(total)), index, total)
 }
 
 func LineEnding(e *editor.Model) Segment {
