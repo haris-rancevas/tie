@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
-    <img src="docs/logo-light.svg" alt="tie" height="80">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.gif">
+    <img src="docs/logo-light.gif" alt="tie" height="80">
   </picture>
 </p>
 
@@ -16,7 +16,7 @@
 
 <p align="center"><img src="docs/media/hero.gif" width="75%" alt="Typing &quot;tie .&quot; in a terminal, clicking through the explorer to a file, then switching the syntax theme from the palette"></p>
 
-**tie** is a minimal IDE for people who live in the terminal and are tired of switching to a desktop IDE, but don't want to learn Vim keybindings either. It has the basics without the bloat: a file explorer, tabs, a command palette, language servers and rendered previews.
+<p align="center"><b>tie</b> is a minimal IDE for people who live in the terminal and are tired of switching to a desktop IDE, but don’t want to learn Vim keybindings either. It has the basics without the bloat: a file explorer, tabs, a command palette, language servers and rendered previews.</p>
 
 ## Install
 
