@@ -17,6 +17,7 @@ import (
 	"ide/internal/git"
 	"ide/internal/icons"
 	"ide/internal/theme"
+	"ide/internal/ui"
 )
 
 type Severity int
@@ -78,7 +79,14 @@ func New(path, content string, settings config.Settings, keymap map[string]strin
 
 func (m *Model) SetSize(w, h int) { m.w, m.h = w, h }
 
-func (m *Model) GutterWidth() int { return len(fmt.Sprint(len(m.Buf.Lines))) + 3 }
+const (
+	markerWidth    = 4
+	maxMarkedCount = 9
+	markerOverflow = "9+"
+)
+
+func (m *Model) lineDigits() int  { return len(fmt.Sprint(len(m.Buf.Lines))) }
+func (m *Model) GutterWidth() int { return m.lineDigits() + markerWidth + 3 }
 func (m *Model) textWidth() int   { return max(1, m.w-m.GutterWidth()) }
 
 func (m *Model) cellWidth(r rune, x int) int {
@@ -312,7 +320,7 @@ func (m *Model) gutter(vr visualRow) string {
 	if vr.row == m.Buf.Cursor.Row {
 		number = theme.GutterActive
 	}
-	return theme.GitGutter(m.GitLines[vr.row].String()) + m.marker(vr.row) + number.Render(fmt.Sprintf("%*d ", m.GutterWidth()-3, vr.row+1))
+	return theme.GitGutter(m.GitLines[vr.row].String()) + m.marker(vr.row) + " " + number.Render(fmt.Sprintf("%*d ", m.lineDigits(), vr.row+1))
 }
 
 var Problems = []Severity{SevError, SevWarning}
@@ -388,21 +396,20 @@ func (s Severity) Color() lipgloss.Color {
 func (m *Model) marker(row int) string {
 	d, ok := m.DiagAt(row)
 	if !ok {
-		return " "
+		return strings.Repeat(" ", markerWidth)
 	}
-	return SeverityStyle(d.Severity).Render(problemMarker(m.problemsOnRow(row)))
+	mark := SeverityStyle(d.Severity).Render(icons.UI().Problem)
+	if count := m.problemsOnRow(row); count > 0 {
+		mark = ui.Pill(countLabel(count), d.Severity.Color(), lipgloss.NewStyle())
+	}
+	return strings.Repeat(" ", max(0, markerWidth-lipgloss.Width(mark))) + mark
 }
 
-func problemMarker(count int) string {
-	digits := []rune(icons.UI().ProblemDigits)
-	switch {
-	case count <= 1:
-		return icons.UI().Problem
-	case count < len(digits):
-		return string(digits[count])
-	default:
-		return icons.UI().ProblemMany
+func countLabel(count int) string {
+	if count > maxMarkedCount {
+		return markerOverflow
 	}
+	return fmt.Sprint(count)
 }
 
 func (m *Model) problemsOnRow(row int) int {

@@ -5,7 +5,9 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
 	"ide/internal/git"
+	"ide/internal/icons"
 	"ide/internal/theme"
+	"ide/internal/ui"
 	"regexp"
 
 	"ide/config"
@@ -255,16 +257,16 @@ func TestFilesWithProblemsShowTheCountAndColourTheirFolders(t *testing.T) {
 		filepath.Join(dir, "b.go"):           {Errors: 2, Warnings: 1},
 		filepath.Join(dir, "src", "main.go"): {Warnings: 1},
 	})
-	if row := strings.TrimRight(ansi.Strip(m.row(2, false)), " "); !strings.HasSuffix(row, " 2 1 M") {
+	if row := strings.TrimRight(ansi.Strip(m.row(2, false)), " "); !strings.HasSuffix(row, icons.UI().PillLeft+"2"+icons.UI().PillRight+icons.UI().PillLeft+"1"+icons.UI().PillRight+" M") {
 		t.Fatalf("b.go row %q should end with its error and warning counts then the git badge", row)
 	}
 	row := m.row(2, false)
 	for _, part := range []string{
-		lipgloss.NewStyle().Foreground(theme.ErrorFg).Render("2"),
-		lipgloss.NewStyle().Foreground(theme.WarnFg).Render("1"),
+		ui.Pill("2", theme.ErrorFg, lipgloss.NewStyle()),
+		ui.Pill("1", theme.WarnFg, lipgloss.NewStyle()),
 	} {
 		if !strings.Contains(row, part) {
-			t.Errorf("b.go row lacks %q in its own colour: %q", ansi.Strip(part), row)
+			t.Errorf("b.go row lacks the %q pill in its own colour: %q", ansi.Strip(part), row)
 		}
 	}
 	if gitColor, _ := theme.GitStatus(git.Modified.String()); !strings.Contains(row, lipgloss.NewStyle().Foreground(gitColor.GetForeground()).Render("M")) {
@@ -275,5 +277,18 @@ func TestFilesWithProblemsShowTheCountAndColourTheirFolders(t *testing.T) {
 	}
 	if strings.Contains(ansi.Strip(m.row(0, false)), "1") {
 		t.Fatal("folders show colour only, no count")
+	}
+}
+
+func TestPillsOnTheSelectedRowKeepTheSelectionBehindTheirEnds(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+	dir := fixture(t)
+	m := New(dir, false, config.Default().Keymap.Tree)
+	m.SetSize(30, 10)
+	m.SetProblems(map[string]editor.ProblemCount{filepath.Join(dir, "src"): {}, filepath.Join(dir, "a.md"): {Errors: 1}})
+	m.Key("down")
+	if row := m.row(1, true); !strings.Contains(row, ui.Pill("1", theme.ErrorFg, theme.TreeSel)) {
+		t.Fatalf("selected row %q", row)
 	}
 }

@@ -14,6 +14,7 @@ import (
 	"ide/internal/git"
 	"ide/internal/icons"
 	"ide/internal/theme"
+	"ide/internal/ui"
 )
 
 type Node struct {
@@ -265,16 +266,16 @@ func (m *Model) problemColor(n Node, name lipgloss.Style) lipgloss.Style {
 }
 
 func (m *Model) badges(n Node, row lipgloss.Style, gitBadge string) string {
-	var parts []string
+	var pills strings.Builder
 	for _, severity := range editor.Problems {
 		if count := m.problems[n.Path].Of(severity); count > 0 {
-			parts = append(parts, row.Foreground(severity.Color()).Render(fmt.Sprint(count)))
+			pills.WriteString(ui.Pill(fmt.Sprint(count), severity.Color(), row))
 		}
 	}
-	if gitBadge != "" {
-		parts = append(parts, gitBadge)
+	if pills.Len() > 0 && gitBadge != "" {
+		pills.WriteString(row.Render(" "))
 	}
-	return strings.Join(parts, row.Render(" "))
+	return pills.String() + gitBadge
 }
 
 func (m *Model) SetProblems(problems map[string]editor.ProblemCount) {

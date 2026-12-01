@@ -2,6 +2,7 @@ package app
 
 import (
 	"ide/config"
+	"ide/internal/icons"
 	"ide/internal/langserver"
 	"ide/internal/lsp"
 
@@ -72,7 +73,7 @@ func TestLSPWithGopls(t *testing.T) {
 	if !strings.Contains(ansi.Strip(m.View()), "●") {
 		t.Fatal("no diagnostic marker in view")
 	}
-	if row := treeRow(m, "main.go"); !strings.HasSuffix(strings.TrimSpace(row), "main.go 1") && !strings.Contains(row, " 1 ") {
+	if row := treeRow(m, "main.go"); !strings.Contains(row, icons.UI().PillLeft+"1"+icons.UI().PillRight) {
 		t.Fatalf("tree row should count main.go's error: %q", row)
 	}
 	if footer := statusLine(m); !strings.Contains(footer, "LSP ●") || strings.Contains(footer, "gopls") {
