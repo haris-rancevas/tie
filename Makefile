@@ -5,7 +5,7 @@ FONT_URL := https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Ner
 
 .PHONY: install fonts demos
 install: fonts
-	GOBIN=$(BIN_DIR) go install ./cmd/tie
+	GOBIN=$(BIN_DIR) go install -ldflags "-X main.version=$(shell git describe --tags --abbrev=0 2>/dev/null)" ./cmd/tie
 
 fonts:
 	@if ls "$(FONT_DIR)"/SymbolsNerdFont*.ttf >/dev/null 2>&1; then echo "Nerd Font symbols already installed"; else \

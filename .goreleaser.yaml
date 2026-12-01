@@ -6,7 +6,7 @@ builds:
     goos: [darwin]
     goarch: [amd64, arm64]
     flags: [-trimpath]
-    ldflags: [-s -w]
+    ldflags: [-s -w, "-X main.version={{ .Tag }}"]
 archives:
   - formats: [tar.gz]
     # named after `uname -s` and `uname -m` so the README's gh one-liner picks the right file

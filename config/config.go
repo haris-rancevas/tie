@@ -26,6 +26,7 @@ type Settings struct {
 	ShowHiddenFiles bool      `json:"showHiddenFiles"`
 	ShowIgnored     bool      `json:"showIgnoredFiles"`
 	GitRefreshMs    int       `json:"gitRefreshMs"`
+	CheckUpdates    bool      `json:"checkForUpdates"`
 	StatusBar       StatusBar `json:"statusBar"`
 }
 
@@ -154,6 +155,7 @@ type Menus struct {
 	ConfirmDelete  []MenuItem `json:"confirmDelete"`
 	ConfirmQuit    []MenuItem `json:"confirmQuit"`
 	ConfirmInstall []MenuItem `json:"confirmInstall"`
+	ConfirmUpdate  []MenuItem `json:"confirmUpdate"`
 	ServerFailed   []MenuItem `json:"serverFailed"`
 	Palette        []MenuItem `json:"palette"`
 }

@@ -29,5 +29,6 @@
       "diagnostics"
     ]
   },
-  "showIgnoredFiles": false
+  "showIgnoredFiles": false,
+  "checkForUpdates": true
 }

@@ -189,6 +189,16 @@
       "action": ""
     }
   ],
+  "confirmUpdate": [
+    {
+      "label": "Update",
+      "action": "installUpdate"
+    },
+    {
+      "label": "Not now",
+      "action": ""
+    }
+  ],
   "confirmQuit": [
     {
       "label": "Save",

@@ -21,6 +21,9 @@
     { "name": "Git", "icon": "\uf126", "items": [
       { "key": "gitRefreshMs", "label": "Status refresh", "description": "How often file and line changes are re-read from git.", "choices": [1000, 3000, 10000], "unit": "ms" }
     ]},
+    { "name": "Updates", "icon": "\uf019", "items": [
+      { "key": "checkForUpdates", "label": "Check for updates", "description": "Once a day, ask GitHub whether a newer tie is out and offer to install it." }
+    ]},
     { "name": "Keybindings", "icon": "\uf11c", "keybindings": true }
   ]
 }

@@ -14,6 +14,8 @@ import (
 	"tie/internal/app"
 )
 
+var version = "dev"
+
 type systemClipboard struct{}
 
 func (systemClipboard) ReadAll() (string, error) { return clipboard.ReadAll() }
@@ -32,6 +34,7 @@ func run() error {
 		return err
 	}
 	defer m.Close()
+	m.SetVersion(version)
 	_, err = tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseAllMotion()).Run()
 	fmt.Print(ansi.SetPointerShape(""))
 	return err

@@ -30,6 +30,7 @@ import (
 	"tie/internal/tabs"
 	"tie/internal/theme"
 	"tie/internal/toast"
+	"tie/internal/update"
 	"tie/internal/watch"
 )
 
@@ -88,6 +89,9 @@ type Model struct {
 	watcher              *watch.Watcher
 	refreshButtonHover   bool
 	pendingInstall       lsp.Server
+	version              string
+	pendingUpdate        *update.AvailableMsg
+	chosenUpdate         *update.AvailableMsg
 	confirm              *confirm.Dialog
 	completion           *completion.Model
 	completionStart      buffer.Pos
@@ -305,7 +309,7 @@ func (m *Model) OpenOnStart(path string) {
 }
 
 func (m *Model) Init() tea.Cmd {
-	return tea.Batch(m.startup, m.refreshGit(), m.scheduleGitRefresh(), m.watcher.Wait())
+	return tea.Batch(m.startup, m.refreshGit(), m.scheduleGitRefresh(), m.watcher.Wait(), m.checkForUpdate())
 }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -314,6 +318,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.lsp.Sync(m.tabs.Editors)
 	m.followActiveTab()
 	m.watcher.Watch(m.tree.OpenDirs())
+	m.offerUpdate()
 	return m, cmd
 }
 
@@ -353,6 +358,8 @@ func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 		return tea.Batch(m.refreshGit(), m.scheduleGitRefresh())
 	case diffMsg:
 		m.gotDiff(msg)
+	case update.AvailableMsg, update.InstalledMsg, update.FailedMsg:
+		m.gotUpdate(msg)
 	default:
 		return m.updateLSP(msg)
 	}
