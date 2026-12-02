@@ -146,10 +146,8 @@ func (m *Model) offerSnippet(e *editor.Model) {
 	}
 	for _, from := range wordStarts(line) {
 		typed := string(line[from:])
-		if !strings.ContainsFunc(typed, func(r rune) bool { return !editor.IsIdentifierRune(r) }) {
-			return
-		}
-		if best := bestSnippet(items, texts, typed); best != nil {
+		wholeWord := !strings.ContainsFunc(typed, func(r rune) bool { return !editor.IsIdentifierRune(r) })
+		if best := bestSnippet(items, texts, typed, wholeWord); best != nil {
 			best.editor, best.start = e, buffer.Pos{Row: cursor.Row, Col: from}
 			m.ghost = best
 			return
@@ -167,14 +165,15 @@ func wordStarts(line []rune) []int {
 	return starts
 }
 
-// bestSnippet prefers the snippet whose prefix is the first word typed.
-func bestSnippet(items []lsp.CompletionItem, texts []string, typed string) *ghost {
+// bestSnippet prefers the snippet whose prefix is the first word typed; a
+// lone word only suggests the snippets it is the whole prefix of.
+func bestSnippet(items []lsp.CompletionItem, texts []string, typed string, wholeWord bool) *ghost {
 	word := strings.FieldsFunc(typed, func(r rune) bool { return !editor.IsIdentifierRune(r) })[0]
 	var best *ghost
 	for i, item := range items {
 		rest, ok := strings.CutPrefix(texts[i], typed)
 		firstLine, _, _ := strings.Cut(rest, "\n")
-		if !ok || firstLine == "" {
+		if !ok || firstLine == "" || wholeWord && item.Label != word {
 			continue
 		}
 		if best == nil || item.Label == word && best.item.Label != word {
@@ -230,14 +229,19 @@ func (m *Model) suggest(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
 		}
 		m.completion = nil
 	}
-	if startsCompletion(msg) {
+	if startsCompletion(e, msg) {
 		return m.lsp.Complete(e)
 	}
 	return nil
 }
 
-func startsCompletion(msg tea.KeyMsg) bool {
-	return msg.Type == tea.KeyRunes && !msg.Paste && len(msg.Runes) == 1 && (msg.Runes[0] == '.' || editor.IsIdentifierRune(msg.Runes[0]))
+// The list opens by itself only for members: after a dot and in the word that follows it.
+func startsCompletion(e *editor.Model, msg tea.KeyMsg) bool {
+	if msg.Type != tea.KeyRunes || msg.Paste || len(msg.Runes) != 1 {
+		return false
+	}
+	start, _ := e.WordBeforeCursor()
+	return msg.Runes[0] == '.' || editor.IsIdentifierRune(msg.Runes[0]) && afterMemberAccess(e, start)
 }
 
 func (m *Model) showCompletions(found *langserver.Completions) tea.Cmd {

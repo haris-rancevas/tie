@@ -12,6 +12,7 @@ import (
 
 	"tie/config"
 	"tie/internal/buffer"
+	"tie/internal/editor"
 	"tie/internal/langserver"
 	"tie/internal/lsp"
 )
@@ -409,5 +410,40 @@ func TestASnippetMatchesTheEndOfTheLineNotJustAllOfIt(t *testing.T) {
 	e := m.activeEditor()
 	if got := string(e.Buf.Lines[0]); got != "const all = Promise.all(value)" || e.Buf.SelectedText() != "value" {
 		t.Fatalf("got %q selected %q", got, e.Buf.SelectedText())
+	}
+}
+
+func TestTheListOpensByItselfOnlyForMembers(t *testing.T) {
+	e := editor.New("a.ts", "xs.\nco\n", config.Default().Settings, nil)
+	typed := func(row, col int, r rune) bool {
+		e.GoTo(buffer.Pos{Row: row, Col: col})
+		return startsCompletion(e, key(tea.KeyRunes, r))
+	}
+	if !typed(0, 3, 'f') || !typed(0, 2, '.') {
+		t.Fatal("a dot and a word after it ask for members")
+	}
+	if typed(1, 2, 'n') || typed(1, 2, ' ') {
+		t.Fatal("a plain word does not open the list")
+	}
+}
+
+func TestAWordThatIsASnippetPrefixShowsTheSnippet(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "t.ts")
+	os.WriteFile(path, []byte("\n"), 0o644)
+	m.Open(path)
+	for _, r := range "tr" {
+		m.Update(key(tea.KeyRunes, r))
+	}
+	if strings.Contains(ansi.Strip(m.View()), "try {") {
+		t.Fatal("only a whole prefix suggests")
+	}
+	m.Update(key(tea.KeyRunes, 'y'))
+	if !strings.Contains(ansi.Strip(m.View()), "try {") {
+		t.Fatalf("no suggestion:\n%s", ansi.Strip(m.View()))
+	}
+	m.Update(key(tea.KeyTab))
+	if got := m.activeEditor().Buf.String(); !strings.HasPrefix(got, "try {\n\t\n} catch (error) {") {
+		t.Fatalf("got %q", got)
 	}
 }
