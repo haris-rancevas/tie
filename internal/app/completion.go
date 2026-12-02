@@ -111,7 +111,46 @@ func (m *Model) snippetKey(msg tea.KeyMsg) bool {
 }
 
 func (m *Model) afterTyping(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
-	return tea.Batch(m.suggest(e, msg), m.formatTyped(e, msg))
+	cmd := tea.Batch(m.suggest(e, msg), m.formatTyped(e, msg))
+	if m.completion == nil {
+		m.offerSnippet(e)
+	}
+	return cmd
+}
+
+type ghost struct {
+	editor *editor.Model
+	start  buffer.Pos
+	item   lsp.CompletionItem
+}
+
+const minTypedForSnippet = 2
+
+func (m *Model) offerSnippet(e *editor.Model) {
+	cursor := e.Buf.Cursor
+	line := e.Buf.Lines[cursor.Row]
+	typed := strings.TrimLeft(string(line), " \t")
+	if e.Buf.HasSel || cursor.Col != len(line) || len([]rune(typed)) < minTypedForSnippet {
+		return
+	}
+	for _, item := range m.snippetItems(e.Path) {
+		text, _ := snippet.Parse(item.Insert)
+		if rest, ok := strings.CutPrefix(text, typed); ok {
+			if firstLine, _, _ := strings.Cut(rest, "\n"); firstLine != "" {
+				e.Ghost = firstLine
+				m.ghost = &ghost{e, buffer.Pos{Row: cursor.Row, Col: cursor.Col - len([]rune(typed))}, item}
+				return
+			}
+		}
+	}
+}
+
+func (m *Model) takeGhost() *ghost {
+	taken := m.ghost
+	if taken != nil {
+		taken.editor.Ghost, m.ghost = "", nil
+	}
+	return taken
 }
 
 func (m *Model) formatTyped(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
@@ -147,6 +186,7 @@ func (m *Model) showCompletions(found *langserver.Completions) tea.Cmd {
 	if e == nil || e.Path != found.Path {
 		return nil
 	}
+	m.takeGhost()
 	start, prefix := e.WordBeforeCursor()
 	m.completion, m.completionStart = completion.New(append(m.snippetItems(e.Path), found.Items...), prefix), start
 	return m.describeChosen()

@@ -10,6 +10,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/mattn/go-runewidth"
 
 	"tie/config"
@@ -48,6 +49,7 @@ type Model struct {
 	Diags    []Diag
 	Scopes   []Scope
 	GitLines map[int]git.LineChange
+	Ghost    string
 
 	highlighter *highlighter
 	top         vpos
@@ -498,15 +500,32 @@ func (l lineCtx) cellAt(col int) cell {
 
 func (m *Model) renderLine(vr visualRow, focused bool) string {
 	ctx := m.lineCtx(vr.row, focused)
+	ghost := m.ghostOn(vr, ctx)
 	var runs styledRuns
 	for _, sc := range m.cells(vr) {
-		c := ctx.cellAt(sc.col)
-		runs.add(c, glyph(sc.r, sc.width, c.cur), sc.width)
+		c, text := ctx.cellAt(sc.col), glyph(sc.r, sc.width, false)
+		if len(ghost) > 0 && c.cur {
+			c.fg, text, ghost = theme.Muted, string(ghost[0]), ghost[1:]
+		} else {
+			text = glyph(sc.r, sc.width, c.cur)
+		}
+		runs.add(c, text, sc.width)
+	}
+	if rest := ansi.Truncate(string(ghost), m.textWidth()-runs.width, ""); rest != "" {
+		runs.add(cell{fg: theme.Muted, line: ctx.curRow}, rest, lipgloss.Width(rest))
 	}
 	if ctx.curRow {
 		runs.add(cell{line: true}, strings.Repeat(" ", max(0, m.textWidth()-runs.width)), 0)
 	}
 	return runs.String()
+}
+
+func (m *Model) ghostOn(vr visualRow, ctx lineCtx) []rune {
+	line := m.Buf.Lines[vr.row]
+	if !ctx.curRow || ctx.hasSel || vr.end != len(line) || m.Buf.Cursor.Col != len(line) {
+		return nil
+	}
+	return []rune(m.Ghost)
 }
 
 type screenCell struct {

@@ -2,6 +2,46 @@
   "typescript": {
     "Promise": "new Promise((${1:resolve}, ${2:reject}) => {\n\t$0\n})",
     "filter": "filter((${1:item}) => $0)",
-    "try": "try {\n\t$1\n} catch (${2:error}) {\n\t$3\n} finally {\n\t$0\n}"
+    "try": "try {\n\t$1\n} catch (${2:error}) {\n\t$3\n} finally {\n\t$0\n}",
+    "for": "for (let i = 0; i < ${1:items}.length; i++) {\n\t$0\n}",
+    "forof": "for (const ${1:item} of ${2:items}) {\n\t$0\n}",
+    "if": "if (${1:condition}) {\n\t$0\n}",
+    "while": "while (${1:condition}) {\n\t$0\n}",
+    "function": "function ${1:name}(${2}) {\n\t$0\n}"
+  },
+  "go": {
+    "for": "for i := 0; i < ${1:n}; i++ {\n\t$0\n}",
+    "forrange": "for ${1:_}, ${2:item} := range ${3:items} {\n\t$0\n}",
+    "iferr": "if err != nil {\n\treturn ${1:err}\n}",
+    "func": "func ${1:name}(${2}) {\n\t$0\n}"
+  },
+  "python": {
+    "for": "for ${1:item} in ${2:items}:\n\t$0",
+    "def": "def ${1:name}(${2}):\n\t$0",
+    "while": "while ${1:condition}:\n\t$0",
+    "with": "with ${1:open(path)} as ${2:f}:\n\t$0",
+    "try": "try:\n\t$1\nexcept ${2:Exception} as ${3:error}:\n\t$0"
+  },
+  "rust": {
+    "for": "for ${1:item} in ${2:items} {\n\t$0\n}",
+    "fn": "fn ${1:name}(${2}) {\n\t$0\n}",
+    "match": "match ${1:value} {\n\t${2:_} => $0,\n}",
+    "while": "while ${1:condition} {\n\t$0\n}"
+  },
+  "c": {
+    "for": "for (int i = 0; i < ${1:n}; i++) {\n\t$0\n}",
+    "if": "if (${1:condition}) {\n\t$0\n}",
+    "while": "while (${1:condition}) {\n\t$0\n}"
+  },
+  "lua": {
+    "for": "for i = 1, ${1:n} do\n\t$0\nend",
+    "forin": "for ${1:key}, ${2:value} in pairs(${3:items}) do\n\t$0\nend",
+    "function": "function ${1:name}(${2})\n\t$0\nend",
+    "if": "if ${1:condition} then\n\t$0\nend"
+  },
+  "zig": {
+    "for": "for (${1:items}) |${2:item}| {\n\t$0\n}",
+    "fn": "fn ${1:name}(${2}) void {\n\t$0\n}",
+    "while": "while (${1:condition}) {\n\t$0\n}"
   }
 }

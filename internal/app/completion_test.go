@@ -272,3 +272,40 @@ func TestPressingEnterFormatsTheFinishedLineInC(t *testing.T) {
 		t.Fatalf("cursor %v", m.activeEditor().Buf.Cursor)
 	}
 }
+
+func TestTypingTheStartOfASnippetShowsTheRestDimmedAndTabTakesIt(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "loop.ts")
+	os.WriteFile(path, []byte("\n"), 0o644)
+	m.Open(path)
+	for _, r := range "for (" {
+		m.Update(key(tea.KeyRunes, r))
+	}
+	if !strings.Contains(ansi.Strip(m.View()), "for (let i = 0; i < items") {
+		t.Fatalf("no suggestion:\n%s", ansi.Strip(m.View()))
+	}
+	m.Update(key(tea.KeyTab))
+	if got := m.activeEditor().Buf.String(); got != "for (let i = 0; i < items.length; i++) {\n\t\n}\n" {
+		t.Fatalf("got %q", got)
+	}
+	if got := m.activeEditor().Buf.SelectedText(); got != "items" {
+		t.Fatalf("first placeholder selected, got %q", got)
+	}
+}
+
+func TestTheSuggestionGoesAwayWhenTypingLeavesTheSnippet(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "loop.ts")
+	os.WriteFile(path, []byte("\n"), 0o644)
+	m.Open(path)
+	for _, r := range "for (x" {
+		m.Update(key(tea.KeyRunes, r))
+	}
+	if strings.Contains(ansi.Strip(m.View()), "i++") {
+		t.Fatal("suggestion should be gone")
+	}
+	m.Update(key(tea.KeyTab))
+	if got := m.activeEditor().Buf.Lines[0]; string(got) != "for (x\t" && string(got) != "for (x    " {
+		t.Fatalf("tab indents as usual, got %q", string(got))
+	}
+}
