@@ -1,5 +1,7 @@
 package app
 
+import tea "github.com/charmbracelet/bubbletea"
+
 const (
 	pointerDefault = "default"
 	pointerHand    = "pointer"
@@ -46,6 +48,10 @@ var regionPointers = map[region]func(m *Model, x, y int) string{
 }
 
 func (m *Model) editorPointer(x, y int) string {
+	if v := m.viewer(m.activeEditor()); v != nil {
+		local := m.local(tea.MouseMsg{X: x, Y: y})
+		return pointerIf(v.Clickable(local.X, local.Y))
+	}
 	if m.preview(m.activeEditor()) != nil {
 		return pointerIf(m.linkAt(x, y))
 	}

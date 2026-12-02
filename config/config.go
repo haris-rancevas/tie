@@ -114,6 +114,11 @@ type UIIcons struct {
 	Ahead      string            `json:"ahead"`
 	Behind     string            `json:"behind"`
 	Changed    string            `json:"changed"`
+	Play       string            `json:"play"`
+	Pause      string            `json:"pause"`
+	Track      string            `json:"track"`
+	Played     string            `json:"played"`
+	Knob       string            `json:"knob"`
 }
 
 type FileType struct {

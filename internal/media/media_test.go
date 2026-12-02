@@ -190,8 +190,9 @@ func TestVideosStreamFramesThroughFFmpeg(t *testing.T) {
 	if cmd == nil {
 		t.Fatal("a video should start streaming")
 	}
-	if next, handled := v.Update(cmd()); !handled || next == nil || len(v.frames) != 1 {
-		t.Fatal("a streamed frame should show and request the next one")
+	run(v, cmd)
+	if len(v.frames) != 1 {
+		t.Fatal("a streamed frame should show")
 	}
 	if !strings.Contains(v.View(20, 12), upperHalfBlock) {
 		t.Fatal("the frame should render")

@@ -34,8 +34,18 @@ type (
 	}
 	videoMsg struct {
 		viewer *Viewer
+		stream *video
 		frame  image.Image
+		at     time.Duration
 		err    error
+	}
+	videoTickMsg struct {
+		viewer     *Viewer
+		generation int
+	}
+	durationMsg struct {
+		viewer   *Viewer
+		duration time.Duration
 	}
 )
 
@@ -59,6 +69,13 @@ type Viewer struct {
 	drawn      map[int][]string
 	hidden     bool
 	generation int
+	cols, rows int
+	elapsed    time.Duration
+	duration   time.Duration
+	ended      bool
+	controls   controlsLayout
+	scrubbing  bool
+	scrub      float64
 }
 
 type releaser interface{ release(image.Image) }
@@ -68,7 +85,8 @@ type idForgetter interface{ forgetID(uint32) }
 func Open(path string, renderer Renderer, cols, rows int) (*Viewer, tea.Cmd) {
 	v := &Viewer{path: path, renderer: renderer, id: ImageID(viewerKey + path), playing: true, cache: rendered{frame: -1}}
 	if KindOf(path) == Video {
-		return v, v.startVideo(cols, rows-infoRows)
+		v.cols, v.rows = cols, rows-infoRows
+		return v, v.startVideo()
 	}
 	return v, v.load()
 }
@@ -93,20 +111,37 @@ func (v *Viewer) loaded(msg loadedMsg) tea.Cmd {
 	return v.schedule()
 }
 
-func (v *Viewer) startVideo(cols, rows int) tea.Cmd {
-	v.video, v.err = startVideo(v.path, cols, rows)
+func (v *Viewer) startVideo() tea.Cmd {
+	v.video, v.err = startVideo(v.path, v.cols, v.rows, 0)
 	if v.err != nil {
 		return nil
 	}
-	return v.nextVideoFrame()
+	path := v.path
+	probe := func() tea.Msg { return durationMsg{v, videoDuration(path)} }
+	return tea.Batch(probe, v.nextVideoFrame())
 }
 
 func (v *Viewer) nextVideoFrame() tea.Cmd {
 	stream := v.video
 	return func() tea.Msg {
-		frame, err := stream.next()
-		return videoMsg{v, frame, err}
+		frame, at, err := stream.next()
+		return videoMsg{v, stream, frame, at, err}
 	}
+}
+
+func (v *Viewer) Seek(to time.Duration) tea.Cmd {
+	if v.video == nil {
+		return nil
+	}
+	v.video.stop()
+	v.video, v.err = startVideo(v.path, v.cols, v.rows, to)
+	if v.err != nil {
+		v.video = nil
+		return nil
+	}
+	v.elapsed, v.ended = to, false
+	v.generation++
+	return v.nextVideoFrame()
 }
 
 func (v *Viewer) animated() bool { return len(v.frames) > 1 || v.video != nil }
@@ -141,6 +176,13 @@ func (v *Viewer) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return v.advance(msg), msg.viewer == v
 	case videoMsg:
 		return v.showVideoFrame(msg), msg.viewer == v
+	case videoTickMsg:
+		return v.videoTick(msg), msg.viewer == v
+	case durationMsg:
+		if msg.viewer == v {
+			v.duration = msg.duration
+		}
+		return nil, msg.viewer == v
 	case loadedMsg:
 		return v.loaded(msg), msg.viewer == v
 	}
@@ -156,22 +198,39 @@ func (v *Viewer) advance(tick tickMsg) tea.Cmd {
 }
 
 func (v *Viewer) showVideoFrame(msg videoMsg) tea.Cmd {
-	if msg.viewer != v || msg.err != nil {
+	if msg.viewer != v || msg.stream != v.video {
 		return nil
 	}
-	v.frames = []Frame{{Image: msg.frame}}
+	if msg.err != nil {
+		v.playing, v.ended = false, true
+		return nil
+	}
+	v.frames, v.elapsed = []Frame{{Image: msg.frame}}, msg.at
 	v.cache.frame = -1
 	if !v.playing || v.hidden {
 		return nil
 	}
-	return tea.Tick(videoFrameDelay, func(time.Time) tea.Msg { return v.nextVideoFrame()() })
+	generation := v.generation
+	return tea.Tick(videoFrameDelay, func(time.Time) tea.Msg { return videoTickMsg{v, generation} })
+}
+
+func (v *Viewer) videoTick(tick videoTickMsg) tea.Cmd {
+	if tick.viewer != v || tick.generation != v.generation || !v.playing || v.hidden {
+		return nil
+	}
+	return v.nextVideoFrame()
 }
 
 func (v *Viewer) TogglePlay() tea.Cmd {
 	if !v.animated() {
 		return nil
 	}
+	if v.ended {
+		v.playing = true
+		return v.Seek(0)
+	}
 	v.playing = !v.playing
+	v.generation++
 	if v.video != nil && v.playing {
 		return v.nextVideoFrame()
 	}
@@ -190,7 +249,11 @@ func (v *Viewer) Close() {
 
 func (v *Viewer) View(width, height int) string {
 	body := v.body(width, max(1, height-infoRows))
-	return lipgloss.Place(width, height-infoRows, lipgloss.Center, lipgloss.Center, body) + "\n\n" + v.info(width)
+	footer := v.info(width)
+	if v.video != nil {
+		footer = v.controlsView(width, height-1)
+	}
+	return lipgloss.Place(width, height-infoRows, lipgloss.Center, lipgloss.Center, body) + "\n\n" + footer
 }
 
 func (v *Viewer) body(width, height int) string {
