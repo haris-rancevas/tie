@@ -411,8 +411,8 @@ func TestStepThroughProblemsShowsWhereTheCursorIs(t *testing.T) {
 }
 
 func TestDefinitionLinkIsUnderlined(t *testing.T) {
+	defer lipgloss.SetColorProfile(lipgloss.ColorProfile())
 	lipgloss.SetColorProfile(termenv.TrueColor)
-	defer lipgloss.SetColorProfile(termenv.Ascii)
 	m := newEd("hello world\n")
 	plain := m.View(true)
 	m.SetLink(buffer.Pos{Row: 0, Col: 6}, buffer.Pos{Row: 0, Col: 11})
@@ -534,5 +534,19 @@ func TestGutterShowsEachProblemLineWithADotAndItsCount(t *testing.T) {
 		if !strings.Contains(lines[row], want) {
 			t.Errorf("row %d gutter %q, want %q", row, lines[row], want)
 		}
+	}
+}
+
+func TestCursorOnATabIsOneCellWide(t *testing.T) {
+	m := newEd("\tx")
+	line := strings.Split(m.View(true), "\n")[0]
+	start := strings.Index(line, "\x1b[7")
+	if start < 0 {
+		t.Fatalf("cursor not drawn: %q", line)
+	}
+	reversed := line[start:]
+	reversed = reversed[strings.Index(reversed, "m")+1:]
+	if text := reversed[:strings.Index(reversed, "\x1b")]; text != " " {
+		t.Fatalf("cursor covers %q, want one cell", text)
 	}
 }

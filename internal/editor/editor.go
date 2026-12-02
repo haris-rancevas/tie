@@ -504,9 +504,13 @@ func (m *Model) renderLine(vr visualRow, focused bool) string {
 	var runs styledRuns
 	for _, sc := range m.cells(vr) {
 		c, text := ctx.cellAt(sc.col), glyph(sc.r, sc.width, false)
-		if len(ghost) > 0 && c.cur {
+		switch {
+		case len(ghost) > 0 && c.cur:
 			c.fg, text, ghost = theme.Muted, string(ghost[0]), ghost[1:]
-		} else {
+		case c.cur && sc.r == '\t':
+			runs.add(c, " ", 1)
+			c.cur, text, sc.width = false, strings.Repeat(" ", sc.width-1), sc.width-1
+		default:
 			text = glyph(sc.r, sc.width, c.cur)
 		}
 		runs.add(c, text, sc.width)
