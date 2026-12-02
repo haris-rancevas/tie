@@ -1,6 +1,7 @@
 package app
 
 import (
+	"path/filepath"
 	"time"
 
 	"regexp"
@@ -64,6 +65,7 @@ var commands = map[string]command{
 	"palette":          func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette("") },
 	"goToLine":         withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
 	"togglePreview":    withEditor((*Model).togglePreview),
+	"toggleComment":    withEditor((*Model).toggleComment),
 	"copyBranch": func(m *Model, _ *editor.Model, _ string) tea.Cmd {
 		return m.copyFromFooter(copiedBranch, m.gitBranch, "copyBranch")
 	},
@@ -71,6 +73,13 @@ var commands = map[string]command{
 		return m.copyFromFooter(copiedRelativePath, m.rel(e.Path), "copyFilePath")
 	}),
 	"goToDefinition": withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
+}
+
+func (m *Model) toggleComment(e *editor.Model) tea.Cmd {
+	if prefix, known := m.cfg.Languages.Comments[filepath.Ext(e.Path)]; known {
+		e.Buf.ToggleComment(prefix)
+	}
+	return nil
 }
 
 func (m *Model) key(msg tea.KeyMsg) tea.Cmd {

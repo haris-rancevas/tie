@@ -32,6 +32,15 @@
     "lua": ["brew", "install", "lua-language-server"],
     "zig": ["brew", "install", "zls"]
   },
+  "comments": {
+    ".go": "//", ".rs": "//", ".ts": "//", ".tsx": "//", ".js": "//", ".jsx": "//", ".mjs": "//",
+    ".c": "//", ".h": "//", ".cpp": "//", ".cc": "//", ".hpp": "//", ".zig": "//",
+    ".java": "//", ".kt": "//", ".swift": "//", ".cs": "//", ".dart": "//", ".scss": "//",
+    ".py": "#", ".sh": "#", ".bash": "#", ".zsh": "#", ".rb": "#", ".pl": "#", ".r": "#",
+    ".yaml": "#", ".yml": "#", ".toml": "#", ".ini": "#", ".conf": "#", ".mk": "#",
+    ".lua": "--", ".sql": "--", ".hs": "--", ".elm": "--",
+    ".vim": "\"", ".lisp": ";", ".clj": ";", ".el": ";"
+  },
   "extensions": {
     ".go": { "server": "go", "languageId": "go" },
     ".rs": { "server": "rust", "languageId": "rust" },

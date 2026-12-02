@@ -125,6 +125,7 @@ type Languages struct {
 	Fallback   map[string][]string        `json:"fallback"`
 	Roots      map[string][]string        `json:"roots"`
 	Extensions map[string]FileType        `json:"extensions"`
+	Comments   map[string]string          `json:"comments"`
 	Settings   map[string]json.RawMessage `json:"settings"`
 }
 

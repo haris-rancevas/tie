@@ -74,6 +74,10 @@
         {
           "label": "Find",
           "action": "find"
+        },
+        {
+          "label": "Toggle Comment",
+          "action": "toggleComment"
         }
       ]
     },

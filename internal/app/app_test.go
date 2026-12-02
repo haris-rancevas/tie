@@ -704,3 +704,14 @@ func TestUpdateDialogShowsInstallingUntilTheInstallFinishes(t *testing.T) {
 		}
 	}
 }
+
+func TestCtrlSlashTogglesALineCommentForTheFileType(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "run.sh")
+	os.WriteFile(path, []byte("echo hi\n"), 0o644)
+	m.Open(path)
+	m.Update(key(tea.KeyCtrlUnderscore))
+	if got := m.activeEditor().Buf.String(); got != "# echo hi\n" {
+		t.Fatalf("got %q", got)
+	}
+}

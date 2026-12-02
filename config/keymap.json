@@ -15,7 +15,8 @@
     "ctrl+o": "settings",
     "ctrl+p": "palette",
     "ctrl+g": "showDiff",
-    "ctrl+e": "togglePreview"
+    "ctrl+e": "togglePreview",
+    "ctrl+_": "toggleComment"
   },
   "editor": {
     "up": "cursorUp", "shift+up": "selectUp",

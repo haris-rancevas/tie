@@ -16,7 +16,7 @@ func ActionLabel(action string) string {
 	return string(out)
 }
 
-var keyNames = map[string]string{" ": "space", "ctrl+@": "ctrl+space"}
+var keyNames = map[string]string{" ": "space", "ctrl+@": "ctrl+space", "ctrl+_": "ctrl+/"}
 
 func KeyLabel(key string) string {
 	if name, renamed := keyNames[key]; renamed {
