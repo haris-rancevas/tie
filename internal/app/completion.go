@@ -124,6 +124,7 @@ type ghost struct {
 	editor *editor.Model
 	start  buffer.Pos
 	item   lsp.CompletionItem
+	text   string
 }
 
 const minTypedForSnippet = 2
@@ -145,8 +146,7 @@ func (m *Model) offerSnippet(e *editor.Model) {
 			continue
 		}
 		if best == nil || len(word) > 0 && item.Label == word[0] && best.item.Label != word[0] {
-			e.Ghost = firstLine
-			best = &ghost{e, buffer.Pos{Row: cursor.Row, Col: cursor.Col - len([]rune(typed))}, item}
+			best = &ghost{e, buffer.Pos{Row: cursor.Row, Col: cursor.Col - len([]rune(typed))}, item, firstLine}
 		}
 	}
 	m.ghost = best
@@ -154,10 +154,30 @@ func (m *Model) offerSnippet(e *editor.Model) {
 
 func (m *Model) takeGhost() *ghost {
 	taken := m.ghost
-	if taken != nil {
-		taken.editor.Ghost, m.ghost = "", nil
-	}
+	m.ghost = nil
 	return taken
+}
+
+// ghostText is what shows dimmed after the cursor: the rest of the chosen
+// suggestion while the list is open, otherwise the matching snippet.
+func (m *Model) ghostText(e *editor.Model) string {
+	switch {
+	case m.completion != nil && e == m.activeEditor():
+		item := m.completion.Chosen()
+		text := item.Insert
+		if item.Snippet {
+			text, _, _ = snippet.Parse(text)
+		}
+		_, prefix := e.WordBeforeCursor()
+		firstLine, _, _ := strings.Cut(text, "\n")
+		if rest, ok := strings.CutPrefix(firstLine, prefix); ok {
+			return rest
+		}
+		return ""
+	case m.ghost != nil && m.ghost.editor == e:
+		return m.ghost.text
+	}
+	return ""
 }
 
 func (m *Model) formatTyped(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
@@ -193,8 +213,11 @@ func (m *Model) showCompletions(found *langserver.Completions) tea.Cmd {
 	if e == nil || e.Path != found.Path {
 		return nil
 	}
-	m.takeGhost()
 	start, prefix := e.WordBeforeCursor()
+	if prefix == "" && !afterMemberAccess(e, start) {
+		return nil
+	}
+	m.takeGhost()
 	items := found.Items
 	if !afterMemberAccess(e, start) {
 		items = append(slices.Clone(items), m.snippetItems(e.Path)...)

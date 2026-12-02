@@ -76,6 +76,7 @@ func (m *Model) editorArea(e *editor.Model, width, height int) string {
 		return ui.FadeRows(view, p.HiddenAbove(), p.HiddenBelow(height), ui.NoRow)
 	}
 	_, cursorRow := e.CursorScreen()
+	e.Ghost = m.ghostText(e)
 	return ui.FadeRows(e.View(m.focus != focusTree), e.HiddenAbove(), e.HiddenBelow(), cursorRow)
 }
 

@@ -340,3 +340,35 @@ func TestMembersAfterADotComeWithoutSnippetsAndSnippetsOtherwiseFollowTheServer(
 		t.Fatalf("server items first, snippets after:\n%s", ansi.Strip(m.View()))
 	}
 }
+
+func TestALateListForAWordAlreadyLeftIsIgnored(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "loop.ts")
+	os.WriteFile(path, []byte("\n"), 0o644)
+	m.Open(path)
+	for _, r := range "for (" {
+		m.Update(key(tea.KeyRunes, r))
+	}
+	e := m.activeEditor()
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: []lsp.CompletionItem{{Label: "for", Kind: "keyword"}}}})
+	if m.completion != nil || !strings.Contains(ansi.Strip(m.View()), "for (let index") {
+		t.Fatalf("the late list must not replace the suggestion:\n%s", ansi.Strip(m.View()))
+	}
+}
+
+func TestTheChosenItemIsPreviewedDimmedAfterTheCursor(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "a.ts")
+	os.WriteFile(path, []byte("xs.fi\n"), 0o644)
+	m.Open(path)
+	e := m.activeEditor()
+	e.GoTo(buffer.Pos{Col: 5})
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: []lsp.CompletionItem{{Label: "filter", Kind: "method", Insert: "filter"}}}})
+	if !strings.Contains(ansi.Strip(m.View()), "xs.filter") {
+		t.Fatalf("no preview:\n%s", ansi.Strip(m.View()))
+	}
+	m.Update(key(tea.KeyEsc))
+	if strings.Contains(ansi.Strip(m.View()), "xs.filter") {
+		t.Fatal("closing the list drops the preview")
+	}
+}
