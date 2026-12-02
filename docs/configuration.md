@@ -8,7 +8,7 @@ Settings live in `~/.config/tie/` (or `$XDG_CONFIG_HOME/tie/`). The settings mod
 | `keymap.json` | keybindings for the editor, explorer and everywhere else |
 | `icons.json` | file icons by name and extension, and interface glyphs |
 | `languages.json` | language servers, how to install them, which file extensions use them, and settings sent to each server |
-| `snippets.json` | snippets offered in suggestions, per language server, e.g. `"typescript": { "try": "try {\n\t$1\n} catch (${2:error}) {\n\t$0\n}" }` |
+| `snippets.json` | your own snippets, per language, in the VS Code format, e.g. `"typescript": { "log": { "prefix": "lg", "body": "console.log($1)" } }`; they add to the bundled [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) and replace any with the same prefix |
 | `menus.json` | menu bar, right-click menus and the command palette's commands |
 | `theme.json` | editor colors; set only the ones you want to change |
 
