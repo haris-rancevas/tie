@@ -112,12 +112,16 @@ func (m *Model) snippetKey(msg tea.KeyMsg) bool {
 	return false
 }
 
+// A line typed past its first word belongs to a matching snippet; until then,
+// or once nothing matches, the suggestion list has it.
 func (m *Model) afterTyping(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
-	cmd := tea.Batch(m.suggest(e, msg), m.formatTyped(e, msg))
-	if m.completion == nil {
-		m.offerSnippet(e)
+	format := m.formatTyped(e, msg)
+	m.offerSnippet(e)
+	if m.ghost != nil {
+		m.completion = nil
+		return format
 	}
-	return cmd
+	return tea.Batch(m.suggest(e, msg), format)
 }
 
 type ghost struct {
@@ -127,13 +131,12 @@ type ghost struct {
 	text   string
 }
 
-const minTypedForSnippet = 2
-
 func (m *Model) offerSnippet(e *editor.Model) {
 	cursor := e.Buf.Cursor
 	line := e.Buf.Lines[cursor.Row]
 	typed := strings.TrimLeft(string(line), " \t")
-	if e.Buf.HasSel || cursor.Col != len(line) || len([]rune(typed)) < minTypedForSnippet {
+	pastFirstWord := strings.IndexFunc(typed, func(r rune) bool { return !editor.IsIdentifierRune(r) }) > 0
+	if start, _ := e.WordBeforeCursor(); e.Buf.HasSel || cursor.Col != len(line) || !pastFirstWord || afterMemberAccess(e, start) {
 		return
 	}
 	word := strings.FieldsFunc(typed, func(r rune) bool { return !editor.IsIdentifierRune(r) })
@@ -214,10 +217,9 @@ func (m *Model) showCompletions(found *langserver.Completions) tea.Cmd {
 		return nil
 	}
 	start, prefix := e.WordBeforeCursor()
-	if prefix == "" && !afterMemberAccess(e, start) {
+	if m.ghost != nil || prefix == "" && !afterMemberAccess(e, start) {
 		return nil
 	}
-	m.takeGhost()
 	items := found.Items
 	if !afterMemberAccess(e, start) {
 		items = append(slices.Clone(items), m.snippetItems(e.Path)...)

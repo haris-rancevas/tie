@@ -372,3 +372,24 @@ func TestTheChosenItemIsPreviewedDimmedAfterTheCursor(t *testing.T) {
 		t.Fatal("closing the list drops the preview")
 	}
 }
+
+func TestASnippetSuggestionKeepsTheListAwayUntilTypingLeavesIt(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "loop.ts")
+	os.WriteFile(path, []byte("\n"), 0o644)
+	m.Open(path)
+	e := m.activeEditor()
+	for _, r := range "fo" {
+		m.Update(key(tea.KeyRunes, r))
+	}
+	if strings.Contains(ansi.Strip(m.View()), "for (let") {
+		t.Fatal("a bare word belongs to the list, not a dimmed snippet")
+	}
+	for _, r := range "r (l" {
+		m.Update(key(tea.KeyRunes, r))
+	}
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: []lsp.CompletionItem{{Label: "let", Kind: "keyword", Insert: "let"}}}})
+	if m.completion != nil || !strings.Contains(ansi.Strip(m.View()), "for (let index") {
+		t.Fatalf("the snippet keeps its place:\n%s", ansi.Strip(m.View()))
+	}
+}
