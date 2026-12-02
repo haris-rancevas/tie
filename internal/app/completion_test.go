@@ -315,3 +315,28 @@ func TestTheSuggestionGoesAwayWhenTypingLeavesTheSnippet(t *testing.T) {
 		t.Fatalf("tab indents as usual, got %q", string(got))
 	}
 }
+
+func TestMembersAfterADotComeWithoutSnippetsAndSnippetsOtherwiseFollowTheServer(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.ts")
+	os.WriteFile(path, []byte("xs.\nf\n"), 0o644)
+	m := New(dir, &fakeClip{}, config.Default())
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 20})
+	m.Open(path)
+	e := m.activeEditor()
+	server := []lsp.CompletionItem{{Label: "filter", Kind: "method", Detail: "(method) Array.filter()"}}
+	e.GoTo(buffer.Pos{Col: 3})
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: server}})
+	if m.completion == nil || m.completion.Chosen().Label != "filter" || strings.Contains(ansi.Strip(m.View()), "snippet") {
+		t.Fatalf("after a dot only members:\n%s", ansi.Strip(m.View()))
+	}
+	if !strings.Contains(ansi.Strip(m.View()), "(method) Array.filter()") {
+		t.Fatal("the chosen member is described")
+	}
+	m.completion = nil
+	e.GoTo(buffer.Pos{Row: 1, Col: 1})
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: server}})
+	if m.completion.Chosen().Label != "filter" || !strings.Contains(ansi.Strip(m.View()), "snippet") {
+		t.Fatalf("server items first, snippets after:\n%s", ansi.Strip(m.View()))
+	}
+}

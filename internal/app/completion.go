@@ -195,8 +195,16 @@ func (m *Model) showCompletions(found *langserver.Completions) tea.Cmd {
 	}
 	m.takeGhost()
 	start, prefix := e.WordBeforeCursor()
-	m.completion, m.completionStart = completion.New(append(m.snippetItems(e.Path), found.Items...), prefix), start
+	items := found.Items
+	if !afterMemberAccess(e, start) {
+		items = append(slices.Clone(items), m.snippetItems(e.Path)...)
+	}
+	m.completion, m.completionStart = completion.New(items, prefix), start
 	return m.describeChosen()
+}
+
+func afterMemberAccess(e *editor.Model, start buffer.Pos) bool {
+	return start.Col > 0 && e.Buf.Lines[start.Row][start.Col-1] == '.'
 }
 
 const snippetKind = "snippet"
