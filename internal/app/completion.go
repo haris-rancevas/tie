@@ -131,28 +131,57 @@ type ghost struct {
 	text   string
 }
 
+// offerSnippet looks for a snippet that continues the end of the line, trying
+// the longest stretch that starts at a word and goes past it first.
 func (m *Model) offerSnippet(e *editor.Model) {
 	cursor := e.Buf.Cursor
 	line := e.Buf.Lines[cursor.Row]
-	typed := strings.TrimLeft(string(line), " \t")
-	pastFirstWord := strings.IndexFunc(typed, func(r rune) bool { return !editor.IsIdentifierRune(r) }) > 0
-	if start, _ := e.WordBeforeCursor(); e.Buf.HasSel || cursor.Col != len(line) || !pastFirstWord || afterMemberAccess(e, start) {
+	if start, _ := e.WordBeforeCursor(); e.Buf.HasSel || cursor.Col != len(line) || afterMemberAccess(e, start) {
 		return
 	}
-	word := strings.FieldsFunc(typed, func(r rune) bool { return !editor.IsIdentifierRune(r) })
+	items := m.snippetItems(e.Path)
+	texts := make([]string, len(items))
+	for i, item := range items {
+		texts[i], _, _ = snippet.Parse(item.Insert)
+	}
+	for _, from := range wordStarts(line) {
+		typed := string(line[from:])
+		if !strings.ContainsFunc(typed, func(r rune) bool { return !editor.IsIdentifierRune(r) }) {
+			return
+		}
+		if best := bestSnippet(items, texts, typed); best != nil {
+			best.editor, best.start = e, buffer.Pos{Row: cursor.Row, Col: from}
+			m.ghost = best
+			return
+		}
+	}
+}
+
+func wordStarts(line []rune) []int {
+	var starts []int
+	for i, r := range line {
+		if editor.IsIdentifierRune(r) && (i == 0 || !editor.IsIdentifierRune(line[i-1])) {
+			starts = append(starts, i)
+		}
+	}
+	return starts
+}
+
+// bestSnippet prefers the snippet whose prefix is the first word typed.
+func bestSnippet(items []lsp.CompletionItem, texts []string, typed string) *ghost {
+	word := strings.FieldsFunc(typed, func(r rune) bool { return !editor.IsIdentifierRune(r) })[0]
 	var best *ghost
-	for _, item := range m.snippetItems(e.Path) {
-		text, _, _ := snippet.Parse(item.Insert)
-		rest, ok := strings.CutPrefix(text, typed)
+	for i, item := range items {
+		rest, ok := strings.CutPrefix(texts[i], typed)
 		firstLine, _, _ := strings.Cut(rest, "\n")
 		if !ok || firstLine == "" {
 			continue
 		}
-		if best == nil || len(word) > 0 && item.Label == word[0] && best.item.Label != word[0] {
-			best = &ghost{e, buffer.Pos{Row: cursor.Row, Col: cursor.Col - len([]rune(typed))}, item, firstLine}
+		if best == nil || item.Label == word && best.item.Label != word {
+			best = &ghost{item: item, text: firstLine}
 		}
 	}
-	m.ghost = best
+	return best
 }
 
 func (m *Model) takeGhost() *ghost {

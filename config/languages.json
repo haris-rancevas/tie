@@ -33,8 +33,8 @@
     "zig": ["brew", "install", "zls"]
   },
   "snippets": {
-    "typescript": ["typescript", "tie-typescript"],
-    "typescriptreact": ["typescript", "tie-typescript"],
+    "typescript": ["javascript", "typescript", "tie-typescript"],
+    "typescriptreact": ["javascript", "typescript", "tie-typescript"],
     "javascript": ["javascript", "tie-typescript"],
     "javascriptreact": ["javascript", "tie-typescript"],
     "go": ["go"],

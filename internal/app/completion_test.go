@@ -319,7 +319,7 @@ func TestTheSuggestionGoesAwayWhenTypingLeavesTheSnippet(t *testing.T) {
 func TestMembersAfterADotComeWithoutSnippetsAndSnippetsOtherwiseFollowTheServer(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "a.ts")
-	os.WriteFile(path, []byte("xs.\nf\n"), 0o644)
+	os.WriteFile(path, []byte("xs.\nfi\n"), 0o644)
 	m := New(dir, &fakeClip{}, config.Default())
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 20})
 	m.Open(path)
@@ -334,7 +334,7 @@ func TestMembersAfterADotComeWithoutSnippetsAndSnippetsOtherwiseFollowTheServer(
 		t.Fatal("the chosen member is described")
 	}
 	m.completion = nil
-	e.GoTo(buffer.Pos{Row: 1, Col: 1})
+	e.GoTo(buffer.Pos{Row: 1, Col: 2})
 	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: server}})
 	if m.completion.Chosen().Label != "filter" || !strings.Contains(ansi.Strip(m.View()), "snippet") {
 		t.Fatalf("server items first, snippets after:\n%s", ansi.Strip(m.View()))
@@ -391,5 +391,23 @@ func TestASnippetSuggestionKeepsTheListAwayUntilTypingLeavesIt(t *testing.T) {
 	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: []lsp.CompletionItem{{Label: "let", Kind: "keyword", Insert: "let"}}}})
 	if m.completion != nil || !strings.Contains(ansi.Strip(m.View()), "for (let index") {
 		t.Fatalf("the snippet keeps its place:\n%s", ansi.Strip(m.View()))
+	}
+}
+
+func TestASnippetMatchesTheEndOfTheLineNotJustAllOfIt(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "p.ts")
+	os.WriteFile(path, []byte("\n"), 0o644)
+	m.Open(path)
+	for _, r := range "const all = Promise.all(" {
+		m.Update(key(tea.KeyRunes, r))
+	}
+	if !strings.Contains(ansi.Strip(m.View()), "Promise.all(value)") {
+		t.Fatalf("no suggestion:\n%s", ansi.Strip(m.View()))
+	}
+	m.Update(key(tea.KeyTab))
+	e := m.activeEditor()
+	if got := string(e.Buf.Lines[0]); got != "const all = Promise.all(value)" || e.Buf.SelectedText() != "value" {
+		t.Fatalf("got %q selected %q", got, e.Buf.SelectedText())
 	}
 }
