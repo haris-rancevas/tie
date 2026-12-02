@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-//go:embed *.json samples/*
+//go:embed *.json samples/* snippets/*
 var defaults embed.FS
 
 type Settings struct {
@@ -133,6 +133,7 @@ type Languages struct {
 	Roots      map[string][]string        `json:"roots"`
 	Extensions map[string]FileType        `json:"extensions"`
 	Comments   map[string]string          `json:"comments"`
+	Snippets   map[string][]string        `json:"snippets"`
 	Settings   map[string]json.RawMessage `json:"settings"`
 }
 
@@ -197,7 +198,7 @@ type Config struct {
 	Keymap    Keymap
 	Menus     Menus
 	Schema    SettingsSchema
-	Snippets  map[string]map[string]string
+	Snippets  map[string]map[string]Snippet
 }
 
 func (c *Config) files() map[string]any {
@@ -223,7 +224,7 @@ func Load(userDir string) (*Config, error) {
 			return nil, err
 		}
 	}
-	return c, nil
+	return c, c.addBundledSnippets()
 }
 
 func (c *Config) ResolvedSettings() Settings { return c.Resolve(c.Settings) }

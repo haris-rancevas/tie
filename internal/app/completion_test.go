@@ -281,15 +281,21 @@ func TestTypingTheStartOfASnippetShowsTheRestDimmedAndTabTakesIt(t *testing.T) {
 	for _, r := range "for (" {
 		m.Update(key(tea.KeyRunes, r))
 	}
-	if !strings.Contains(ansi.Strip(m.View()), "for (let i = 0; i < items") {
+	if !strings.Contains(ansi.Strip(m.View()), "for (let index = 0; index") {
 		t.Fatalf("no suggestion:\n%s", ansi.Strip(m.View()))
 	}
 	m.Update(key(tea.KeyTab))
-	if got := m.activeEditor().Buf.String(); got != "for (let i = 0; i < items.length; i++) {\n\t\n}\n" {
+	e := m.activeEditor()
+	if got := e.Buf.String(); got != "for (let index = 0; index < array.length; index++) {\n\tconst element = array[index];\n\t\n}\n" {
 		t.Fatalf("got %q", got)
 	}
-	if got := m.activeEditor().Buf.SelectedText(); got != "items" {
+	if got := e.Buf.SelectedText(); got != "index" {
 		t.Fatalf("first placeholder selected, got %q", got)
+	}
+	e.Buf.Insert("i")
+	m.Update(key(tea.KeyTab))
+	if got := e.Buf.String(); got != "for (let i = 0; i < array.length; i++) {\n\tconst element = array[i];\n\t\n}\n" || e.Buf.SelectedText() != "array" {
+		t.Fatalf("tab copies the name to every place it repeats: %q selected %q", got, e.Buf.SelectedText())
 	}
 }
 

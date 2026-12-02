@@ -12,19 +12,30 @@ type Stop struct{ Start, End int }
 const finalStop = 0
 
 type parser struct {
-	in    []rune
-	i     int
-	out   []rune
-	stops map[int]Stop
+	in      []rune
+	i       int
+	out     []rune
+	stops   map[int]Stop
+	mirrors map[int][]Stop
 }
 
-func Parse(s string) (string, []Stop) {
-	p := &parser{in: []rune(s), stops: map[int]Stop{}}
+// Parse returns the text, the stops in visiting order, and for each stop the
+// later places that repeat it.
+func Parse(s string) (string, []Stop, [][]Stop) {
+	p := &parser{in: []rune(s), stops: map[int]Stop{}, mirrors: map[int][]Stop{}}
 	p.body(false)
-	if len(p.stops) > 0 {
+	if _, final := p.stops[finalStop]; len(p.stops) > 0 && !final {
 		p.mark(finalStop, len(p.out), len(p.out))
 	}
-	return string(p.out), p.ordered()
+	indexes := p.order()
+	stops, mirrors := make([]Stop, len(indexes)), make([][]Stop, len(indexes))
+	for i, index := range indexes {
+		stops[i], mirrors[i] = p.stops[index], p.mirrors[index]
+	}
+	if len(stops) == 0 {
+		stops, mirrors = nil, nil
+	}
+	return string(p.out), stops, mirrors
 }
 
 func (p *parser) at(r rune) bool { return p.i < len(p.in) && p.in[p.i] == r }
@@ -51,8 +62,11 @@ func (p *parser) body(nested bool) {
 func (p *parser) dollar() {
 	switch {
 	case p.i < len(p.in) && unicode.IsDigit(p.in[p.i]):
-		at := len(p.out)
-		p.mark(p.number(), at, at)
+		at, index := len(p.out), p.number()
+		if first, seen := p.stops[index]; seen {
+			p.out = append(p.out, p.out[first.Start:first.End]...)
+		}
+		p.mark(index, at, len(p.out))
 	case p.at('{'):
 		p.i++
 		p.braced()
@@ -119,19 +133,17 @@ func (p *parser) name() {
 func isName(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
 
 func (p *parser) mark(index, start, end int) {
-	if _, seen := p.stops[index]; !seen {
-		p.stops[index] = Stop{start, end}
+	if _, seen := p.stops[index]; seen {
+		p.mirrors[index] = append(p.mirrors[index], Stop{start, end})
+		return
 	}
+	p.stops[index] = Stop{start, end}
 }
 
-func (p *parser) ordered() []Stop {
+func (p *parser) order() []int {
 	indexes := slices.Sorted(maps.Keys(p.stops))
 	if len(indexes) > 0 && indexes[0] == finalStop {
 		indexes = append(indexes[1:], finalStop)
 	}
-	var stops []Stop
-	for _, index := range indexes {
-		stops = append(stops, p.stops[index])
-	}
-	return stops
+	return indexes
 }

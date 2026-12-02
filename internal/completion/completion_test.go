@@ -105,3 +105,10 @@ func TestCtrlSpaceTogglesDetailsAndTheyNeverOutgrowTheList(t *testing.T) {
 		t.Fatalf("%d detail lines shown", rows)
 	}
 }
+
+func TestAnExactLabelComesBeforeLongerOnes(t *testing.T) {
+	m := New([]lsp.CompletionItem{{Label: "trycatch"}, {Label: "try"}}, "try")
+	if m.Chosen().Label != "try" {
+		t.Fatalf("chosen %q", m.Chosen().Label)
+	}
+}

@@ -1,6 +1,7 @@
 package completion
 
 import (
+	"slices"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -45,17 +46,19 @@ func New(items []lsp.CompletionItem, prefix string) *Model {
 
 func (m *Model) Filter(prefix string) bool {
 	prefix = strings.ToLower(prefix)
-	var starts, contains []lsp.CompletionItem
+	var exact, starts, contains []lsp.CompletionItem
 	for _, item := range m.all {
 		label := strings.ToLower(item.Label)
 		switch {
+		case label == prefix:
+			exact = append(exact, item)
 		case strings.HasPrefix(label, prefix):
 			starts = append(starts, item)
 		case strings.Contains(label, prefix):
 			contains = append(contains, item)
 		}
 	}
-	m.shown, m.cursor, m.top = append(starts, contains...), 0, 0
+	m.shown, m.cursor, m.top = slices.Concat(exact, starts, contains), 0, 0
 	return len(m.shown) > 0
 }
 

@@ -2,6 +2,7 @@ package app
 
 import (
 	"maps"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -72,17 +73,17 @@ func (m *Model) insertCompletion(e *editor.Model, start buffer.Pos, item lsp.Com
 		e.Buf.Insert(item.Insert)
 		return
 	}
-	text, stops := snippet.Parse(strings.ReplaceAll(item.Insert, "\n", "\n"+e.Indentation()))
+	text, stops, mirrors := snippet.Parse(strings.ReplaceAll(item.Insert, "\n", "\n"+e.Indentation()))
 	e.Buf.Insert(text)
 	if len(stops) > 0 {
-		m.snippet = snippet.NewSession(start, text, stops)
+		m.snippet = snippet.NewSession(start, text, stops, mirrors)
 		m.enterStop(e, m.snippet.Current())
 	}
 }
 
 func (m *Model) nextSnippetStop() {
 	e := m.activeEditor()
-	if stop, more := m.snippet.Next(e.Buf.Cursor); more {
+	if stop, more := m.snippet.Next(e.Buf); more {
 		m.enterStop(e, stop)
 		return
 	}
@@ -105,6 +106,7 @@ func (m *Model) snippetKey(msg tea.KeyMsg) bool {
 		m.nextSnippetStop()
 		return true
 	case "esc":
+		m.snippet.Finish(m.activeEditor().Buf)
 		m.snippet = nil
 	}
 	return false
@@ -133,16 +135,21 @@ func (m *Model) offerSnippet(e *editor.Model) {
 	if e.Buf.HasSel || cursor.Col != len(line) || len([]rune(typed)) < minTypedForSnippet {
 		return
 	}
+	word := strings.FieldsFunc(typed, func(r rune) bool { return !editor.IsIdentifierRune(r) })
+	var best *ghost
 	for _, item := range m.snippetItems(e.Path) {
-		text, _ := snippet.Parse(item.Insert)
-		if rest, ok := strings.CutPrefix(text, typed); ok {
-			if firstLine, _, _ := strings.Cut(rest, "\n"); firstLine != "" {
-				e.Ghost = firstLine
-				m.ghost = &ghost{e, buffer.Pos{Row: cursor.Row, Col: cursor.Col - len([]rune(typed))}, item}
-				return
-			}
+		text, _, _ := snippet.Parse(item.Insert)
+		rest, ok := strings.CutPrefix(text, typed)
+		firstLine, _, _ := strings.Cut(rest, "\n")
+		if !ok || firstLine == "" {
+			continue
+		}
+		if best == nil || len(word) > 0 && item.Label == word[0] && best.item.Label != word[0] {
+			e.Ghost = firstLine
+			best = &ghost{e, buffer.Pos{Row: cursor.Row, Col: cursor.Col - len([]rune(typed))}, item}
 		}
 	}
+	m.ghost = best
 }
 
 func (m *Model) takeGhost() *ghost {
@@ -195,13 +202,19 @@ func (m *Model) showCompletions(found *langserver.Completions) tea.Cmd {
 const snippetKind = "snippet"
 
 func (m *Model) snippetItems(path string) []lsp.CompletionItem {
-	srv, _ := lsp.ForPath(path)
-	bodies := m.cfg.Snippets[srv.ID]
+	named := m.cfg.Snippets[m.cfg.Languages.Extensions[filepath.Ext(path)].LanguageID]
 	var items []lsp.CompletionItem
-	for _, name := range slices.Sorted(maps.Keys(bodies)) {
-		text, _ := snippet.Parse(bodies[name])
+	for _, name := range slices.Sorted(maps.Keys(named)) {
+		body := strings.Join(named[name].Body, "\n")
+		text, _, _ := snippet.Parse(body)
 		firstLine, _, _ := strings.Cut(text, "\n")
-		items = append(items, lsp.CompletionItem{Label: name, Kind: snippetKind, Detail: firstLine, Insert: bodies[name], Snippet: true})
+		prefixes := named[name].Prefix
+		if len(prefixes) == 0 {
+			prefixes = []string{name}
+		}
+		for _, prefix := range prefixes {
+			items = append(items, lsp.CompletionItem{Label: prefix, Kind: snippetKind, Detail: firstLine, Insert: body, Snippet: true})
+		}
 	}
 	return items
 }

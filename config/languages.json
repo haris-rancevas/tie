@@ -32,6 +32,19 @@
     "lua": ["brew", "install", "lua-language-server"],
     "zig": ["brew", "install", "zls"]
   },
+  "snippets": {
+    "typescript": ["typescript", "tie-typescript"],
+    "typescriptreact": ["typescript", "tie-typescript"],
+    "javascript": ["javascript", "tie-typescript"],
+    "javascriptreact": ["javascript", "tie-typescript"],
+    "go": ["go"],
+    "python": ["python", "python-comprehension"],
+    "rust": ["rust"],
+    "c": ["c"],
+    "cpp": ["cpp"],
+    "lua": ["lua"],
+    "zig": ["zig"]
+  },
   "comments": {
     ".go": "//", ".rs": "//", ".ts": "//", ".tsx": "//", ".js": "//", ".jsx": "//", ".mjs": "//",
     ".c": "//", ".h": "//", ".cpp": "//", ".cc": "//", ".hpp": "//", ".zig": "//",
