@@ -1,6 +1,8 @@
 {
   "tabWidth": 4,
   "wordWrap": true,
+  "formatOnSave": true,
+  "formatOnType": true,
   "mediaQuality": 960,
   "sidebarWidth": 0,
   "syntaxTheme": "auto",

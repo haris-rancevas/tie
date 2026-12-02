@@ -55,6 +55,7 @@ type Effect struct {
 	Completions *Completions
 	Resolved    *Resolved
 	Missing     *lsp.Server
+	Save        *editor.Model
 }
 
 type (
@@ -207,6 +208,8 @@ func (s *Session) Update(msg tea.Msg, editors []*editor.Model, active *editor.Mo
 		return nil, s.gotHover(msg), true
 	case DefinitionMsg:
 		return nil, gotDefinition(msg), true
+	case FormattedMsg:
+		return nil, formatted(msg), true
 	case ResolvedMsg:
 		return nil, Effect{Resolved: &Resolved{msg.path, msg.item}}, true
 	case CompletionMsg:

@@ -26,6 +26,8 @@ type Settings struct {
 	ShowHiddenFiles bool      `json:"showHiddenFiles"`
 	ShowIgnored     bool      `json:"showIgnoredFiles"`
 	CheckUpdates    bool      `json:"checkForUpdates"`
+	FormatOnSave    bool      `json:"formatOnSave"`
+	FormatOnType    bool      `json:"formatOnType"`
 	StatusBar       StatusBar `json:"statusBar"`
 }
 

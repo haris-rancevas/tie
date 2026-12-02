@@ -25,8 +25,9 @@ type Client struct {
 	next    int
 	pending map[int]chan rawMsg
 
-	closeFn  func()
-	settings json.RawMessage
+	closeFn    func()
+	settings   json.RawMessage
+	formatting formatting
 }
 
 func NewClient(r io.Reader, w io.Writer) *Client {
@@ -75,6 +76,8 @@ func (c *Client) initialize(root string, settings json.RawMessage) error {
 				"completion":         map[string]any{"completionItem": map[string]any{"snippetSupport": true}},
 				"publishDiagnostics": map[string]any{"tagSupport": map[string]any{"valueSet": []int{TagUnnecessary, TagDeprecated}}},
 				"synchronization":    map[string]any{"didSave": true},
+				"formatting":         map[string]any{},
+				"onTypeFormatting":   map[string]any{},
 			},
 			"workspace": map[string]any{"configuration": true, "workspaceFolders": true},
 		},
@@ -82,9 +85,11 @@ func (c *Client) initialize(root string, settings json.RawMessage) error {
 	if settings != nil {
 		params["initializationOptions"] = settings
 	}
-	if _, err := c.call("initialize", params); err != nil {
+	reply, err := c.call("initialize", params)
+	if err != nil {
 		return err
 	}
+	c.formatting = readFormatting(reply)
 	if err := c.notify("initialized", map[string]any{}); err != nil || settings == nil {
 		return err
 	}

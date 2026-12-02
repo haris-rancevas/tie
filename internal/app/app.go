@@ -235,6 +235,15 @@ func (m *Model) save(e *editor.Model) tea.Cmd {
 		m.status = "read-only view, nothing to save"
 		return nil
 	}
+	if m.cfg.Settings.FormatOnSave {
+		if cmd := m.lsp.FormatForSave(e, m.cfg.Settings.TabWidth); cmd != nil {
+			return cmd
+		}
+	}
+	return m.write(e)
+}
+
+func (m *Model) write(e *editor.Model) tea.Cmd {
 	if err := os.WriteFile(e.Path, []byte(e.Buf.String()), 0o644); err != nil {
 		m.status = "save failed: " + err.Error()
 		return nil
@@ -279,8 +288,8 @@ func (m *Model) quit() tea.Cmd {
 
 func (m *Model) saveAndQuit() tea.Cmd {
 	for _, e := range m.tabs.Editors {
-		if e.Buf.Dirty {
-			m.save(e)
+		if e.Buf.Dirty && !e.Buf.ReadOnly {
+			m.write(e)
 		}
 	}
 	if m.anyDirty() {

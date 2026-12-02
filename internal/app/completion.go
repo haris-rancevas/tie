@@ -111,6 +111,21 @@ func (m *Model) snippetKey(msg tea.KeyMsg) bool {
 }
 
 func (m *Model) afterTyping(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
+	return tea.Batch(m.suggest(e, msg), m.formatTyped(e, msg))
+}
+
+func (m *Model) formatTyped(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
+	typed := string(msg.Runes)
+	if msg.Type == tea.KeyEnter {
+		typed = "\n"
+	}
+	if !m.cfg.Settings.FormatOnType || msg.Paste || typed == "" {
+		return nil
+	}
+	return m.lsp.FormatTyped(e, typed, m.cfg.Settings.TabWidth)
+}
+
+func (m *Model) suggest(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
 	if m.completion != nil {
 		if start, prefix := e.WordBeforeCursor(); start == m.completionStart && m.completion.Filter(prefix) {
 			return m.describeChosen()

@@ -222,3 +222,53 @@ func TestTrySnippetKeepsTheLinesIndentation(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestSaveFormatsGoWithGoplsThenWrites(t *testing.T) {
+	if _, err := exec.LookPath("gopls"); err != nil || testing.Short() {
+		t.Skip("gopls not installed")
+	}
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module x\n\ngo 1.21\n"), 0o644)
+	path := filepath.Join(dir, "main.go")
+	os.WriteFile(path, []byte("package main\n\nfunc main() {\n}\n"), 0o644)
+	m := New(dir, &fakeClip{}, config.Default())
+	defer m.Close()
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	drive(t, m, m.Open(path), func(msg tea.Msg) bool { _, ok := msg.(langserver.DiagnosticsMsg); return ok })
+	m.activeEditor().GoTo(buffer.Pos{Row: 2, Col: 13})
+	for _, r := range "\nx:=1;_=x" {
+		if r == '\n' {
+			m.Update(key(tea.KeyEnter))
+			continue
+		}
+		m.Update(key(tea.KeyRunes, r))
+	}
+	_, cmd := m.Update(key(tea.KeyCtrlS))
+	want := "package main\n\nfunc main() {\n\tx := 1\n\t_ = x\n}\n"
+	drive(t, m, cmd, func(tea.Msg) bool { b, _ := os.ReadFile(path); return string(b) == want })
+	if m.activeEditor().Buf.Dirty || m.activeEditor().Buf.String() != want {
+		t.Fatalf("buffer %q", m.activeEditor().Buf.String())
+	}
+}
+
+func TestPressingEnterFormatsTheFinishedLineInC(t *testing.T) {
+	if _, err := exec.LookPath("clangd"); err != nil || testing.Short() {
+		t.Skip("clangd not installed")
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.c")
+	os.WriteFile(path, []byte("int main() {\nint x=1;\n}\n"), 0o644)
+	m := New(dir, &fakeClip{}, config.Default())
+	defer m.Close()
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	drive(t, m, m.Open(path), func(msg tea.Msg) bool { _, ok := msg.(langserver.DiagnosticsMsg); return ok })
+	m.activeEditor().GoTo(buffer.Pos{Row: 1, Col: 8})
+	_, cmd := m.Update(key(tea.KeyEnter))
+	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(langserver.FormattedMsg); return ok })
+	if got := m.activeEditor().Buf.String(); got != "int main() {\n  int x = 1;\n  \n}\n" {
+		t.Fatalf("got %q", got)
+	}
+	if m.activeEditor().Buf.Cursor != (buffer.Pos{Row: 2, Col: 2}) {
+		t.Fatalf("cursor %v", m.activeEditor().Buf.Cursor)
+	}
+}
