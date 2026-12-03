@@ -564,3 +564,37 @@ func TestTheGutterIsTheNumberThenARuleThenTheCode(t *testing.T) {
 		}
 	}
 }
+
+func largeGoSource() string {
+	return "package main\n" + strings.Repeat("var x = 1 // filler\n", backgroundColoringChars/20+1)
+}
+
+func TestLargeFilesDrawAtOnceAndAreColoredInTheBackground(t *testing.T) {
+	src := largeGoSource()
+	m := newEd(src)
+	plain := New("a.unknownext", src, config.Default().Settings, config.Default().Keymap.Editor)
+	plain.SetSize(40, 5)
+	if m.View(false) != plain.View(false) {
+		t.Fatal("a large file should draw before its colours are worked out")
+	}
+	work := m.Highlight()
+	if work == nil {
+		t.Fatal("a large file should be coloured by a background command")
+	}
+	if m.Highlight() != nil {
+		t.Fatal("only one colouring runs at a time")
+	}
+	if !Highlighted(work()) {
+		t.Fatal("the finished colours should be taken")
+	}
+	if m.View(false) == plain.View(false) {
+		t.Fatal("a large go file should be coloured once the background work is in")
+	}
+}
+
+func TestSmallFilesAreColoredWithoutBackgroundWork(t *testing.T) {
+	m := newEd("package main")
+	if m.Highlight() != nil {
+		t.Fatal("a small file needs no background colouring")
+	}
+}

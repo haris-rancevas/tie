@@ -298,7 +298,7 @@ func (s Severity) isProblem() bool { return s == SevError || s == SevWarning }
 
 func (m *Model) View(focused bool) string {
 	b := m.Buf
-	m.highlighter.update(b.Lines, b.String(), b.Version)
+	m.highlighter.update(b.String, b.Lines, b.Version)
 	lines := make([]string, m.h)
 	rows := m.visibleRows()
 	for y := range lines {
@@ -611,6 +611,11 @@ func (m *Model) ApplySettings(s config.Settings) {
 }
 
 func (m *Model) Language() string { return m.highlighter.language() }
+
+// Highlight starts colouring a large file in the background once its text has changed.
+func (m *Model) Highlight() tea.Cmd {
+	return m.highlighter.background(m.Buf.String, m.Buf.Lines, m.Buf.Version)
+}
 
 func (m *Model) SyntaxTheme() string { return m.settings.SyntaxTheme }
 

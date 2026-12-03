@@ -738,3 +738,20 @@ func TestUserIconsApply(t *testing.T) {
 		t.Fatalf("glyph %q", got)
 	}
 }
+
+type nothingHappened struct{}
+
+func TestLargeFilesGetTheirColoursFromTheBackground(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "big.go")
+	os.WriteFile(path, []byte("package main\n"+strings.Repeat("var x = 1 // filler\n", 5000)), 0o644)
+	m.Open(path)
+	uncoloured := m.View()
+
+	_, work := m.Update(nothingHappened{})
+	deliver(m, work)
+
+	if m.View() == uncoloured {
+		t.Fatal("the large file should be coloured once the background work is in")
+	}
+}

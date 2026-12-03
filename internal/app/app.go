@@ -337,7 +337,14 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.followActiveTab()
 	m.watcher.Watch(append(m.tree.OpenDirs(), m.gitDirs...))
 	m.offerUpdate()
-	return m, cmd
+	return m, tea.Batch(cmd, m.highlightActive())
+}
+
+func (m *Model) highlightActive() tea.Cmd {
+	if e := m.activeEditor(); e != nil {
+		return e.Highlight()
+	}
+	return nil
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
@@ -358,6 +365,9 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 
 func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 	if m.toast.Update(msg) {
+		return nil
+	}
+	if editor.Highlighted(msg) {
 		return nil
 	}
 	if cmd, handled := m.updateMedia(msg); handled {
