@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/atotto/clipboard"
@@ -17,6 +18,9 @@ import (
 )
 
 var version = "dev"
+
+// cores caps Go's threads: tie draws on one and decodes media on another, so more only sleep.
+const cores = 2
 
 type systemClipboard struct{}
 
@@ -31,6 +35,7 @@ func main() {
 }
 
 func run() error {
+	runtime.GOMAXPROCS(cores)
 	m, err := start(argOrCurrentDir(), config.UserDir())
 	if err != nil {
 		return err
