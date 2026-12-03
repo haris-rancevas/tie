@@ -150,7 +150,7 @@ func TestTabsScrollWithTheWheel(t *testing.T) {
 
 func TestResizeHandleRunsFromTheMenuRowWithAGrip(t *testing.T) {
 	m := openA(t)
-	m.cfg.Settings.SidebarWidth = m.menusWidth() + paneGap
+	m.cfg.Settings.SidebarWidth = m.menuBar.Width() + paneGap
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 	column := ""
 	for _, line := range screenLines(m)[:m.handleBottom()] {
@@ -197,8 +197,8 @@ func TestSidebarCannotShrinkPastThePaletteButton(t *testing.T) {
 	m := openA(t)
 	m.cfg.Settings.SidebarWidth = 1
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
-	if m.paletteButtonX() < m.menusWidth()+paletteButtonGap {
-		t.Fatalf("palette button at %d crowds the menus ending at %d", m.paletteButtonX(), m.menusWidth())
+	if m.paletteButtonX() < m.menuBar.Width()+paletteButtonGap {
+		t.Fatalf("palette button at %d crowds the menus ending at %d", m.paletteButtonX(), m.menuBar.Width())
 	}
 }
 

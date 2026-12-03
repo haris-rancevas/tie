@@ -62,7 +62,7 @@ func TestInstalledUpdateAsksForARestart(t *testing.T) {
 func TestUpdateWaitsWhileAMenuIsOpen(t *testing.T) {
 	m := openA(t)
 	m.View()
-	m.Update(click(m.menuTitleAreas[0].Start, 0))
+	m.Update(click(m.menuBar.Start(0), 0))
 	m.Update(newRelease(t))
 	if m.confirm != nil {
 		t.Fatal("the update dialog should not cover an open menu")

@@ -69,7 +69,8 @@ func (m *Model) closeMenuIfDone(action string, done bool) tea.Cmd {
 		m.menu.SetChecked(m.menuToggles())
 		return cmd
 	}
-	m.menu, m.openMenuTitle = nil, -1
+	m.menu = nil
+	m.menuBar.Close()
 	return m.runAction(action)
 }
 

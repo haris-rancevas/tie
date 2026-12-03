@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"tie/internal/app/menubar"
 	"tie/internal/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -60,14 +61,12 @@ type Model struct {
 	awaitingConfirmation string
 	clip                 Clipboard
 	w, h                 int
-	menuHover            int
-	menuTitleAreas       []ui.Span
+	menuBar              menubar.Bar
 	statusBar            statusbar.Bar
 	gitBranch            string
 	gitAhead, gitBehind  int
 	gitChanged           int
 	lastIgnored          map[string]bool
-	openMenuTitle        int
 	previews             *preview.Set
 	sidebarDrag          int
 	gapHover             bool
@@ -114,7 +113,7 @@ type Model struct {
 func (m *Model) UsePlainGlyphs() { m.plainGlyphs = icons.PlainGlyphs(m.cfg.PlainGlyphs) }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles()}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles()}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.Theme)
 	icons.Configure(cfg.Icons)
@@ -419,4 +418,12 @@ func (m *Model) followActiveTab() {
 	m.tree.Active = e.Path
 	m.tabs.FollowActive()
 	m.tree.Reveal(e.Path)
+}
+
+func menuTitles(cfg *config.Config) []string {
+	titles := make([]string, len(cfg.Menus.MenuBar))
+	for i, menu := range cfg.Menus.MenuBar {
+		titles[i] = menu.Title
+	}
+	return titles
 }

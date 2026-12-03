@@ -48,7 +48,7 @@ func (m *Model) modalPointer(x, y int) (string, bool) {
 var regionPointers = map[region]func(m *Model, x, y int) string{
 	regionGap: func(*Model, int, int) string { return pointerResize },
 	regionMenuBar: func(m *Model, x, y int) string {
-		_, onTitle := m.menuTitleAt(x)
+		_, onTitle := m.menuBar.TitleAt(x)
 		return pointerIf(onTitle || m.onPaletteButton(x, y))
 	},
 	regionTabBar: func(m *Model, x, _ int) string { return pointerIf(m.tabs.Hovered() >= 0 || m.previews.OnSwitch(x)) },

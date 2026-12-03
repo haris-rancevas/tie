@@ -4,6 +4,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"tie/internal/app/menubar"
 	"tie/internal/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -14,27 +15,17 @@ import (
 )
 
 const (
-	menuBarHeight    = 1
-	barPadding       = 1
-	menuTitlePadding = 2
+	menuBarHeight    = menubar.Height
+	barPadding       = menubar.Padding
+	menuTitlePadding = menubar.TitlePadding
 )
 
 func (m *Model) menuBarView() string {
-	var bar strings.Builder
-	m.menuTitleAreas = make([]ui.Span, len(m.cfg.Menus.MenuBar))
-	x := barPadding
-	bar.WriteString(strings.Repeat(" ", barPadding))
-	for i, menu := range m.cfg.Menus.MenuBar {
-		pad := strings.Repeat(" ", menuTitlePadding)
-		label := m.menuTitleStyle(i).Render(pad + menu.Title + pad)
-		m.menuTitleAreas[i] = ui.Span{Start: x, End: x + lipgloss.Width(label)}
-		bar.WriteString(label)
-		x += lipgloss.Width(label)
-	}
-	bar.WriteString(strings.Repeat(" ", m.paletteButtonX()-x))
-	bar.WriteString(m.paletteButton())
+	titles := m.menuBar.View()
+	x := lipgloss.Width(titles)
+	gap := strings.Repeat(" ", m.paletteButtonX()-x)
 	x = m.paletteButtonX() + paletteButtonWidth
-	return bar.String() + strings.Repeat(" ", max(0, m.tabsX()-x)) + m.tabBar()
+	return titles + gap + m.paletteButton() + strings.Repeat(" ", max(0, m.tabsX()-x)) + m.tabBar()
 }
 
 const (
@@ -57,46 +48,19 @@ func (m *Model) paletteButton() string {
 }
 
 func (m *Model) minSidebarWidth() int {
-	return m.menusWidth() + paletteButtonGap + paletteButtonWidth + sidebarEdgeMargin
-}
-
-func (m *Model) menusWidth() int {
-	width := barPadding
-	for _, menu := range m.cfg.Menus.MenuBar {
-		width += lipgloss.Width(menu.Title) + 2*menuTitlePadding
-	}
-	return width
+	return m.menuBar.Width() + paletteButtonGap + paletteButtonWidth + sidebarEdgeMargin
 }
 
 func (m *Model) tabsX() int {
 	return m.editorX()
 }
 
-func (m *Model) menuTitleStyle(i int) lipgloss.Style {
-	switch i {
-	case m.openMenuTitle:
-		return theme.TreeSel
-	case m.menuHover:
-		return theme.Tab.Foreground(theme.Fg)
-	}
-	return theme.Tab
-}
-
-func (m *Model) menuTitleAt(x int) (int, bool) {
-	for i, area := range m.menuTitleAreas {
-		if area.Contains(x) {
-			return i, true
-		}
-	}
-	return -1, false
-}
-
 func (m *Model) menuBarMouse(msg tea.MouseMsg) tea.Cmd {
 	if m.onPaletteButton(msg.X, msg.Y) {
 		return m.paletteButtonMouse(msg)
 	}
-	i, onTitle := m.menuTitleAt(msg.X)
-	m.menuHover = i
+	i, onTitle := m.menuBar.TitleAt(msg.X)
+	m.menuBar.Hover = i
 	if onTitle && ui.IsLeftClick(msg) {
 		m.openMenuBar(i)
 	}
@@ -104,8 +68,8 @@ func (m *Model) menuBarMouse(msg tea.MouseMsg) tea.Cmd {
 }
 
 func (m *Model) openMenuBar(i int) {
-	m.openMenu(m.cfg.Menus.MenuBar[i].Items, m.shortcuts(m.cfg.Keymap.Global, m.cfg.Keymap.Editor), m.tree.CurrentPath(), m.menuTitleAreas[i].Start, menuBarHeight)
-	m.openMenuTitle = i
+	m.openMenu(m.cfg.Menus.MenuBar[i].Items, m.shortcuts(m.cfg.Keymap.Global, m.cfg.Keymap.Editor), m.tree.CurrentPath(), m.menuBar.Start(i), menuBarHeight)
+	m.menuBar.Open = i
 }
 
 func (m *Model) isMenuBarClick(msg tea.MouseMsg) bool {
@@ -113,9 +77,10 @@ func (m *Model) isMenuBarClick(msg tea.MouseMsg) bool {
 }
 
 func (m *Model) switchMenuBar(msg tea.MouseMsg) {
-	previous := m.openMenuTitle
-	m.menu, m.openMenuTitle = nil, -1
-	if i, onTitle := m.menuTitleAt(msg.X); onTitle && i != previous {
+	previous := m.menuBar.Open
+	m.menu = nil
+	m.menuBar.Close()
+	if i, onTitle := m.menuBar.TitleAt(msg.X); onTitle && i != previous {
 		m.openMenuBar(i)
 	}
 }
