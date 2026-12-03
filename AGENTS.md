@@ -48,9 +48,10 @@ Code is organised by feature, not by layer. Each feature is a slice under `inter
 - Design means layout: spacing and gaps before borders or colours.
 - Supported terminals: Ghostty, cmux and iTerm2 on macOS.
 
-## Commits
+## Commits and pull requests
 
-Use [Conventional Commits](https://www.conventionalcommits.org): `feat(palette): …`, `fix(editor): …`, `docs: …`, `refactor: …`, `chore(demos): …`. Small commits, each saying why, what changed and how it was checked.
+- **Commits** use [Conventional Commits](https://www.conventionalcommits.org): `feat(palette): …`, `fix(editor): …`, `docs: …`, `refactor: …`, `chore(demos): …`. Small commits, each saying why, what changed and how it was checked.
+- **Pull request titles** are plain words describing the fix or feature, e.g. "Palette finds files by folder name" or "Fix cursor jumping after undo". No Conventional Commits prefix.
 
 ## Done means
 

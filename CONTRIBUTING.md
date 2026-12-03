@@ -41,7 +41,8 @@ Try your change in Ghostty, cmux or iTerm2. If it changes something shown in the
 
 ## Pull requests
 
-- **Title**: [Conventional Commits](https://www.conventionalcommits.org), e.g. `feat(palette): …`, `fix(editor): …`, `docs: …`.
+- **Title**: plain words describing the fix or feature, e.g. "Palette finds files by folder name" or "Fix cursor jumping after undo".
+- **Commits**: [Conventional Commits](https://www.conventionalcommits.org), e.g. `feat(palette): …`, `fix(editor): …`, `docs: …`.
 - **Description**: what changed, why, and how you checked it. Add a screenshot for anything visible.
 - **Checks**: CI runs `go vet` and `go test` on every pull request; it must pass.
 
