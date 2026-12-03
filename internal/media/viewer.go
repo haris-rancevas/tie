@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -147,16 +148,17 @@ func (v *Viewer) loaded(msg loadedMsg) tea.Cmd {
 	}
 	v.frames, v.anim, v.err = msg.frames, msg.anim, msg.err
 	if animate, ok := v.renderer.(animator); ok && v.anim != nil && v.animated() {
-		v.bounds, v.sending = v.anim.bounds(), true
-		return v.sendFrames(animate)
+		anim := v.anim
+		v.bounds, v.sending, v.anim = anim.bounds(), true, nil
+		v.frames[0].Image = anim.frame(0)
+		return v.sendFrames(animate, anim)
 	}
 	return v.schedule()
 }
 
-// sendFrames builds each frame and sends it on its own, so only one is held at a time
-// while the first frame already shows.
-func (v *Viewer) sendFrames(animate animator) tea.Cmd {
-	anim, frames, id := v.anim.restarted(), v.frames, ImageID(animationKey+v.path)
+// sendFrames builds each frame and sends it on its own while the first frame already shows.
+func (v *Viewer) sendFrames(animate animator, anim *animation) tea.Cmd {
+	frames, id := slices.Clone(v.frames), ImageID(animationKey+v.path)
 	return func() tea.Msg {
 		for i, frame := range frames {
 			if v.closed.Load() {
@@ -173,7 +175,7 @@ func (v *Viewer) allSent(msg sentMsg) tea.Cmd {
 		v.forget(msg.ids)
 		return nil
 	}
-	v.sent, v.anim, v.sending = msg.ids, nil, false
+	v.sent, v.sending, v.frames[0].Image = msg.ids, false, nil
 	// The decoded GIF is garbage now, and a terminal-played animation allocates nothing to collect it.
 	debug.FreeOSMemory()
 	return v.schedule()
