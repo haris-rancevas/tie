@@ -95,9 +95,14 @@ func (m *Model) statusView() string {
 }
 
 func (m *Model) findPromptView() string {
-	count := m.activeEditor().Buf.CountMatches(m.find)
-	text := fmt.Sprintf(" Find: %s█   %d %s", m.find, count, plural(count, "match", "matches"))
-	return theme.Prompt.Width(m.w).MaxWidth(m.w).Render(text)
+	text := fmt.Sprintf(" Find: %s█%s%s%s", m.find, findGap, m.findCount(), findGap)
+	previous, next := icons.UI().FindPrevious, icons.UI().FindNext
+	start := lipgloss.Width(text)
+	m.findArrows = findArrows{
+		previous: ui.Span{Start: start, End: start + lipgloss.Width(previous)},
+		next:     ui.Span{Start: start + lipgloss.Width(previous+findArrowGap), End: start + lipgloss.Width(previous+findArrowGap+next)},
+	}
+	return theme.Prompt.Width(m.w).MaxWidth(m.w).Render(text + previous + findArrowGap + next)
 }
 
 func plural(n int, one, many string) string {

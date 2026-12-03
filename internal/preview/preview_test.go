@@ -5,6 +5,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -142,5 +143,41 @@ func TestTargetsResolveToFilesOrStayExternal(t *testing.T) {
 	}
 	if got := ResolvePath("../guide.md#intro", "/repo/docs/readme.md"); got != "/repo/guide.md" {
 		t.Fatalf("resolved %q", got)
+	}
+}
+
+func jsonWithTwoNames() string {
+	var source strings.Builder
+	source.WriteString(`{"items":[`)
+	for i := range 60 {
+		source.WriteString(`{"n":` + strconv.Itoa(i) + `},`)
+	}
+	source.WriteString(`{"name":"Haris"},{"name":"haris"}]}`)
+	return source.String()
+}
+
+func TestFindSelectsEachMatchInTheRenderedTextAndScrollsToIt(t *testing.T) {
+	p, e := paneFor(t, "data.json", jsonWithTwoNames(), 60)
+	if current, total := p.MatchPosition("haris"); current != 0 || total != 2 {
+		t.Fatalf("before finding: %d of %d", current, total)
+	}
+	if !p.Find("haris", false, e, 60, 10) || p.SelectedText() != "Haris" {
+		t.Fatalf("first match selected %q", p.SelectedText())
+	}
+	if view := ansi.Strip(p.View(e, 60, 10)); !strings.Contains(view, `"Haris"`) {
+		t.Fatalf("the match is scrolled into view:\n%s", view)
+	}
+	steps := []struct {
+		back bool
+		want int
+	}{{false, 2}, {false, 1}, {true, 2}}
+	for _, step := range steps {
+		p.Find("haris", step.back, e, 60, 10)
+		if current, _ := p.MatchPosition("haris"); current != step.want {
+			t.Fatalf("after a step (back %v) at match %d, want %d", step.back, current, step.want)
+		}
+	}
+	if p.Find("nowhere", false, e, 60, 10) {
+		t.Fatal("text that is not there is not found")
 	}
 }

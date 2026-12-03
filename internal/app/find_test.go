@@ -9,9 +9,13 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+
+	"tie/internal/icons"
 )
 
-const findKeyBudget = raceSlowdown * 30 * time.Millisecond
+// findKeyBudget is three frames; the first letter on a preview also gathers its text once.
+const findKeyBudget = raceSlowdown * 50 * time.Millisecond
 
 func writeCoverageJSON(t *testing.T, dir string) string {
 	t.Helper()
@@ -57,21 +61,58 @@ func TestFindKeepsUpWithTypingAndEnterInALargeFile(t *testing.T) {
 	}
 }
 
-func TestFindingInAPreviewJumpsToTheMatchInTheCode(t *testing.T) {
+func clickFindArrow(t *testing.T, m *Model, glyph string) {
+	t.Helper()
+	lines := screenLines(m)
+	bar := lines[len(lines)-1]
+	at := strings.Index(bar, glyph)
+	if at < 0 {
+		t.Fatalf("no %q in the find bar %q", glyph, bar)
+	}
+	m.Update(mouseAt(lipgloss.Width(bar[:at]), len(lines)-1, tea.MouseActionPress, tea.MouseButtonLeft))
+}
+
+func findBar(m *Model) string {
+	lines := screenLines(m)
+	return lines[len(lines)-1]
+}
+
+func TestFindInAPreviewStaysThereAndCountsWhichMatchIsShown(t *testing.T) {
 	m, dir, _ := setup(t)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
 	path := filepath.Join(dir, "data.json")
-	os.WriteFile(path, []byte(`{"a":1,"b":{"name":"haris"}}`), 0o644)
+	os.WriteFile(path, []byte(`{"a":{"name":"haris"},"b":{"name":"Haris"}}`), 0o644)
 	deliver(m, m.Open(path))
 	m.setFocus(focusEditor)
-	if m.preview(m.activeEditor()) == nil {
-		t.Fatal("JSON opens rendered")
-	}
 	m.Update(key(tea.KeyCtrlF))
 	typeInto(m, "haris")
+	if bar := findBar(m); !strings.Contains(bar, "2 matches") {
+		t.Fatalf("find bar %q", bar)
+	}
 	m.Update(key(tea.KeyEnter))
-	e := m.activeEditor()
-	if m.preview(e) != nil || e.Buf.SelectedText() != "haris" {
-		t.Fatalf("enter shows the code with the match selected, selected %q", e.Buf.SelectedText())
+	if m.preview(m.activeEditor()) == nil || !strings.Contains(findBar(m), "1 of 2") {
+		t.Fatalf("enter stays in the preview on the first match, bar %q", findBar(m))
+	}
+	clickFindArrow(t, m, icons.UI().FindNext)
+	if !strings.Contains(findBar(m), "2 of 2") {
+		t.Fatalf("the down arrow goes to the next match, bar %q", findBar(m))
+	}
+	clickFindArrow(t, m, icons.UI().FindPrevious)
+	if !strings.Contains(findBar(m), "1 of 2") {
+		t.Fatalf("the up arrow goes back, bar %q", findBar(m))
+	}
+}
+
+func TestFindInCodeCountsWhichMatchIsSelected(t *testing.T) {
+	m := openA(t)
+	m.Update(key(tea.KeyCtrlF))
+	typeInto(m, "o")
+	m.Update(key(tea.KeyEnter))
+	if bar := findBar(m); !strings.Contains(bar, "1 of 3") {
+		t.Fatalf("find bar %q", bar)
+	}
+	typeInto(m, "zz")
+	if bar := findBar(m); !strings.Contains(bar, "No matches") {
+		t.Fatalf("find bar %q", bar)
 	}
 }

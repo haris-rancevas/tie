@@ -55,6 +55,7 @@ type Model struct {
 	tabs                 *tabs.Bar
 	focus                focus
 	find                 string
+	findArrows           findArrows
 	status               string
 	awaitingConfirmation string
 	clip                 Clipboard

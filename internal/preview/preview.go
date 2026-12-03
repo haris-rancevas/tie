@@ -44,6 +44,7 @@ type Pane struct {
 	doc      markdown.Doc
 	lines    []string
 	selected selection
+	found    found
 	top      int
 	drawn    rendering
 	rendered bool
@@ -60,7 +61,7 @@ func (p *Pane) render(e *editor.Model, width int) {
 		p.doc = markdown.Doc{Lines: markdown.Code(prettyJSON(e.Buf.String()), "json", e.SyntaxTheme(), width)}
 	}
 	wanted.images = imageStamp(p.doc.Images, e.Path)
-	p.lines, p.drawn, p.rendered = p.doc.Lines, wanted, true
+	p.lines, p.drawn, p.rendered, p.found = p.doc.Lines, wanted, true, found{}
 }
 
 func (p *Pane) View(e *editor.Model, width, height int) string {

@@ -81,6 +81,9 @@ func (p *Pane) SelectedText() string {
 
 // Image placeholders are a private-use rune plus combining marks; they are not text to copy.
 func readable(line string) string {
+	if !strings.ContainsRune(line, kitty.Placeholder) {
+		return line
+	}
 	return strings.Map(func(r rune) rune {
 		if r == kitty.Placeholder || unicode.Is(unicode.Mn, r) {
 			return -1

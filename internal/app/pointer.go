@@ -49,8 +49,11 @@ var regionPointers = map[region]func(m *Model, x, y int) string{
 		_, onTitle := m.menuTitleAt(x)
 		return pointerIf(onTitle || m.onPaletteButton(x, y))
 	},
-	regionTabBar:    func(m *Model, x, _ int) string { return pointerIf(m.tabs.Hovered() >= 0 || m.previews.OnSwitch(x)) },
-	regionStatusBar: func(m *Model, x, _ int) string { return pointerIf(m.statusBar.ActionAt(x) != "") },
+	regionTabBar: func(m *Model, x, _ int) string { return pointerIf(m.tabs.Hovered() >= 0 || m.previews.OnSwitch(x)) },
+	regionStatusBar: func(m *Model, x, _ int) string {
+		_, onArrow := m.findArrowAt(x)
+		return pointerIf(m.focus == focusFind && onArrow || m.focus != focusFind && m.statusBar.ActionAt(x) != "")
+	},
 	regionTree: func(m *Model, x, y int) string {
 		return pointerIf(m.tree.NodeAt(y-treeTop) >= 0)
 	},

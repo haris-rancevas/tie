@@ -34,6 +34,10 @@ func (m *Model) statusBarView() string {
 }
 
 func (m *Model) statusBarMouse(msg tea.MouseMsg) tea.Cmd {
+	if m.focus == focusFind {
+		m.findBarMouse(msg)
+		return nil
+	}
 	m.statusBar.Hover(msg.X)
 	if action := m.statusBar.ActionAt(msg.X); ui.IsLeftClick(msg) && action != "" {
 		return m.runAction(action)

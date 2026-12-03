@@ -26,6 +26,13 @@ type Buffer struct {
 
 	undo, redo [][]op
 	counted    matchCount
+	placed     matchPlace
+}
+
+type matchPlace struct {
+	version, current int
+	query            string
+	at               Pos
 }
 
 type matchCount struct {
@@ -391,6 +398,35 @@ func (b *Buffer) CountMatches(q string) int {
 	}
 	b.counted = matchCount{b.Version, q, n}
 	return n
+}
+
+// MatchPosition says which match starts at a position, counting from 1 (0 when none does), and how many there are.
+func (b *Buffer) MatchPosition(q string, at Pos) (current, total int) {
+	total = b.CountMatches(q)
+	wanted := matchPlace{b.Version, 0, q, at}
+	if b.placed.version == wanted.version && b.placed.query == q && b.placed.at == at {
+		return b.placed.current, total
+	}
+	wanted.current = b.matchNumberAt(q, at)
+	b.placed = wanted
+	return wanted.current, total
+}
+
+func (b *Buffer) matchNumberAt(q string, at Pos) int {
+	before := 0
+	for row := range at.Row {
+		before += len(b.MatchesInLine(row, q))
+	}
+	for _, col := range b.MatchesInLine(at.Row, q) {
+		switch {
+		case col == at.Col:
+			return before + 1
+		case col > at.Col:
+			return 0
+		}
+		before++
+	}
+	return 0
 }
 
 func (b *Buffer) UsesCRLF() bool {

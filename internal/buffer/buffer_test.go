@@ -217,3 +217,13 @@ func TestMatchesTouchingIncludeOnesThatRunIntoTheColumns(t *testing.T) {
 		t.Fatalf("the space between matches touches none, got %v", got)
 	}
 }
+
+func TestMatchPositionCountsMatchesBeforeTheOneAtACursor(t *testing.T) {
+	b := New("ab\nxab ab\nab")
+	if current, total := b.MatchPosition("AB", Pos{Row: 1, Col: 4}); current != 3 || total != 4 {
+		t.Fatalf("%d of %d, want 3 of 4", current, total)
+	}
+	if current, total := b.MatchPosition("ab", Pos{Row: 1, Col: 0}); current != 0 || total != 4 {
+		t.Fatalf("away from a match: %d of %d, want 0 of 4", current, total)
+	}
+}

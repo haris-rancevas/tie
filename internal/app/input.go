@@ -204,12 +204,10 @@ func (m *Model) findKey(msg tea.KeyMsg) {
 		m.setFocus(focusEditor)
 		return
 	case tea.KeyEnter, tea.KeyDown:
-		m.showCodeOf(e)
-		e.FindNext(m.find, false)
+		m.findStep(false)
 		return
 	case tea.KeyUp:
-		m.showCodeOf(e)
-		e.FindNext(m.find, true)
+		m.findStep(true)
 		return
 	case tea.KeyBackspace:
 		if r := []rune(m.find); len(r) > 0 {

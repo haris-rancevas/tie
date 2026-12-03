@@ -176,6 +176,8 @@
     "grip": "\u2503",
     "running": "\u25cf",
     "tabClose": "\u00d7",
+    "findPrevious": "\uf077",
+    "findNext": "\uf078",
     "check": "\uf14a",
     "unchecked": "\uf096",
     "preview": "\uf06e",

@@ -104,8 +104,8 @@ func TestFindPrompt(t *testing.T) {
 	if got := m.activeEditor().Buf.SelectedText(); got != "foo" {
 		t.Fatalf("find selected %q", got)
 	}
-	if !strings.Contains(m.View(), "1 match") {
-		t.Fatal("prompt should show match count")
+	if !strings.Contains(m.View(), "1 of 1") {
+		t.Fatal("prompt should show which match is selected")
 	}
 	m.Update(key(tea.KeyEsc))
 	if m.focus != focusEditor || m.activeEditor().Query != "" {
