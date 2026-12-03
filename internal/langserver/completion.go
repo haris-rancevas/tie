@@ -65,7 +65,7 @@ func (s *Session) Describe(item lsp.CompletionItem, width int) string {
 	if key != s.described.key {
 		var md strings.Builder
 		if item.Detail != "" {
-			md.WriteString("```\n" + item.Detail + "\n```\n\n")
+			fmt.Fprintf(&md, "```\n%s\n```\n\n", item.Detail)
 		}
 		md.WriteString(item.Documentation)
 		s.described.key, s.described.text = key, strings.Join(fitPopupTo(strings.Split(s.markdownAt(md.String(), width), "\n"), width), "\n")

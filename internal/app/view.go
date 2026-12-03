@@ -21,7 +21,7 @@ func (m *Model) View() string {
 	bodyH := m.bodyHeight()
 	sidebar := lipgloss.NewStyle().
 		Width(m.sidebarWidth()).Height(bodyH).MaxHeight(bodyH).PaddingLeft(sidebarPadding).
-		Render(m.sidebarView(bodyH))
+		Render(m.sidebarView())
 	main := lipgloss.NewStyle().Width(m.w - m.editorX()).Height(bodyH).MaxWidth(m.w - m.editorX()).MaxHeight(bodyH).
 		Render(m.mainView(bodyH))
 	gap := lipgloss.NewStyle().Width(paneGap).Height(bodyH).Render("")
@@ -115,7 +115,7 @@ func sectionLabel(glyph, title string) string {
 	return icons.Leading(glyph, lipgloss.NoColor{}) + lipgloss.NewStyle().Foreground(theme.Muted).Render(title)
 }
 
-func (m *Model) sidebarView(bodyH int) string {
+func (m *Model) sidebarView() string {
 	gap := strings.Repeat("\n", sidebarHeaderHeight)
 	return m.sidebarHeader() + gap + m.tree.View(m.focus == focusTree)
 }

@@ -31,7 +31,8 @@ func (m *Model) menuBarView() string {
 		bar.WriteString(label)
 		x += lipgloss.Width(label)
 	}
-	bar.WriteString(strings.Repeat(" ", m.paletteButtonX()-x) + m.paletteButton())
+	bar.WriteString(strings.Repeat(" ", m.paletteButtonX()-x))
+	bar.WriteString(m.paletteButton())
 	x = m.paletteButtonX() + paletteButtonWidth
 	return bar.String() + strings.Repeat(" ", max(0, m.tabsX()-x)) + m.tabBar()
 }

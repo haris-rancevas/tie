@@ -510,7 +510,7 @@ func (m *Model) renderLine(vr visualRow, focused bool) string {
 	ghost := m.ghostOn(vr, ctx)
 	var runs styledRuns
 	for _, sc := range m.cells(vr) {
-		c, text := ctx.cellAt(sc.col), glyph(sc.r, sc.width, false)
+		c, text := ctx.cellAt(sc.col), ""
 		switch {
 		case len(ghost) > 0 && c.cur:
 			c.fg, text, ghost = theme.Muted, string(ghost[0]), ghost[1:]

@@ -180,7 +180,9 @@ func htmlTable(block, from string, width int) []string {
 				if line < len(cell) {
 					part = ansi.Truncate(cell[line], cellWidth, "")
 				}
-				text.WriteString(pad + part + strings.Repeat(" ", max(0, cellWidth-lipgloss.Width(part))) + pad + bar)
+				for _, s := range []string{pad, part, strings.Repeat(" ", max(0, cellWidth-lipgloss.Width(part))), pad, bar} {
+					text.WriteString(s)
+				}
 			}
 			out = append(out, text.String())
 		}

@@ -14,7 +14,6 @@ import (
 const (
 	videoFPS        = 15
 	videoFrameDelay = time.Second / videoFPS
-	bytesPerPixel   = 4
 	ffmpegCommand   = "ffmpeg"
 	ffprobeCommand  = "ffprobe"
 )

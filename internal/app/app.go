@@ -161,8 +161,6 @@ func (m *Model) resize() {
 
 func (m *Model) Open(path string) tea.Cmd { return m.open(path, false) }
 
-func (m *Model) openPreview(path string) tea.Cmd { return m.open(path, true) }
-
 func (m *Model) open(path string, preview bool) tea.Cmd {
 	m.settings = nil
 	if i, open := m.tabs.Find(path); open {
