@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 )
 
@@ -257,6 +258,9 @@ func Default() *Config {
 	}
 	return c
 }
+
+// Builtin is the default config parsed once and shared; read it, never change it.
+var Builtin = sync.OnceValue(Default)
 
 func loadDefault(name string, target any) error {
 	data, err := defaults.ReadFile(name)

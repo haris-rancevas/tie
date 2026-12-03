@@ -23,7 +23,7 @@ func (s Server) Key() string { return s.ID + "\x00" + s.Root }
 
 var languages config.Languages
 
-func init() { Configure(config.Default().Languages) }
+func init() { Configure(config.Builtin().Languages) }
 
 func Configure(l config.Languages) { languages = l }
 

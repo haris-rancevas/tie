@@ -17,7 +17,7 @@ type Icon struct {
 
 var table config.Icons
 
-func init() { Configure(config.Default().Icons) }
+func init() { Configure(config.Builtin().Icons) }
 
 func Configure(icons config.Icons) { table = icons }
 
