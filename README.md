@@ -16,7 +16,7 @@
 
 <p align="center"><img src="docs/media/hero.gif" width="75%" alt="Typing &quot;tie .&quot; in a terminal, opening foo.go from the explorer, then switching the syntax theme from the palette"></p>
 
-**tie** is an IDE for people who live in the terminal but don’t want to learn Vim. Autocomplete, go to definition and errors as you type work out of the box, all with the mouse. One small binary, nothing to configure.
+**tie** is an IDE for people who live in the terminal but don’t want to learn Vim. Tabs, a file explorer, autocomplete, go to definition and the rest of the basics work out of the box, all with mouse support. One small binary, nothing to configure.
 
 ## Features
 
@@ -136,6 +136,16 @@ Shortcuts match desktop IDEs, with <kbd>ctrl</kbd> instead of <kbd>cmd</kbd>. Se
 ## Configuration
 
 Settings live in `~/.config/tie/`. The settings modal writes them for you; see [docs/configuration.md](docs/configuration.md) to edit them by hand.
+
+## Media files
+
+Images, GIFs and SVG open in their own tab in Ghostty and cmux. In other terminals the tab shows the file's type and size instead. Images inside rendered Markdown also show in iTerm2. Videos aren't played in any terminal.
+
+| | Images and SVG | GIFs | Images in Markdown |
+| --- | --- | --- | --- |
+| Ghostty | ✓ | ✓ | ✓ |
+| cmux | ✓ | ✓ | ✓ |
+| iTerm2 | | | ✓ |
 
 ## Credits
 
