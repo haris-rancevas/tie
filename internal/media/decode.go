@@ -125,6 +125,9 @@ func loadAnimation(path string, side int) (*animation, []Frame, error) {
 	return &animation{source: source, side: side}, frames, nil
 }
 
+// restarted is the same animation with its own canvas, to build frames on another goroutine.
+func (a *animation) restarted() *animation { return &animation{source: a.source, side: a.side} }
+
 func (a *animation) bounds() image.Rectangle {
 	return image.Rect(0, 0, a.source.Config.Width, a.source.Config.Height)
 }

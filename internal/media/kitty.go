@@ -147,31 +147,42 @@ type encodedFrame struct {
 	delay time.Duration
 }
 
-// animator sends a whole animation once; terminals that animate play it themselves,
+// animator sends an animation frame by frame; terminals that animate play it themselves,
 // others get one image per frame for the viewer to switch between.
 type animator interface {
-	sendAnimation(id uint32, frames []encodedFrame) (ids []uint32)
+	sendFrame(id uint32, i int, frame encodedFrame)
+	finishAnimation(id uint32, frames []Frame) (ids []uint32)
 	animationLines(ids []uint32, cols, rows int) [][]string
 	setPlaying(id uint32, playing bool)
 }
 
-func (k *kittyPlaceholders) sendAnimation(id uint32, frames []encodedFrame) []uint32 {
+func frameID(id uint32, i int) uint32 { return ImageID(fmt.Sprintf("%d#%d", id, i)) }
+
+func (k *kittyPlaceholders) sendFrame(id uint32, i int, frame encodedFrame) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	if k.animates {
-		k.send(fmt.Sprintf("a=t,f=100,i=%d", id), frames[0].png)
-		for _, frame := range frames[1:] {
-			k.send(fmt.Sprintf("a=f,f=100,i=%d,z=%d", id, frame.delay.Milliseconds()), frame.png)
-		}
-		k.send(fmt.Sprintf("a=a,i=%d,r=1,z=%d", id, frames[0].delay.Milliseconds()), nil)
+	switch {
+	case !k.animates:
+		k.send(fmt.Sprintf("a=t,f=100,i=%d", frameID(id, i)), frame.png)
+		k.sent[frameID(id, i)] = placed{}
+	case i == 0:
+		k.send(fmt.Sprintf("a=t,f=100,i=%d", id), frame.png)
 		k.sent[id] = placed{}
+	default:
+		k.send(fmt.Sprintf("a=f,f=100,i=%d,z=%d", id, frame.delay.Milliseconds()), frame.png)
+	}
+}
+
+func (k *kittyPlaceholders) finishAnimation(id uint32, frames []Frame) []uint32 {
+	if k.animates {
+		k.mu.Lock()
+		defer k.mu.Unlock()
+		k.send(fmt.Sprintf("a=a,i=%d,r=1,z=%d", id, frames[0].Delay.Milliseconds()), nil)
 		return []uint32{id}
 	}
 	ids := make([]uint32, len(frames))
-	for i, frame := range frames {
-		ids[i] = ImageID(fmt.Sprintf("%d#%d", id, i))
-		k.send(fmt.Sprintf("a=t,f=100,i=%d", ids[i]), frame.png)
-		k.sent[ids[i]] = placed{}
+	for i := range frames {
+		ids[i] = frameID(id, i)
 	}
 	return ids
 }

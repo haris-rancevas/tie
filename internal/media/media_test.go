@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/ansi/kitty"
@@ -97,9 +98,17 @@ func writeGIF(t *testing.T) string {
 	return path
 }
 
+// openGIF opens a GIF and waits until all its frames are in the terminal.
+func openGIF(t *testing.T, k *kittyPlaceholders) (*Viewer, tea.Cmd) {
+	t.Helper()
+	v, load := Open(writeGIF(t), k)
+	sendRest, _ := v.Update(load())
+	next, _ := v.Update(sendRest())
+	return v, next
+}
+
 func TestAnimationsAdvanceOnTheirTimerUntilPaused(t *testing.T) {
-	v, load := Open(writeGIF(t), newKitty(io.Discard, false))
-	cmd, _ := v.Update(load())
+	v, cmd := openGIF(t, newKitty(io.Discard, false))
 	if cmd == nil {
 		t.Fatal("an animation schedules its next frame")
 	}
@@ -226,8 +235,7 @@ func TestAClosedViewerStopsTicking(t *testing.T) {
 }
 
 func TestHiddenViewersPauseAndResumeWithoutDoubleSpeed(t *testing.T) {
-	v, load := Open(writeGIF(t), newKitty(io.Discard, false))
-	v.Update(load())
+	v, _ := openGIF(t, newKitty(io.Discard, false))
 	inFlight := tickMsg{v, v.generation}
 	v.SetVisible(false)
 	if cmd, _ := v.Update(inFlight); cmd != nil {
@@ -298,8 +306,8 @@ func TestQuittingDeletesEveryImageSentToTheTerminal(t *testing.T) {
 
 func TestTerminalsThatAnimatePlayGIFsThemselves(t *testing.T) {
 	var out bytes.Buffer
-	v, load := Open(writeGIF(t), newKitty(&out, true))
-	if cmd, _ := v.Update(load()); cmd != nil {
+	v, cmd := openGIF(t, newKitty(&out, true))
+	if cmd != nil {
 		t.Fatal("tie should not tick frames the terminal plays")
 	}
 	first := v.View(20, 10)
@@ -321,8 +329,8 @@ func TestTerminalsThatAnimatePlayGIFsThemselves(t *testing.T) {
 
 func TestOtherTerminalsGetEachFrameOnceAndTieSwitchesBetweenThem(t *testing.T) {
 	var out bytes.Buffer
-	v, load := Open(writeGIF(t), newKitty(&out, false))
-	if cmd, _ := v.Update(load()); cmd == nil {
+	v, cmd := openGIF(t, newKitty(&out, false))
+	if cmd == nil {
 		t.Fatal("tie ticks the frames itself")
 	}
 	if sentImages(&out) != 2 {
@@ -437,5 +445,33 @@ func TestUnsupportedFilesSayTheirFormatIsNotSupported(t *testing.T) {
 	view := ansi.Strip(Unsupported(path).View(60, 20))
 	if !strings.Contains(view, "This file's format isn't supported in tie.") || !strings.Contains(view, "TEST") {
 		t.Fatalf("an unsupported file should say so and show its type:\n%s", view)
+	}
+}
+
+func TestAGIFShowsItsFirstFrameBeforeTheRestReachTheTerminal(t *testing.T) {
+	var out bytes.Buffer
+	v, load := Open(writeGIF(t), newKitty(&out, true))
+	sendRest, _ := v.Update(load())
+	if !strings.Contains(v.View(20, 10), string(kitty.Placeholder)) {
+		t.Fatal("the first frame shows as soon as the GIF is decoded")
+	}
+	if sendRest == nil || strings.Contains(out.String(), "a=f") {
+		t.Fatal("the other frames go to the terminal afterwards, in the background")
+	}
+	v.Update(sendRest())
+	v.View(20, 10)
+	if !strings.Contains(out.String(), "a=f") || !strings.Contains(out.String(), "s=3") {
+		t.Fatalf("once every frame is there the terminal plays them: %q", out.String())
+	}
+}
+
+func TestClosingAGIFWhileItsFramesAreSentDropsThemFromTheTerminal(t *testing.T) {
+	var out bytes.Buffer
+	v, load := Open(writeGIF(t), newKitty(&out, true))
+	sendRest, _ := v.Update(load())
+	v.Close()
+	v.Update(sendRest())
+	if strings.Count(out.String(), "a=d,d=I") < 2 {
+		t.Fatalf("both the first frame and the animation are dropped: %q", out.String())
 	}
 }

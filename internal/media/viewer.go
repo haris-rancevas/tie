@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -25,6 +26,7 @@ const (
 
 const (
 	viewerKey     = "viewer:"
+	animationKey  = "animation:"
 	infoRows      = 2
 	infoSeparator = "  ·  "
 	bytesPerKB    = 1024
@@ -36,12 +38,14 @@ type (
 		generation int
 	}
 	loadedMsg struct {
-		viewer  *Viewer
-		frames  []Frame
-		anim    *animation
-		encoded []encodedFrame
-		bounds  image.Rectangle
-		err     error
+		viewer *Viewer
+		frames []Frame
+		anim   *animation
+		err    error
+	}
+	sentMsg struct {
+		viewer *Viewer
+		ids    []uint32
 	}
 )
 
@@ -68,6 +72,8 @@ type Viewer struct {
 	sent       []uint32
 	sequence   [][]string
 	notice     string
+	sending    bool
+	closed     atomic.Bool
 }
 
 type idForgetter interface{ forgetID(uint32) }
@@ -125,39 +131,51 @@ func headerBounds(path string) image.Rectangle {
 
 func (v *Viewer) load() tea.Cmd {
 	path := v.path
-	_, sendsWhole := v.renderer.(animator)
 	return func() tea.Msg {
 		if KindOf(path) != Animation {
 			frames, err := Load(path)
 			return loadedMsg{viewer: v, frames: frames, err: err}
 		}
 		anim, frames, err := loadAnimation(path, Quality())
-		if err != nil || !sendsWhole {
-			return loadedMsg{viewer: v, frames: frames, anim: anim, err: err}
-		}
-		return loadedMsg{viewer: v, frames: frames, encoded: encodeAll(anim, frames), bounds: anim.bounds()}
+		return loadedMsg{viewer: v, frames: frames, anim: anim, err: err}
 	}
-}
-
-// encodeAll builds every frame once for the terminal, so the decoded GIF can be let go.
-func encodeAll(anim *animation, frames []Frame) []encodedFrame {
-	encoded := make([]encodedFrame, len(frames))
-	for i, frame := range frames {
-		encoded[i] = encodedFrame{encodePNG(anim.frame(i)), frame.Delay}
-	}
-	return encoded
 }
 
 func (v *Viewer) loaded(msg loadedMsg) tea.Cmd {
 	if msg.viewer != v {
 		return nil
 	}
-	v.frames, v.anim, v.err, v.bounds = msg.frames, msg.anim, msg.err, msg.bounds
-	if len(msg.encoded) > 0 {
-		v.sent = v.renderer.(animator).sendAnimation(v.id, msg.encoded)
-		// The decoded GIF is garbage now, and a terminal-played animation allocates nothing to collect it.
-		debug.FreeOSMemory()
+	v.frames, v.anim, v.err = msg.frames, msg.anim, msg.err
+	if animate, ok := v.renderer.(animator); ok && v.anim != nil && v.animated() {
+		v.bounds, v.sending = v.anim.bounds(), true
+		return v.sendFrames(animate)
 	}
+	return v.schedule()
+}
+
+// sendFrames builds each frame and sends it on its own, so only one is held at a time
+// while the first frame already shows.
+func (v *Viewer) sendFrames(animate animator) tea.Cmd {
+	anim, frames, id := v.anim.restarted(), v.frames, ImageID(animationKey+v.path)
+	return func() tea.Msg {
+		for i, frame := range frames {
+			if v.closed.Load() {
+				break
+			}
+			animate.sendFrame(id, i, encodedFrame{encodePNG(anim.frame(i)), frame.Delay})
+		}
+		return sentMsg{v, animate.finishAnimation(id, frames)}
+	}
+}
+
+func (v *Viewer) allSent(msg sentMsg) tea.Cmd {
+	if v.closed.Load() {
+		v.forget(msg.ids)
+		return nil
+	}
+	v.sent, v.anim, v.sending = msg.ids, nil, false
+	// The decoded GIF is garbage now, and a terminal-played animation allocates nothing to collect it.
+	debug.FreeOSMemory()
 	return v.schedule()
 }
 
@@ -166,7 +184,7 @@ func (v *Viewer) playedByTerminal() bool { return len(v.sent) > 0 && len(v.sent)
 func (v *Viewer) animated() bool { return len(v.frames) > 1 }
 
 func (v *Viewer) schedule() tea.Cmd {
-	if !v.playing || v.hidden || len(v.frames) < 2 || v.playedByTerminal() {
+	if !v.playing || v.hidden || v.sending || len(v.frames) < 2 || v.playedByTerminal() {
 		return nil
 	}
 	generation := v.generation
@@ -192,6 +210,11 @@ func (v *Viewer) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return v.advance(msg), msg.viewer == v
 	case loadedMsg:
 		return v.loaded(msg), msg.viewer == v
+	case sentMsg:
+		if msg.viewer != v {
+			return nil, false
+		}
+		return v.allSent(msg), true
 	}
 	return nil, false
 }
@@ -217,12 +240,17 @@ func (v *Viewer) TogglePlay() tea.Cmd {
 }
 
 func (v *Viewer) Close() {
+	v.closed.Store(true)
+	v.forget(append(v.sent, v.id))
+	v.frames, v.anim, v.drawn, v.sent, v.sequence, v.cache, v.playing = nil, nil, nil, nil, nil, rendered{frame: -1}, false
+}
+
+func (v *Viewer) forget(ids []uint32) {
 	if store, ok := v.renderer.(idForgetter); ok {
-		for _, id := range append(v.sent, v.id) {
+		for _, id := range ids {
 			store.forgetID(id)
 		}
 	}
-	v.frames, v.anim, v.drawn, v.sent, v.sequence, v.cache, v.playing = nil, nil, nil, nil, nil, rendered{frame: -1}, false
 }
 
 func (v *Viewer) View(width, height int) string {
