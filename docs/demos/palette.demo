@@ -6,20 +6,14 @@ record
 sleep 0.8
 click 36 1
 sleep 0.7
-type bar.go
+type foo.go
 sleep 1
 click 50 4
-sleep 1.5
+sleep 2
 click 36 1
 sleep 0.7
 type >tab width
 sleep 1.5
-key escape
-sleep 0.5
-click 36 1
-sleep 0.7
-type foo.go
-sleep 1
 click 50 4
 sleep 2.5
 click 36 1
