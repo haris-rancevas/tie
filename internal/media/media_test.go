@@ -9,7 +9,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -451,20 +450,16 @@ func TestUnsupportedFilesSayTheirFormatIsNotSupported(t *testing.T) {
 	}
 }
 
-func TestAGIFShowsItsFirstFrameBeforeTheRestReachTheTerminal(t *testing.T) {
+func TestAGIFShowsOnlyOnceEveryFrameIsInTheTerminal(t *testing.T) {
 	var out bytes.Buffer
 	v, load := Open(writeGIF(t), newKitty(&out, true))
-	sendRest, _ := v.Update(load())
-	if !strings.Contains(v.View(20, 10), string(kitty.Placeholder)) {
-		t.Fatal("the first frame shows as soon as the GIF is decoded")
+	sendFrames, _ := v.Update(load())
+	if strings.Contains(v.View(20, 10), string(kitty.Placeholder)) || sendFrames == nil {
+		t.Fatal("no frame shows while the frames go to the terminal in the background")
 	}
-	if sendRest == nil || strings.Contains(out.String(), "a=f") {
-		t.Fatal("the other frames go to the terminal afterwards, in the background")
-	}
-	v.Update(sendRest())
-	v.View(20, 10)
-	if !strings.Contains(out.String(), "a=f") || !strings.Contains(out.String(), "s=3") {
-		t.Fatalf("once every frame is there the terminal plays them: %q", out.String())
+	v.Update(sendFrames())
+	if !strings.Contains(v.View(20, 10), string(kitty.Placeholder)) || !strings.Contains(out.String(), "s=3") {
+		t.Fatalf("once every frame is there the GIF shows and the terminal plays it: %q", out.String())
 	}
 }
 
@@ -546,22 +541,5 @@ func TestMediaSaysItIsLoadingUntilItIsReady(t *testing.T) {
 	v.Update(sendRest())
 	if showsLoading(v) {
 		t.Fatal("once every frame is there it no longer says loading")
-	}
-}
-
-var imageColour = regexp.MustCompile(`38;2;\d+;\d+;\d+m`)
-
-func TestAGIFKeepsShowingTheSameImageWhileItsFramesArrive(t *testing.T) {
-	var out bytes.Buffer
-	v, load := Open(writeGIF(t), newKitty(&out, true))
-	sendRest, _ := v.Update(load())
-	shown := imageColour.FindString(v.View(20, 10))
-	placedFirst := out.Len()
-	v.Update(sendRest())
-	if now := imageColour.FindString(v.View(20, 10)); shown == "" || now != shown {
-		t.Fatalf("the first frame was image %q and then image %q; switching images blanks it", shown, now)
-	}
-	if strings.Contains(out.String()[placedFirst:], "a=d,d=i") {
-		t.Fatal("the image must not lose its place while the other frames arrive")
 	}
 }

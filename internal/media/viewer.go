@@ -152,27 +152,25 @@ func (v *Viewer) loaded(msg loadedMsg) tea.Cmd {
 	}
 	v.frames, v.anim, v.err = msg.frames, msg.anim, msg.err
 	if animate, ok := v.renderer.(animator); ok && v.anim != nil && v.animated() {
-		anim, id := v.anim, ImageID(animationKey+v.path)
+		anim := v.anim
 		v.bounds, v.sending, v.anim = anim.bounds(), true, nil
-		animate.sendFrame(id, 0, encodedFrame{encodePNG(anim.frame(0)), v.frames[0].Delay})
-		v.sent = animate.animationIDs(id, len(v.frames))
-		return v.sendRest(animate, anim, id)
+		return v.sendFrames(animate, anim)
 	}
 	return v.schedule()
 }
 
-// sendRest adds the other frames to the animation already showing its first, one at a time.
-func (v *Viewer) sendRest(animate animator, anim *animation, id uint32) tea.Cmd {
-	frames, ids := slices.Clone(v.frames), v.sent
+// sendFrames builds each frame and sends it on its own, so only one is held at a time.
+func (v *Viewer) sendFrames(animate animator, anim *animation) tea.Cmd {
+	frames, id := slices.Clone(v.frames), ImageID(animationKey+v.path)
 	return func() tea.Msg {
 		var shown *image.RGBA
 		writer := newPNGWriter()
-		for i := 1; i < len(frames) && !v.closed.Load(); i++ {
+		for i := 0; i < len(frames) && !v.closed.Load(); i++ {
 			shown = anim.frameInto(i, shown)
 			animate.sendFrame(id, i, encodedFrame{writer.encode(shown), frames[i].Delay})
 		}
 		animate.finishAnimation(id, frames[0].Delay)
-		return sentMsg{v, ids}
+		return sentMsg{v, animate.animationIDs(id, len(frames))}
 	}
 }
 
@@ -181,16 +179,13 @@ func (v *Viewer) allSent(msg sentMsg) tea.Cmd {
 		v.forget(msg.ids)
 		return nil
 	}
-	// Placing the animation again lets the terminal start it and place frames that came later.
-	v.sending, v.sequence = false, nil
+	v.sent, v.sending = msg.ids, false
 	// The decoded GIF is garbage now, and a terminal-played animation allocates nothing to collect it.
 	debug.FreeOSMemory()
 	return v.schedule()
 }
 
-func (v *Viewer) playedByTerminal() bool {
-	return !v.sending && len(v.sent) > 0 && len(v.sent) < len(v.frames)
-}
+func (v *Viewer) playedByTerminal() bool { return len(v.sent) > 0 && len(v.sent) < len(v.frames) }
 
 func (v *Viewer) animated() bool { return len(v.frames) > 1 }
 
@@ -276,7 +271,7 @@ func (v *Viewer) body(width, height int) string {
 	if v.err != nil {
 		return lipgloss.NewStyle().Foreground(theme.Muted).Render(v.err.Error())
 	}
-	if len(v.frames) == 0 {
+	if len(v.frames) == 0 || v.sending {
 		return muted.Render(loadingNotice())
 	}
 	return strings.Join(v.lines(width, height), "\n")
@@ -326,9 +321,6 @@ func (v *Viewer) animationLines(width, height int) []string {
 
 func (v *Viewer) info(width int) string {
 	parts := append(v.facts(), fileSize(v.path)...)
-	if v.sending {
-		parts = append(parts, loadingNotice())
-	}
 	return lipgloss.PlaceHorizontal(width, lipgloss.Center, lipgloss.NewStyle().Foreground(theme.Muted).Render(strings.Join(parts, infoSeparator)))
 }
 
