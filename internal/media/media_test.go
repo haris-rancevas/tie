@@ -30,7 +30,7 @@ func writePNG(t *testing.T, w, h int) string {
 }
 
 func TestKindsComeFromTheExtension(t *testing.T) {
-	cases := map[string]Kind{"a.PNG": Still, "b.gif": Animation, "c.svg": Vector, "d.mp4": NotMedia, "e.go": NotMedia}
+	cases := map[string]Kind{"a.PNG": Still, "b.gif": Animation, "c.svg": Vector, "d.mp4": Video, "e.go": NotMedia}
 	for path, want := range cases {
 		if KindOf(path) != want {
 			t.Errorf("%s: %v, want %v", path, KindOf(path), want)
@@ -94,7 +94,7 @@ func writeGIF(t *testing.T) string {
 }
 
 func TestAnimationsAdvanceOnTheirTimerUntilPaused(t *testing.T) {
-	v, load := Open(writeGIF(t), blocks{})
+	v, load := Open(writeGIF(t), newKitty(io.Discard, false))
 	cmd, _ := v.Update(load())
 	if cmd == nil {
 		t.Fatal("an animation schedules its next frame")
@@ -102,7 +102,7 @@ func TestAnimationsAdvanceOnTheirTimerUntilPaused(t *testing.T) {
 	if next, handled := v.Update(cmd()); !handled || next == nil || v.current != 1 {
 		t.Fatalf("a tick shows the next frame, current %d", v.current)
 	}
-	other, _ := Open(writeGIF(t), blocks{})
+	other, _ := Open(writeGIF(t), newKitty(io.Discard, false))
 	if _, handled := v.Update(tickMsg{other, other.generation}); handled {
 		t.Fatal("ticks for another viewer are ignored")
 	}
@@ -122,7 +122,7 @@ func TestSVGsAreRasterized(t *testing.T) {
 }
 
 func TestViewerShowsTheImageAndItsFacts(t *testing.T) {
-	v, load := Open(writePNG(t, 64, 32), blocks{})
+	v, load := Open(writePNG(t, 64, 32), newKitty(io.Discard, false))
 	if len(v.frames) != 0 || load == nil {
 		t.Fatal("images load in the background")
 	}
@@ -130,7 +130,7 @@ func TestViewerShowsTheImageAndItsFacts(t *testing.T) {
 		t.Fatal("a loaded still image does not tick")
 	}
 	view := v.View(40, 20)
-	if !strings.Contains(view, upperHalfBlock) || !strings.Contains(ansi.Strip(view), "PNG") || !strings.Contains(ansi.Strip(view), "64 × 32") {
+	if !strings.Contains(view, string(kitty.Placeholder)) || !strings.Contains(ansi.Strip(view), "PNG") || !strings.Contains(ansi.Strip(view), "64 × 32") {
 		t.Fatalf("view:\n%s", ansi.Strip(view))
 	}
 }
@@ -344,19 +344,61 @@ func TestDetectionMatchesWhatEachSupportedTerminalCanDo(t *testing.T) {
 		k, ok := detect(env(values), io.Discard).(*kittyPlaceholders)
 		return k, ok
 	}
-	if k, ok := kittyIn(map[string]string{"TERM_PROGRAM": "ghostty", "TERM_PROGRAM_VERSION": "1.4.0"}); !ok || !k.animates {
-		t.Error("Ghostty 1.4 shows images and plays animations")
+	if k, ok := kittyIn(map[string]string{"TERM_PROGRAM": "ghostty", "TERM_PROGRAM_VERSION": "1.4.0"}); !ok || !k.animates || !k.showsMediaFiles() {
+		t.Error("Ghostty 1.4 shows media files and plays animations")
 	}
-	if k, ok := kittyIn(map[string]string{"TERM_PROGRAM": "ghostty", "TERM_PROGRAM_VERSION": "1.3.2-HEAD-+cb1ef70"}); !ok || k.animates {
-		t.Error("cmux reports an older Ghostty: images, but tie plays animations")
+	if k, ok := kittyIn(map[string]string{"TERM_PROGRAM": "ghostty", "TERM_PROGRAM_VERSION": "1.3.2-HEAD-+cb1ef70"}); !ok || k.animates || !k.showsMediaFiles() {
+		t.Error("cmux reports an older Ghostty: media files show, and tie plays animations")
 	}
-	if k, ok := kittyIn(map[string]string{"TERM_PROGRAM": "iTerm.app"}); !ok || k.animates {
-		t.Error("iTerm2 shows images, but tie plays animations")
+	if k, ok := kittyIn(map[string]string{"TERM_PROGRAM": "iTerm.app"}); !ok || k.animates || k.showsMediaFiles() {
+		t.Error("iTerm2 draws Markdown images but not media files")
 	}
 	if _, ok := detect(env(map[string]string{"TERM_PROGRAM": "ghostty", "TMUX": "1"}), io.Discard).(blocks); !ok {
 		t.Error("inside tmux use half blocks")
 	}
 	if _, ok := detect(env(map[string]string{"TERM_PROGRAM": "Apple_Terminal"}), io.Discard).(blocks); !ok {
 		t.Error("other terminals use half blocks")
+	}
+}
+
+func TestMediaFilesShowANoticeWhereTheTerminalCannotDisplayThem(t *testing.T) {
+	for name, renderer := range map[string]Renderer{"iTerm2": iTermLike(), "other terminals": blocks{}} {
+		v, load := Open(writePNG(t, 64, 32), renderer)
+		if load != nil {
+			t.Fatalf("%s: nothing is decoded for a file that cannot be shown", name)
+		}
+		view := ansi.Strip(v.View(60, 20))
+		if !strings.Contains(view, notShownHere) || !strings.Contains(view, shownIn) {
+			t.Fatalf("%s: the notice is missing:\n%s", name, view)
+		}
+		if !strings.Contains(view, "PNG") || !strings.Contains(view, "64 × 32") {
+			t.Fatalf("%s: the file's facts still show:\n%s", name, view)
+		}
+	}
+}
+
+func iTermLike() Renderer {
+	return detect(func(key string) string { return map[string]string{"TERM_PROGRAM": "iTerm.app"}[key] }, io.Discard)
+}
+
+func TestMarkdownImagesStillShowInEveryTerminalWithImages(t *testing.T) {
+	k := iTermLike().(*kittyPlaceholders)
+	if lines := k.Lines(image.NewRGBA(image.Rect(0, 0, 4, 4)), 2, 1, 9); !strings.Contains(lines[0], string(kitty.Placeholder)) {
+		t.Fatal("iTerm2 still draws still images for Markdown previews")
+	}
+}
+
+func TestVideosShowANoticeInEveryTerminal(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "clip.mp4")
+	if err := os.WriteFile(path, []byte("not decoded"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ghostty := newKitty(io.Discard, true)
+	for name, renderer := range map[string]Renderer{"Ghostty": ghostty, "iTerm2": iTermLike(), "other terminals": blocks{}} {
+		v, load := Open(path, renderer)
+		view := ansi.Strip(v.View(60, 20))
+		if load != nil || !strings.Contains(view, notPlayable) || !strings.Contains(view, "MP4") {
+			t.Fatalf("%s: videos show the notice and their facts:\n%s", name, view)
+		}
 	}
 }

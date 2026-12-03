@@ -20,10 +20,11 @@ const kittyChunk = 4096
 // kittyPlaceholders draws images as Kitty Unicode placeholders. Each image goes to the
 // terminal once, through tie's output between frames, so the lines hold only placeholders.
 type kittyPlaceholders struct {
-	out      io.Writer
-	animates bool
-	mu       sync.Mutex
-	sent     map[uint32]placed
+	out        io.Writer
+	animates   bool
+	mediaFiles bool
+	mu         sync.Mutex
+	sent       map[uint32]placed
 }
 
 type placed struct {
@@ -32,8 +33,10 @@ type placed struct {
 }
 
 func newKitty(out io.Writer, animates bool) *kittyPlaceholders {
-	return &kittyPlaceholders{out: out, animates: animates, sent: map[uint32]placed{}}
+	return &kittyPlaceholders{out: out, animates: animates, mediaFiles: true, sent: map[uint32]placed{}}
 }
+
+func (k *kittyPlaceholders) showsMediaFiles() bool { return k.mediaFiles }
 
 func (k *kittyPlaceholders) Lines(img image.Image, cols, rows int, id uint32) []string {
 	k.mu.Lock()

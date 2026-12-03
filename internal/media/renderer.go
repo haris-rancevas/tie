@@ -28,9 +28,20 @@ func detect(getenv func(string) string, out io.Writer) Renderer {
 	insideMultiplexer := getenv("TMUX") != "" || strings.HasPrefix(term, "screen")
 	supported := kittyTerminals[program] || getenv("KITTY_WINDOW_ID") != "" || strings.Contains(term, "kitty") || strings.Contains(term, "ghostty")
 	if supported && !insideMultiplexer {
-		return newKitty(out, animatesItself(program, getenv("TERM_PROGRAM_VERSION")))
+		k := newKitty(out, animatesItself(program, getenv("TERM_PROGRAM_VERSION")))
+		k.mediaFiles = program == "ghostty" || strings.Contains(term, "ghostty")
+		return k
 	}
 	return blocks{}
+}
+
+// mediaViewer is a renderer that can show image and GIF files in their own tab; only
+// Ghostty and cmux (which reports Ghostty) do it reliably.
+type mediaViewer interface{ showsMediaFiles() bool }
+
+func showsMediaFiles(r Renderer) bool {
+	viewer, ok := r.(mediaViewer)
+	return ok && viewer.showsMediaFiles()
 }
 
 func animatesItself(program, version string) bool {

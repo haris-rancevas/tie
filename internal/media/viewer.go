@@ -16,6 +16,13 @@ import (
 )
 
 const (
+	notShownHere  = "This file can't be shown in this terminal."
+	shownIn       = "Images and GIFs open in Ghostty and cmux."
+	notPlayable   = "Video files can't be played in tie."
+	playElsewhere = "Open this file in a video player."
+)
+
+const (
 	viewerKey     = "viewer:"
 	infoRows      = 2
 	infoSeparator = "  ·  "
@@ -59,13 +66,36 @@ type Viewer struct {
 	bounds     image.Rectangle
 	sent       []uint32
 	sequence   [][]string
+	notice     []string
 }
 
 type idForgetter interface{ forgetID(uint32) }
 
 func Open(path string, renderer Renderer) (*Viewer, tea.Cmd) {
 	v := &Viewer{path: path, renderer: renderer, id: ImageID(viewerKey + path), playing: true, cache: rendered{frame: -1}}
-	return v, v.load()
+	switch {
+	case KindOf(path) == Video:
+		v.notice = []string{notPlayable, playElsewhere}
+	case !showsMediaFiles(renderer):
+		v.notice, v.bounds = []string{notShownHere, shownIn}, headerBounds(path)
+	default:
+		return v, v.load()
+	}
+	return v, nil
+}
+
+// headerBounds reads an image's size from its header without decoding its pixels.
+func headerBounds(path string) image.Rectangle {
+	file, err := os.Open(path)
+	if err != nil {
+		return image.Rectangle{}
+	}
+	defer file.Close()
+	config, _, err := image.DecodeConfig(file)
+	if err != nil {
+		return image.Rectangle{}
+	}
+	return image.Rect(0, 0, config.Width, config.Height)
 }
 
 func (v *Viewer) load() tea.Cmd {
@@ -176,6 +206,9 @@ func (v *Viewer) View(width, height int) string {
 }
 
 func (v *Viewer) body(width, height int) string {
+	if v.notice != nil {
+		return lipgloss.NewStyle().Foreground(theme.Muted).Align(lipgloss.Center).Render(strings.Join(v.notice, "\n"))
+	}
 	if v.err != nil {
 		return lipgloss.NewStyle().Foreground(theme.Muted).Render(v.err.Error())
 	}
@@ -276,7 +309,7 @@ func humanSize(bytes int64) string {
 }
 
 func RenderFile(path string, maxCols, maxRows int) ([]string, bool) {
-	if KindOf(path) == NotMedia {
+	if KindOf(path) == NotMedia || KindOf(path) == Video {
 		return nil, false
 	}
 	img, err := LoadFirst(path)
