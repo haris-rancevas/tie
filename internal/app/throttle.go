@@ -1,6 +1,7 @@
 package app
 
 import (
+	"regexp"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -28,6 +29,10 @@ func (t *PointerThrottle) Filter(_ tea.Model, msg tea.Msg) tea.Msg {
 	case pointerSettledMsg:
 		t.scheduled = false
 		return t.release()
+	case tea.KeyMsg:
+		if isSplitMouseReport(msg) {
+			return nil
+		}
 	case tea.MouseMsg:
 		if !isPointerMove(msg) {
 			t.held = nil
@@ -36,6 +41,14 @@ func (t *PointerThrottle) Filter(_ tea.Model, msg tea.Msg) tea.Msg {
 		return t.move(msg)
 	}
 	return msg
+}
+
+// splitMouseReport is the tail of a mouse report that reached Bubble Tea in two reads,
+// which it hands over as typed text.
+var splitMouseReport = regexp.MustCompile(`^\[?<?[0-9]*;[0-9;]*[Mm]$`)
+
+func isSplitMouseReport(msg tea.KeyMsg) bool {
+	return msg.Type == tea.KeyRunes && !msg.Paste && splitMouseReport.MatchString(string(msg.Runes))
 }
 
 func (t *PointerThrottle) move(msg tea.MouseMsg) tea.Msg {

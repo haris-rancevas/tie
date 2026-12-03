@@ -56,3 +56,22 @@ func TestFindKeepsUpWithTypingAndEnterInALargeFile(t *testing.T) {
 		t.Fatalf("find bar:\n%s", screenText(m))
 	}
 }
+
+func TestFindingInAPreviewJumpsToTheMatchInTheCode(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
+	path := filepath.Join(dir, "data.json")
+	os.WriteFile(path, []byte(`{"a":1,"b":{"name":"haris"}}`), 0o644)
+	deliver(m, m.Open(path))
+	m.setFocus(focusEditor)
+	if m.preview(m.activeEditor()) == nil {
+		t.Fatal("JSON opens rendered")
+	}
+	m.Update(key(tea.KeyCtrlF))
+	typeInto(m, "haris")
+	m.Update(key(tea.KeyEnter))
+	e := m.activeEditor()
+	if m.preview(e) != nil || e.Buf.SelectedText() != "haris" {
+		t.Fatalf("enter shows the code with the match selected, selected %q", e.Buf.SelectedText())
+	}
+}

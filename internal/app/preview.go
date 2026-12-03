@@ -16,6 +16,13 @@ func (m *Model) togglePreview(e *editor.Model) tea.Cmd {
 	return nil
 }
 
+// showCodeOf leaves a rendered preview, whose lines do not follow the source, so a match can be shown.
+func (m *Model) showCodeOf(e *editor.Model) {
+	if m.preview(e) != nil {
+		m.previews.Toggle(e)
+	}
+}
+
 func (m *Model) preview(e *editor.Model) *preview.Pane { return m.previews.For(e) }
 
 func (m *Model) previewSwitch() string {

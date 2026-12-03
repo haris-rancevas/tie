@@ -263,13 +263,18 @@ func lower(r []rune) []rune {
 }
 
 func (b *Buffer) MatchesInLine(row int, q string) []int {
+	return b.MatchesTouching(row, q, 0, len(b.Lines[row]))
+}
+
+// MatchesTouching lists the matches in a row that overlap the columns from..to.
+func (b *Buffer) MatchesTouching(row int, q string, from, to int) []int {
 	qr := lower([]rune(q))
 	if len(qr) == 0 {
 		return nil
 	}
 	l := b.Lines[row]
 	var out []int
-	for i := 0; i+len(qr) <= len(l); i++ {
+	for i := max(0, from-len(qr)+1); i < to && i+len(qr) <= len(l); i++ {
 		if matchesAt(l, i, qr) {
 			out = append(out, i)
 		}

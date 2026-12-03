@@ -50,3 +50,27 @@ func TestClicksAndKeysAreNeverHeld(t *testing.T) {
 		t.Fatalf("key held, got %v", got)
 	}
 }
+
+func TestMouseReportsSplitIntoKeysAreDropped(t *testing.T) {
+	throttle := NewPointerThrottle()
+	for _, fragment := range []tea.KeyMsg{
+		{Type: tea.KeyRunes, Alt: true, Runes: []rune("[<65;57;30M")},
+		{Type: tea.KeyRunes, Alt: true, Runes: []rune("[<66;57;30m")},
+		{Type: tea.KeyRunes, Runes: []rune("<64;12;8M")},
+		{Type: tea.KeyRunes, Runes: []rune("57;30M")},
+	} {
+		if got := throttle.Filter(nil, fragment); got != nil {
+			t.Errorf("%q reached the model", string(fragment.Runes))
+		}
+	}
+	for _, typed := range []tea.KeyMsg{
+		{Type: tea.KeyRunes, Runes: []rune("haris")},
+		{Type: tea.KeyRunes, Runes: []rune("2024")},
+		{Type: tea.KeyRunes, Runes: []rune("[")},
+		{Type: tea.KeyRunes, Paste: true, Runes: []rune("[<65;57;30M")},
+	} {
+		if got := throttle.Filter(nil, typed); got == nil {
+			t.Errorf("typed %q was dropped", string(typed.Runes))
+		}
+	}
+}

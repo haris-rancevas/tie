@@ -207,3 +207,13 @@ func TestReloadTakesTheNewTextAndStartsFresh(t *testing.T) {
 		t.Fatalf("text %q cursor %v dirty %v version %d undo-able", b.String(), b.Cursor, b.Dirty, b.Version)
 	}
 }
+
+func TestMatchesTouchingIncludeOnesThatRunIntoTheColumns(t *testing.T) {
+	b := New("abc abc abc")
+	if got := b.MatchesTouching(0, "ABC", 2, 5); len(got) != 2 || got[0] != 0 || got[1] != 4 {
+		t.Fatalf("matches %v, want the one ending at 2 and the one starting at 4", got)
+	}
+	if got := b.MatchesTouching(0, "abc", 3, 4); len(got) != 0 {
+		t.Fatalf("the space between matches touches none, got %v", got)
+	}
+}

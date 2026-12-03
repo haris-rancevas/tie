@@ -467,10 +467,10 @@ func (m *Model) diagMask(row int) map[int]Severity {
 	return mask
 }
 
-func (m *Model) matchMask(row int) map[int]bool {
+func (m *Model) matchMask(vr visualRow) map[int]bool {
 	mask := map[int]bool{}
 	n := len([]rune(m.Query))
-	for _, start := range m.Buf.MatchesInLine(row, m.Query) {
+	for _, start := range m.Buf.MatchesTouching(vr.row, m.Query, vr.start, vr.end) {
 		for i := start; i < start+n; i++ {
 			mask[i] = true
 		}
@@ -488,9 +488,10 @@ type lineCtx struct {
 	diags           map[int]Severity
 }
 
-func (m *Model) lineCtx(row int, focused bool) lineCtx {
+func (m *Model) lineCtx(vr visualRow, focused bool) lineCtx {
 	a, z, ok := m.Buf.Selection()
-	return lineCtx{m, row, a, z, ok, focused, focused && row == m.Buf.Cursor.Row, m.matchMask(row), m.diagMask(row)}
+	row := vr.row
+	return lineCtx{m, row, a, z, ok, focused, focused && row == m.Buf.Cursor.Row, m.matchMask(vr), m.diagMask(row)}
 }
 
 func (l lineCtx) cellAt(col int) cell {
@@ -507,7 +508,7 @@ func (l lineCtx) cellAt(col int) cell {
 }
 
 func (m *Model) renderLine(vr visualRow, focused bool) string {
-	ctx := m.lineCtx(vr.row, focused)
+	ctx := m.lineCtx(vr, focused)
 	ghost := m.ghostOn(vr, ctx)
 	var runs styledRuns
 	for _, sc := range m.cells(vr) {
