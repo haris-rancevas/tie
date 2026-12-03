@@ -201,6 +201,7 @@
     "knob": "\u25cf",
     "collapsed": "\uf460",
     "expanded": "\uf47c",
+    "gutterRule": "│",
     "kinds": {
       "method": { "glyph": "\udb80\ude95", "color": "#b48ead" },
       "function": { "glyph": "\udb80\ude95", "color": "#b48ead" },

@@ -157,7 +157,7 @@ func TestManyTabsStayOnOneRow(t *testing.T) {
 	if !strings.Contains(lines[tabBarY], "xxxxxxxxh.txt") {
 		t.Fatalf("active tab not visible in bar: %q", lines[tabBarY])
 	}
-	if !strings.Contains(lines[editorY(0)], "1 x") {
+	if !strings.Contains(lines[editorY(0)], "1 "+icons.UI().GutterRule+" x") {
 		t.Fatalf("editor should start right below the tab bar: %q", lines[editorY(0)])
 	}
 }

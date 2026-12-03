@@ -50,7 +50,7 @@ func TestWithoutWrapALongLineStaysOnOneRowAndFollowsTheCursor(t *testing.T) {
 func TestSidewaysWheelScrollsTheViewNotTheCursor(t *testing.T) {
 	m := noWrapEd(longLine)
 	m.Mouse(tea.MouseMsg{Button: tea.MouseButtonWheelRight, Action: tea.MouseActionPress})
-	if rows := screenRows(m); !strings.HasPrefix(rows[0][m.GutterWidth():], longLine[wheelColumns:wheelColumns+10]) {
+	if rows := screenRows(m); !strings.HasPrefix(ansi.TruncateLeft(rows[0], m.GutterWidth(), ""), longLine[wheelColumns:wheelColumns+10]) {
 		t.Fatalf("one sideways step should start the line %d columns in: %q", wheelColumns, rows[0])
 	}
 	if m.Buf.Cursor != (buffer.Pos{}) {
@@ -61,7 +61,7 @@ func TestSidewaysWheelScrollsTheViewNotTheCursor(t *testing.T) {
 		t.Fatalf("clicking the first visible cell should land on col %d, got %d", wheelColumns, m.Buf.Cursor.Col)
 	}
 	m.Mouse(tea.MouseMsg{Button: tea.MouseButtonWheelUp, Action: tea.MouseActionPress, Shift: true})
-	if rows := screenRows(m); !strings.HasPrefix(rows[0][m.GutterWidth():], longLine[:10]) {
+	if rows := screenRows(m); !strings.HasPrefix(ansi.TruncateLeft(rows[0], m.GutterWidth(), ""), longLine[:10]) {
 		t.Fatalf("shift+wheel should scroll sideways too: %q", rows[0])
 	}
 }
@@ -92,7 +92,7 @@ func TestEveryRowKeepsItsLineNumberWhenScrolledSideways(t *testing.T) {
 
 func TestWrappedContinuationRowsStayUnnumbered(t *testing.T) {
 	rows := screenRows(newEd(longLine + longLine))
-	if strings.TrimSpace(rows[1][:newEd("x").GutterWidth()]) != "" {
+	if strings.ContainsAny(ansi.Truncate(rows[1], newEd("x").GutterWidth(), ""), "0123456789") {
 		t.Fatalf("a wrapped continuation should not repeat the number: %q", rows[1])
 	}
 }

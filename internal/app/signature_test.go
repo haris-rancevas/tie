@@ -12,6 +12,7 @@ import (
 
 	"tie/config"
 	"tie/internal/buffer"
+	"tie/internal/icons"
 	"tie/internal/langserver"
 	"tie/internal/lsp"
 )
@@ -35,7 +36,7 @@ func TestTheCallBeingTypedShowsItsSignatureAboveTheLine(t *testing.T) {
 	label := "greet(name string, times int)"
 	m.applyLSPEffect(langserver.Effect{Signature: &langserver.Signature{Path: e.Path, Help: &lsp.Signature{Label: label, Active: [2]int{19, 28}}}})
 	view := m.View()
-	if above, call := lineWith(view, label), lineWith(view, "4 greet("); above < 0 || above >= call {
+	if above, call := lineWith(view, label), lineWith(view, "4 "+icons.UI().GutterRule+" greet("); above < 0 || above >= call {
 		t.Fatalf("signature above the line:\n%s", ansi.Strip(view))
 	}
 	m.Update(key(tea.KeyEsc))

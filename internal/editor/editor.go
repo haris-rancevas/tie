@@ -88,7 +88,7 @@ const (
 )
 
 func (m *Model) lineDigits() int  { return len(fmt.Sprint(len(m.Buf.Lines))) }
-func (m *Model) GutterWidth() int { return m.lineDigits() + markerWidth + 3 }
+func (m *Model) GutterWidth() int { return m.lineDigits() + markerWidth + 5 }
 func (m *Model) textWidth() int   { return max(1, m.w-m.GutterWidth()) }
 
 func (m *Model) cellWidth(r rune, x int) int {
@@ -310,19 +310,26 @@ func (m *Model) View(focused bool) string {
 	return strings.Join(lines, "\n")
 }
 
+// ruleWidth is the space, rule and space between the line number and the code.
+const ruleWidth = 3
+
+func (m *Model) rule() string {
+	return " " + lipgloss.NewStyle().Foreground(theme.Border).Render(icons.UI().GutterRule) + " "
+}
+
 func (m *Model) emptyRow() string {
-	return theme.Gutter.Render(fmt.Sprintf("%*s ", m.GutterWidth()-1, "~"))
+	return theme.Gutter.Render(fmt.Sprintf("%*s", m.GutterWidth()-ruleWidth, "~")) + m.rule()
 }
 
 func (m *Model) gutter(vr visualRow) string {
 	if vr.continued {
-		return strings.Repeat(" ", m.GutterWidth())
+		return strings.Repeat(" ", m.GutterWidth()-ruleWidth) + m.rule()
 	}
 	number := theme.Gutter
 	if vr.row == m.Buf.Cursor.Row {
 		number = theme.GutterActive
 	}
-	return theme.GitGutter(m.GitLines[vr.row].String()) + m.marker(vr.row) + " " + number.Render(fmt.Sprintf("%*d ", m.lineDigits(), vr.row+1))
+	return theme.GitGutter(m.GitLines[vr.row].String()) + m.marker(vr.row) + " " + number.Render(fmt.Sprintf("%*d", m.lineDigits(), vr.row+1)) + m.rule()
 }
 
 var Problems = []Severity{SevError, SevWarning}

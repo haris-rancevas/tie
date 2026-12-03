@@ -129,6 +129,7 @@ type UIIcons struct {
 	Collapsed  string            `json:"collapsed"`
 	Expanded   string            `json:"expanded"`
 	Kinds      map[string]Icon   `json:"kinds"`
+	GutterRule string            `json:"gutterRule"`
 }
 
 type FileType struct {

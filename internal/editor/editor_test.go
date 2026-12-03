@@ -83,7 +83,7 @@ func TestWheelScrollsWithoutMovingCursor(t *testing.T) {
 	if m.top != (vpos{3, 0}) || m.Buf.Cursor.Row != 0 {
 		t.Fatalf("top %v cursor %v", m.top, m.Buf.Cursor)
 	}
-	if !strings.Contains(ansi.Strip(m.View(true)), "4 line") {
+	if !strings.Contains(ansi.Strip(m.View(true)), "4 "+icons.UI().GutterRule+" line") {
 		t.Fatal("view did not scroll")
 	}
 }
@@ -548,5 +548,19 @@ func TestCursorOnATabIsOneCellWide(t *testing.T) {
 	reversed = reversed[strings.Index(reversed, "m")+1:]
 	if text := reversed[:strings.Index(reversed, "\x1b")]; text != " " {
 		t.Fatalf("cursor covers %q, want one cell", text)
+	}
+}
+
+func TestTheGutterIsTheNumberThenARuleThenTheCode(t *testing.T) {
+	m := newEd("first line that is long enough to wrap onto the next row\nsecond")
+	rule := icons.UI().GutterRule
+	rows := screenRows(m)
+	if !strings.Contains(rows[0], "1 "+rule+" first") {
+		t.Fatalf("number, space, rule, space, code: %q", rows[0])
+	}
+	for _, row := range rows {
+		if !strings.Contains(row, " "+rule+" ") {
+			t.Fatalf("the rule runs down every row, wrapped and past the end: %q", row)
+		}
 	}
 }
