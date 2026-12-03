@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"tie/internal/buffer"
 	"tie/internal/langserver"
 	"tie/internal/palette"
+	"tie/internal/search"
 	"tie/internal/settings"
 	"tie/internal/ui"
 )
@@ -23,17 +25,42 @@ const (
 )
 
 func (m *Model) openPalette(prefix string) tea.Cmd {
+	return m.openPaletteIn(prefix, m.tree.Root)
+}
+
+// openPaletteIn opens the palette with its text search looking in folder.
+func (m *Model) openPaletteIn(prefix, folder string) tea.Cmd {
 	m.clearHover()
+	m.search = search.New(m.tree.Root, folder)
 	m.palette = palette.New(palette.Sources{
-		Files:    palette.ProjectFiles(m.tree.Root, m.skipInPalette),
-		Recent:   m.recent,
-		Commands: m.paletteCommands(),
-		Buffers:  m.openBuffers(),
+		Files:       palette.ProjectFiles(m.tree.Root, m.skipInPalette),
+		Recent:      m.recent,
+		Commands:    m.paletteCommands(),
+		Buffers:     m.openBuffers(),
+		SearchScope: m.folderName(folder),
 	}, prefix)
 	if e := m.activeEditor(); e != nil {
 		return m.lsp.Symbols(e)
 	}
 	return nil
+}
+
+func (m *Model) folderName(folder string) string {
+	if folder == m.tree.Root {
+		return filepath.Base(folder) + "/"
+	}
+	return m.rel(folder) + "/"
+}
+
+func (m *Model) showFound(found search.FoundMsg) {
+	if m.palette == nil {
+		return
+	}
+	entries := make([]palette.Entry, len(found.Matches))
+	for i, match := range found.Matches {
+		entries[i] = palette.Entry{Label: fmt.Sprintf("%s:%d  %s", match.Path, match.Line, match.Text), Path: match.Path, Line: match.Line, Col: match.Col}
+	}
+	m.palette.SetFound(found.Query, entries)
 }
 
 func (m *Model) paletteButtonMouse(msg tea.MouseMsg) tea.Cmd {
@@ -91,16 +118,22 @@ func (m *Model) showSymbols(found *langserver.Symbols) {
 func (m *Model) paletteInput(msg tea.Msg) tea.Cmd {
 	chosen, done := m.palette.Update(msg)
 	if !done {
-		return nil
+		query, _ := m.palette.SearchQuery()
+		return m.search.For(query)
 	}
 	m.palette = nil
+	m.search.Stop()
 	return m.runPaletteEntry(chosen)
 }
 
 func (m *Model) runPaletteEntry(e palette.Entry) tea.Cmd {
 	switch {
 	case e.Path != "":
-		return m.Open(filepath.Join(m.tree.Root, e.Path))
+		opened := m.Open(filepath.Join(m.tree.Root, e.Path))
+		if e.Line > 0 {
+			m.goTo(e.Line, e.Col)
+		}
+		return opened
 	case e.Action != "":
 		m.explorerTarget = m.tree.CurrentPath()
 		return m.runAction(e.Action)

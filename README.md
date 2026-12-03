@@ -24,7 +24,7 @@
 <tr>
 <td width="50%" valign="top">
 <h3>Command palette</h3>
-<p>One box for files, <kbd>&gt;</kbd> commands and settings, <kbd>@</kbd> symbols, <kbd>#</kbd> tabs and <kbd>:</kbd> lines.</p>
+<p>One box for files, <kbd>&gt;</kbd> commands and settings, <kbd>@</kbd> symbols, <kbd>#</kbd> tabs, <kbd>:</kbd> lines and <kbd>%</kbd> text in every file.</p>
 <img src="docs/media/palette.gif" alt="Opening foo.go from the palette, setting the tab width to 8 so its indentation widens, then jumping to Greet with @">
 </td>
 <td width="50%" valign="top">

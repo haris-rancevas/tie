@@ -144,6 +144,13 @@
       "label": "-"
     },
     {
+      "label": "Find in Folder",
+      "action": "findInFolder"
+    },
+    {
+      "label": "-"
+    },
+    {
       "label": "Copy Full Path",
       "action": "copyPath"
     },
@@ -275,6 +282,10 @@
     {
       "label": "Find in file",
       "action": "find"
+    },
+    {
+      "label": "Find in files",
+      "action": "findInFiles"
     },
     {
       "label": "Go to definition",

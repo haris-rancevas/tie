@@ -137,3 +137,42 @@ func TestSymbolModeListsSymbolsArrivingLater(t *testing.T) {
 		t.Fatalf("chose %+v", chosen)
 	}
 }
+
+func TestSearchModeAsksForTextThenShowsWhatTheSearchFound(t *testing.T) {
+	p := New(Sources{SearchScope: "foo/"}, SearchPrefix)
+	p.SetBounds(0, 0, 60, 12)
+	if view := ansi.Strip(p.View()); !strings.Contains(view, "Search text in foo/") {
+		t.Fatalf("an empty search names its folder:\n%s", view)
+	}
+	typeText(p, "greet")
+	if query, ok := p.SearchQuery(); !ok || query != "greet" {
+		t.Fatalf("search query %q, %v", query, ok)
+	}
+	if view := ansi.Strip(p.View()); !strings.Contains(view, "Searching") {
+		t.Fatalf("a running search says so:\n%s", view)
+	}
+	p.SetFound("gree", []Entry{{Label: "stale.go:1  gree"}})
+	p.SetFound("greet", []Entry{{Label: "foo/foo.go:2  func greet()", Path: "foo/foo.go", Line: 2, Col: 6}})
+	view := ansi.Strip(p.View())
+	if strings.Contains(view, "stale") || !strings.Contains(view, "foo/foo.go:2  func greet()") {
+		t.Fatalf("only results for the typed text show:\n%s", view)
+	}
+	if chosen, done := enter(p); !done || chosen.Path != "foo/foo.go" || chosen.Line != 2 {
+		t.Fatalf("chose %+v", chosen)
+	}
+}
+
+func TestSearchWithNothingFoundSaysSo(t *testing.T) {
+	p := New(Sources{}, SearchPrefix+"zzz")
+	p.SetBounds(0, 0, 60, 12)
+	p.SetFound("zzz", nil)
+	if view := ansi.Strip(p.View()); !strings.Contains(view, "No matches") {
+		t.Fatalf("view:\n%s", view)
+	}
+}
+
+func TestOtherModesAreNotSearches(t *testing.T) {
+	if _, ok := sample().SearchQuery(); ok {
+		t.Fatal("file mode is not a text search")
+	}
+}

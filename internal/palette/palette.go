@@ -35,11 +35,17 @@ type Sources struct {
 	Commands []Entry
 	Buffers  []string
 	Symbols  []Entry
+	// SearchScope names the folder a text search looks in.
+	SearchScope string
 }
 
 const (
-	recentHint  = "recent"
-	hintSpacing = "   "
+	recentHint   = "recent"
+	hintSpacing  = "   "
+	SearchPrefix = "%"
+	searchHint   = "Search text in "
+	searching    = "Searching"
+	noMatches    = "No matches"
 )
 
 type Model struct {
@@ -49,6 +55,8 @@ type Model struct {
 	cursor     int
 	x, y, w, h int
 	rowsTop    int
+	found      []Entry
+	foundFor   string
 }
 
 func New(sources Sources, prefix string) *Model {
@@ -92,7 +100,7 @@ func hints() string {
 			parts = append(parts, m.prefix+" "+m.description)
 		}
 	}
-	return strings.Join(parts, hintSpacing)
+	return strings.Join(append(parts, SearchPrefix+" search"), hintSpacing)
 }
 
 func (p *Model) SetSymbols(symbols []Entry) {
@@ -116,12 +124,45 @@ func (p *Model) filter() {
 		p.matches = goToLine(line)
 		return
 	}
+	if query, ok := p.SearchQuery(); ok {
+		p.matches = nil
+		if query == p.foundFor {
+			p.matches = p.found
+		}
+		return
+	}
 	for _, m := range modes {
 		if query, ok := strings.CutPrefix(text, m.prefix); ok {
 			p.matches = fuzzyMatch(m.entries(p.sources), strings.TrimSpace(query))
 			return
 		}
 	}
+}
+
+// SearchQuery is the text to search files for, when the palette is in search mode.
+func (p *Model) SearchQuery() (string, bool) {
+	query, ok := strings.CutPrefix(p.input.Value(), SearchPrefix)
+	return strings.TrimSpace(query), ok
+}
+
+// SetFound shows a search's results, unless the text has changed since it started.
+func (p *Model) SetFound(query string, entries []Entry) {
+	if current, ok := p.SearchQuery(); !ok || current != query {
+		return
+	}
+	p.found, p.foundFor = entries, query
+	p.filter()
+}
+
+func (p *Model) emptyMessage() string {
+	query, ok := p.SearchQuery()
+	switch {
+	case ok && query == "":
+		return searchHint + p.sources.SearchScope
+	case ok && query != p.foundFor:
+		return searching
+	}
+	return noMatches
 }
 
 func goToLine(text string) []Entry {
@@ -242,7 +283,7 @@ func (p *Model) View() string {
 		rows = append(rows, p.row(i, width))
 	}
 	if len(p.matches) == 0 {
-		rows = append(rows, theme.Gutter.Render(" No matches"))
+		rows = append(rows, theme.Gutter.Render(" "+p.emptyMessage()))
 	}
 	frame := theme.Modal().Width(width)
 	return frame.Render(strings.Join(rows, "\n"))

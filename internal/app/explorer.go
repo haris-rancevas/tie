@@ -13,6 +13,7 @@ import (
 	"tie/internal/files"
 	"tie/internal/filetree"
 	"tie/internal/menu"
+	"tie/internal/palette"
 	"tie/internal/prompt"
 )
 
@@ -29,6 +30,8 @@ var explorerActions = map[string]explorerAction{
 		return m.copyFromTree(copiedRelativePath, m.rel(target), target)
 	},
 	"refresh":      func(m *Model, _ string) tea.Cmd { return m.refreshExplorer() },
+	"findInFolder": func(m *Model, target string) tea.Cmd { return m.openPaletteIn(palette.SearchPrefix, folderOf(target)) },
+	"findInFiles":  func(m *Model, _ string) tea.Cmd { return m.openPaletteIn(palette.SearchPrefix, m.tree.Root) },
 	"toggleHidden": func(m *Model, _ string) tea.Cmd { m.toggleHiddenFiles(); return nil },
 }
 

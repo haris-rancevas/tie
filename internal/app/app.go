@@ -26,6 +26,7 @@ import (
 	"tie/internal/palette"
 	"tie/internal/preview"
 	"tie/internal/prompt"
+	"tie/internal/search"
 	"tie/internal/settings"
 	"tie/internal/snippet"
 	"tie/internal/statusbar"
@@ -85,6 +86,7 @@ type Model struct {
 	settings             *settings.Panel
 	menu                 *menu.Model
 	palette              *palette.Model
+	search               *search.Search
 	prompt               *prompt.Model
 	applyPrompt          func(value string) tea.Cmd
 	explorerTarget       string
@@ -386,6 +388,8 @@ func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 		return m.refreshGit()
 	case diffMsg:
 		m.gotDiff(msg)
+	case search.FoundMsg:
+		m.showFound(msg)
 	case update.AvailableMsg, update.InstalledMsg, update.FailedMsg:
 		m.gotUpdate(msg)
 	default:
