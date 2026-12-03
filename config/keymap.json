@@ -38,7 +38,6 @@
     "pgup": "pageUp", "pgdown": "pageDown",
     "enter": "toggleOrOpen", "right": "expandOrOpen", "l": "expandOrOpen",
     "left": "collapseOrParent", "h": "collapseOrParent",
-    "ctrl+r": "refresh",
     "n": "newFile",
     "N": "newFolder",
     "r": "rename",

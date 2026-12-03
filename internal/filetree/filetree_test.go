@@ -101,7 +101,7 @@ func TestTreeKeysComeFromKeymap(t *testing.T) {
 	}
 }
 
-func TestPagingAndRefresh(t *testing.T) {
+func TestPaging(t *testing.T) {
 	m := New(fixture(t), false, config.Default().Keymap.Tree)
 	m.SetSize(30, 2)
 	m.Key("pgdown")
@@ -111,10 +111,6 @@ func TestPagingAndRefresh(t *testing.T) {
 	m.Key("pgup")
 	if m.Cursor != 0 {
 		t.Fatalf("pgup cursor %d", m.Cursor)
-	}
-	m.Key("ctrl+r")
-	if names(m) != "src,a.md,b.go" {
-		t.Fatal("refresh changed listing")
 	}
 }
 

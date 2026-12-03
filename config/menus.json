@@ -157,13 +157,6 @@
     {
       "label": "Copy Relative Path",
       "action": "copyRelativePath"
-    },
-    {
-      "label": "-"
-    },
-    {
-      "label": "Refresh",
-      "action": "refresh"
     }
   ],
   "explorerEmpty": [
@@ -174,10 +167,6 @@
     {
       "label": "New Folder",
       "action": "newFolder"
-    },
-    {
-      "label": "Refresh",
-      "action": "refresh"
     }
   ],
   "serverFailed": [

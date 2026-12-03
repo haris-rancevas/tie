@@ -42,7 +42,7 @@ const (
 	paletteButtonWidth = 1
 )
 
-func (m *Model) paletteButtonX() int { return m.refreshButtonX() }
+func (m *Model) paletteButtonX() int { return m.sidebarEdgeX() }
 
 func (m *Model) onPaletteButton(x, y int) bool {
 	return y < menuBarHeight && x == m.paletteButtonX()
@@ -57,7 +57,7 @@ func (m *Model) paletteButton() string {
 }
 
 func (m *Model) minSidebarWidth() int {
-	return m.menusWidth() + paletteButtonGap + paletteButtonWidth + refreshButtonMargin
+	return m.menusWidth() + paletteButtonGap + paletteButtonWidth + sidebarEdgeMargin
 }
 
 func (m *Model) menusWidth() int {

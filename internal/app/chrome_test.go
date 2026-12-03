@@ -208,19 +208,19 @@ func TestPaletteButtonFollowsTheSidebarEdge(t *testing.T) {
 		m.cfg.Settings.SidebarWidth = width
 		m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 		top, header := []rune(screenLines(m)[0]), []rune(screenLines(m)[bodyTop])
-		if string(top[m.paletteButtonX()]) != icons.UI().Palette || string(header[m.refreshButtonX()]) != icons.UI().Refresh || m.paletteButtonX() != m.refreshButtonX() {
-			t.Fatalf("width %d: palette at %d should sit above refresh at %d", width, m.paletteButtonX(), m.refreshButtonX())
+		if string(top[width-1-sidebarEdgeMargin]) != icons.UI().Palette || strings.TrimSpace(string(header[width-1-sidebarEdgeMargin:width])) != "" {
+			t.Fatalf("width %d: the palette button sits at the sidebar edge, with nothing below it:\n%s\n%s", width, string(top), string(header))
 		}
 	}
 }
 
-func TestLongFolderNameIsCutBeforeTheRefreshButton(t *testing.T) {
+func TestLongFolderNameIsCutToFitTheSidebar(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), strings.Repeat("a-very-long-project-name-", 4))
 	os.MkdirAll(dir, 0o755)
 	m := New(dir, &fakeClip{}, config.Default())
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	header, _, _ := strings.Cut(screenLines(m)[bodyTop], "│")
-	if !strings.Contains(header, "…") || !strings.Contains(header, icons.UI().Refresh) {
+	if !strings.Contains(header, "…") {
 		t.Fatalf("header %q", header)
 	}
 }

@@ -114,7 +114,6 @@ type UIIcons struct {
 	Copy       string            `json:"copy"`
 	Alerts     map[string]string `json:"alerts"`
 	PreviewTab string            `json:"previewTab"`
-	Refresh    string            `json:"refresh"`
 	Jump       string            `json:"jump"`
 	Separator  string            `json:"separator"`
 	Symbol     string            `json:"symbol"`

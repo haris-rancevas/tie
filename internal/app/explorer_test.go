@@ -144,15 +144,3 @@ func TestExplorerShowsFoldersCreatedOutsideTheIDE(t *testing.T) {
 	os.Mkdir(filepath.Join(dir, "made-elsewhere"), 0o755)
 	drive(t, m, cmd, func(tea.Msg) bool { return strings.Contains(ansi.Strip(m.View()), "made-elsewhere") })
 }
-
-func TestRefreshButtonRereadsTheExplorer(t *testing.T) {
-	dir := t.TempDir()
-	m := New(dir, &fakeClip{}, config.Default())
-	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
-	m.watcher.Close()
-	os.Mkdir(filepath.Join(dir, "made-elsewhere"), 0o755)
-	m.Update(mouseAt(m.refreshButtonX(), bodyTop, tea.MouseActionPress, tea.MouseButtonLeft))
-	if !strings.Contains(ansi.Strip(m.View()), "made-elsewhere") {
-		t.Fatal("refresh button did not show the new folder")
-	}
-}

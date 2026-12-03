@@ -121,24 +121,16 @@ func (m *Model) sidebarView() string {
 }
 
 const (
-	refreshButtonMargin = 1
-	folderNameOverrun   = "…"
+	sidebarEdgeMargin = 1
+	folderNameOverrun = "…"
 )
 
-func (m *Model) refreshButtonX() int { return m.sidebarWidth() - 1 - refreshButtonMargin }
-
-func (m *Model) onRefreshButton(x, y int) bool { return y == bodyTop && x == m.refreshButtonX() }
+func (m *Model) sidebarEdgeX() int { return m.sidebarWidth() - 1 - sidebarEdgeMargin }
 
 func (m *Model) sidebarHeader() string {
 	glyph := icons.Leading(icons.UI().Files, lipgloss.NoColor{})
-	room := m.refreshButtonX() - sidebarPadding - lipgloss.Width(glyph) - 1
-	label := sectionLabel(icons.UI().Files, ansi.Truncate(filepath.Base(m.tree.Root), max(0, room), folderNameOverrun))
-	color := theme.Muted
-	if m.refreshButtonHover {
-		color = theme.Accent
-	}
-	gap := strings.Repeat(" ", max(1, m.refreshButtonX()-sidebarPadding-lipgloss.Width(label)))
-	return label + gap + lipgloss.NewStyle().Foreground(color).Render(icons.UI().Refresh)
+	room := m.sidebarEdgeX() - sidebarPadding - lipgloss.Width(glyph)
+	return sectionLabel(icons.UI().Files, ansi.Truncate(filepath.Base(m.tree.Root), max(0, room), folderNameOverrun))
 }
 
 const gripHeight = 3

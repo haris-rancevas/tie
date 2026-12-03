@@ -94,7 +94,6 @@ type Model struct {
 	lsp                  *langserver.Session
 	watcher              *watch.Watcher
 	gitDirs              []string
-	refreshButtonHover   bool
 	pendingInstall       lsp.Server
 	version              string
 	pendingUpdate        *update.AvailableMsg

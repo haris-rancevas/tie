@@ -134,7 +134,6 @@ var actions = map[string]func(m *Model) (open string){
 	"toggleOrOpen":     (*Model).toggleOrOpen,
 	"expandOrOpen":     (*Model).expandOrOpen,
 	"collapseOrParent": (*Model).collapseOrParent,
-	"refresh":          func(m *Model) string { m.Refresh(); return "" },
 }
 
 func (m *Model) Key(k string) (open string) {
