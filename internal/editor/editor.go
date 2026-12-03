@@ -42,6 +42,7 @@ type Scope struct {
 }
 
 type Model struct {
+	wrapped  wrappedLine
 	link     link
 	Buf      *buffer.Buffer
 	Path     string

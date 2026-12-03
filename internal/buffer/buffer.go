@@ -25,6 +25,13 @@ type Buffer struct {
 	ReadOnly bool
 
 	undo, redo [][]op
+	counted    matchCount
+}
+
+type matchCount struct {
+	version int
+	query   string
+	n       int
 }
 
 func New(s string) *Buffer {
@@ -260,14 +267,23 @@ func (b *Buffer) MatchesInLine(row int, q string) []int {
 	if len(qr) == 0 {
 		return nil
 	}
-	l := lower(b.Lines[row])
+	l := b.Lines[row]
 	var out []int
 	for i := 0; i+len(qr) <= len(l); i++ {
-		if string(l[i:i+len(qr)]) == string(qr) {
+		if matchesAt(l, i, qr) {
 			out = append(out, i)
 		}
 	}
 	return out
+}
+
+func matchesAt(line []rune, at int, lowered []rune) bool {
+	for i, r := range lowered {
+		if unicode.ToLower(line[at+i]) != r {
+			return false
+		}
+	}
+	return true
 }
 
 func (b *Buffer) Find(q string, from Pos, back bool) (Pos, bool) {
@@ -359,11 +375,16 @@ func (b *Buffer) LineBounds(row int) (Pos, Pos) {
 	return Pos{row, 0}, b.Next(Pos{row, len(b.Lines[row])})
 }
 
+// CountMatches is asked on every redraw, so it counts again only after an edit or a new query.
 func (b *Buffer) CountMatches(q string) int {
+	if b.counted.query == q && b.counted.version == b.Version {
+		return b.counted.n
+	}
 	n := 0
 	for row := range b.Lines {
 		n += len(b.MatchesInLine(row, q))
 	}
+	b.counted = matchCount{b.Version, q, n}
 	return n
 }
 

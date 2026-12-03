@@ -11,16 +11,33 @@ type vpos struct{ row, seg int }
 
 func (a vpos) before(b vpos) bool { return a.row < b.row || a.row == b.row && a.seg < b.seg }
 
+// wrappedLine remembers the last line wrapped, since scrolling asks for it once per screen row.
+type wrappedLine struct {
+	buf                          *buffer.Buffer
+	row, version, width, tabSize int
+	segs                         []visualRow
+}
+
 func (m *Model) segments(row int) []visualRow {
 	if !m.settings.WordWrap {
 		return []visualRow{m.window(row)}
 	}
+	key := wrappedLine{m.Buf, row, m.Buf.Version, m.textWidth(), m.settings.TabWidth, nil}
+	if cached := m.wrapped; cached.segs != nil && cached.buf == key.buf && cached.row == row && cached.version == key.version && cached.width == key.width && cached.tabSize == key.tabSize {
+		return cached.segs
+	}
+	key.segs = m.wrap(row, key.width)
+	m.wrapped = key
+	return key.segs
+}
+
+func (m *Model) wrap(row, width int) []visualRow {
 	line := m.Buf.Lines[row]
 	var segs []visualRow
 	start, x := 0, 0
 	for col, r := range line {
 		w := m.cellWidth(r, x)
-		if x+w > m.textWidth() && col > start {
+		if x+w > width && col > start {
 			end := breakPoint(line, start, col)
 			segs = append(segs, visualRow{row, start, end, len(segs) > 0})
 			start, x = end, m.widthBetween(line, end, col)
@@ -32,14 +49,14 @@ func (m *Model) segments(row int) []visualRow {
 }
 
 func (m *Model) window(row int) visualRow {
-	line := m.Buf.Lines[row]
+	line, right := m.Buf.Lines[row], m.left+m.textWidth()
 	start, x := 0, 0
 	for start < len(line) && x < m.left {
 		x += m.cellWidth(line[start], x)
 		start++
 	}
 	end := start
-	for end < len(line) && x+m.cellWidth(line[end], x) <= m.left+m.textWidth() {
+	for end < len(line) && x+m.cellWidth(line[end], x) <= right {
 		x += m.cellWidth(line[end], x)
 		end++
 	}
