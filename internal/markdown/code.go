@@ -15,10 +15,15 @@ import (
 const (
 	boxPadding  = 1
 	minBoxInner = 4
+	// colouredCodeChars is about 40 ms of lexing; larger code is shown plain so it opens at once.
+	colouredCodeChars = 64 << 10
 )
 
 func highlight(code, language, syntaxTheme string) []string {
 	code = strings.TrimSuffix(code, "\n")
+	if len(code) > colouredCodeChars {
+		return strings.Split(code, "\n")
+	}
 	lexer := lexers.Get(language)
 	if lexer == nil {
 		lexer = lexers.Fallback

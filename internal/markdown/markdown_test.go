@@ -6,6 +6,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 
 	"tie/internal/icons"
 )
@@ -320,5 +321,18 @@ func TestLabelsWiderThanTheirRoomAreCut(t *testing.T) {
 		if lipgloss.Width(line) > 40 {
 			t.Fatalf("a label overflowed its cell: %q", line)
 		}
+	}
+}
+
+func TestLargeCodeIsShownUncolouredSoItOpensAtOnce(t *testing.T) {
+	defer lipgloss.SetColorProfile(lipgloss.ColorProfile())
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	small := strings.Join(Code(`{"name": "tie"}`, "json", "monokai", 80), "\n")
+	large := strings.Join(Code(strings.Repeat(`{"name": "tie"}`+"\n", colouredCodeChars/16+1), "json", "monokai", 80), "\n")
+	if !strings.Contains(small, "\x1b[") {
+		t.Fatal("small code is coloured")
+	}
+	if strings.Contains(large, "\x1b[") {
+		t.Fatal("large code should skip colouring")
 	}
 }
