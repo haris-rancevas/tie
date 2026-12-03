@@ -82,7 +82,7 @@
 mkdir -p ~/.local/bin && curl -fsSL "https://github.com/haris-rancevas/tie/releases/latest/download/tie_Darwin_$(uname -m).tar.gz" | tar -xz -C ~/.local/bin tie
 ```
 
-This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. File icons need the [Nerd Font](https://www.nerdfonts.com/) symbols in your terminal.
+This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. Ghostty and cmux show **tie**'s file icons out of the box; in other terminals **tie** draws plain symbols instead, so there is nothing to install.
 
 ### From source
 
@@ -92,7 +92,7 @@ You need Go 1.27 or newer.
 tmp=$(mktemp -d) && git clone --depth 1 https://github.com/haris-rancevas/tie.git "$tmp" && make -C "$tmp" install; rm -rf "$tmp"
 ```
 
-This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bin` and installs the [Nerd Font](https://www.nerdfonts.com/) symbols used for file icons, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
+This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bin`, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
 
 ### Optional extras
 
