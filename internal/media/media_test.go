@@ -2,11 +2,13 @@ package media
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/color"
 	"image/gif"
 	"image/png"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -324,5 +326,41 @@ func TestHiddenViewersPauseAndResumeWithoutDoubleSpeed(t *testing.T) {
 	}
 	if cmd, _ := v.Update(inFlight); cmd != nil {
 		t.Fatal("a tick from before the pause must not start a second timer")
+	}
+}
+
+func finishedProcessID(t *testing.T) int {
+	t.Helper()
+	done := exec.Command("true")
+	if err := done.Run(); err != nil {
+		t.Fatal(err)
+	}
+	return done.Process.Pid
+}
+
+func TestStartupRemovesImageFilesLeftByRunsThatEnded(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	folder := filepath.Join(os.TempDir(), cacheFolder)
+	if err := os.MkdirAll(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	left := filepath.Join(folder, fmt.Sprintf("%d-1.png", finishedProcessID(t)))
+	mine := filepath.Join(folder, fmt.Sprintf("%d-1.png", os.Getpid()))
+	running := filepath.Join(folder, fmt.Sprintf("%d-1.png", os.Getppid()))
+	for _, path := range []string{left, mine, running} {
+		if err := os.WriteFile(path, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	RemoveLeftovers()
+
+	if _, err := os.Stat(left); !os.IsNotExist(err) {
+		t.Fatal("a file from a run that ended should be removed")
+	}
+	for _, kept := range []string{mine, running} {
+		if _, err := os.Stat(kept); err != nil {
+			t.Fatalf("%s belongs to a running tie and should stay", filepath.Base(kept))
+		}
 	}
 }

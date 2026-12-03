@@ -7,9 +7,11 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/ansi/kitty"
@@ -65,7 +67,7 @@ func (k *kittyPlaceholders) store(img image.Image, id uint32) (stored, error) {
 }
 
 func (k *kittyPlaceholders) write(img image.Image) (stored, error) {
-	folder := filepath.Join(os.TempDir(), cacheFolder)
+	folder := imageFolder()
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return stored{}, err
 	}
@@ -132,3 +134,19 @@ func Cleanup() {
 		renderer.Cleanup()
 	}
 }
+
+func imageFolder() string { return filepath.Join(os.TempDir(), cacheFolder) }
+
+// RemoveLeftovers deletes image files from tie runs that ended without cleaning up, such as a crash.
+func RemoveLeftovers() {
+	folder := imageFolder()
+	entries, _ := os.ReadDir(folder)
+	for _, entry := range entries {
+		owner, _, named := strings.Cut(entry.Name(), "-")
+		if pid, err := strconv.Atoi(owner); named && err == nil && !running(pid) {
+			os.Remove(filepath.Join(folder, entry.Name()))
+		}
+	}
+}
+
+func running(pid int) bool { return syscall.Kill(pid, 0) != syscall.ESRCH }

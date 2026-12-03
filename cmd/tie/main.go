@@ -15,6 +15,7 @@ import (
 	"tie/config"
 	"tie/internal/app"
 	"tie/internal/icons"
+	"tie/internal/media"
 )
 
 var version = "dev"
@@ -36,6 +37,7 @@ func main() {
 
 func run() error {
 	runtime.GOMAXPROCS(cores)
+	media.RemoveLeftovers()
 	m, err := start(argOrCurrentDir(), config.UserDir())
 	if err != nil {
 		return err
