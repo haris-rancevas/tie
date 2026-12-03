@@ -7,7 +7,8 @@ let windowTitle = " "
 let ghostty = "/Applications/Ghostty.app"
 let bundleID = "com.mitchellh.ghostty"
 let typingDelay: useconds_t = 75_000
-let recorderWarmup = "1"
+// The screen capture repeats a black frame until something on screen changes, so its black start is cut.
+let blackDetect = "blackdetect=d=0.1:pix_th=0.05:pic_th=0.98"
 let glideSteps = 24
 let glideStepDelay: useconds_t = 16_000
 let clickPause: useconds_t = 350_000
@@ -32,12 +33,12 @@ func fail(_ message: String) -> Never {
     exit(1)
 }
 
-func run(_ arguments: [String], stdin: Pipe? = nil) -> Process {
+func run(_ arguments: [String], stdin: Pipe? = nil, stderr: Pipe? = nil) -> Process {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
     process.arguments = arguments
     process.standardInput = stdin
-    process.standardError = FileHandle.nullDevice
+    process.standardError = stderr ?? FileHandle.nullDevice
     do { try process.run() } catch { fail("cannot run \(arguments[0])") }
     return process
 }
@@ -203,6 +204,15 @@ struct Demo {
         mouse(down, pointer, button, flags)
         usleep(60_000)
         mouse(up, pointer, button, flags)
+        if !flags.isEmpty { releaseModifiers() }
+    }
+
+    // A click with a modifier leaves it held for the next demo's typing unless it is let go.
+    func releaseModifiers() {
+        let release = CGEvent(source: nil)!
+        release.type = .flagsChanged
+        release.flags = []
+        release.post(tap: .cghidEventTap)
     }
 
     mutating func scroll(_ column: Double, _ row: Double, lines: Int32) {
@@ -264,6 +274,15 @@ struct Demo {
         usleep(1_500_000)
     }
 
+    func blackLeadIn(_ movie: String) -> String {
+        let report = Pipe()
+        let detect = run(["ffmpeg", "-i", movie, "-vf", blackDetect, "-an", "-f", "null", "-"], stderr: report)
+        let text = String(decoding: report.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        detect.waitUntilExit()
+        guard let found = text.range(of: #"black_start:0 black_end:[0-9.]+"#, options: .regularExpression) else { return "0" }
+        return String(text[found].split(separator: ":").last!)
+    }
+
     mutating func stop(output: String) {
         guard let recorder else { fail("stop without record") }
         recorder.input.fileHandleForWriting.write("q".data(using: .utf8)!)
@@ -271,7 +290,7 @@ struct Demo {
         let height = Int((Double(gifWidth) * capture.height / capture.width / 2).rounded()) * 2
         let filters = "fps=\(gifFPS),scale=\(gifWidth):\(height):flags=lanczos,format=rgba,colorkey=\(backdropKey.key):\(backdropKey.similarity):0,split[a][b];"
             + "[a]palettegen=reserve_transparent=1:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle:alpha_threshold=128"
-        let convert = run(["ffmpeg", "-y", "-ss", recorderWarmup, "-i", recorder.movie, "-vf", filters, output])
+        let convert = run(["ffmpeg", "-y", "-ss", blackLeadIn(recorder.movie), "-i", recorder.movie, "-vf", filters, output])
         let deadline = Date().addingTimeInterval(conversionLimit)
         while convert.isRunning && Date() < deadline { usleep(200_000) }
         if convert.isRunning {
