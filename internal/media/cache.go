@@ -34,14 +34,23 @@ func cached(key string, decode func(path string, side int) ([]Frame, error)) ([]
 }
 
 func shrink(img image.Image, scaler draw.Scaler, side int) image.Image {
-	w, h := img.Bounds().Dx(), img.Bounds().Dy()
-	longest := max(w, h)
-	if longest <= side {
+	size := shrunkSize(img.Bounds(), side)
+	if size == img.Bounds().Sub(img.Bounds().Min) {
 		return img
 	}
-	small := image.NewRGBA(image.Rect(0, 0, max(1, w*side/longest), max(1, h*side/longest)))
-	scaler.Scale(small, small.Bounds(), img, img.Bounds(), draw.Src, nil)
+	small := image.NewRGBA(size)
+	scaler.Scale(small, size, img, img.Bounds(), draw.Src, nil)
 	return small
+}
+
+// shrunkSize is bounds scaled so its longest side is at most side, or unchanged if it already is.
+func shrunkSize(bounds image.Rectangle, side int) image.Rectangle {
+	w, h := bounds.Dx(), bounds.Dy()
+	longest := max(w, h)
+	if longest <= side {
+		return image.Rect(0, 0, w, h)
+	}
+	return image.Rect(0, 0, max(1, w*side/longest), max(1, h*side/longest))
 }
 
 type imageStore interface{ forget(image.Image) }

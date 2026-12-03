@@ -117,11 +117,14 @@ func (a *animation) bounds() image.Rectangle {
 	return image.Rect(0, 0, a.parts.width, a.parts.height)
 }
 
-func (a *animation) frame(i int) image.Image {
+func (a *animation) frame(i int) image.Image { return a.frameInto(i, nil) }
+
+// frameInto builds frame i into the given image when it has the right size, else a new one.
+func (a *animation) frameInto(i int, into *image.RGBA) *image.RGBA {
 	if a.canvas == nil || i < a.next {
 		a.canvas, a.next = image.NewRGBA(a.bounds()), 0
 	}
-	var shown image.Image
+	var shown *image.RGBA
 	for ; a.next <= i; a.next++ {
 		paletted, disposal, err := a.parts.frame(a.next)
 		if err != nil {
@@ -133,12 +136,12 @@ func (a *animation) frame(i int) image.Image {
 		}
 		draw.Draw(a.canvas, paletted.Bounds(), paletted, paletted.Bounds().Min, draw.Over)
 		if a.next == i {
-			shown = shrunkCopy(a.canvas, a.side)
+			shown = shrunkInto(into, a.canvas, a.side)
 		}
 		dispose(a.canvas, before, paletted.Bounds(), disposal)
 	}
 	if shown == nil {
-		shown = shrunkCopy(a.canvas, a.side)
+		shown = shrunkInto(into, a.canvas, a.side)
 	}
 	return shown
 }
@@ -153,11 +156,17 @@ func dispose(canvas, before *image.RGBA, area image.Rectangle, disposal byte) {
 }
 
 // The canvas keeps changing, so a frame that needs no shrinking still has to be copied.
-func shrunkCopy(canvas *image.RGBA, side int) image.Image {
-	if max(canvas.Bounds().Dx(), canvas.Bounds().Dy()) > side {
-		return shrink(canvas, draw.NearestNeighbor, side)
+func shrunkInto(into, canvas *image.RGBA, side int) *image.RGBA {
+	size := shrunkSize(canvas.Bounds(), side)
+	if into == nil || into.Bounds() != size {
+		into = image.NewRGBA(size)
 	}
-	return snapshot(canvas)
+	if size == canvas.Bounds() {
+		copy(into.Pix, canvas.Pix)
+	} else {
+		draw.NearestNeighbor.Scale(into, size, canvas, canvas.Bounds(), draw.Src, nil)
+	}
+	return into
 }
 
 func snapshot(canvas *image.RGBA) *image.RGBA {

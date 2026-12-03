@@ -160,11 +160,14 @@ func (v *Viewer) loaded(msg loadedMsg) tea.Cmd {
 func (v *Viewer) sendFrames(animate animator, anim *animation) tea.Cmd {
 	frames, id := slices.Clone(v.frames), ImageID(animationKey+v.path)
 	return func() tea.Msg {
+		var shown *image.RGBA
+		writer := newPNGWriter()
 		for i, frame := range frames {
 			if v.closed.Load() {
 				break
 			}
-			animate.sendFrame(id, i, encodedFrame{encodePNG(anim.frame(i)), frame.Delay})
+			shown = anim.frameInto(i, shown)
+			animate.sendFrame(id, i, encodedFrame{writer.encode(shown), frame.Delay})
 		}
 		return sentMsg{v, animate.finishAnimation(id, frames)}
 	}

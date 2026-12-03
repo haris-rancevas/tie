@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -508,5 +509,21 @@ func TestABrokenGIFIsAnErrorNotACrash(t *testing.T) {
 	data, _ := os.ReadFile(writeGIF(t))
 	for cut := range len(data) - 1 {
 		splitGIF(data[:cut])
+	}
+}
+
+// garbagePerFrameBudget is a fraction of one shrunk frame, so no frame-sized copy is made per frame.
+const garbagePerFrameBudget = 1 << 20
+
+func TestSendingAGIFMakesLittleGarbagePerFrame(t *testing.T) {
+	SetQuality(960)
+	v, load := Open("../../docs/media/lsp.gif", newKitty(io.Discard, true))
+	sendRest, _ := v.Update(load())
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	sendRest()
+	runtime.ReadMemStats(&after)
+	if perFrame := (after.TotalAlloc - before.TotalAlloc) / uint64(len(v.frames)); perFrame > garbagePerFrameBudget {
+		t.Fatalf("each frame made %d KB of garbage", perFrame>>10)
 	}
 }
