@@ -46,7 +46,7 @@ func shrink(img image.Image, scaler draw.Scaler, side int) image.Image {
 
 type imageStore interface{ forget(image.Image) }
 
-// Forget drops a file's decoded frames, and the image files sent for them, once nothing shows it.
+// Forget drops a file's decoded frames, and their images in the terminal, once nothing shows it.
 func Forget(path string, renderer Renderer) {
 	decoded.Range(func(key, frames any) bool {
 		if strings.HasPrefix(key.(string), path+"|") || strings.HasPrefix(key.(string), path+firstFrameKey+"|") {

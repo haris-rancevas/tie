@@ -2,13 +2,12 @@ package media
 
 import (
 	"bytes"
-	"fmt"
 	"image"
 	"image/color"
 	"image/gif"
 	"image/png"
+	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -60,39 +59,6 @@ func TestHalfBlocksPaintTwoPixelsPerCell(t *testing.T) {
 	lines := blocks{}.Lines(img, 2, 1, 1)
 	if len(lines) != 1 || ansi.StringWidth(lines[0]) != 2 || !strings.Contains(lines[0], "38;2;255;0;0") || !strings.Contains(lines[0], "48;2;0;0;255") {
 		t.Fatalf("lines %q", lines)
-	}
-}
-
-func TestKittyPlaceholdersSendTheImageOnceAndFillTheBox(t *testing.T) {
-	img := image.NewRGBA(image.Rect(0, 0, 4, 4))
-	k := newKitty()
-	lines := k.Lines(img, 3, 2, 0x010203)
-	if len(lines) != 2 || !strings.HasPrefix(lines[0], "\x1b_G") || strings.Contains(lines[1], "\x1b_G") {
-		t.Fatalf("only the first line transmits the image: %q", lines)
-	}
-	before := k.written.Load()
-	k.Lines(img, 30, 20, 0x010203)
-	if k.written.Load() != before {
-		t.Fatal("resizing reuses the stored image instead of writing it again")
-	}
-	if strings.Count(lines[1], string(kitty.Placeholder)) != 3 || !strings.Contains(lines[1], "38;2;1;2;3") {
-		t.Fatalf("each row has one placeholder per column in the image id color: %q", lines[1])
-	}
-	if ansi.StringWidth(lines[1]) != 3 {
-		t.Fatalf("a placeholder row is %d cells wide", ansi.StringWidth(lines[1]))
-	}
-}
-
-func TestDetectionPrefersKittyOnlyWhereSupported(t *testing.T) {
-	env := func(values map[string]string) func(string) string { return func(k string) string { return values[k] } }
-	if _, ok := detect(env(map[string]string{"TERM_PROGRAM": "ghostty"})).(*kittyPlaceholders); !ok {
-		t.Error("ghostty supports kitty graphics")
-	}
-	if _, ok := detect(env(map[string]string{"TERM_PROGRAM": "ghostty", "TMUX": "1"})).(blocks); !ok {
-		t.Error("inside tmux use half blocks")
-	}
-	if _, ok := detect(env(map[string]string{"TERM_PROGRAM": "Apple_Terminal"})).(blocks); !ok {
-		t.Error("other terminals use half blocks")
 	}
 }
 
@@ -215,44 +181,6 @@ func TestQualitySetsHowLargeMediaIsKept(t *testing.T) {
 	}
 }
 
-func TestForgettingAFileDropsItsDecodedFramesAndImageFiles(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "still.png")
-	out, _ := os.Create(path)
-	png.Encode(out, image.NewRGBA(image.Rect(0, 0, 8, 8)))
-	out.Close()
-	frames, err := Load(path)
-	if err != nil || len(frames) == 0 {
-		t.Fatalf("load: %v", err)
-	}
-	k := newKitty()
-	k.Lines(frames[0].Image, 4, 2, 1)
-	file := k.files[frames[0].Image].path
-	Forget(path, k)
-	remaining := 0
-	decoded.Range(func(key, _ any) bool {
-		if strings.HasPrefix(key.(string), path) {
-			remaining++
-		}
-		return true
-	})
-	if _, err := os.Stat(file); remaining != 0 || err == nil || len(k.files) != 0 {
-		t.Fatalf("cached entries %d, image file kept %v, stored %d", remaining, err == nil, len(k.files))
-	}
-}
-
-func TestCleanupRemovesTheImageFilesThisRunWrote(t *testing.T) {
-	k := newKitty()
-	k.Lines(image.NewRGBA(image.Rect(0, 0, 4, 4)), 2, 1, 1)
-	var file string
-	for _, stored := range k.files {
-		file = stored.path
-	}
-	k.Cleanup()
-	if _, err := os.Stat(file); err == nil {
-		t.Fatal("image file should be removed")
-	}
-}
-
 func TestAnimationsAreNotCachedSoClosingFreesThem(t *testing.T) {
 	path := writeGIF(t)
 	if _, err := Load(path); err != nil {
@@ -284,28 +212,8 @@ func TestAnimationFramesBuiltOnDemandMatchTheFullDecode(t *testing.T) {
 	}
 }
 
-func TestPlayingAGIFKeepsFilesNotPixelsAndCloseDeletesThem(t *testing.T) {
-	k := newKitty()
-	v, load := Open(writeGIF(t), k)
-	v.Update(load())
-	for range 4 {
-		v.View(20, 10)
-		v.Update(tickMsg{v, v.generation})
-	}
-	if len(k.files) != 0 || len(k.owned[v.id]) == 0 {
-		t.Fatalf("pixels kept for %d images, files %d", len(k.files), len(k.owned[v.id]))
-	}
-	files := k.owned[v.id]
-	v.Close()
-	for _, file := range files {
-		if _, err := os.Stat(file); err == nil {
-			t.Fatalf("%s should be deleted on close", file)
-		}
-	}
-}
-
 func TestAClosedViewerStopsTicking(t *testing.T) {
-	v, load := Open(writeGIF(t), newKitty())
+	v, load := Open(writeGIF(t), newKitty(io.Discard, false))
 	v.Update(load())
 	v.Close()
 	if cmd, _ := v.Update(tickMsg{v, v.generation}); cmd != nil {
@@ -314,7 +222,7 @@ func TestAClosedViewerStopsTicking(t *testing.T) {
 }
 
 func TestHiddenViewersPauseAndResumeWithoutDoubleSpeed(t *testing.T) {
-	v, load := Open(writeGIF(t), newKitty())
+	v, load := Open(writeGIF(t), newKitty(io.Discard, false))
 	v.Update(load())
 	inFlight := tickMsg{v, v.generation}
 	v.SetVisible(false)
@@ -329,38 +237,126 @@ func TestHiddenViewersPauseAndResumeWithoutDoubleSpeed(t *testing.T) {
 	}
 }
 
-func finishedProcessID(t *testing.T) int {
-	t.Helper()
-	done := exec.Command("true")
-	if err := done.Run(); err != nil {
-		t.Fatal(err)
+func sentImages(out *bytes.Buffer) int { return strings.Count(out.String(), "f=100") }
+
+func TestStillImagesGoToTheTerminalOnceAndAreDrawnAsPlaceholders(t *testing.T) {
+	var out bytes.Buffer
+	k := newKitty(&out, false)
+	img := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	lines := k.Lines(img, 3, 2, 0x010203)
+	if sentImages(&out) != 1 || strings.Contains(strings.Join(lines, ""), "\x1b_G") {
+		t.Fatalf("the image goes to the terminal on its own, not inside the lines: %q", lines)
 	}
-	return done.Process.Pid
+	if strings.Count(lines[1], string(kitty.Placeholder)) != 3 || !strings.Contains(lines[1], "38;2;1;2;3") || ansi.StringWidth(lines[1]) != 3 {
+		t.Fatalf("each row has one placeholder per column in the image id colour: %q", lines[1])
+	}
+	k.Lines(img, 3, 2, 0x010203)
+	k.Lines(img, 30, 20, 0x010203)
+	if sentImages(&out) != 1 || !strings.Contains(out.String(), "a=p") {
+		t.Fatal("redrawing or resizing places the image again without resending it")
+	}
 }
 
-func TestStartupRemovesImageFilesLeftByRunsThatEnded(t *testing.T) {
-	t.Setenv("TMPDIR", t.TempDir())
-	folder := filepath.Join(os.TempDir(), cacheFolder)
-	if err := os.MkdirAll(folder, 0o700); err != nil {
+func TestForgettingAFileDeletesItsImageFromTheTerminal(t *testing.T) {
+	path := writePNG(t, 8, 8)
+	frames, err := Load(path)
+	if err != nil {
 		t.Fatal(err)
 	}
-	left := filepath.Join(folder, fmt.Sprintf("%d-1.png", finishedProcessID(t)))
-	mine := filepath.Join(folder, fmt.Sprintf("%d-1.png", os.Getpid()))
-	running := filepath.Join(folder, fmt.Sprintf("%d-1.png", os.Getppid()))
-	for _, path := range []string{left, mine, running} {
-		if err := os.WriteFile(path, nil, 0o600); err != nil {
-			t.Fatal(err)
-		}
+	var out bytes.Buffer
+	k := newKitty(&out, false)
+	k.Lines(frames[0].Image, 4, 2, 7)
+	Forget(path, k)
+	if !strings.Contains(out.String(), "a=d,d=I,i=7") {
+		t.Fatal("the terminal should drop the image")
 	}
-
-	RemoveLeftovers()
-
-	if _, err := os.Stat(left); !os.IsNotExist(err) {
-		t.Fatal("a file from a run that ended should be removed")
-	}
-	for _, kept := range []string{mine, running} {
-		if _, err := os.Stat(kept); err != nil {
-			t.Fatalf("%s belongs to a running tie and should stay", filepath.Base(kept))
+	remaining := 0
+	decoded.Range(func(key, _ any) bool {
+		if strings.HasPrefix(key.(string), path) {
+			remaining++
 		}
+		return true
+	})
+	if remaining != 0 {
+		t.Fatalf("%d decoded entries kept", remaining)
+	}
+}
+
+func TestQuittingDeletesEveryImageSentToTheTerminal(t *testing.T) {
+	var out bytes.Buffer
+	k := newKitty(&out, false)
+	k.Lines(image.NewRGBA(image.Rect(0, 0, 4, 4)), 2, 1, 5)
+	k.Cleanup()
+	if !strings.Contains(out.String(), "a=d,d=I,i=5") {
+		t.Fatal("quitting should drop the images tie sent")
+	}
+}
+
+func TestTerminalsThatAnimatePlayGIFsThemselves(t *testing.T) {
+	var out bytes.Buffer
+	v, load := Open(writeGIF(t), newKitty(&out, true))
+	if cmd, _ := v.Update(load()); cmd != nil {
+		t.Fatal("tie should not tick frames the terminal plays")
+	}
+	first := v.View(20, 10)
+	if sentImages(&out) != 2 || !strings.Contains(out.String(), "a=f") || !strings.Contains(out.String(), "s=3") {
+		t.Fatalf("every frame goes once, then the terminal is told to play: %q", out.String())
+	}
+	if v.View(20, 10) != first {
+		t.Fatal("the screen stays the same while the terminal plays")
+	}
+	v.TogglePlay()
+	if !strings.Contains(out.String(), "s=1") {
+		t.Fatal("pausing stops the terminal's playback")
+	}
+	v.Close()
+	if !strings.Contains(out.String(), "a=d,d=I") {
+		t.Fatal("closing drops the animation from the terminal")
+	}
+}
+
+func TestOtherTerminalsGetEachFrameOnceAndTieSwitchesBetweenThem(t *testing.T) {
+	var out bytes.Buffer
+	v, load := Open(writeGIF(t), newKitty(&out, false))
+	if cmd, _ := v.Update(load()); cmd == nil {
+		t.Fatal("tie ticks the frames itself")
+	}
+	if sentImages(&out) != 2 {
+		t.Fatalf("each frame goes once, sent %d", sentImages(&out))
+	}
+	first := v.View(20, 10)
+	v.Update(tickMsg{v, v.generation})
+	if v.View(20, 10) == first {
+		t.Fatal("the next frame is drawn")
+	}
+	for range 4 {
+		v.Update(tickMsg{v, v.generation})
+		v.View(20, 10)
+	}
+	if sentImages(&out) != 2 {
+		t.Fatal("looping sends no image again")
+	}
+}
+
+func TestDetectionMatchesWhatEachSupportedTerminalCanDo(t *testing.T) {
+	env := func(values map[string]string) func(string) string { return func(k string) string { return values[k] } }
+	kittyIn := func(values map[string]string) (*kittyPlaceholders, bool) {
+		k, ok := detect(env(values), io.Discard).(*kittyPlaceholders)
+		return k, ok
+	}
+	if k, ok := kittyIn(map[string]string{"TERM_PROGRAM": "ghostty", "TERM_PROGRAM_VERSION": "1.4.0"}); !ok || !k.animates {
+		t.Error("Ghostty 1.4 shows images and plays animations")
+	}
+	if k, ok := kittyIn(map[string]string{"TERM_PROGRAM": "ghostty", "TERM_PROGRAM_VERSION": "1.3.2-HEAD-+cb1ef70"}); !ok || k.animates {
+		t.Error("cmux reports an older Ghostty: images, but tie plays animations")
+	}
+	if k, ok := kittyIn(map[string]string{"TERM_PROGRAM": "iTerm.app"}); !ok || k.animates {
+		t.Error("iTerm2 shows images, but tie plays animations")
+	}
+	if _, ok := detect(env(map[string]string{"TERM_PROGRAM": "ghostty", "TMUX": "1"}), io.Discard).(blocks); !ok {
+		t.Error("inside tmux use half blocks")
+	}
+	if _, ok := detect(env(map[string]string{"TERM_PROGRAM": "Apple_Terminal"}), io.Discard).(blocks); !ok {
+		t.Error("other terminals use half blocks")
 	}
 }

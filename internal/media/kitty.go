@@ -1,41 +1,64 @@
 package media
 
 import (
+	"bytes"
 	"encoding/base64"
 	"fmt"
 	"image"
 	"image/png"
-	"os"
-	"path/filepath"
-	"strconv"
+	"io"
 	"strings"
 	"sync"
-	"sync/atomic"
-	"syscall"
+	"time"
 
-	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/ansi/kitty"
 )
 
-const cacheFolder = "tie-media"
+// kittyChunk is the most base64 one Kitty graphics command may carry.
+const kittyChunk = 4096
 
+// kittyPlaceholders draws images as Kitty Unicode placeholders. Each image goes to the
+// terminal once, through tie's output between frames, so the lines hold only placeholders.
 type kittyPlaceholders struct {
-	written atomic.Int64
-	mu      sync.Mutex
-	files   map[image.Image]stored
-	owned   map[uint32][]string
+	out      io.Writer
+	animates bool
+	mu       sync.Mutex
+	sent     map[uint32]placed
 }
 
-type stored struct{ path string }
+type placed struct {
+	img        image.Image
+	cols, rows int
+}
+
+func newKitty(out io.Writer, animates bool) *kittyPlaceholders {
+	return &kittyPlaceholders{out: out, animates: animates, sent: map[uint32]placed{}}
+}
 
 func (k *kittyPlaceholders) Lines(img image.Image, cols, rows int, id uint32) []string {
-	file, err := k.store(img, id)
-	if err != nil {
-		return blocks{}.Lines(img, cols, rows, id)
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	was, known := k.sent[id]
+	switch {
+	case known && was.img == img:
+		k.place(id, cols, rows, was)
+	default:
+		k.send(fmt.Sprintf("a=T,U=1,f=100,i=%d,c=%d,r=%d", id, cols, rows), encodePNG(img))
 	}
-	transmit := ansi.KittyGraphics([]byte(base64.StdEncoding.EncodeToString([]byte(file.path))),
-		"a=T", "q=2", "f=100", "t=f",
-		"U=1", fmt.Sprintf("i=%d", id), fmt.Sprintf("c=%d", cols), fmt.Sprintf("r=%d", rows))
+	k.sent[id] = placed{img, cols, rows}
+	return placeholderLines(id, cols, rows)
+}
+
+// place gives an image already in the terminal a placement of the new size.
+func (k *kittyPlaceholders) place(id uint32, cols, rows int, was placed) {
+	if was.cols == cols && was.rows == rows {
+		return
+	}
+	k.send(fmt.Sprintf("a=d,d=i,i=%d", id), nil)
+	k.send(fmt.Sprintf("a=p,U=1,i=%d,c=%d,r=%d", id, cols, rows), nil)
+}
+
+func placeholderLines(id uint32, cols, rows int) []string {
 	color := fmt.Sprintf("\x1b[38;2;%d;%d;%dm", id>>16&0xff, id>>8&0xff, id&0xff)
 	lines := make([]string, rows)
 	for row := range lines {
@@ -48,105 +71,132 @@ func (k *kittyPlaceholders) Lines(img image.Image, cols, rows int, id uint32) []
 		}
 		lines[row] = line.String() + "\x1b[39m"
 	}
-	lines[0] = transmit + lines[0]
 	return lines
 }
 
-func (k *kittyPlaceholders) store(img image.Image, id uint32) (stored, error) {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	if file, ok := k.files[img]; ok {
-		return file, nil
+func (k *kittyPlaceholders) send(control string, data []byte) {
+	payload := base64.StdEncoding.EncodeToString(data)
+	var command strings.Builder
+	for first := true; first || payload != ""; first = false {
+		chunk := payload[:min(kittyChunk, len(payload))]
+		payload = payload[len(chunk):]
+		more := 0
+		if payload != "" {
+			more = 1
+		}
+		if first {
+			fmt.Fprintf(&command, "\x1b_G%s,q=2,m=%d;%s\x1b\\", control, more, chunk)
+		} else {
+			fmt.Fprintf(&command, "\x1b_Gm=%d;%s\x1b\\", more, chunk)
+		}
 	}
-	file, err := k.write(img)
-	if err == nil {
-		k.files[img] = file
-		k.owned[id] = append(k.owned[id], file.path)
-	}
-	return file, err
-}
-
-func (k *kittyPlaceholders) write(img image.Image) (stored, error) {
-	folder := imageFolder()
-	if err := os.MkdirAll(folder, 0o700); err != nil {
-		return stored{}, err
-	}
-	path := filepath.Join(folder, fmt.Sprintf("%d-%d.png", os.Getpid(), k.written.Add(1)))
-	file, err := os.Create(path)
-	if err != nil {
-		return stored{}, err
-	}
-	defer file.Close()
-	return stored{path}, fastPNG.Encode(file, img)
+	io.WriteString(k.out, command.String())
 }
 
 var fastPNG = png.Encoder{CompressionLevel: png.BestSpeed}
 
+func encodePNG(img image.Image) []byte {
+	var data bytes.Buffer
+	fastPNG.Encode(&data, img)
+	return data.Bytes()
+}
+
+func (k *kittyPlaceholders) drop(id uint32) {
+	k.send(fmt.Sprintf("a=d,d=I,i=%d", id), nil)
+	delete(k.sent, id)
+}
+
 func (k *kittyPlaceholders) forget(img image.Image) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	if file, ok := k.files[img]; ok {
-		os.Remove(file.path)
-		delete(k.files, img)
+	for id, was := range k.sent {
+		if was.img == img {
+			k.drop(id)
+		}
 	}
-}
-
-// release lets go of an image's pixels; its file stays, since lines already sent refer to it.
-func (k *kittyPlaceholders) release(img image.Image) {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	delete(k.files, img)
 }
 
 func (k *kittyPlaceholders) forgetID(id uint32) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	gone := map[string]bool{}
-	for _, path := range k.owned[id] {
-		os.Remove(path)
-		gone[path] = true
-	}
-	delete(k.owned, id)
-	for img, file := range k.files {
-		if gone[file.path] {
-			delete(k.files, img)
-		}
-	}
+	k.drop(id)
 }
 
+// Cleanup drops every image this run sent, so the terminal frees them when tie quits.
 func (k *kittyPlaceholders) Cleanup() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	for id, paths := range k.owned {
-		for _, path := range paths {
-			os.Remove(path)
-		}
-		delete(k.owned, id)
+	for id := range k.sent {
+		k.drop(id)
 	}
-	k.files = map[image.Image]stored{}
 }
 
 type cleaner interface{ Cleanup() }
 
-// Cleanup removes the image files this run wrote for the terminal.
 func Cleanup() {
 	if renderer, ok := DefaultRenderer().(cleaner); ok {
 		renderer.Cleanup()
 	}
 }
 
-func imageFolder() string { return filepath.Join(os.TempDir(), cacheFolder) }
-
-// RemoveLeftovers deletes image files from tie runs that ended without cleaning up, such as a crash.
-func RemoveLeftovers() {
-	folder := imageFolder()
-	entries, _ := os.ReadDir(folder)
-	for _, entry := range entries {
-		owner, _, named := strings.Cut(entry.Name(), "-")
-		if pid, err := strconv.Atoi(owner); named && err == nil && !running(pid) {
-			os.Remove(filepath.Join(folder, entry.Name()))
-		}
-	}
+type encodedFrame struct {
+	png   []byte
+	delay time.Duration
 }
 
-func running(pid int) bool { return syscall.Kill(pid, 0) != syscall.ESRCH }
+// animator sends a whole animation once; terminals that animate play it themselves,
+// others get one image per frame for the viewer to switch between.
+type animator interface {
+	sendAnimation(id uint32, frames []encodedFrame) (ids []uint32)
+	animationLines(ids []uint32, cols, rows int) [][]string
+	setPlaying(id uint32, playing bool)
+}
+
+func (k *kittyPlaceholders) sendAnimation(id uint32, frames []encodedFrame) []uint32 {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.animates {
+		k.send(fmt.Sprintf("a=t,f=100,i=%d", id), frames[0].png)
+		for _, frame := range frames[1:] {
+			k.send(fmt.Sprintf("a=f,f=100,i=%d,z=%d", id, frame.delay.Milliseconds()), frame.png)
+		}
+		k.send(fmt.Sprintf("a=a,i=%d,r=1,z=%d", id, frames[0].delay.Milliseconds()), nil)
+		k.sent[id] = placed{}
+		return []uint32{id}
+	}
+	ids := make([]uint32, len(frames))
+	for i, frame := range frames {
+		ids[i] = ImageID(fmt.Sprintf("%d#%d", id, i))
+		k.send(fmt.Sprintf("a=t,f=100,i=%d", ids[i]), frame.png)
+		k.sent[ids[i]] = placed{}
+	}
+	return ids
+}
+
+func (k *kittyPlaceholders) animationLines(ids []uint32, cols, rows int) [][]string {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	lines := make([][]string, len(ids))
+	for i, id := range ids {
+		if was := k.sent[id]; was.cols != cols || was.rows != rows {
+			k.send(fmt.Sprintf("a=d,d=i,i=%d", id), nil)
+			k.send(fmt.Sprintf("a=p,U=1,i=%d,c=%d,r=%d", id, cols, rows), nil)
+			k.sent[id] = placed{cols: cols, rows: rows}
+		}
+		lines[i] = placeholderLines(id, cols, rows)
+	}
+	return lines
+}
+
+func (k *kittyPlaceholders) setPlaying(id uint32, playing bool) {
+	if !k.animates {
+		return
+	}
+	state := 1
+	if playing {
+		state = 3
+	}
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.send(fmt.Sprintf("a=a,i=%d,s=%d,v=1", id, state), nil)
+}

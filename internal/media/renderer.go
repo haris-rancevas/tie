@@ -1,8 +1,10 @@
 package media
 
 import (
+	"fmt"
 	"hash/fnv"
 	"image"
+	"io"
 	"os"
 	"strings"
 	"sync"
@@ -12,24 +14,35 @@ type Renderer interface {
 	Lines(img image.Image, cols, rows int, id uint32) []string
 }
 
-var kittyTerminals = map[string]bool{"ghostty": true, "wezterm": true, "kitty": true}
+var kittyTerminals = map[string]bool{"ghostty": true, "wezterm": true, "kitty": true, "iterm.app": true}
 
-func detect(getenv func(string) string) Renderer {
+// Ghostty plays Kitty animations from 1.4; cmux reports an older Ghostty and does not.
+const (
+	ghosttyAnimatesMajor = 1
+	ghosttyAnimatesMinor = 4
+)
+
+func detect(getenv func(string) string, out io.Writer) Renderer {
 	program := strings.ToLower(getenv("TERM_PROGRAM"))
 	term := getenv("TERM")
 	insideMultiplexer := getenv("TMUX") != "" || strings.HasPrefix(term, "screen")
 	supported := kittyTerminals[program] || getenv("KITTY_WINDOW_ID") != "" || strings.Contains(term, "kitty") || strings.Contains(term, "ghostty")
 	if supported && !insideMultiplexer {
-		return newKitty()
+		return newKitty(out, animatesItself(program, getenv("TERM_PROGRAM_VERSION")))
 	}
 	return blocks{}
 }
 
-var detected = sync.OnceValue(func() Renderer { return detect(os.Getenv) })
-
-func newKitty() *kittyPlaceholders {
-	return &kittyPlaceholders{files: map[image.Image]stored{}, owned: map[uint32][]string{}}
+func animatesItself(program, version string) bool {
+	if program == "kitty" {
+		return true
+	}
+	var major, minor int
+	fmt.Sscanf(version, "%d.%d", &major, &minor)
+	return program == "ghostty" && (major > ghosttyAnimatesMajor || major == ghosttyAnimatesMajor && minor >= ghosttyAnimatesMinor)
 }
+
+var detected = sync.OnceValue(func() Renderer { return detect(os.Getenv, screen) })
 
 func DefaultRenderer() Renderer { return detected() }
 

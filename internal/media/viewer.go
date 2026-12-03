@@ -5,6 +5,7 @@ import (
 	"image"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -27,10 +28,12 @@ type (
 		generation int
 	}
 	loadedMsg struct {
-		viewer *Viewer
-		frames []Frame
-		anim   *animation
-		err    error
+		viewer  *Viewer
+		frames  []Frame
+		anim    *animation
+		encoded []encodedFrame
+		bounds  image.Rectangle
+		err     error
 	}
 )
 
@@ -53,9 +56,10 @@ type Viewer struct {
 	drawn      map[int][]string
 	hidden     bool
 	generation int
+	bounds     image.Rectangle
+	sent       []uint32
+	sequence   [][]string
 }
-
-type releaser interface{ release(image.Image) }
 
 type idForgetter interface{ forgetID(uint32) }
 
@@ -66,28 +70,48 @@ func Open(path string, renderer Renderer) (*Viewer, tea.Cmd) {
 
 func (v *Viewer) load() tea.Cmd {
 	path := v.path
+	_, sendsWhole := v.renderer.(animator)
 	return func() tea.Msg {
-		if KindOf(path) == Animation {
-			anim, frames, err := loadAnimation(path, Quality())
-			return loadedMsg{v, frames, anim, err}
+		if KindOf(path) != Animation {
+			frames, err := Load(path)
+			return loadedMsg{viewer: v, frames: frames, err: err}
 		}
-		frames, err := Load(path)
-		return loadedMsg{v, frames, nil, err}
+		anim, frames, err := loadAnimation(path, Quality())
+		if err != nil || !sendsWhole {
+			return loadedMsg{viewer: v, frames: frames, anim: anim, err: err}
+		}
+		return loadedMsg{viewer: v, frames: frames, encoded: encodeAll(anim, frames), bounds: anim.bounds()}
 	}
+}
+
+// encodeAll builds every frame once for the terminal, so the decoded GIF can be let go.
+func encodeAll(anim *animation, frames []Frame) []encodedFrame {
+	encoded := make([]encodedFrame, len(frames))
+	for i, frame := range frames {
+		encoded[i] = encodedFrame{encodePNG(anim.frame(i)), frame.Delay}
+	}
+	return encoded
 }
 
 func (v *Viewer) loaded(msg loadedMsg) tea.Cmd {
 	if msg.viewer != v {
 		return nil
 	}
-	v.frames, v.anim, v.err = msg.frames, msg.anim, msg.err
+	v.frames, v.anim, v.err, v.bounds = msg.frames, msg.anim, msg.err, msg.bounds
+	if len(msg.encoded) > 0 {
+		v.sent = v.renderer.(animator).sendAnimation(v.id, msg.encoded)
+		// The decoded GIF is garbage now, and a terminal-played animation allocates nothing to collect it.
+		debug.FreeOSMemory()
+	}
 	return v.schedule()
 }
+
+func (v *Viewer) playedByTerminal() bool { return len(v.sent) > 0 && len(v.sent) < len(v.frames) }
 
 func (v *Viewer) animated() bool { return len(v.frames) > 1 }
 
 func (v *Viewer) schedule() tea.Cmd {
-	if !v.playing || v.hidden || len(v.frames) < 2 {
+	if !v.playing || v.hidden || len(v.frames) < 2 || v.playedByTerminal() {
 		return nil
 	}
 	generation := v.generation
@@ -131,14 +155,19 @@ func (v *Viewer) TogglePlay() tea.Cmd {
 	}
 	v.playing = !v.playing
 	v.generation++
+	if v.playedByTerminal() {
+		v.renderer.(animator).setPlaying(v.sent[0], v.playing)
+	}
 	return v.schedule()
 }
 
 func (v *Viewer) Close() {
 	if store, ok := v.renderer.(idForgetter); ok {
-		store.forgetID(v.id)
+		for _, id := range append(v.sent, v.id) {
+			store.forgetID(id)
+		}
 	}
-	v.frames, v.anim, v.drawn, v.cache, v.playing = nil, nil, nil, rendered{frame: -1}, false
+	v.frames, v.anim, v.drawn, v.sent, v.sequence, v.cache, v.playing = nil, nil, nil, nil, nil, rendered{frame: -1}, false
 }
 
 func (v *Viewer) View(width, height int) string {
@@ -157,6 +186,9 @@ func (v *Viewer) body(width, height int) string {
 }
 
 func (v *Viewer) lines(width, height int) []string {
+	if v.sent != nil {
+		return v.sentLines(width, height)
+	}
 	if v.anim != nil {
 		return v.animationLines(width, height)
 	}
@@ -168,23 +200,29 @@ func (v *Viewer) lines(width, height int) []string {
 	return v.cache.lines
 }
 
-// Each frame is built and sent once; afterwards only the lines pointing at its file are kept.
+// sentLines points at an animation already in the terminal, placing it again only on resize.
+func (v *Viewer) sentLines(width, height int) []string {
+	cols, rows := fit(v.bounds, width, height)
+	if v.sequence == nil || v.cache.cols != cols || v.cache.rows != rows {
+		animate := v.renderer.(animator)
+		v.sequence, v.cache.cols, v.cache.rows = animate.animationLines(v.sent, cols, rows), cols, rows
+		if v.playedByTerminal() {
+			animate.setPlaying(v.sent[0], v.playing)
+		}
+	}
+	return v.sequence[min(v.current, len(v.sequence)-1)]
+}
+
+// Each frame is drawn once as blocks; afterwards only its lines are kept.
 func (v *Viewer) animationLines(width, height int) []string {
 	cols, rows := fit(v.anim.bounds(), width, height)
 	if v.drawn == nil || v.cache.cols != cols || v.cache.rows != rows {
-		if store, ok := v.renderer.(idForgetter); ok {
-			store.forgetID(v.id)
-		}
 		v.drawn, v.cache.cols, v.cache.rows = map[int][]string{}, cols, rows
 	}
 	if lines, ok := v.drawn[v.current]; ok {
 		return lines
 	}
-	img := v.anim.frame(v.current)
-	lines := v.renderer.Lines(img, cols, rows, v.id)
-	if store, ok := v.renderer.(releaser); ok {
-		store.release(img)
-	}
+	lines := v.renderer.Lines(v.anim.frame(v.current), cols, rows, v.id)
 	v.drawn[v.current] = lines
 	return lines
 }
@@ -207,6 +245,8 @@ func (v *Viewer) facts() []string {
 
 func (v *Viewer) size() image.Rectangle {
 	switch {
+	case !v.bounds.Empty():
+		return v.bounds
 	case v.anim != nil:
 		return v.anim.bounds()
 	case len(v.frames) > 0 && v.frames[0].Image != nil:

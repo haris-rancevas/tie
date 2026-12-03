@@ -37,7 +37,6 @@ func main() {
 
 func run() error {
 	runtime.GOMAXPROCS(cores)
-	media.RemoveLeftovers()
 	m, err := start(argOrCurrentDir(), config.UserDir())
 	if err != nil {
 		return err
@@ -45,7 +44,7 @@ func run() error {
 	defer m.Close()
 	m.SetVersion(version)
 	throttle := app.NewPointerThrottle()
-	program := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseAllMotion(), tea.WithReportFocus(), tea.WithFilter(throttle.Filter))
+	program := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseAllMotion(), tea.WithReportFocus(), tea.WithFilter(throttle.Filter), tea.WithOutput(media.Screen()))
 	throttle.Attach(program.Send)
 	_, err = program.Run()
 	fmt.Print(ansi.SetPointerShape(""))
