@@ -212,11 +212,7 @@ func (m *Model) NodeAt(y int) int {
 	return i
 }
 
-const (
-	chevronRight = "\uf460 "
-	chevronDown  = "\uf47c "
-	noChevron    = "  "
-)
+const noChevron = "  "
 
 func (m *Model) View(focused bool) string {
 	var lines []string
@@ -310,9 +306,9 @@ func (m *Model) chevron(n Node) string {
 	case !n.Dir:
 		return noChevron
 	case m.expanded[n.Path]:
-		return chevronDown
+		return icons.UI().Expanded + " "
 	default:
-		return chevronRight
+		return icons.UI().Collapsed + " "
 	}
 }
 

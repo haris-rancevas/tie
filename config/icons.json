@@ -198,6 +198,8 @@
     "pause": "\uf04c",
     "track": "\u2500",
     "played": "\u2501",
-    "knob": "\u25cf"
+    "knob": "\u25cf",
+    "collapsed": "\uf460",
+    "expanded": "\uf47c"
   }
 }

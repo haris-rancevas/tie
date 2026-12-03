@@ -119,6 +119,8 @@ type UIIcons struct {
 	Track      string            `json:"track"`
 	Played     string            `json:"played"`
 	Knob       string            `json:"knob"`
+	Collapsed  string            `json:"collapsed"`
+	Expanded   string            `json:"expanded"`
 }
 
 type FileType struct {
@@ -199,6 +201,8 @@ type Config struct {
 	Menus     Menus
 	Schema    SettingsSchema
 	Snippets  map[string]map[string]Snippet
+
+	PlainGlyphs map[string]string
 }
 
 func (c *Config) files() map[string]any {
@@ -211,6 +215,7 @@ func (c *Config) files() map[string]any {
 		"settings_schema.json": &c.Schema,
 		"theme.json":           &c.Theme,
 		"snippets.json":        &c.Snippets,
+		"icons-plain.json":     &c.PlainGlyphs,
 	}
 }
 
