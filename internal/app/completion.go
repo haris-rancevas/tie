@@ -239,6 +239,8 @@ const (
 	snippetKind   = "snippet"
 	wordKind      = "text"
 	minWordLength = 3
+	// wordScanLines bounds the scan for words around the cursor so large files stay quick to type in.
+	wordScanLines = 2000
 )
 
 const (
@@ -267,12 +269,15 @@ func (m *Model) localItems(e *editor.Model, server []lsp.CompletionItem, serverH
 	return items
 }
 
-// fileWords lists the words in the file, leaving out the one being typed.
+// fileWords lists the words near the cursor, leaving out the one being typed.
 func fileWords(e *editor.Model) []string {
 	typing, _ := e.WordBeforeCursor()
 	seen := map[string]bool{}
 	var words []string
-	for row, line := range e.Buf.Lines {
+	first := max(0, typing.Row-wordScanLines)
+	last := min(len(e.Buf.Lines), typing.Row+wordScanLines)
+	for row := first; row < last; row++ {
+		line := e.Buf.Lines[row]
 		for col := 0; col < len(line); {
 			end := col
 			for end < len(line) && editor.IsIdentifierRune(line[end]) {

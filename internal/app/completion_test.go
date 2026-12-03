@@ -503,3 +503,16 @@ func TestEachPartOfSuggestionsCanBeTurnedOff(t *testing.T) {
 		t.Fatal("no argument hints")
 	}
 }
+
+func TestLargeFilesSuggestOnlyWordsNearTheCursor(t *testing.T) {
+	alwaysWords := func(s *config.Settings) { s.SuggestFileWords = fileWordsAlways }
+	content := "farawayword\n" + strings.Repeat("x\n", 30000) + "nearbyword\n"
+	near := typeWith(t, alwaysWords, "notes.txt", content, "nea")
+	if near.completion == nil || near.completion.Chosen().Label != "nearbyword" {
+		t.Fatal("a word just above the cursor is still suggested")
+	}
+	far := typeWith(t, alwaysWords, "notes.txt", content, "far")
+	if far.completion != nil && far.completion.Chosen().Label == "farawayword" {
+		t.Fatal("a word thirty thousand lines away should not be scanned for")
+	}
+}
