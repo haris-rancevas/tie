@@ -56,3 +56,13 @@ func TestFindInFilesFromThePaletteSearchesTheProject(t *testing.T) {
 		t.Fatalf("project matches show:\n%s", screen)
 	}
 }
+
+func TestRightClickingTheProjectNameSearchesTheWholeProject(t *testing.T) {
+	m, _, _ := setup(t)
+	rightClick(m, 3, bodyTop)
+	chooseMenuItem(t, m, m.cfg.Menus.ExplorerEmpty, "Find in Folder")
+	typeAndFinishSearch(m, "hello")
+	if !strings.Contains(screenText(m), "a.txt:1  hello foo") {
+		t.Fatalf("project matches show:\n%s", screenText(m))
+	}
+}

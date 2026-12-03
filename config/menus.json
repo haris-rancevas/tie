@@ -167,6 +167,13 @@
     {
       "label": "New Folder",
       "action": "newFolder"
+    },
+    {
+      "label": "-"
+    },
+    {
+      "label": "Find in Folder",
+      "action": "findInFolder"
     }
   ],
   "serverFailed": [
