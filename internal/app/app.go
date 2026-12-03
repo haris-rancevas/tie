@@ -107,7 +107,7 @@ type Model struct {
 	snippet              *snippet.Session
 	pendingAccept        pendingAccept
 	completionDocsHidden bool
-	signature            *shownSignature
+	signature            *langserver.Hint
 }
 
 // UsePlainGlyphs draws every Nerd Font icon as a plain symbol, for terminals that lack them.
