@@ -48,7 +48,7 @@ func TestProfilesDrawNerdIconsOnlyWithANerdFont(t *testing.T) {
 	if UsesNerdFont(monaco) {
 		t.Error("Monaco has no Nerd icons")
 	}
-	if !UsesNerdFont(nerd) {
+	if !UsesNerdFont(nerd) || !UsesNerdFont(`"Non Ascii Font" = "SymbolsNFM 12";`) {
 		t.Error("a Nerd Font profile draws them")
 	}
 }

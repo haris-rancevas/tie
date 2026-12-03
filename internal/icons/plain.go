@@ -9,8 +9,9 @@ import (
 var (
 	bundlesNerdFont  = map[string]bool{"ghostty": true, "wezterm": true, "kitty": true}
 	readsProfileFont = map[string]bool{"iTerm.app": true, "Apple_Terminal": true}
-	// Nerd Font PostScript names end in NerdFont, NerdFontMono, NF, NFM or NFP.
-	nerdFontName = regexp.MustCompile(`NerdFont|NF[MP]?-`)
+	// Nerd Font names end in NerdFont, NerdFontMono, NF, NFM or NFP, as in
+	// JetBrainsMonoNFM-Regular or iTerm2's "SymbolsNFM 12".
+	nerdFontName = regexp.MustCompile(`NerdFont|NF[MP]?\b`)
 )
 
 // HasNerdFont reports whether the terminal can draw Nerd Font symbols: some
