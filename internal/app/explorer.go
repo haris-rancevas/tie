@@ -1,10 +1,8 @@
 package app
 
 import (
-	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"tie/internal/preview"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -29,16 +27,11 @@ var explorerActions = map[string]explorerAction{
 	"copyRelativePath": func(m *Model, target string) tea.Cmd {
 		return m.copyFromTree(copiedRelativePath, m.rel(target), target)
 	},
-	"findInFolder": func(m *Model, target string) tea.Cmd { return m.openPaletteIn(palette.SearchPrefix, folderOf(target)) },
+	"findInFolder": func(m *Model, target string) tea.Cmd {
+		return m.openPaletteIn(palette.SearchPrefix, files.FolderOf(target))
+	},
 	"findInFiles":  func(m *Model, _ string) tea.Cmd { return m.openPaletteIn(palette.SearchPrefix, m.tree.Root) },
 	"toggleHidden": func(m *Model, _ string) tea.Cmd { m.toggleHiddenFiles(); return nil },
-}
-
-func folderOf(path string) string {
-	if info, err := os.Stat(path); err == nil && info.IsDir() {
-		return path
-	}
-	return filepath.Dir(path)
 }
 
 func (m *Model) openMenu(items []config.MenuItem, shortcuts map[string]string, target string, x, y int) {
@@ -126,12 +119,12 @@ func (m *Model) promptKey(msg tea.KeyMsg) tea.Cmd {
 }
 
 func (m *Model) askNewFile(target string) tea.Cmd {
-	m.ask("New file", "", func(name string) tea.Cmd { return m.createFile(folderOf(target), name) })
+	m.ask("New file", "", func(name string) tea.Cmd { return m.createFile(files.FolderOf(target), name) })
 	return nil
 }
 
 func (m *Model) askNewFolder(target string) tea.Cmd {
-	m.ask("New folder", "", func(name string) tea.Cmd { return m.createFolder(folderOf(target), name) })
+	m.ask("New folder", "", func(name string) tea.Cmd { return m.createFolder(files.FolderOf(target), name) })
 	return nil
 }
 
@@ -179,9 +172,9 @@ func (m *Model) rename(target, name string) tea.Cmd {
 
 func (m *Model) retargetTabs(from, to string) {
 	for _, e := range m.tabs.Editors {
-		if rest, ok := strings.CutPrefix(e.Path, from); ok && (rest == "" || strings.HasPrefix(rest, string(filepath.Separator))) {
+		if moved, ok := files.Moved(e.Path, from, to); ok {
 			m.lsp.Forget(e)
-			e.Path = to + rest
+			e.Path = moved
 		}
 	}
 }

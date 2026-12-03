@@ -65,3 +65,22 @@ func TestTrashMovesInsteadOfDeleting(t *testing.T) {
 		t.Fatalf("trash should keep both files, has %d", len(entries))
 	}
 }
+
+func TestAPathInsideARenamedFolderMovesWithIt(t *testing.T) {
+	cases := map[string]string{"/p/src": "/p/lib", "/p/src/a.go": "/p/lib/a.go", "/p/srcs/a.go": "", "/p/other.go": ""}
+	for path, want := range cases {
+		got, moved := Moved(path, "/p/src", "/p/lib")
+		if moved != (want != "") || got != want && moved {
+			t.Errorf("Moved(%q) = %q, %v; want %q", path, got, moved, want)
+		}
+	}
+}
+
+func TestFolderOfAFileIsWhereItLives(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "a.txt")
+	os.WriteFile(file, nil, 0o644)
+	if FolderOf(file) != dir || FolderOf(dir) != dir {
+		t.Fatalf("FolderOf(file) = %q, FolderOf(dir) = %q, want %q", FolderOf(file), FolderOf(dir), dir)
+	}
+}

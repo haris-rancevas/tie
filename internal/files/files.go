@@ -84,3 +84,20 @@ func isDir(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.IsDir()
 }
+
+// FolderOf is the path itself when it is a folder, else the folder holding it.
+func FolderOf(path string) string {
+	if info, err := os.Stat(path); err == nil && info.IsDir() {
+		return path
+	}
+	return filepath.Dir(path)
+}
+
+// Moved is where path ends up when from is renamed to to, if path is from or inside it.
+func Moved(path, from, to string) (string, bool) {
+	rest, ok := strings.CutPrefix(path, from)
+	if !ok || rest != "" && !strings.HasPrefix(rest, string(filepath.Separator)) {
+		return "", false
+	}
+	return to + rest, true
+}
