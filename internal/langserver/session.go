@@ -42,6 +42,7 @@ type Session struct {
 	root      string
 	servers   map[string]server
 	synced    map[*editor.Model]int
+	roots     map[string]string
 	diags     map[string][]lsp.Diagnostic
 	spinner   spinner.Model
 	hover     hover
@@ -86,6 +87,7 @@ func New(root string) *Session {
 		servers: map[string]server{},
 		md:      map[int]*glamour.TermRenderer{},
 		synced:  map[*editor.Model]int{},
+		roots:   map[string]string{},
 		diags:   map[string][]lsp.Diagnostic{},
 		spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 	}
@@ -132,8 +134,18 @@ func (s *Session) serverFor(e *editor.Model) (lsp.Server, bool) {
 		return lsp.Server{}, false
 	}
 	srv, ok := lsp.ForPath(e.Path)
-	srv.Root = lsp.ProjectRoot(e.Path, s.root, srv.Markers)
+	srv.Root = s.projectRoot(e.Path, srv.Markers)
 	return srv, ok
+}
+
+// projectRoot is remembered per file, as looking it up stats the disk and runs on every redraw.
+func (s *Session) projectRoot(path string, markers []string) string {
+	root, known := s.roots[path]
+	if !known {
+		root = lsp.ProjectRoot(path, s.root, markers)
+		s.roots[path] = root
+	}
+	return root
 }
 
 func (s *Session) Retry(e *editor.Model) tea.Cmd {
@@ -345,6 +357,7 @@ func (s *Session) Forget(e *editor.Model) {
 		}
 	}
 	delete(s.synced, e)
+	delete(s.roots, e.Path)
 }
 
 func (s *Session) State(e *editor.Model) (string, lipgloss.TerminalColor) {
