@@ -86,6 +86,9 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 	if cmd, handled := m.modalKey(msg); handled {
 		return cmd
 	}
+	if msg.Type == tea.KeyEsc {
+		m.signature = nil
+	}
 	pending := m.takeConfirmation()
 	m.clearHover()
 	action := m.cfg.Keymap.Global[msg.String()]
@@ -329,7 +332,7 @@ func isPointerMove(msg tea.MouseMsg) bool {
 func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 	defer func() { m.pointer = m.pointerAt(msg.X, msg.Y) }()
 	if ui.IsClick(msg) {
-		m.completion, m.snippet = nil, nil
+		m.completion, m.snippet, m.signature = nil, nil, nil
 	}
 	if cmd, handled := m.modalMouse(msg); handled {
 		return cmd

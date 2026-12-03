@@ -54,6 +54,7 @@ type Effect struct {
 	Symbols     *Symbols
 	Completions *Completions
 	Resolved    *Resolved
+	Signature   *Signature
 	Missing     *lsp.Server
 	Save        *editor.Model
 }
@@ -215,6 +216,8 @@ func (s *Session) Update(msg tea.Msg, editors []*editor.Model, active *editor.Mo
 		return nil, Effect{Resolved: &Resolved{msg.path, msg.item}}, true
 	case CompletionMsg:
 		return nil, Effect{Completions: &Completions{msg.path, msg.items}}, true
+	case SignatureMsg:
+		return nil, Effect{Signature: &Signature{msg.path, msg.help}}, true
 	case SymbolsMsg:
 		applyScopes(editors, msg)
 		return nil, Effect{Symbols: &Symbols{msg.path, msg.symbols}}, true

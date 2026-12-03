@@ -124,7 +124,7 @@ func (m *Model) snippetKey(msg tea.KeyMsg) bool {
 }
 
 func (m *Model) afterTyping(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
-	return tea.Batch(m.suggest(e, msg), m.formatTyped(e, msg))
+	return tea.Batch(m.suggest(e, msg), m.askSignature(e, msg), m.formatTyped(e, msg))
 }
 
 // ghostText is the rest of the chosen suggestion, shown dimmed after the cursor.

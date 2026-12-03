@@ -32,6 +32,9 @@ func (m *Model) applyLSPEffect(effect langserver.Effect) tea.Cmd {
 	if effect.Resolved != nil {
 		m.gotResolved(effect.Resolved)
 	}
+	if effect.Signature != nil {
+		m.showSignature(effect.Signature)
+	}
 	if effect.Missing != nil {
 		m.offerInstall(*effect.Missing)
 	}

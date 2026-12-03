@@ -54,11 +54,11 @@ func (m *Model) withOverlay(screen string) string {
 	case m.palette != nil:
 		return m.placePalette(screen)
 	case m.completion != nil:
-		return m.placeCompletion(screen)
+		return m.placeCompletion(m.placeSignature(screen))
 	case m.lsp.HasPopup():
 		return m.lsp.PlacePopup(screen, m.w, menuBarHeight, m.h-1-footerGap)
 	default:
-		return screen
+		return m.placeSignature(screen)
 	}
 }
 
