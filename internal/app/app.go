@@ -18,6 +18,7 @@ import (
 	"tie/internal/files"
 	"tie/internal/filetree"
 	"tie/internal/git"
+	"tie/internal/icons"
 	"tie/internal/langserver"
 	"tie/internal/lsp"
 	"tie/internal/media"
@@ -71,6 +72,7 @@ type Model struct {
 	paletteButtonHover   bool
 	settingsBackHover    bool
 	pointer              string
+	plainGlyphs          func(string) string
 	recent               []string
 	toast                toast.Toast
 	treeClicks           ui.DoubleClick
@@ -104,10 +106,14 @@ type Model struct {
 	completionDocs       bool
 }
 
+// UsePlainGlyphs draws every Nerd Font icon as a plain symbol, for terminals that lack them.
+func (m *Model) UsePlainGlyphs() { m.plainGlyphs = icons.PlainGlyphs(m.cfg.PlainGlyphs) }
+
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
 	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root)}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.Theme)
+	icons.Configure(cfg.Icons)
 	media.SetQuality(cfg.Settings.MediaQuality)
 	m.watcher.Watch(append(m.tree.OpenDirs(), m.gitDirs...))
 	return m

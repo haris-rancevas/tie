@@ -28,7 +28,11 @@ func (m *Model) View() string {
 	body := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, gap, main)
 	screen := lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), "", body, "", m.statusView())
 	screen = m.withSettings(ui.Overlay(screen, m.resizeHandle(), m.handleX(), m.handleTop()))
-	return theme.PaintBackground(m.withToast(m.withOverlay(screen)) + ansi.SetPointerShape(m.pointer))
+	screen = m.withToast(m.withOverlay(screen))
+	if m.plainGlyphs != nil {
+		screen = m.plainGlyphs(screen)
+	}
+	return theme.PaintBackground(screen + ansi.SetPointerShape(m.pointer))
 }
 
 func (m *Model) withToast(screen string) string {

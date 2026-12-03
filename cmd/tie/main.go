@@ -12,6 +12,7 @@ import (
 
 	"tie/config"
 	"tie/internal/app"
+	"tie/internal/icons"
 )
 
 var version = "dev"
@@ -50,6 +51,9 @@ func start(target, configDir string) (*app.Model, error) {
 		return nil, err
 	}
 	m := app.New(root, systemClipboard{}, cfg)
+	if !icons.HasNerdFont(os.Getenv) {
+		m.UsePlainGlyphs()
+	}
 	m.OpenOnStart(file)
 	return m, nil
 }
