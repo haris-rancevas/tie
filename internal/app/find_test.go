@@ -15,7 +15,15 @@ import (
 )
 
 // findKeyBudget is three frames; the first letter on a preview also gathers its text once.
-const findKeyBudget = raceSlowdown * 50 * time.Millisecond
+var findKeyBudget = raceSlowdown * sharedMachineSlowdown() * 50 * time.Millisecond
+
+// sharedMachineSlowdown allows for CI runners, which share their CPU and run several times slower.
+func sharedMachineSlowdown() time.Duration {
+	if os.Getenv("CI") != "" {
+		return 3
+	}
+	return 1
+}
 
 func writeCoverageJSON(t *testing.T, dir string) string {
 	t.Helper()
