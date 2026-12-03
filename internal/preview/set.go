@@ -32,7 +32,12 @@ func (s *Set) Opened(e *editor.Model) {
 	}
 }
 
-func (s *Set) Forget(e *editor.Model) { delete(s.panes, e) }
+func (s *Set) Forget(e *editor.Model) {
+	if pane := s.panes[e]; pane != nil {
+		releaseImages(pane.doc.Images, e.Path)
+	}
+	delete(s.panes, e)
+}
 
 func (s *Set) Toggle(e *editor.Model) {
 	switch {

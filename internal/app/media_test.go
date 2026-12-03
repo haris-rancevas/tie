@@ -5,6 +5,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -66,5 +67,38 @@ func TestMediaQualitySettingReachesTheDecoder(t *testing.T) {
 	m.applySettings(s)
 	if media.Quality() != 480 {
 		t.Fatalf("media quality %d, want 480", media.Quality())
+	}
+}
+
+func liveHeap() uint64 {
+	runtime.GC()
+	var stats runtime.MemStats
+	runtime.ReadMemStats(&stats)
+	return stats.HeapAlloc
+}
+
+func TestClosingAMarkdownTabFreesItsImages(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
+	photo, err := os.Create(filepath.Join(dir, "photo.png"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := png.Encode(photo, image.NewRGBA(image.Rect(0, 0, 2000, 1500))); err != nil {
+		t.Fatal(err)
+	}
+	if err := photo.Close(); err != nil {
+		t.Fatal(err)
+	}
+	readme := filepath.Join(dir, "README.md")
+	os.WriteFile(readme, []byte("![photo](photo.png)\n"), 0o644)
+	before := liveHeap()
+
+	deliver(m, m.Open(readme))
+	m.View()
+	m.Update(key(tea.KeyCtrlW))
+
+	if kept := int64(liveHeap()) - int64(before); kept > 1<<20 {
+		t.Fatalf("closed preview still holds %d KB", kept>>10)
 	}
 }

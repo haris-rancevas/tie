@@ -19,6 +19,12 @@ func drawImage(from string) func(target string, width int) ([]string, bool) {
 	}
 }
 
+func releaseImages(targets []string, from string) {
+	for _, target := range targets {
+		media.Forget(ResolvePath(target, from), media.DefaultRenderer())
+	}
+}
+
 // imageStamp changes when an image the preview shows changes on disk, so it is redrawn.
 func imageStamp(targets []string, from string) string {
 	var stamp strings.Builder
