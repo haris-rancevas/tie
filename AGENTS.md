@@ -52,13 +52,6 @@ Code is organised by feature, not by layer. Each feature is a slice under `inter
 
 Use [Conventional Commits](https://www.conventionalcommits.org): `feat(palette): …`, `fix(editor): …`, `docs: …`, `refactor: …`, `chore(demos): …`. Small commits, each saying why, what changed and how it was checked.
 
-## Agent skills
-
-Agents using Claude Code should work with these skills on:
-
-- **ub-mode**: make it work, then make it right, test first. It ships in this repo (`.claude/skills/ub-mode`), so Claude Code picks it up automatically; start with `/ub-mode`.
-- **[ponytail](https://github.com/DietrichGebert/ponytail)**: the smallest change that fully solves the task. Install it with `/plugin marketplace add DietrichGebert/ponytail` and `/plugin install ponytail@ponytail`.
-
 ## Done means
 
 - The new behaviour has a test, and `go vet ./...` and `go test ./...` pass.

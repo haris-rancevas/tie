@@ -21,7 +21,7 @@ The standards live in [AGENTS.md](AGENTS.md), written so both people and coding 
 
 ## Using an AI agent
 
-Agents are welcome. Coding agents read [AGENTS.md](AGENTS.md) automatically. With Claude Code, use the **ub-mode** skill (included in this repo) and the [ponytail](https://github.com/DietrichGebert/ponytail) plugin; AGENTS.md says how. You stay responsible for the result:
+Agents are welcome. Coding agents read [AGENTS.md](AGENTS.md) automatically. You stay responsible for the result:
 
 - run the change yourself, in the app and with the checks below;
 - read and understand every line before you open the pull request;
