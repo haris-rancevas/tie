@@ -191,3 +191,19 @@ func treeRow(m *Model, name string) string {
 	}
 	return ""
 }
+
+func TestTypeScriptReportsErrorsWithoutTypeScriptInTheProject(t *testing.T) {
+	if _, err := exec.LookPath("typescript-language-server"); err != nil || testing.Short() {
+		t.Skip("typescript-language-server not installed")
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.ts")
+	os.WriteFile(path, []byte("const x: number = \"s\";\n"), 0o644)
+	m := New(dir, &fakeClip{}, config.Default())
+	defer m.Close()
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 12})
+	drive(t, m, m.Open(path), func(msg tea.Msg) bool {
+		_, ok := msg.(langserver.DiagnosticsMsg)
+		return ok && len(m.activeEditor().Diags) > 0
+	})
+}

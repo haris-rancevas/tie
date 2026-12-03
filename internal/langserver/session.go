@@ -2,6 +2,7 @@ package langserver
 
 import (
 	"cmp"
+	"os"
 	"slices"
 	"strings"
 
@@ -160,6 +161,8 @@ func candidates(srv lsp.Server) [][]string {
 
 func (s *Session) start(srv lsp.Server) tea.Cmd { return s.launch(srv, 0, nil) }
 
+const typescriptServer = "typescript-language-server"
+
 func (s *Session) launch(srv lsp.Server, from int, earlier []string) tea.Cmd {
 	all := candidates(srv)
 	for i := from; i < len(all); i++ {
@@ -169,6 +172,10 @@ func (s *Session) launch(srv lsp.Server, from int, earlier []string) tea.Cmd {
 		}
 		s.servers[srv.Key()] = server{status: starting, name: all[i][0]}
 		root, argv, settings := srv.Root, append([]string{program}, all[i][1:]...), srv.Settings
+		if all[i][0] == typescriptServer {
+			home, _ := os.UserHomeDir()
+			settings = lsp.WithTypeScript(settings, root, program, home)
+		}
 		return tea.Batch(s.spinner.Tick, func() tea.Msg {
 			c, err := lsp.Start(root, argv, settings)
 			return startedMsg{srv: srv, tried: i, earlier: earlier, client: c, err: err}
