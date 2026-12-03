@@ -187,6 +187,7 @@
     "rule": "\u2500",
     "copy": "\uf0c5",
     "restart": "\uf01e",
+    "loading": "\uf252",
     "alerts": { "note": "\uf05a", "tip": "\uf0eb", "important": "\uf06a", "warning": "\uf071", "caution": "\uf05e" },
     "previewTab": "\uf06e",
     "jump": "\uf06e",

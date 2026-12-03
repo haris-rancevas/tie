@@ -19,6 +19,7 @@ import (
 	"github.com/charmbracelet/x/ansi/kitty"
 	"github.com/muesli/termenv"
 
+	"tie/internal/icons"
 	"tie/internal/theme"
 )
 
@@ -525,5 +526,24 @@ func TestSendingAGIFMakesLittleGarbagePerFrame(t *testing.T) {
 	runtime.ReadMemStats(&after)
 	if perFrame := (after.TotalAlloc - before.TotalAlloc) / uint64(len(v.frames)); perFrame > garbagePerFrameBudget {
 		t.Fatalf("each frame made %d KB of garbage", perFrame>>10)
+	}
+}
+
+func showsLoading(v *Viewer) bool {
+	return strings.Contains(ansi.Strip(v.View(40, 12)), icons.UI().Loading+" Loading")
+}
+
+func TestMediaSaysItIsLoadingUntilItIsReady(t *testing.T) {
+	v, load := Open(writeGIF(t), newKitty(io.Discard, true))
+	if !showsLoading(v) {
+		t.Fatal("before the file is decoded the tab says it is loading")
+	}
+	sendRest, _ := v.Update(load())
+	if !showsLoading(v) {
+		t.Fatal("while the other frames go to the terminal it still says loading")
+	}
+	v.Update(sendRest())
+	if showsLoading(v) {
+		t.Fatal("once every frame is there it no longer says loading")
 	}
 }

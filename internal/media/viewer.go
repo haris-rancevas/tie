@@ -14,6 +14,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
+	"tie/internal/icons"
 	"tie/internal/theme"
 )
 
@@ -22,6 +23,7 @@ const (
 	tooBig       = "This file is too big to open in "
 	unsupported  = "This file's format isn't supported in "
 	notPlayable  = "Video files can't be played in "
+	loading      = "Loading"
 	appName      = "tie"
 )
 
@@ -110,6 +112,8 @@ func tooBigToOpen(path string) bool {
 }
 
 func videoNotice() string { return namedNotice(notPlayable) }
+
+func loadingNotice() string { return icons.UI().Loading + " " + loading }
 
 // namedNotice ends a notice with tie's name in bold.
 func namedNotice(text string) string {
@@ -271,7 +275,7 @@ func (v *Viewer) body(width, height int) string {
 		return lipgloss.NewStyle().Foreground(theme.Muted).Render(v.err.Error())
 	}
 	if len(v.frames) == 0 {
-		return ""
+		return muted.Render(loadingNotice())
 	}
 	return strings.Join(v.lines(width, height), "\n")
 }
@@ -320,6 +324,9 @@ func (v *Viewer) animationLines(width, height int) []string {
 
 func (v *Viewer) info(width int) string {
 	parts := append(v.facts(), fileSize(v.path)...)
+	if v.sending {
+		parts = append(parts, loadingNotice())
+	}
 	return lipgloss.PlaceHorizontal(width, lipgloss.Center, lipgloss.NewStyle().Foreground(theme.Muted).Render(strings.Join(parts, infoSeparator)))
 }
 
