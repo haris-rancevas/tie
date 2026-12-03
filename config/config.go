@@ -33,7 +33,7 @@ type Settings struct {
 	SuggestionDocs    bool   `json:"suggestionDocs"`
 	SuggestionPreview bool   `json:"suggestionPreview"`
 	// SuggestFileWords is when the file's words are offered: "always", "fallback" or "off".
-	SuggestFileWords string    `json:"suggestFileWords"`
+	SuggestFileWords string    `json:"fileWords"`
 	ArgumentHints    bool      `json:"argumentHints"`
 	StatusBar        StatusBar `json:"statusBar"`
 }

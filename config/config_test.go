@@ -149,3 +149,12 @@ func TestDefaultThemePaintsNoBackgroundBands(t *testing.T) {
 		t.Fatalf("cursor line %q panel %q", theme.CursorLine, theme.PanelBackground)
 	}
 }
+
+func TestAnOldOnOffFileWordsSettingNoLongerStopsTheStart(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"suggestFileWords": true}`), 0o644)
+	cfg, err := Load(dir)
+	if err != nil || cfg.Settings.SuggestFileWords != "fallback" {
+		t.Fatalf("err %v, words %q", err, cfg.Settings.SuggestFileWords)
+	}
+}

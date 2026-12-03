@@ -33,7 +33,7 @@
           "description": "Show the rest of the chosen suggestion dimmed after the cursor."
         },
         {
-          "key": "suggestFileWords",
+          "key": "fileWords",
           "label": "Words from the file",
           "description": "Offer words already in the file. As a fallback: only when the language server has no suggestions.",
           "choices": ["always", "fallback", "off"],
