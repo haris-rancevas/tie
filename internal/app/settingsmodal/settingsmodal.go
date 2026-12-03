@@ -20,18 +20,18 @@ const (
 	border        = 1
 	sectionsWidth = 22
 	sectionsGap   = 3
-	// sectionsTopSpace lines the section list up with the explorer's list below its header.
-	sectionsTopSpace = 2
 )
 
 type Area struct{ X, Y, W, H int }
 
 func (a Area) Contains(x, y int) bool { return x >= a.X && x < a.X+a.W && y >= a.Y && y < a.Y+a.H }
 
-// Window is the settings panel's frame on a screen of W by H cells.
+// Window is the settings panel's frame on a screen of W by H cells. HeaderHeight is the
+// explorer's, so the section list lines up with the explorer's list.
 type Window struct {
-	W, H      int
-	BackHover bool
+	W, H         int
+	HeaderHeight int
+	BackHover    bool
 }
 
 func (w Window) Frame() Area {
@@ -54,13 +54,13 @@ func (w Window) Page() Area {
 
 func (w Window) Sections() Area {
 	in := w.Inner()
-	return Area{in.X, in.Y + sectionsTopSpace, sectionsWidth, in.H - sectionsTopSpace}
+	return Area{in.X, in.Y + w.HeaderHeight, sectionsWidth, in.H - w.HeaderHeight}
 }
 
 func (w Window) Draw(screen string, panel *settings.Panel) string {
 	in, page, sections := w.Inner(), w.Page(), w.Sections()
 	left := lipgloss.NewStyle().Width(sectionsWidth).Height(in.H).Render(
-		w.header() + strings.Repeat("\n", sectionsTopSpace) + panel.SectionsView(sections.W, sections.H))
+		w.header() + strings.Repeat("\n", w.HeaderHeight) + panel.SectionsView(sections.W, sections.H))
 	divider := strings.TrimSuffix(strings.Repeat(" "+lipgloss.NewStyle().Foreground(theme.Border).Render(icons.UI().Resize)+" \n", in.H), "\n")
 	right := lipgloss.NewStyle().Width(page.W).Height(page.H).Render(panel.View(page.W, page.H, true))
 	body := lipgloss.JoinHorizontal(lipgloss.Top, left, divider, right)

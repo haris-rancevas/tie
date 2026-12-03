@@ -8,7 +8,7 @@ import (
 )
 
 func (m *Model) settingsWindow() settingsmodal.Window {
-	return settingsmodal.Window{W: m.w, H: m.h, BackHover: m.settingsBackHover}
+	return settingsmodal.Window{W: m.w, H: m.h, HeaderHeight: sidebarHeaderHeight, BackHover: m.settingsBackHover}
 }
 
 func (m *Model) withSettings(screen string) string {
