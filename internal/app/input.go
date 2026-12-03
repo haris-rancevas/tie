@@ -409,8 +409,8 @@ func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.C
 		m.gapHover = true
 		m.startSidebarDrag(msg)
 	case regionEditor:
-		if v := m.viewer(m.activeEditor()); v != nil {
-			return v.Mouse(m.local(msg))
+		if m.viewer(m.activeEditor()) != nil {
+			return nil
 		}
 		if p := m.preview(m.activeEditor()); p != nil {
 			return m.previewMouse(p, msg)

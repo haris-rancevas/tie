@@ -12,7 +12,7 @@ const playPauseKey = " "
 func (m *Model) openMedia(path string, preview bool) tea.Cmd {
 	e := editor.New(path, "", m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
 	e.Buf.ReadOnly = true
-	viewer, cmd := media.Open(path, media.DefaultRenderer(), m.w-m.editorX(), m.bodyHeight())
+	viewer, cmd := media.Open(path, media.DefaultRenderer())
 	m.viewers[e] = viewer
 	m.addTab(e, preview)
 	m.resize()

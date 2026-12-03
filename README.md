@@ -65,7 +65,7 @@
 </td>
 <td width="50%" valign="top">
 <h3>Previews</h3>
-<p>Markdown and JSON open rendered; images, GIFs and SVG show inline, and video plays with <a href="https://ffmpeg.org">FFmpeg</a>.</p>
+<p>Markdown and JSON open rendered; images, GIFs and SVG show inline.</p>
 <img src="docs/media/markdown.gif" alt="Opening README.md rendered with its image, switching between code and preview from the tab bar, then opening logo.png">
 </td>
 </tr>
@@ -116,8 +116,6 @@ Autocomplete, errors and go to definition come from language servers. **tie** st
 - <img src="https://img.shields.io/badge/-555?logo=zig&logoColor=white" alt="Zig" align="absmiddle"> [zls](https://github.com/zigtools/zls)
 
 If one is missing, **tie** prompts you to install it.
-
-Videos play when [FFmpeg](https://ffmpeg.org) is installed.
 
 ## Getting started
 

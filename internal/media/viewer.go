@@ -32,21 +32,6 @@ type (
 		anim   *animation
 		err    error
 	}
-	videoMsg struct {
-		viewer *Viewer
-		stream *video
-		frame  image.Image
-		at     time.Duration
-		err    error
-	}
-	videoTickMsg struct {
-		viewer     *Viewer
-		generation int
-	}
-	durationMsg struct {
-		viewer   *Viewer
-		duration time.Duration
-	}
 )
 
 type rendered struct {
@@ -63,31 +48,19 @@ type Viewer struct {
 	err        error
 	renderer   Renderer
 	id         uint32
-	video      *video
 	cache      rendered
 	anim       *animation
 	drawn      map[int][]string
 	hidden     bool
 	generation int
-	cols, rows int
-	elapsed    time.Duration
-	duration   time.Duration
-	ended      bool
-	controls   controlsLayout
-	scrubbing  bool
-	scrub      float64
 }
 
 type releaser interface{ release(image.Image) }
 
 type idForgetter interface{ forgetID(uint32) }
 
-func Open(path string, renderer Renderer, cols, rows int) (*Viewer, tea.Cmd) {
+func Open(path string, renderer Renderer) (*Viewer, tea.Cmd) {
 	v := &Viewer{path: path, renderer: renderer, id: ImageID(viewerKey + path), playing: true, cache: rendered{frame: -1}}
-	if KindOf(path) == Video {
-		v.cols, v.rows = cols, rows-infoRows
-		return v, v.startVideo()
-	}
 	return v, v.load()
 }
 
@@ -111,40 +84,7 @@ func (v *Viewer) loaded(msg loadedMsg) tea.Cmd {
 	return v.schedule()
 }
 
-func (v *Viewer) startVideo() tea.Cmd {
-	v.video, v.err = startVideo(v.path, v.cols, v.rows, 0)
-	if v.err != nil {
-		return nil
-	}
-	path := v.path
-	probe := func() tea.Msg { return durationMsg{v, videoDuration(path)} }
-	return tea.Batch(probe, v.nextVideoFrame())
-}
-
-func (v *Viewer) nextVideoFrame() tea.Cmd {
-	stream := v.video
-	return func() tea.Msg {
-		frame, at, err := stream.next()
-		return videoMsg{v, stream, frame, at, err}
-	}
-}
-
-func (v *Viewer) Seek(to time.Duration) tea.Cmd {
-	if v.video == nil {
-		return nil
-	}
-	v.video.stop()
-	v.video, v.err = startVideo(v.path, v.cols, v.rows, to)
-	if v.err != nil {
-		v.video = nil
-		return nil
-	}
-	v.elapsed, v.ended = to, false
-	v.generation++
-	return v.nextVideoFrame()
-}
-
-func (v *Viewer) animated() bool { return len(v.frames) > 1 || v.video != nil }
+func (v *Viewer) animated() bool { return len(v.frames) > 1 }
 
 func (v *Viewer) schedule() tea.Cmd {
 	if !v.playing || v.hidden || len(v.frames) < 2 {
@@ -161,11 +101,8 @@ func (v *Viewer) SetVisible(visible bool) tea.Cmd {
 	}
 	v.hidden = !visible
 	v.generation++
-	switch {
-	case !visible || !v.playing:
+	if !visible || !v.playing {
 		return nil
-	case v.video != nil:
-		return v.nextVideoFrame()
 	}
 	return v.schedule()
 }
@@ -174,15 +111,6 @@ func (v *Viewer) Update(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case tickMsg:
 		return v.advance(msg), msg.viewer == v
-	case videoMsg:
-		return v.showVideoFrame(msg), msg.viewer == v
-	case videoTickMsg:
-		return v.videoTick(msg), msg.viewer == v
-	case durationMsg:
-		if msg.viewer == v {
-			v.duration = msg.duration
-		}
-		return nil, msg.viewer == v
 	case loadedMsg:
 		return v.loaded(msg), msg.viewer == v
 	}
@@ -197,50 +125,16 @@ func (v *Viewer) advance(tick tickMsg) tea.Cmd {
 	return v.schedule()
 }
 
-func (v *Viewer) showVideoFrame(msg videoMsg) tea.Cmd {
-	if msg.viewer != v || msg.stream != v.video {
-		return nil
-	}
-	if msg.err != nil {
-		v.playing, v.ended = false, true
-		return nil
-	}
-	v.frames, v.elapsed = []Frame{{Image: msg.frame}}, msg.at
-	v.cache.frame = -1
-	if !v.playing || v.hidden {
-		return nil
-	}
-	generation := v.generation
-	return tea.Tick(videoFrameDelay, func(time.Time) tea.Msg { return videoTickMsg{v, generation} })
-}
-
-func (v *Viewer) videoTick(tick videoTickMsg) tea.Cmd {
-	if tick.viewer != v || tick.generation != v.generation || !v.playing || v.hidden {
-		return nil
-	}
-	return v.nextVideoFrame()
-}
-
 func (v *Viewer) TogglePlay() tea.Cmd {
 	if !v.animated() {
 		return nil
 	}
-	if v.ended {
-		v.playing = true
-		return v.Seek(0)
-	}
 	v.playing = !v.playing
 	v.generation++
-	if v.video != nil && v.playing {
-		return v.nextVideoFrame()
-	}
 	return v.schedule()
 }
 
 func (v *Viewer) Close() {
-	if v.video != nil {
-		v.video.stop()
-	}
 	if store, ok := v.renderer.(idForgetter); ok {
 		store.forgetID(v.id)
 	}
@@ -249,11 +143,7 @@ func (v *Viewer) Close() {
 
 func (v *Viewer) View(width, height int) string {
 	body := v.body(width, max(1, height-infoRows))
-	footer := v.info(width)
-	if v.video != nil {
-		footer = v.controlsView(width, height-1)
-	}
-	return lipgloss.Place(width, height-infoRows, lipgloss.Center, lipgloss.Center, body) + "\n\n" + footer
+	return lipgloss.Place(width, height-infoRows, lipgloss.Center, lipgloss.Center, body) + "\n\n" + v.info(width)
 }
 
 func (v *Viewer) body(width, height int) string {
@@ -306,7 +196,7 @@ func (v *Viewer) info(width int) string {
 
 func (v *Viewer) facts() []string {
 	facts := []string{strings.ToUpper(strings.TrimPrefix(filepath.Ext(v.path), "."))}
-	if size := v.size(); !size.Empty() && v.video == nil {
+	if size := v.size(); !size.Empty() {
 		facts = append(facts, fmt.Sprintf("%d × %d", size.Dx(), size.Dy()))
 	}
 	if len(v.frames) > 1 {
@@ -346,7 +236,7 @@ func humanSize(bytes int64) string {
 }
 
 func RenderFile(path string, maxCols, maxRows int) ([]string, bool) {
-	if KindOf(path) == NotMedia || KindOf(path) == Video {
+	if KindOf(path) == NotMedia {
 		return nil, false
 	}
 	img, err := LoadFirst(path)

@@ -7,7 +7,6 @@ import (
 	"image/gif"
 	"image/png"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -30,7 +29,7 @@ func writePNG(t *testing.T, w, h int) string {
 }
 
 func TestKindsComeFromTheExtension(t *testing.T) {
-	cases := map[string]Kind{"a.PNG": Still, "b.gif": Animation, "c.svg": Vector, "d.mp4": Video, "e.go": NotMedia}
+	cases := map[string]Kind{"a.PNG": Still, "b.gif": Animation, "c.svg": Vector, "d.mp4": NotMedia, "e.go": NotMedia}
 	for path, want := range cases {
 		if KindOf(path) != want {
 			t.Errorf("%s: %v, want %v", path, KindOf(path), want)
@@ -127,7 +126,7 @@ func writeGIF(t *testing.T) string {
 }
 
 func TestAnimationsAdvanceOnTheirTimerUntilPaused(t *testing.T) {
-	v, load := Open(writeGIF(t), blocks{}, 20, 10)
+	v, load := Open(writeGIF(t), blocks{})
 	cmd, _ := v.Update(load())
 	if cmd == nil {
 		t.Fatal("an animation schedules its next frame")
@@ -135,7 +134,7 @@ func TestAnimationsAdvanceOnTheirTimerUntilPaused(t *testing.T) {
 	if next, handled := v.Update(cmd()); !handled || next == nil || v.current != 1 {
 		t.Fatalf("a tick shows the next frame, current %d", v.current)
 	}
-	other, _ := Open(writeGIF(t), blocks{}, 20, 10)
+	other, _ := Open(writeGIF(t), blocks{})
 	if _, handled := v.Update(tickMsg{other, other.generation}); handled {
 		t.Fatal("ticks for another viewer are ignored")
 	}
@@ -155,7 +154,7 @@ func TestSVGsAreRasterized(t *testing.T) {
 }
 
 func TestViewerShowsTheImageAndItsFacts(t *testing.T) {
-	v, load := Open(writePNG(t, 64, 32), blocks{}, 40, 20)
+	v, load := Open(writePNG(t, 64, 32), blocks{})
 	if len(v.frames) != 0 || load == nil {
 		t.Fatal("images load in the background")
 	}
@@ -173,33 +172,7 @@ func TestRenderFileGivesLinesForImagesOnly(t *testing.T) {
 		t.Fatal("images render")
 	}
 	if _, ok := RenderFile("clip.mp4", 20, 10); ok {
-		t.Fatal("videos are not rendered inline")
-	}
-}
-
-func TestVideosStreamFramesThroughFFmpeg(t *testing.T) {
-	if _, err := exec.LookPath(ffmpegCommand); err != nil {
-		t.Skip("ffmpeg not installed")
-	}
-	path := filepath.Join(t.TempDir(), "clip.mp4")
-	if err := exec.Command(ffmpegCommand, "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=64x48:rate=10:duration=1", "-pix_fmt", "yuv420p", path).Run(); err != nil {
-		t.Skipf("could not make a test clip: %v", err)
-	}
-	v, cmd := Open(path, blocks{}, 20, 12)
-	defer v.Close()
-	if cmd == nil {
-		t.Fatal("a video should start streaming")
-	}
-	run(v, cmd)
-	if len(v.frames) != 1 {
-		t.Fatal("a streamed frame should show")
-	}
-	if !strings.Contains(v.View(20, 12), upperHalfBlock) {
-		t.Fatal("the frame should render")
-	}
-	v.TogglePlay()
-	if v.playing {
-		t.Fatal("toggling pauses")
+		t.Fatal("videos are not media")
 	}
 }
 
@@ -236,9 +209,6 @@ func TestQualitySetsHowLargeMediaIsKept(t *testing.T) {
 		}
 		if first, _ := LoadFirst(path); first.Bounds().Dx() != side {
 			t.Fatalf("quality %d: first frame is %d wide", side, first.Bounds().Dx())
-		}
-		if w, h := videoSize(500, 200); max(w, h) > side {
-			t.Fatalf("quality %d: video decoded at %dx%d", side, w, h)
 		}
 	}
 }
@@ -314,7 +284,7 @@ func TestAnimationFramesBuiltOnDemandMatchTheFullDecode(t *testing.T) {
 
 func TestPlayingAGIFKeepsFilesNotPixelsAndCloseDeletesThem(t *testing.T) {
 	k := newKitty()
-	v, load := Open(writeGIF(t), k, 20, 10)
+	v, load := Open(writeGIF(t), k)
 	v.Update(load())
 	for range 4 {
 		v.View(20, 10)
@@ -333,7 +303,7 @@ func TestPlayingAGIFKeepsFilesNotPixelsAndCloseDeletesThem(t *testing.T) {
 }
 
 func TestAClosedViewerStopsTicking(t *testing.T) {
-	v, load := Open(writeGIF(t), newKitty(), 20, 10)
+	v, load := Open(writeGIF(t), newKitty())
 	v.Update(load())
 	v.Close()
 	if cmd, _ := v.Update(tickMsg{v, v.generation}); cmd != nil {
@@ -342,7 +312,7 @@ func TestAClosedViewerStopsTicking(t *testing.T) {
 }
 
 func TestHiddenViewersPauseAndResumeWithoutDoubleSpeed(t *testing.T) {
-	v, load := Open(writeGIF(t), newKitty(), 20, 10)
+	v, load := Open(writeGIF(t), newKitty())
 	v.Update(load())
 	inFlight := tickMsg{v, v.generation}
 	v.SetVisible(false)
