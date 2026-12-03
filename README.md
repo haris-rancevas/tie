@@ -82,7 +82,7 @@
 mkdir -p ~/.local/bin && curl -fsSL "https://github.com/haris-rancevas/tie/releases/latest/download/tie_Darwin_$(uname -m).tar.gz" | tar -xz -C ~/.local/bin tie
 ```
 
-This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. File icons work out of the box in Ghostty and cmux; iTerm2 needs a [font](#file-icons) first.
+This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. File icons work out of the box in Ghostty and cmux; iTerm2 needs a [font](#icons) first.
 
 ### From source
 
@@ -93,6 +93,15 @@ tmp=$(mktemp -d) && git clone --depth 1 https://github.com/haris-rancevas/tie.gi
 ```
 
 This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bin`, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
+
+### Icons
+
+File icons come from [Nerd Fonts](https://www.nerdfonts.com/). Terminals that cannot draw them get plain symbols instead. Restart **tie** after changing a font.
+
+| Terminal | What to do |
+| --- | --- |
+| Ghostty, cmux | Nothing, they ship the icons. |
+| iTerm2 | Run `brew install --cask font-symbols-only-nerd-font`, then in **Settings → Profiles → Text** tick **Use a different font for non-ASCII text** and pick **Symbols Nerd Font Mono**. Your text font stays as it is. |
 
 ### Optional extras
 
@@ -109,15 +118,6 @@ Autocomplete, errors and go to definition come from language servers. **tie** st
 If one is missing, **tie** prompts you to install it.
 
 Videos play when [FFmpeg](https://ffmpeg.org) is installed.
-
-#### File icons
-
-File icons come from [Nerd Fonts](https://www.nerdfonts.com/). Terminals that cannot draw them get plain symbols instead. Restart **tie** after changing a font.
-
-| Terminal | What to do |
-| --- | --- |
-| Ghostty, cmux | Nothing, they ship the icons. |
-| iTerm2 | Run `brew install --cask font-symbols-only-nerd-font`, then in **Settings → Profiles → Text** tick **Use a different font for non-ASCII text** and pick **Symbols Nerd Font Mono**. Your text font stays as it is. |
 
 ## Getting started
 
