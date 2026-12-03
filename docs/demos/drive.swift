@@ -99,10 +99,19 @@ struct Demo {
     }
 
     // Ghostty can draw its grid a few points off the window frame, so find it from the cells Ghostty reports.
+    // Every demo window opens at the same place, so its grid lands within a point of the last one even though the
+    // window frame measures a few points apart; one calibration serves every demo on this screen layout.
     mutating func calibrate() {
+        let cache = "/tmp/tie-demo-grid", key = NSStringFromRect(NSScreen.screens.first?.frame ?? .zero)
+        let saved = (try? String(contentsOfFile: cache, encoding: .utf8))?.components(separatedBy: "\n") ?? []
+        if saved.count == 2, saved[0] == key {
+            grid = NSRectFromString(saved[1])
+            return
+        }
         var calibrated = false
         for _ in 0..<3 where !calibrated { calibrated = tryCalibrate() }
         if !calibrated { fail("calibration got no mouse reports") }
+        try? (key + "\n" + NSStringFromRect(grid)).write(toFile: cache, atomically: true, encoding: .utf8)
     }
 
     mutating func tryCalibrate() -> Bool {
