@@ -12,6 +12,8 @@
   <a href="https://github.com/haris-rancevas/tie/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/haris-rancevas/tie/test.yml?branch=main&label=tests" alt="Tests"></a>
   <img src="https://img.shields.io/github/go-mod/go-version/haris-rancevas/tie?logo=go&logoColor=white" alt="Go version">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/platform-macOS-black?logo=apple&logoColor=white" alt="Platform: macOS">
+  <a href="#install"><img src="https://img.shields.io/badge/works%20best%20in-Ghostty%20%C2%B7%20cmux-3551F3" alt="Works best in Ghostty and cmux"></a>
 </p>
 
 <p align="center"><img src="docs/media/hero.gif" width="75%" alt="Typing &quot;tie .&quot; in a terminal, opening foo.go from the explorer, then switching the syntax theme from the palette"></p>
