@@ -37,7 +37,10 @@ func run() error {
 	}
 	defer m.Close()
 	m.SetVersion(version)
-	_, err = tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseAllMotion(), tea.WithReportFocus()).Run()
+	throttle := app.NewPointerThrottle()
+	program := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseAllMotion(), tea.WithReportFocus(), tea.WithFilter(throttle.Filter))
+	throttle.Attach(program.Send)
+	_, err = program.Run()
 	fmt.Print(ansi.SetPointerShape(""))
 	return err
 }
