@@ -2,6 +2,8 @@ package editor
 
 import (
 	"math"
+	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/alecthomas/chroma/v2"
@@ -31,6 +33,13 @@ type highlighter struct {
 type highlightedMsg struct {
 	h      *highlighter
 	colors coloring
+}
+
+// IsTextFormat says whether tie opens path as text: it can colour the format, or the
+// config's plain text list names the file or its extension.
+func IsTextFormat(path string, plainText []string) bool {
+	name := filepath.Base(path)
+	return lexers.Match(name) != nil || slices.Contains(plainText, name) || slices.Contains(plainText, filepath.Ext(name))
 }
 
 func newHighlighter(path, styleName string) *highlighter {

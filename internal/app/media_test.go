@@ -138,3 +138,29 @@ func TestOpeningABinaryFileShowsThatItsFormatIsNotSupported(t *testing.T) {
 		t.Fatalf("a binary file should open a tab saying its format isn't supported:\n%s", screenText(m))
 	}
 }
+
+func opensAsText(t *testing.T, m *Model, dir, name string) bool {
+	t.Helper()
+	path := filepath.Join(dir, name)
+	os.WriteFile(path, []byte("plain words\n"), 0o644)
+	deliver(m, m.Open(path))
+	if e := m.activeEditor(); e == nil || e.Path != path {
+		t.Fatalf("%s did not open a tab", name)
+	}
+	return !strings.Contains(screenText(m), "This file's format isn't supported in tie.")
+}
+
+func TestOnlyDeclaredFormatsOpenAsText(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 30})
+	for _, name := range []string{"notes.md", "data.json", "Makefile", "LICENSE", ".gitignore", "go.sum"} {
+		if !opensAsText(t, m, dir, name) {
+			t.Errorf("%s is a declared format and should open as text", name)
+		}
+	}
+	for _, name := range []string{".DS_Store", "data.xyz", "app.test"} {
+		if opensAsText(t, m, dir, name) {
+			t.Errorf("%s is not a declared format and should say so", name)
+		}
+	}
+}

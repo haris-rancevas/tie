@@ -189,6 +189,10 @@ func (m *Model) load(path string, preview bool) (tea.Cmd, error) {
 	if media.IsMedia(path) {
 		return m.openMedia(path, preview), nil
 	}
+	if !editor.IsTextFormat(path, m.cfg.Languages.PlainText) {
+		m.openViewer(path, media.Unsupported(path), preview)
+		return nil, nil
+	}
 	data, err := m.readOpenable(path)
 	if err != nil {
 		return nil, err

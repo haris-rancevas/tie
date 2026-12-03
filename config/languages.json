@@ -54,6 +54,7 @@
     ".lua": "--", ".sql": "--", ".hs": "--", ".elm": "--",
     ".vim": "\"", ".lisp": ";", ".clj": ";", ".el": ";"
   },
+  "plainText": ["LICENSE", "LICENCE", "NOTICE", "AUTHORS", "CONTRIBUTORS", "CHANGELOG", "README", "CODEOWNERS", "VERSION", "TODO", ".gitignore", ".gitattributes", ".gitmodules", ".dockerignore", ".npmignore", ".prettierignore", ".eslintignore", ".npmrc", ".nvmrc", ".node-version", ".python-version", ".tool-versions", ".editorconfig", "go.sum", "go.work.sum", ".log", ".conf", ".cfg", ".lock", ".env.example"],
   "extensions": {
     ".go": { "server": "go", "languageId": "go" },
     ".rs": { "server": "rust", "languageId": "rust" },

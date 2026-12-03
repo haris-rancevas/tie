@@ -142,7 +142,7 @@ Settings live in `~/.config/tie/`. The settings modal writes them for you; see [
 
 ## Media files
 
-Images, GIFs and SVG open in their own tab in Ghostty and cmux. In other terminals the tab shows the file's type and size instead. Images inside rendered Markdown also show in iTerm2. Videos aren't played in any terminal. Media files over 1 MB don't open, to keep tie quick.
+Images, GIFs and SVG open in their own tab in Ghostty and cmux. In other terminals the tab shows the file's type and size instead. Images inside rendered Markdown also show in iTerm2. Videos aren't played in any terminal. Media files over 1 MB don't open, to keep tie quick. Other files open as text when tie knows their format; anything else says its format isn't supported.
 
 | | Images and SVG | GIFs | Images in Markdown |
 | --- | --- | --- | --- |
