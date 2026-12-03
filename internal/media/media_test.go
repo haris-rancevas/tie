@@ -413,3 +413,18 @@ func TestVideosShowANoticeInEveryTerminal(t *testing.T) {
 		}
 	}
 }
+
+func TestMediaFilesOverAMegabyteAreTooBigToOpen(t *testing.T) {
+	big, small := filepath.Join(t.TempDir(), "big.png"), writePNG(t, 4, 4)
+	if err := os.WriteFile(big, make([]byte, maxMediaBytes+1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ghostty := newKitty(io.Discard, true)
+	v, load := Open(big, ghostty)
+	if view := ansi.Strip(v.View(60, 20)); load != nil || !strings.Contains(view, "This file is too big to open in tie.") {
+		t.Fatalf("a file over 1 MB should not load and should say why:\n%s", view)
+	}
+	if _, load := Open(small, ghostty); load == nil {
+		t.Fatal("a small image should still load")
+	}
+}
