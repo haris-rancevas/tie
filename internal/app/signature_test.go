@@ -73,3 +73,28 @@ func TestGoplsShowsTheSignatureOnceTheCallOpens(t *testing.T) {
 		t.Fatalf("no signature:\n%s", ansi.Strip(m.View()))
 	}
 }
+
+func TestAcceptingAFunctionShowsItsSignature(t *testing.T) {
+	if _, err := exec.LookPath("gopls"); err != nil || testing.Short() {
+		t.Skip("gopls not installed")
+	}
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module x\n\ngo 1.21\n"), 0o644)
+	path := filepath.Join(dir, "main.go")
+	os.WriteFile(path, []byte("package main\n\nimport \"fmt\"\n\nfunc main() {\n\t\n}\n"), 0o644)
+	m := New(dir, &fakeClip{}, config.Default())
+	defer m.Close()
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	drive(t, m, m.Open(path), func(msg tea.Msg) bool { _, ok := msg.(langserver.DiagnosticsMsg); return ok })
+	m.activeEditor().GoTo(buffer.Pos{Row: 5, Col: 1})
+	for _, r := range "fmt.Printl" {
+		m.Update(key(tea.KeyRunes, r))
+	}
+	_, cmd := m.Update(key(tea.KeyRunes, 'n'))
+	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(langserver.CompletionMsg); return ok && m.completion != nil })
+	_, cmd = m.Update(key(tea.KeyTab))
+	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(langserver.SignatureMsg); return ok })
+	if lineWith(m.View(), "Println(a ...any)") < 0 {
+		t.Fatalf("no signature after accepting Println:\n%s", ansi.Strip(m.View()))
+	}
+}

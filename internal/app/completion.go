@@ -61,18 +61,29 @@ func (m *Model) acceptCompletion() tea.Cmd {
 		}
 	}
 	m.insertCompletion(e, m.completionStart, item)
-	return nil
+	return m.hintAfterAccept(e, item)
 }
 
-func (m *Model) finishAccept(resolved *langserver.Resolved) {
+// hintAfterAccept shows a function's signature once it is accepted with its
+// parentheses, as the cursor then sits on its first argument.
+func (m *Model) hintAfterAccept(e *editor.Model, item lsp.CompletionItem) tea.Cmd {
+	if !m.cfg.Settings.ArgumentHints || !item.Snippet || !strings.Contains(item.Insert, "(") {
+		return nil
+	}
+	return m.lsp.SignatureHelp(e)
+}
+
+func (m *Model) finishAccept(resolved *langserver.Resolved) tea.Cmd {
 	accepted, e := m.pendingAccept, m.activeEditor()
 	if accepted.label != resolved.Item.Label {
-		return
+		return nil
 	}
 	m.pendingAccept = pendingAccept{}
 	if e != nil && e.Path == resolved.Path && accepted.path == e.Path && accepted.version == e.Buf.Version {
 		m.insertCompletion(e, accepted.start, resolved.Item)
+		return m.hintAfterAccept(e, resolved.Item)
 	}
+	return nil
 }
 
 func (m *Model) insertCompletion(e *editor.Model, start buffer.Pos, item lsp.CompletionItem) {
@@ -303,11 +314,11 @@ func (m *Model) describeChosen() tea.Cmd {
 	return m.lsp.Resolve(m.activeEditor(), m.completion.Chosen())
 }
 
-func (m *Model) gotResolved(resolved *langserver.Resolved) {
+func (m *Model) gotResolved(resolved *langserver.Resolved) tea.Cmd {
 	if m.completion != nil && m.activeEditor() != nil && m.activeEditor().Path == resolved.Path {
 		m.completion.Describe(resolved.Item)
 	}
-	m.finishAccept(resolved)
+	return m.finishAccept(resolved)
 }
 
 // placeCompletion lines the list's labels up with the word being typed and

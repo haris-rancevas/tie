@@ -30,7 +30,9 @@ func (m *Model) applyLSPEffect(effect langserver.Effect) tea.Cmd {
 		m.showSymbols(effect.Symbols)
 	}
 	if effect.Resolved != nil {
-		m.gotResolved(effect.Resolved)
+		if cmd := m.gotResolved(effect.Resolved); cmd != nil {
+			return cmd
+		}
 	}
 	if effect.Signature != nil {
 		m.showSignature(effect.Signature)
