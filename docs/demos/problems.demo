@@ -10,10 +10,20 @@ click 100 15
 sleep 0.5
 key enter
 type undefinedThing()
+key escape
+sleep 2
+click 9 6
+sleep 0.7
+click 12 7
+sleep 1.5
+click 100 7
+sleep 0.5
 key enter
-type unused := 1
+key tab
+type items = items
+key escape
 sleep 3
-move 60 16
+move 56 8
 sleep 3
 stop
 key ctrl+q

@@ -42,7 +42,7 @@
 <td width="50%" valign="top">
 <h3>Problems</h3>
 <p>Errors and warnings in the gutter, at the end of the line, and as counts on tabs, the explorer and the footer.</p>
-<img src="docs/media/problems.gif" alt="Typing two broken lines; errors appear in the gutter, on the tab, in the explorer and in the footer, and hovering one shows its message">
+<img src="docs/media/problems.gif" alt="Calling an undefined function in main.go gives an error and a self-assignment in bar.go gives a warning; both show in the gutter, on the tabs and in the explorer, and hovering the warning shows its message">
 </td>
 </tr>
 <tr>
