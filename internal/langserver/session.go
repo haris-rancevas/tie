@@ -44,7 +44,7 @@ type Session struct {
 	diags     map[string][]lsp.Diagnostic
 	spinner   spinner.Model
 	hover     hover
-	md        *glamour.TermRenderer
+	md        map[int]*glamour.TermRenderer
 	described struct{ key, text string }
 }
 
@@ -82,6 +82,7 @@ func New(root string) *Session {
 	return &Session{
 		root:    root,
 		servers: map[string]server{},
+		md:      map[int]*glamour.TermRenderer{},
 		synced:  map[*editor.Model]int{},
 		diags:   map[string][]lsp.Diagnostic{},
 		spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot)),

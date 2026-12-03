@@ -388,21 +388,28 @@ func TestResolvedCompletionArrivesAsAnEffect(t *testing.T) {
 
 func TestDescribeShowsSignatureThenDocumentation(t *testing.T) {
 	s := New(".")
-	got := ansi.Strip(s.Describe(lsp.CompletionItem{Label: "filter", Detail: "filter(predicate): T[]", Documentation: "Returns the **matching** elements."}, true))
+	got := ansi.Strip(s.Describe(lsp.CompletionItem{Label: "filter", Detail: "filter(predicate): T[]", Documentation: "Returns the **matching** elements."}, 80))
 	signature, doc := strings.Index(got, "filter(predicate): T[]"), strings.Index(got, "Returns the matching elements.")
 	if signature < 0 || doc < 0 || doc < signature {
 		t.Fatalf("description %q", got)
 	}
-	if s.Describe(lsp.CompletionItem{Label: "x"}, true) != "" {
+	if s.Describe(lsp.CompletionItem{Label: "x"}, 80) != "" {
 		t.Fatal("nothing to say, no description")
 	}
 }
 
-func TestShortDescriptionIsTheSignatureAndTheDocsOpening(t *testing.T) {
+func TestDescribeWrapsToTheWidthItIsGiven(t *testing.T) {
 	s := New(".")
-	doc := "Returns the elements that meet the condition specified in a callback function, keeping their order.\n\n*@param* predicate"
-	got := strings.Split(ansi.Strip(s.Describe(lsp.CompletionItem{Detail: "filter(predicate): T[]", Documentation: doc}, false)), "\n")
-	if len(got) < 2 || len(got) > 3 || got[0] != "filter(predicate): T[]" || !strings.HasPrefix(got[1], "Returns the elements") || strings.Contains(strings.Join(got, " "), "@param") {
-		t.Fatalf("short description %q", got)
+	doc := strings.Repeat("Returns the elements that match the condition. ", 4)
+	for _, width := range []int{40, 80} {
+		lines := strings.Split(ansi.Strip(s.Describe(lsp.CompletionItem{Documentation: doc}, width)), "\n")
+		for _, line := range lines {
+			if ansi.StringWidth(line) > width-popupFrameInset {
+				t.Fatalf("width %d: line %q too wide", width, line)
+			}
+		}
+		if width == 40 && len(lines) < 4 {
+			t.Fatalf("narrow docs wrap onto more lines: %q", lines)
+		}
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 
 	"tie/internal/buffer"
 	"tie/internal/completion"
@@ -32,7 +33,7 @@ func (m *Model) completionKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		m.completion = nil
 		return nil, true
 	case completion.ToggleDetails:
-		m.completionDocs = !m.completionDocs
+		m.completionDocsHidden = !m.completionDocsHidden
 		return m.describeChosen(), true
 	}
 	return nil, false
@@ -277,8 +278,15 @@ func (m *Model) gotResolved(resolved *langserver.Resolved) {
 	m.finishAccept(resolved)
 }
 
+// placeCompletion lines the list's labels up with the word being typed and
+// puts the chosen item's docs beside it.
 func (m *Model) placeCompletion(screen string) string {
 	x, y := m.activeEditor().CursorScreen()
-	view := m.completion.View(m.lsp.Describe(m.completion.Chosen(), m.completionDocs))
-	return ui.PlaceNear(screen, view, m.editorX()+x, editorTop+y, m.w, menuBarHeight, m.h-1-footerGap)
+	listX := m.editorX() + x - ansi.StringWidth(m.typedPrefix()) - completion.LabelInset
+	list, docs, chosen := m.completion.View(), "", m.completion.Chosen()
+	if !m.completionDocsHidden && !completion.RowSaysItAll(chosen) {
+		room := ui.SideRoom(list, listX, m.w)
+		docs = completion.Docs(m.lsp.Describe(chosen, room), room)
+	}
+	return ui.PlaceWithSide(screen, list, docs, listX, editorTop+y, m.w, menuBarHeight, m.h-1-footerGap)
 }

@@ -156,7 +156,7 @@ func TestHighlightedSuggestionIsDescribedBesideTheList(t *testing.T) {
 	m.Update(key(tea.KeyDown))
 	described := lsp.CompletionItem{Label: "football", Kind: "field", Insert: "football", Detail: "football: game"}
 	m.applyLSPEffect(langserver.Effect{Resolved: &langserver.Resolved{Path: e.Path, Item: described}})
-	if view := ansi.Strip(m.View()); strings.Count(view, "football: game") != 2 || strings.Count(view, "foobar(): string") != 1 {
+	if view := ansi.Strip(m.View()); strings.Count(view, "football: game") != 1 || strings.Count(view, "foobar(): string") != 1 {
 		t.Fatalf("details follow the highlight and fill in when they arrive:\n%s", view)
 	}
 }
@@ -173,18 +173,41 @@ func TestAReplyForAnotherSuggestionIsNotInserted(t *testing.T) {
 	}
 }
 
-func TestShortDetailsByDefaultAndCtrlSpaceShowsAllTheDocs(t *testing.T) {
+func TestTheDocsShowInFullBesideTheListAndCtrlSpaceHidesThem(t *testing.T) {
 	m := openA(t)
 	e := m.activeEditor()
 	e.GoTo(buffer.Pos{Col: len("hello foo")})
 	items := []lsp.CompletionItem{{Label: "foobar", Kind: "method", Insert: "foobar", Detail: "foobar(): string", Documentation: "Makes a foobar.\n\nMore detail here."}}
 	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: items}})
-	if view := ansi.Strip(m.View()); !strings.Contains(view, "foobar(): string") || !strings.Contains(view, "Makes a foobar.") || strings.Contains(view, "More detail") {
-		t.Fatalf("signature and the docs' opening at first:\n%s", view)
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "Makes a foobar.") || !strings.Contains(view, "More detail here.") {
+		t.Fatalf("all the docs at once:\n%s", view)
 	}
 	m.Update(key(tea.KeyCtrlAt))
-	if view := ansi.Strip(m.View()); !strings.Contains(view, "More detail here.") || m.completion == nil {
-		t.Fatalf("ctrl+space shows the docs and keeps the list open:\n%s", view)
+	if view := ansi.Strip(m.View()); strings.Contains(view, "Makes a foobar.") || m.completion == nil {
+		t.Fatalf("ctrl+space hides the docs and keeps the list open:\n%s", view)
+	}
+}
+
+func TestTheListLinesUpWithTheWordBeingTyped(t *testing.T) {
+	m := afterFoo(t)
+	var word, label int
+	for _, line := range strings.Split(ansi.Strip(m.View()), "\n") {
+		if i := strings.Index(line, "hello foo"); i >= 0 {
+			word = ansi.StringWidth(line[:i]) + len("hello ")
+		}
+		if i := strings.Index(line, "foobar"); i >= 0 && label == 0 {
+			label = ansi.StringWidth(line[:i])
+		}
+	}
+	if word == 0 || label != word {
+		t.Fatalf("labels start at column %d, the word at %d:\n%s", label, word, ansi.Strip(m.View()))
+	}
+}
+
+func TestDocsThatOnlyRepeatTheRowStayHidden(t *testing.T) {
+	m := afterFoo(t)
+	if view := ansi.Strip(m.View()); strings.Count(view, "╭") != 1 {
+		t.Fatalf("one box, the list:\n%s", view)
 	}
 }
 

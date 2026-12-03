@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
 	"tie/internal/icons"
@@ -68,7 +69,7 @@ func TestListShowsAFewRowsAndKeepsTheChoiceVisible(t *testing.T) {
 	for range maxRows + 2 {
 		m.Key(tea.KeyMsg{Type: tea.KeyDown})
 	}
-	view := ansi.Strip(m.View(""))
+	view := ansi.Strip(m.View())
 	if rows := strings.Count(view, "item"); rows != maxRows {
 		t.Fatalf("%d rows shown:\n%s", rows, view)
 	}
@@ -85,25 +86,19 @@ func TestDescribedItemReplacesItsUnresolvedSelf(t *testing.T) {
 	}
 }
 
-func TestDetailsSitBesideTheListOnlyWhenThereAreAny(t *testing.T) {
-	m := New(items("filter"), "")
-	if view := ansi.Strip(m.View("")); strings.Count(view, "╭") != 1 {
-		t.Fatalf("no details, one box:\n%s", view)
+func TestDocsGetTheirOwnBoxOnlyWhenThereAreAny(t *testing.T) {
+	if Docs("", 80) != "" {
+		t.Fatal("no docs, no box")
 	}
-	view := ansi.Strip(m.View("Returns the elements that match"))
-	if strings.Count(view, "╭") != 2 || !strings.Contains(strings.Split(view, "\n")[1], "Returns the elements") {
-		t.Fatalf("details box beside the list:\n%s", view)
+	if docs := ansi.Strip(Docs("Returns the elements that match", 80)); strings.Count(docs, "╭") != 1 || !strings.Contains(docs, "Returns the elements") {
+		t.Fatalf("docs box:\n%s", docs)
 	}
 }
 
-func TestCtrlSpaceTogglesDetailsAndTheyNeverOutgrowTheList(t *testing.T) {
+func TestCtrlSpaceTogglesTheDocs(t *testing.T) {
 	m := New(items("filter"), "")
 	if got := m.Key(tea.KeyMsg{Type: tea.KeyCtrlAt}); got != ToggleDetails {
 		t.Fatalf("ctrl+space %v", got)
-	}
-	long := strings.TrimSuffix(strings.Repeat("line\n", maxRows*2), "\n")
-	if rows := strings.Count(ansi.Strip(m.View(long)), "line"); rows >= maxRows {
-		t.Fatalf("%d detail lines shown", rows)
 	}
 }
 
@@ -130,12 +125,22 @@ func TestLettersInOrderMatchLooselyAfterPrefixMatches(t *testing.T) {
 
 func TestEachRowHasItsKindIconFirstAndItsDetailDimmedLast(t *testing.T) {
 	m := New([]lsp.CompletionItem{{Label: "at", Kind: "method", Detail: "(index: number): T"}, {Label: "avg", Kind: "unknown kind"}}, "a")
-	rows := strings.Split(ansi.Strip(m.View("")), "\n")
+	rows := strings.Split(ansi.Strip(m.View()), "\n")
 	method := icons.UI().Kinds["method"].Glyph
 	if row := strings.TrimLeft(rows[1], "│ "); !strings.HasPrefix(row, method+" at") || !strings.Contains(row, "(index: number): T") {
 		t.Fatalf("row %q", rows[1])
 	}
 	if row := strings.TrimLeft(rows[2], "│ "); !strings.HasPrefix(row, icons.UI().Symbol+" avg") || !strings.Contains(row, "unknown kind") {
 		t.Fatalf("no detail shows the kind, an unknown kind the plain symbol: %q", rows[2])
+	}
+}
+
+func TestDocsWrapToTheRoomTheyAreGiven(t *testing.T) {
+	docs := Docs(strings.Repeat("word ", 20), 30)
+	if w := lipgloss.Width(docs); w > 30 || !strings.Contains(ansi.Strip(docs), "word") {
+		t.Fatalf("width %d:\n%s", w, docs)
+	}
+	if Docs("anything", minDocsWidth-1) != "" {
+		t.Fatal("too narrow to read, so no docs")
 	}
 }

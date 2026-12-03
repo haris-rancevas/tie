@@ -103,7 +103,7 @@ type Model struct {
 	completionStart      buffer.Pos
 	snippet              *snippet.Session
 	pendingAccept        pendingAccept
-	completionDocs       bool
+	completionDocsHidden bool
 }
 
 // UsePlainGlyphs draws every Nerd Font icon as a plain symbol, for terminals that lack them.

@@ -43,9 +43,11 @@ func (s *Session) popupFor(problems []editor.Diag, md string) string {
 
 var markdownLink = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
 
-func (s *Session) markdown(md string) string {
+func (s *Session) markdown(md string) string { return s.markdownAt(md, popupW) }
+
+func (s *Session) markdownAt(md string, width int) string {
 	md = markdownLink.ReplaceAllString(md, "$1")
-	renderer, err := s.markdownRenderer()
+	renderer, err := s.markdownRenderer(width - popupWrapInset)
 	if err != nil {
 		return md
 	}
@@ -56,23 +58,27 @@ func (s *Session) markdown(md string) string {
 	return strings.Trim(rendered, "\n")
 }
 
-func (s *Session) markdownRenderer() (*glamour.TermRenderer, error) {
-	if s.md != nil {
-		return s.md, nil
+func (s *Session) markdownRenderer(wrap int) (*glamour.TermRenderer, error) {
+	if renderer, made := s.md[wrap]; made {
+		return renderer, nil
 	}
-	var err error
-	s.md, err = glamour.NewTermRenderer(glamour.WithStyles(compactMarkdownStyle()), glamour.WithWordWrap(popupW-popupWrapInset), glamour.WithColorProfile(lipgloss.ColorProfile()))
-	return s.md, err
+	renderer, err := glamour.NewTermRenderer(glamour.WithStyles(compactMarkdownStyle()), glamour.WithWordWrap(wrap), glamour.WithColorProfile(lipgloss.ColorProfile()))
+	if err == nil {
+		s.md[wrap] = renderer
+	}
+	return renderer, err
 }
 
-func fitPopup(lines []string) []string {
+func fitPopup(lines []string) []string { return fitPopupTo(lines, popupW) }
+
+func fitPopupTo(lines []string, width int) []string {
 	lines = trimBlankEdges(lines)
 	if len(lines) > popupLines {
 		lines = append(lines[:popupLines-1], theme.Gutter.Render("…"))
 	}
 	fitted := make([]string, len(lines))
 	for i, l := range lines {
-		fitted[i] = ansi.Truncate(trimTrailingSpace(l), popupW-popupFrameInset, "…")
+		fitted[i] = ansi.Truncate(trimTrailingSpace(l), width-popupFrameInset, "…")
 	}
 	return fitted
 }

@@ -1,15 +1,13 @@
 package langserver
 
 import (
+	"fmt"
 	"strings"
-
-	"github.com/charmbracelet/x/ansi"
 
 	tea "github.com/charmbracelet/bubbletea"
 
 	"tie/internal/editor"
 	"tie/internal/lsp"
-	"tie/internal/theme"
 )
 
 type CompletionMsg struct {
@@ -56,33 +54,21 @@ func (s *Session) Resolve(e *editor.Model, item lsp.CompletionItem) tea.Cmd {
 	}
 }
 
-const (
-	signatureWidth = 60
-	summaryLines   = 2
-)
-
-func shortDescription(item lsp.CompletionItem) string {
-	lines := []string{ansi.Truncate(item.Detail, signatureWidth, "…")}
-	opening, _, _ := strings.Cut(strings.TrimSpace(item.Documentation), "\n\n")
-	if opening = strings.Join(strings.Fields(opening), " "); opening != "" {
-		wrapped := strings.Split(ansi.Wordwrap(opening, signatureWidth, ""), "\n")
-		lines = append(lines, theme.Gutter.Render(strings.Join(wrapped[:min(summaryLines, len(wrapped))], "\n")))
+// Describe is an item's signature in a code block, then its documentation,
+// wrapped to fit a box of the given width.
+func (s *Session) Describe(item lsp.CompletionItem, width int) string {
+	width = min(width, popupW)
+	if item.Detail == "" && item.Documentation == "" {
+		return ""
 	}
-	return strings.TrimSpace(strings.Join(lines, "\n"))
-}
-
-func (s *Session) Describe(item lsp.CompletionItem, withDocs bool) string {
-	if !withDocs || item.Documentation == "" {
-		return shortDescription(item)
-	}
-	key := item.Detail + "\x00" + item.Documentation
+	key := fmt.Sprint(width, "\x00", item.Detail, "\x00", item.Documentation)
 	if key != s.described.key {
 		var md strings.Builder
 		if item.Detail != "" {
 			md.WriteString("```\n" + item.Detail + "\n```\n\n")
 		}
 		md.WriteString(item.Documentation)
-		s.described.key, s.described.text = key, strings.Join(fitPopup(strings.Split(s.markdown(md.String()), "\n")), "\n")
+		s.described.key, s.described.text = key, strings.Join(fitPopupTo(strings.Split(s.markdownAt(md.String(), width), "\n"), width), "\n")
 	}
 	return s.described.text
 }

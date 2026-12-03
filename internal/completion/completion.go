@@ -131,16 +131,29 @@ func (m *Model) move(step int) {
 	m.top = max(m.top, m.cursor-maxRows+1)
 }
 
-func (m *Model) View(details string) string {
-	list := m.list()
-	if details == "" {
-		return list
+// LabelInset is how far right of the list's left edge its labels start: the
+// border, the padding, the kind icon and the gap after it.
+const LabelInset = 4
+
+func (m *Model) View() string { return m.list() }
+
+const (
+	minDocsWidth = 24
+	docsFrame    = 4
+)
+
+// Docs boxes text, wrapped to fit width; nothing when there is nothing to say
+// or too little room to read it.
+func Docs(text string, width int) string {
+	if text == "" || width < minDocsWidth {
+		return ""
 	}
-	lines := strings.Split(details, "\n")
-	if len(lines) > maxRows {
-		lines = append(lines[:maxRows-1], labelOverrun)
-	}
-	return lipgloss.JoinHorizontal(lipgloss.Top, list, box().Render(strings.Join(lines, "\n")))
+	return box().Width(min(lipgloss.Width(text)+docsFrame, width) - 2).Render(text)
+}
+
+// RowSaysItAll is true when an item's row already shows everything its docs would.
+func RowSaysItAll(item lsp.CompletionItem) bool {
+	return item.Documentation == "" && !strings.Contains(item.Detail, "\n") && lipgloss.Width(item.Detail) <= maxDetail
 }
 
 func box() lipgloss.Style { return theme.Modal().Padding(0, 1) }
