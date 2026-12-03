@@ -9,6 +9,18 @@ const (
 	pointerResize  = "ew-resize"
 )
 
+// iTerm2 knows pointers only by their X11 cursor-font names.
+var x11Pointers = map[string]string{pointerDefault: "left_ptr", pointerHand: "hand2", pointerText: "xterm", pointerResize: "sb_h_double_arrow"}
+
+func (m *Model) UseX11PointerNames() { m.pointerNames = x11Pointers }
+
+func (m *Model) pointerName() string {
+	if name, ok := m.pointerNames[m.pointer]; ok {
+		return name
+	}
+	return m.pointer
+}
+
 func (m *Model) pointerAt(x, y int) string {
 	if shape, modal := m.modalPointer(x, y); modal {
 		return shape

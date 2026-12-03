@@ -55,6 +55,9 @@ func start(target, configDir string) (*app.Model, error) {
 	if !icons.HasNerdFont(os.Getenv, icons.NerdFontInstalled(filepath.Join(home, "Library", "Fonts"), "/Library/Fonts")) {
 		m.UsePlainGlyphs()
 	}
+	if os.Getenv("TERM_PROGRAM") == "iTerm.app" {
+		m.UseX11PointerNames()
+	}
 	m.OpenOnStart(file)
 	return m, nil
 }

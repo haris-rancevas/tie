@@ -224,3 +224,12 @@ func TestLongFolderNameIsCutBeforeTheRefreshButton(t *testing.T) {
 		t.Fatalf("header %q", header)
 	}
 }
+
+func TestITermIsAskedForPointersByTheX11NamesItKnows(t *testing.T) {
+	m, _, _ := setup(t)
+	m.UseX11PointerNames()
+	m.Update(tea.MouseMsg{X: sidebarPadding + 1, Y: treeY(0), Action: tea.MouseActionMotion})
+	if !strings.HasSuffix(m.View(), ansi.SetPointerShape("hand2")) {
+		t.Fatal("a clickable row asks iTerm2 for hand2")
+	}
+}

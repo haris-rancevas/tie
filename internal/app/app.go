@@ -72,6 +72,7 @@ type Model struct {
 	paletteButtonHover   bool
 	settingsBackHover    bool
 	pointer              string
+	pointerNames         map[string]string
 	plainGlyphs          func(string) string
 	recent               []string
 	toast                toast.Toast

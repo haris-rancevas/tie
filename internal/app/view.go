@@ -32,7 +32,7 @@ func (m *Model) View() string {
 	if m.plainGlyphs != nil {
 		screen = m.plainGlyphs(screen)
 	}
-	return theme.PaintBackground(screen + ansi.SetPointerShape(m.pointer))
+	return theme.PaintBackground(screen + ansi.SetPointerShape(m.pointerName()))
 }
 
 func (m *Model) withToast(screen string) string {
