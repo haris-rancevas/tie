@@ -155,6 +155,7 @@ Settings live in `~/.config/tie/`. The settings modal writes them for you; see [
 <p align="center">
   <a href="https://github.com/haris-rancevas/tie/issues/new">Report a bug</a> ·
   <a href="https://github.com/haris-rancevas/tie/issues/new">Request a feature</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="https://github.com/haris-rancevas/tie/releases">Releases</a>
 </p>
 
