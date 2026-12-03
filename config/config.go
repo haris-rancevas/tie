@@ -29,12 +29,13 @@ type Settings struct {
 	FormatOnSave    bool   `json:"formatOnSave"`
 	FormatOnType    bool   `json:"formatOnType"`
 	// Suggestions is when the list opens by itself: "typing", "dot" or "off".
-	Suggestions       string    `json:"suggestions"`
-	SuggestionDocs    bool      `json:"suggestionDocs"`
-	SuggestionPreview bool      `json:"suggestionPreview"`
-	SuggestFileWords  bool      `json:"suggestFileWords"`
-	ArgumentHints     bool      `json:"argumentHints"`
-	StatusBar         StatusBar `json:"statusBar"`
+	Suggestions       string `json:"suggestions"`
+	SuggestionDocs    bool   `json:"suggestionDocs"`
+	SuggestionPreview bool   `json:"suggestionPreview"`
+	// SuggestFileWords is when the file's words are offered: "always", "fallback" or "off".
+	SuggestFileWords string    `json:"suggestFileWords"`
+	ArgumentHints    bool      `json:"argumentHints"`
+	StatusBar        StatusBar `json:"statusBar"`
 }
 
 type StatusBar struct {

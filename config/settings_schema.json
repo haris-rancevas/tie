@@ -35,7 +35,9 @@
         {
           "key": "suggestFileWords",
           "label": "Words from the file",
-          "description": "Offer words already in the file alongside the language server's suggestions."
+          "description": "Offer words already in the file. As a fallback: only when the language server has no suggestions.",
+          "choices": ["always", "fallback", "off"],
+          "labels": ["Always", "As a fallback", "Off"]
         },
         {
           "key": "argumentHints",

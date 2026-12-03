@@ -392,12 +392,25 @@ func TestLeavingTheWordClosesTheListAndItsPreview(t *testing.T) {
 }
 
 func TestServerItemsJoinTheOpenListAheadOfLocalOnes(t *testing.T) {
-	m := typeIn(t, "a.ts", "const filtered = 1\n", "fil")
+	m := typeWith(t, func(s *config.Settings) { s.SuggestFileWords = fileWordsAlways }, "a.ts", "const filtered = 1\n", "fil")
 	e := m.activeEditor()
 	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: []lsp.CompletionItem{{Label: "filterItems", Kind: "function", Insert: "filterItems"}}}})
 	view := ansi.Strip(m.View())
-	if m.completion.Chosen().Label != "filterItems" || !strings.Contains(view, "filtered") {
+	if m.completion.Chosen().Label != "filterItems" || strings.Count(view, "filtered") != 2 {
 		t.Fatalf("server first, the file's words still there:\n%s", view)
+	}
+}
+
+func TestByDefaultTheFilesWordsOnlyStandInForTheServer(t *testing.T) {
+	m := typeIn(t, "a.ts", "const filtered = 1\n", "fil")
+	e := m.activeEditor()
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: []lsp.CompletionItem{{Label: "filterItems", Kind: "function", Insert: "filterItems"}}}})
+	if view := ansi.Strip(m.View()); strings.Count(view, "filtered") != 1 {
+		t.Fatalf("the server answered, so no file words:\n%s", view)
+	}
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path}})
+	if view := ansi.Strip(m.View()); strings.Count(view, "filtered") != 2 {
+		t.Fatalf("the server had nothing, so the file's words:\n%s", view)
 	}
 }
 
@@ -468,7 +481,7 @@ func TestTheSuggestionsSettingDecidesWhenTheListOpens(t *testing.T) {
 }
 
 func TestEachPartOfSuggestionsCanBeTurnedOff(t *testing.T) {
-	noWords := typeWith(t, func(s *config.Settings) { s.SuggestFileWords = false }, "notes.txt", "the counterValue went up\n", "cou")
+	noWords := typeWith(t, func(s *config.Settings) { s.SuggestFileWords = fileWordsOff }, "notes.txt", "the counterValue went up\n", "cou")
 	if noWords.completion != nil {
 		t.Fatal("no file words: nothing to suggest in a plain text file")
 	}

@@ -173,10 +173,11 @@ func (m *Model) suggest(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
 // openSuggestions shows the snippets and file words at once and asks the
 // language server for its suggestions.
 func (m *Model) openSuggestions(e *editor.Model) tea.Cmd {
+	ask := m.lsp.Complete(e)
 	if start, prefix := e.WordBeforeCursor(); prefix != "" && !afterMemberAccess(e, start) {
-		m.completion, m.completionStart = completion.New(m.localItems(e, nil), prefix), start
+		m.completion, m.completionStart = completion.New(m.localItems(e, nil, ask == nil), prefix), start
 	}
-	return tea.Batch(m.describeChosen(), m.lsp.Complete(e))
+	return tea.Batch(m.describeChosen(), ask)
 }
 
 const (
@@ -213,7 +214,7 @@ func (m *Model) showCompletions(found *langserver.Completions) tea.Cmd {
 	}
 	items := found.Items
 	if !afterMemberAccess(e, start) {
-		items = append(slices.Clone(items), m.localItems(e, items)...)
+		items = append(slices.Clone(items), m.localItems(e, items, len(items) == 0)...)
 	}
 	m.completion, m.completionStart = completion.New(items, prefix), start
 	return m.describeChosen()
@@ -229,14 +230,22 @@ const (
 	minWordLength = 3
 )
 
-// localItems are the snippets and the file's own words, minus what the server already offers.
-func (m *Model) localItems(e *editor.Model, server []lsp.CompletionItem) []lsp.CompletionItem {
+const (
+	fileWordsAlways   = "always"
+	fileWordsFallback = "fallback"
+	fileWordsOff      = "off"
+)
+
+// localItems are the snippets and, when the setting allows, the file's own
+// words minus what the server already offers; in fallback only when the
+// server has nothing.
+func (m *Model) localItems(e *editor.Model, server []lsp.CompletionItem, serverHasNothing bool) []lsp.CompletionItem {
 	offered := map[string]bool{}
 	for _, item := range server {
 		offered[item.Label] = true
 	}
 	items := m.snippetItems(e.Path)
-	if !m.cfg.Settings.SuggestFileWords {
+	if words := m.cfg.Settings.SuggestFileWords; words != fileWordsAlways && (words != fileWordsFallback || !serverHasNothing) {
 		return items
 	}
 	for _, word := range fileWords(e) {

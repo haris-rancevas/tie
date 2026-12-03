@@ -6,7 +6,7 @@
   "suggestions": "typing",
   "suggestionDocs": true,
   "suggestionPreview": true,
-  "suggestFileWords": true,
+  "suggestFileWords": "fallback",
   "argumentHints": true,
   "mediaQuality": 960,
   "sidebarWidth": 0,
