@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -22,6 +23,10 @@ func (m *Model) completionKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	case completion.Moved:
 		return m.describeChosen(), true
 	case completion.Accepted:
+		if chosen, typed := m.completion.Chosen(), m.typedPrefix(); !chosen.Snippet && chosen.Insert == typed {
+			m.completion = nil
+			return nil, false
+		}
 		return m.acceptCompletion(), true
 	case completion.Dismissed:
 		m.completion = nil
@@ -31,6 +36,11 @@ func (m *Model) completionKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		return m.describeChosen(), true
 	}
 	return nil, false
+}
+
+func (m *Model) typedPrefix() string {
+	_, prefix := m.activeEditor().WordBeforeCursor()
+	return prefix
 }
 
 type pendingAccept struct {
@@ -112,103 +122,27 @@ func (m *Model) snippetKey(msg tea.KeyMsg) bool {
 	return false
 }
 
-// A line typed past its first word belongs to a matching snippet; until then,
-// or once nothing matches, the suggestion list has it.
 func (m *Model) afterTyping(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
-	format := m.formatTyped(e, msg)
-	m.offerSnippet(e)
-	if m.ghost != nil {
-		m.completion = nil
-		return format
-	}
-	return tea.Batch(m.suggest(e, msg), format)
+	return tea.Batch(m.suggest(e, msg), m.formatTyped(e, msg))
 }
 
-type ghost struct {
-	editor *editor.Model
-	start  buffer.Pos
-	item   lsp.CompletionItem
-	text   string
-}
-
-// offerSnippet looks for a snippet that continues the end of the line, trying
-// the longest stretch that starts at a word and goes past it first.
-func (m *Model) offerSnippet(e *editor.Model) {
-	cursor := e.Buf.Cursor
-	line := e.Buf.Lines[cursor.Row]
-	if start, _ := e.WordBeforeCursor(); e.Buf.HasSel || cursor.Col != len(line) || afterMemberAccess(e, start) {
-		return
-	}
-	items := m.snippetItems(e.Path)
-	texts := make([]string, len(items))
-	for i, item := range items {
-		texts[i], _, _ = snippet.Parse(item.Insert)
-	}
-	for _, from := range wordStarts(line) {
-		typed := string(line[from:])
-		wholeWord := !strings.ContainsFunc(typed, func(r rune) bool { return !editor.IsIdentifierRune(r) })
-		if best := bestSnippet(items, texts, typed, wholeWord); best != nil {
-			best.editor, best.start = e, buffer.Pos{Row: cursor.Row, Col: from}
-			m.ghost = best
-			return
-		}
-	}
-}
-
-func wordStarts(line []rune) []int {
-	var starts []int
-	for i, r := range line {
-		if editor.IsIdentifierRune(r) && (i == 0 || !editor.IsIdentifierRune(line[i-1])) {
-			starts = append(starts, i)
-		}
-	}
-	return starts
-}
-
-// bestSnippet prefers the snippet whose prefix is the first word typed; a
-// lone word only suggests the snippets it is the whole prefix of.
-func bestSnippet(items []lsp.CompletionItem, texts []string, typed string, wholeWord bool) *ghost {
-	word := strings.FieldsFunc(typed, func(r rune) bool { return !editor.IsIdentifierRune(r) })[0]
-	var best *ghost
-	for i, item := range items {
-		rest, ok := strings.CutPrefix(texts[i], typed)
-		firstLine, _, _ := strings.Cut(rest, "\n")
-		if !ok || firstLine == "" || wholeWord && item.Label != word {
-			continue
-		}
-		if best == nil || item.Label == word && best.item.Label != word {
-			best = &ghost{item: item, text: firstLine}
-		}
-	}
-	return best
-}
-
-func (m *Model) takeGhost() *ghost {
-	taken := m.ghost
-	m.ghost = nil
-	return taken
-}
-
-// ghostText is what shows dimmed after the cursor: the rest of the chosen
-// suggestion while the list is open, otherwise the matching snippet.
+// ghostText is the rest of the chosen suggestion, shown dimmed after the cursor.
 func (m *Model) ghostText(e *editor.Model) string {
-	switch {
-	case m.completion != nil && e == m.activeEditor():
-		item := m.completion.Chosen()
-		text := item.Insert
-		if item.Snippet {
-			text, _, _ = snippet.Parse(text)
-		}
-		_, prefix := e.WordBeforeCursor()
-		firstLine, _, _ := strings.Cut(text, "\n")
-		if rest, ok := strings.CutPrefix(firstLine, prefix); ok {
-			return rest
-		}
+	if m.completion == nil || e != m.activeEditor() {
 		return ""
-	case m.ghost != nil && m.ghost.editor == e:
-		return m.ghost.text
 	}
-	return ""
+	item := m.completion.Chosen()
+	text := item.Insert
+	if item.Snippet {
+		text, _, _ = snippet.Parse(text)
+	}
+	_, prefix := e.WordBeforeCursor()
+	firstLine, _, _ := strings.Cut(text, "\n")
+	rest, _ := strings.CutPrefix(firstLine, prefix)
+	if rest == firstLine && prefix != "" {
+		return ""
+	}
+	return rest
 }
 
 func (m *Model) formatTyped(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
@@ -229,19 +163,22 @@ func (m *Model) suggest(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
 		}
 		m.completion = nil
 	}
-	if startsCompletion(e, msg) {
-		return m.lsp.Complete(e)
+	if !startsCompletion(e, msg) {
+		return nil
 	}
-	return nil
+	if start, prefix := e.WordBeforeCursor(); prefix != "" && !afterMemberAccess(e, start) {
+		m.completion, m.completionStart = completion.New(m.localItems(e, nil), prefix), start
+	}
+	return tea.Batch(m.describeChosen(), m.lsp.Complete(e))
 }
 
-// The list opens by itself only for members: after a dot and in the word that follows it.
+// The list opens on a dot and on every word, but not on numbers.
 func startsCompletion(e *editor.Model, msg tea.KeyMsg) bool {
 	if msg.Type != tea.KeyRunes || msg.Paste || len(msg.Runes) != 1 {
 		return false
 	}
-	start, _ := e.WordBeforeCursor()
-	return msg.Runes[0] == '.' || editor.IsIdentifierRune(msg.Runes[0]) && afterMemberAccess(e, start)
+	_, word := e.WordBeforeCursor()
+	return msg.Runes[0] == '.' || editor.IsIdentifierRune(msg.Runes[0]) && word != "" && !unicode.IsDigit([]rune(word)[0])
 }
 
 func (m *Model) showCompletions(found *langserver.Completions) tea.Cmd {
@@ -250,12 +187,12 @@ func (m *Model) showCompletions(found *langserver.Completions) tea.Cmd {
 		return nil
 	}
 	start, prefix := e.WordBeforeCursor()
-	if m.ghost != nil || prefix == "" && !afterMemberAccess(e, start) {
+	if prefix == "" && !afterMemberAccess(e, start) {
 		return nil
 	}
 	items := found.Items
 	if !afterMemberAccess(e, start) {
-		items = append(slices.Clone(items), m.snippetItems(e.Path)...)
+		items = append(slices.Clone(items), m.localItems(e, items)...)
 	}
 	m.completion, m.completionStart = completion.New(items, prefix), start
 	return m.describeChosen()
@@ -265,7 +202,48 @@ func afterMemberAccess(e *editor.Model, start buffer.Pos) bool {
 	return start.Col > 0 && e.Buf.Lines[start.Row][start.Col-1] == '.'
 }
 
-const snippetKind = "snippet"
+const (
+	snippetKind   = "snippet"
+	wordKind      = "text"
+	minWordLength = 3
+)
+
+// localItems are the snippets and the file's own words, minus what the server already offers.
+func (m *Model) localItems(e *editor.Model, server []lsp.CompletionItem) []lsp.CompletionItem {
+	offered := map[string]bool{}
+	for _, item := range server {
+		offered[item.Label] = true
+	}
+	items := m.snippetItems(e.Path)
+	for _, word := range fileWords(e) {
+		if !offered[word] {
+			items = append(items, lsp.CompletionItem{Label: word, Kind: wordKind, Insert: word})
+		}
+	}
+	return items
+}
+
+// fileWords lists the words in the file, leaving out the one being typed.
+func fileWords(e *editor.Model) []string {
+	typing, _ := e.WordBeforeCursor()
+	seen := map[string]bool{}
+	var words []string
+	for row, line := range e.Buf.Lines {
+		for col := 0; col < len(line); {
+			end := col
+			for end < len(line) && editor.IsIdentifierRune(line[end]) {
+				end++
+			}
+			word := string(line[col:end])
+			if end-col >= minWordLength && !unicode.IsDigit(line[col]) && !seen[word] && (buffer.Pos{Row: row, Col: col}) != typing {
+				seen[word] = true
+				words = append(words, word)
+			}
+			col = max(end, col+1)
+		}
+	}
+	return words
+}
 
 func (m *Model) snippetItems(path string) []lsp.CompletionItem {
 	named := m.cfg.Snippets[m.cfg.Languages.Extensions[filepath.Ext(path)].LanguageID]

@@ -274,49 +274,6 @@ func TestPressingEnterFormatsTheFinishedLineInC(t *testing.T) {
 	}
 }
 
-func TestTypingTheStartOfASnippetShowsTheRestDimmedAndTabTakesIt(t *testing.T) {
-	m, dir, _ := setup(t)
-	path := filepath.Join(dir, "loop.ts")
-	os.WriteFile(path, []byte("\n"), 0o644)
-	m.Open(path)
-	for _, r := range "for (" {
-		m.Update(key(tea.KeyRunes, r))
-	}
-	if !strings.Contains(ansi.Strip(m.View()), "for (let index = 0; index") {
-		t.Fatalf("no suggestion:\n%s", ansi.Strip(m.View()))
-	}
-	m.Update(key(tea.KeyTab))
-	e := m.activeEditor()
-	if got := e.Buf.String(); got != "for (let index = 0; index < array.length; index++) {\n\tconst element = array[index];\n\t\n}\n" {
-		t.Fatalf("got %q", got)
-	}
-	if got := e.Buf.SelectedText(); got != "index" {
-		t.Fatalf("first placeholder selected, got %q", got)
-	}
-	e.Buf.Insert("i")
-	m.Update(key(tea.KeyTab))
-	if got := e.Buf.String(); got != "for (let i = 0; i < array.length; i++) {\n\tconst element = array[i];\n\t\n}\n" || e.Buf.SelectedText() != "array" {
-		t.Fatalf("tab copies the name to every place it repeats: %q selected %q", got, e.Buf.SelectedText())
-	}
-}
-
-func TestTheSuggestionGoesAwayWhenTypingLeavesTheSnippet(t *testing.T) {
-	m, dir, _ := setup(t)
-	path := filepath.Join(dir, "loop.ts")
-	os.WriteFile(path, []byte("\n"), 0o644)
-	m.Open(path)
-	for _, r := range "for (x" {
-		m.Update(key(tea.KeyRunes, r))
-	}
-	if strings.Contains(ansi.Strip(m.View()), "i++") {
-		t.Fatal("suggestion should be gone")
-	}
-	m.Update(key(tea.KeyTab))
-	if got := m.activeEditor().Buf.Lines[0]; string(got) != "for (x\t" && string(got) != "for (x    " {
-		t.Fatalf("tab indents as usual, got %q", string(got))
-	}
-}
-
 func TestMembersAfterADotComeWithoutSnippetsAndSnippetsOtherwiseFollowTheServer(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "a.ts")
@@ -342,21 +299,6 @@ func TestMembersAfterADotComeWithoutSnippetsAndSnippetsOtherwiseFollowTheServer(
 	}
 }
 
-func TestALateListForAWordAlreadyLeftIsIgnored(t *testing.T) {
-	m, dir, _ := setup(t)
-	path := filepath.Join(dir, "loop.ts")
-	os.WriteFile(path, []byte("\n"), 0o644)
-	m.Open(path)
-	for _, r := range "for (" {
-		m.Update(key(tea.KeyRunes, r))
-	}
-	e := m.activeEditor()
-	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: []lsp.CompletionItem{{Label: "for", Kind: "keyword"}}}})
-	if m.completion != nil || !strings.Contains(ansi.Strip(m.View()), "for (let index") {
-		t.Fatalf("the late list must not replace the suggestion:\n%s", ansi.Strip(m.View()))
-	}
-}
-
 func TestTheChosenItemIsPreviewedDimmedAfterTheCursor(t *testing.T) {
 	m, dir, _ := setup(t)
 	path := filepath.Join(dir, "a.ts")
@@ -374,76 +316,88 @@ func TestTheChosenItemIsPreviewedDimmedAfterTheCursor(t *testing.T) {
 	}
 }
 
-func TestASnippetSuggestionKeepsTheListAwayUntilTypingLeavesIt(t *testing.T) {
+func typeIn(t *testing.T, name, content, typed string) *Model {
+	t.Helper()
 	m, dir, _ := setup(t)
-	path := filepath.Join(dir, "loop.ts")
-	os.WriteFile(path, []byte("\n"), 0o644)
+	path := filepath.Join(dir, name)
+	os.WriteFile(path, []byte(content), 0o644)
 	m.Open(path)
-	e := m.activeEditor()
-	for _, r := range "fo" {
+	m.activeEditor().GoTo(buffer.Pos{Row: strings.Count(content, "\n")})
+	for _, r := range typed {
 		m.Update(key(tea.KeyRunes, r))
 	}
-	if strings.Contains(ansi.Strip(m.View()), "for (let") {
-		t.Fatal("a bare word belongs to the list, not a dimmed snippet")
-	}
-	for _, r := range "r (l" {
-		m.Update(key(tea.KeyRunes, r))
-	}
-	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: []lsp.CompletionItem{{Label: "let", Kind: "keyword", Insert: "let"}}}})
-	if m.completion != nil || !strings.Contains(ansi.Strip(m.View()), "for (let index") {
-		t.Fatalf("the snippet keeps its place:\n%s", ansi.Strip(m.View()))
-	}
+	return m
 }
 
-func TestASnippetMatchesTheEndOfTheLineNotJustAllOfIt(t *testing.T) {
-	m, dir, _ := setup(t)
-	path := filepath.Join(dir, "p.ts")
-	os.WriteFile(path, []byte("\n"), 0o644)
-	m.Open(path)
-	for _, r := range "const all = Promise.all(" {
-		m.Update(key(tea.KeyRunes, r))
+func TestTypingAWordOpensTheListAndTabExpandsTheChosenSnippet(t *testing.T) {
+	m := typeIn(t, "loop.ts", "\n", "for")
+	if m.completion == nil || m.completion.Chosen().Label != "for" {
+		t.Fatalf("the list opens on a word with its snippet first:\n%s", ansi.Strip(m.View()))
 	}
-	if !strings.Contains(ansi.Strip(m.View()), "Promise.all(value)") {
-		t.Fatalf("no suggestion:\n%s", ansi.Strip(m.View()))
+	if !strings.Contains(ansi.Strip(m.View()), "for (let index = 0; index") {
+		t.Fatalf("the chosen snippet is previewed dimmed:\n%s", ansi.Strip(m.View()))
 	}
 	m.Update(key(tea.KeyTab))
 	e := m.activeEditor()
-	if got := string(e.Buf.Lines[0]); got != "const all = Promise.all(value)" || e.Buf.SelectedText() != "value" {
+	if got := e.Buf.String(); got != "\nfor (let index = 0; index < array.length; index++) {\n\tconst element = array[index];\n\t\n}" || e.Buf.SelectedText() != "index" {
 		t.Fatalf("got %q selected %q", got, e.Buf.SelectedText())
 	}
+	e.Buf.Insert("i")
+	m.Update(key(tea.KeyTab))
+	if got := e.Buf.String(); !strings.Contains(got, "for (let i = 0; i < array.length; i++)") || e.Buf.SelectedText() != "array" {
+		t.Fatalf("tab copies the name to every place it repeats: %q selected %q", got, e.Buf.SelectedText())
+	}
 }
 
-func TestTheListOpensByItselfOnlyForMembers(t *testing.T) {
-	e := editor.New("a.ts", "xs.\nco\n", config.Default().Settings, nil)
+func TestWordsFromTheFileAreSuggestedWithoutALanguageServer(t *testing.T) {
+	m := typeIn(t, "notes.txt", "the counterValue went up\n", "cou")
+	if m.completion == nil || m.completion.Chosen().Label != "counterValue" {
+		t.Fatalf("a word already in the file is offered:\n%s", ansi.Strip(m.View()))
+	}
+}
+
+func TestLeavingTheWordClosesTheListAndItsPreview(t *testing.T) {
+	m := typeIn(t, "loop.ts", "\n", "for (")
+	if m.completion != nil || strings.Contains(ansi.Strip(m.View()), "let index") {
+		t.Fatalf("no list or preview past the word:\n%s", ansi.Strip(m.View()))
+	}
+	e := m.activeEditor()
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: []lsp.CompletionItem{{Label: "for", Kind: "keyword"}}}})
+	if m.completion != nil {
+		t.Fatal("a late list for a word already left is ignored")
+	}
+}
+
+func TestServerItemsJoinTheOpenListAheadOfLocalOnes(t *testing.T) {
+	m := typeIn(t, "a.ts", "const filtered = 1\n", "fil")
+	e := m.activeEditor()
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: []lsp.CompletionItem{{Label: "filterItems", Kind: "function", Insert: "filterItems"}}}})
+	view := ansi.Strip(m.View())
+	if m.completion.Chosen().Label != "filterItems" || !strings.Contains(view, "filtered") {
+		t.Fatalf("server first, the file's words still there:\n%s", view)
+	}
+}
+
+func TestEnterOnAWordAlreadyCompleteStartsANewLine(t *testing.T) {
+	m := typeIn(t, "notes.txt", "the counter\n", "counter")
+	m.Update(key(tea.KeyEnter))
+	if got := m.activeEditor().Buf.String(); got != "the counter\ncounter\n" || m.completion != nil {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestTheListOpensOnWordsAndDotsButNotNumbersOrSpaces(t *testing.T) {
+	e := editor.New("a.ts", "xs.\nco\n12\n", config.Default().Settings, nil)
 	typed := func(row, col int, r rune) bool {
 		e.GoTo(buffer.Pos{Row: row, Col: col})
+		e.Buf.Insert(string(r))
+		defer e.Buf.Undo()
 		return startsCompletion(e, key(tea.KeyRunes, r))
 	}
-	if !typed(0, 3, 'f') || !typed(0, 2, '.') {
-		t.Fatal("a dot and a word after it ask for members")
+	if !typed(0, 3, 'f') || !typed(0, 2, '.') || !typed(1, 2, 'n') {
+		t.Fatal("words and dots open the list")
 	}
-	if typed(1, 2, 'n') || typed(1, 2, ' ') {
-		t.Fatal("a plain word does not open the list")
-	}
-}
-
-func TestAWordThatIsASnippetPrefixShowsTheSnippet(t *testing.T) {
-	m, dir, _ := setup(t)
-	path := filepath.Join(dir, "t.ts")
-	os.WriteFile(path, []byte("\n"), 0o644)
-	m.Open(path)
-	for _, r := range "tr" {
-		m.Update(key(tea.KeyRunes, r))
-	}
-	if strings.Contains(ansi.Strip(m.View()), "try {") {
-		t.Fatal("only a whole prefix suggests")
-	}
-	m.Update(key(tea.KeyRunes, 'y'))
-	if !strings.Contains(ansi.Strip(m.View()), "try {") {
-		t.Fatalf("no suggestion:\n%s", ansi.Strip(m.View()))
-	}
-	m.Update(key(tea.KeyTab))
-	if got := m.activeEditor().Buf.String(); !strings.HasPrefix(got, "try {\n\t\n} catch (error) {") {
-		t.Fatalf("got %q", got)
+	if typed(1, 2, ' ') || typed(2, 2, '3') {
+		t.Fatal("spaces and numbers do not")
 	}
 }

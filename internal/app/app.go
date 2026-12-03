@@ -103,7 +103,6 @@ type Model struct {
 	completionStart      buffer.Pos
 	snippet              *snippet.Session
 	pendingAccept        pendingAccept
-	ghost                *ghost
 	completionDocs       bool
 }
 
