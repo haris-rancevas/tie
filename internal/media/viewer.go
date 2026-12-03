@@ -18,6 +18,7 @@ import (
 const (
 	notShownHere = "This file can't be shown in this terminal."
 	tooBig       = "This file is too big to open in "
+	unsupported  = "This file's format isn't supported in "
 	notPlayable  = "Video files can't be played in "
 	appName      = "tie"
 )
@@ -87,6 +88,11 @@ func Open(path string, renderer Renderer) (*Viewer, tea.Cmd) {
 }
 
 var muted = lipgloss.NewStyle().Foreground(theme.Muted)
+
+// Unsupported is a tab for a file tie can neither edit nor show, saying so with its type.
+func Unsupported(path string) *Viewer {
+	return &Viewer{path: path, id: ImageID(viewerKey + path), cache: rendered{frame: -1}, notice: namedNotice(unsupported)}
+}
 
 // maxMediaBytes keeps decoding, and the memory it takes, small enough to stay quick.
 const maxMediaBytes = 1 << 20

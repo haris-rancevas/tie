@@ -127,3 +127,14 @@ func TestMediaQualityIsOfferedOnlyWhereMediaFilesShow(t *testing.T) {
 		t.Fatalf("missing where media shows: palette %v, settings %v", inPalette, inSettings)
 	}
 }
+
+func TestOpeningABinaryFileShowsThatItsFormatIsNotSupported(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 30})
+	path := filepath.Join(dir, "app.test")
+	os.WriteFile(path, []byte{0x7f, 'E', 'L', 'F', 0, 1, 2}, 0o755)
+	deliver(m, m.Open(path))
+	if e := m.activeEditor(); e == nil || e.Path != path || !strings.Contains(screenText(m), "This file's format isn't supported in tie.") {
+		t.Fatalf("a binary file should open a tab saying its format isn't supported:\n%s", screenText(m))
+	}
+}

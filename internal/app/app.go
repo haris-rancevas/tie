@@ -193,6 +193,10 @@ func (m *Model) load(path string, preview bool) (tea.Cmd, error) {
 	if err != nil {
 		return nil, err
 	}
+	if isBinary(data) {
+		m.openViewer(path, media.Unsupported(path), preview)
+		return nil, nil
+	}
 	e := editor.New(path, string(data), m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
 	m.addTab(e, preview)
 	m.previews.Opened(e)
@@ -207,11 +211,11 @@ func (m *Model) readOpenable(path string) ([]byte, error) {
 	if err := m.checkSize(path); err != nil {
 		return nil, err
 	}
-	data, err := os.ReadFile(path)
-	if err == nil && bytes.IndexByte(data[:min(len(data), binarySniffBytes)], 0) >= 0 {
-		err = fmt.Errorf("%s looks binary, not opened", filepath.Base(path))
-	}
-	return data, err
+	return os.ReadFile(path)
+}
+
+func isBinary(data []byte) bool {
+	return bytes.IndexByte(data[:min(len(data), binarySniffBytes)], 0) >= 0
 }
 
 func (m *Model) checkSize(path string) error {

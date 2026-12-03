@@ -428,3 +428,14 @@ func TestMediaFilesOverAMegabyteAreTooBigToOpen(t *testing.T) {
 		t.Fatal("a small image should still load")
 	}
 }
+
+func TestUnsupportedFilesSayTheirFormatIsNotSupported(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "app.test")
+	if err := os.WriteFile(path, []byte{0x7f, 'E', 'L', 'F', 0}, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	view := ansi.Strip(Unsupported(path).View(60, 20))
+	if !strings.Contains(view, "This file's format isn't supported in tie.") || !strings.Contains(view, "TEST") {
+		t.Fatalf("an unsupported file should say so and show its type:\n%s", view)
+	}
+}
