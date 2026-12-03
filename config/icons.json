@@ -200,6 +200,25 @@
     "played": "\u2501",
     "knob": "\u25cf",
     "collapsed": "\uf460",
-    "expanded": "\uf47c"
+    "expanded": "\uf47c",
+    "kinds": {
+      "method": { "glyph": "\udb80\ude95", "color": "#b48ead" },
+      "function": { "glyph": "\udb80\ude95", "color": "#b48ead" },
+      "constructor": { "glyph": "\uf013", "color": "#b48ead" },
+      "field": { "glyph": "\udb81\udf22", "color": "#88c0d0" },
+      "property": { "glyph": "\udb81\udf22", "color": "#88c0d0" },
+      "enum member": { "glyph": "\uf15d", "color": "#88c0d0" },
+      "variable": { "glyph": "\udb80\udc2b", "color": "#81a1c1" },
+      "constant": { "glyph": "\udb80\udfff", "color": "#d08770" },
+      "class": { "glyph": "\udb82\udc31", "color": "#ebcb8b" },
+      "struct": { "glyph": "\udb81\ude45", "color": "#ebcb8b" },
+      "interface": { "glyph": "\uf0e8", "color": "#ebcb8b" },
+      "enum": { "glyph": "\uf15d", "color": "#ebcb8b" },
+      "type parameter": { "glyph": "\udb82\udc31", "color": "#ebcb8b" },
+      "module": { "glyph": "\uf487", "color": "#d08770" },
+      "keyword": { "glyph": "\udb80\udf0b", "color": "#bf616a" },
+      "snippet": { "glyph": "\uf0c4", "color": "#a3be8c" },
+      "text": { "glyph": "\udb80\ude7f", "color": "#7f8490" }
+    }
   }
 }

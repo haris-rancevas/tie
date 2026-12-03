@@ -156,7 +156,7 @@ func TestHighlightedSuggestionIsDescribedBesideTheList(t *testing.T) {
 	m.Update(key(tea.KeyDown))
 	described := lsp.CompletionItem{Label: "football", Kind: "field", Insert: "football", Detail: "football: game"}
 	m.applyLSPEffect(langserver.Effect{Resolved: &langserver.Resolved{Path: e.Path, Item: described}})
-	if view := ansi.Strip(m.View()); !strings.Contains(view, "football: game") || strings.Contains(view, "foobar(): string") {
+	if view := ansi.Strip(m.View()); strings.Count(view, "football: game") != 2 || strings.Count(view, "foobar(): string") != 1 {
 		t.Fatalf("details follow the highlight and fill in when they arrive:\n%s", view)
 	}
 }
@@ -198,7 +198,7 @@ func TestPromiseSnippetExpandsToTheWholeBlock(t *testing.T) {
 	e := m.activeEditor()
 	e.GoTo(buffer.Pos{Col: len("Promi")})
 	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path}})
-	if !strings.Contains(ansi.Strip(m.View()), "Promise  snippet") {
+	if !strings.Contains(ansi.Strip(m.View()), "Promise  new Promise((resolve") {
 		t.Fatalf("snippet should be offered:\n%s", ansi.Strip(m.View()))
 	}
 	m.Update(key(tea.KeyEnter))
@@ -285,7 +285,7 @@ func TestMembersAfterADotComeWithoutSnippetsAndSnippetsOtherwiseFollowTheServer(
 	server := []lsp.CompletionItem{{Label: "filter", Kind: "method", Detail: "(method) Array.filter()"}}
 	e.GoTo(buffer.Pos{Col: 3})
 	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: server}})
-	if m.completion == nil || m.completion.Chosen().Label != "filter" || strings.Contains(ansi.Strip(m.View()), "snippet") {
+	if m.completion == nil || m.completion.Chosen().Label != "filter" || strings.Contains(ansi.Strip(m.View()), "filter((item)") {
 		t.Fatalf("after a dot only members:\n%s", ansi.Strip(m.View()))
 	}
 	if !strings.Contains(ansi.Strip(m.View()), "(method) Array.filter()") {
@@ -294,7 +294,7 @@ func TestMembersAfterADotComeWithoutSnippetsAndSnippetsOtherwiseFollowTheServer(
 	m.completion = nil
 	e.GoTo(buffer.Pos{Row: 1, Col: 2})
 	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: server}})
-	if m.completion.Chosen().Label != "filter" || !strings.Contains(ansi.Strip(m.View()), "snippet") {
+	if m.completion.Chosen().Label != "filter" || !strings.Contains(ansi.Strip(m.View()), "filter((item)") {
 		t.Fatalf("server items first, snippets after:\n%s", ansi.Strip(m.View()))
 	}
 }

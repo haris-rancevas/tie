@@ -121,6 +121,7 @@ type UIIcons struct {
 	Knob       string            `json:"knob"`
 	Collapsed  string            `json:"collapsed"`
 	Expanded   string            `json:"expanded"`
+	Kinds      map[string]Icon   `json:"kinds"`
 }
 
 type FileType struct {

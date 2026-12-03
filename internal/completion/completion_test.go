@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
+	"tie/internal/icons"
 	"tie/internal/lsp"
 )
 
@@ -21,8 +22,8 @@ func items(labels ...string) []lsp.CompletionItem {
 
 func labels(m *Model) string {
 	var names []string
-	for _, item := range m.shown {
-		names = append(names, item.Label)
+	for _, entry := range m.shown {
+		names = append(names, entry.Label)
 	}
 	return strings.Join(names, ",")
 }
@@ -71,8 +72,8 @@ func TestListShowsAFewRowsAndKeepsTheChoiceVisible(t *testing.T) {
 	if rows := strings.Count(view, "item"); rows != maxRows {
 		t.Fatalf("%d rows shown:\n%s", rows, view)
 	}
-	if !strings.Contains(view, m.Chosen().Label) || !strings.Contains(view, "function") {
-		t.Fatalf("the chosen item and its kind should show:\n%s", view)
+	if !strings.Contains(view, m.Chosen().Label) || !strings.Contains(view, icons.UI().Grip) {
+		t.Fatalf("the chosen item and a scrollbar should show:\n%s", view)
 	}
 }
 
@@ -110,5 +111,31 @@ func TestAnExactLabelComesBeforeLongerOnes(t *testing.T) {
 	m := New([]lsp.CompletionItem{{Label: "trycatch"}, {Label: "try"}}, "try")
 	if m.Chosen().Label != "try" {
 		t.Fatalf("chosen %q", m.Chosen().Label)
+	}
+}
+
+func TestLettersInOrderMatchLooselyAfterPrefixMatches(t *testing.T) {
+	m := New(items("Sprintln", "Println", "Panel"), "pnl")
+	if got := labels(m); got != "Println,Sprintln,Panel" && got != "Println,Panel,Sprintln" && got != "Panel,Println,Sprintln" {
+		t.Fatalf("shown %s", got)
+	}
+	m.Filter("pri")
+	if got := labels(m); got != "Println,Sprintln" {
+		t.Fatalf("a prefix match comes before a loose one, shown %s", got)
+	}
+	if got := m.shown[0].matched; fmt.Sprint(got) != "[0 1 2]" {
+		t.Fatalf("matched letters %v", got)
+	}
+}
+
+func TestEachRowHasItsKindIconFirstAndItsDetailDimmedLast(t *testing.T) {
+	m := New([]lsp.CompletionItem{{Label: "at", Kind: "method", Detail: "(index: number): T"}, {Label: "avg", Kind: "unknown kind"}}, "a")
+	rows := strings.Split(ansi.Strip(m.View("")), "\n")
+	method := icons.UI().Kinds["method"].Glyph
+	if row := strings.TrimLeft(rows[1], "│ "); !strings.HasPrefix(row, method+" at") || !strings.Contains(row, "(index: number): T") {
+		t.Fatalf("row %q", rows[1])
+	}
+	if row := strings.TrimLeft(rows[2], "│ "); !strings.HasPrefix(row, icons.UI().Symbol+" avg") || !strings.Contains(row, "unknown kind") {
+		t.Fatalf("no detail shows the kind, an unknown kind the plain symbol: %q", rows[2])
 	}
 }
