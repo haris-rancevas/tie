@@ -142,7 +142,10 @@ func (p *Model) filter() {
 // SearchQuery is the text to search files for, when the palette is in search mode.
 func (p *Model) SearchQuery() (string, bool) {
 	query, ok := strings.CutPrefix(p.input.Value(), SearchPrefix)
-	return strings.TrimSpace(query), ok
+	if !ok {
+		return "", false
+	}
+	return strings.TrimSpace(query), true
 }
 
 // SetFound shows a search's results, unless the text has changed since it started.

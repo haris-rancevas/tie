@@ -66,3 +66,13 @@ func TestRightClickingTheProjectNameSearchesTheWholeProject(t *testing.T) {
 		t.Fatalf("project matches show:\n%s", screenText(m))
 	}
 }
+
+func TestTypingAFileNameInThePaletteSearchesNoFiles(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyCtrlP))
+	for _, r := range "a.txt" {
+		if _, cmd := m.Update(key(tea.KeyRunes, r)); cmd != nil {
+			t.Fatalf("typing %q in file mode started background work", r)
+		}
+	}
+}
