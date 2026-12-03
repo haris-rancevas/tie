@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -545,5 +546,22 @@ func TestMediaSaysItIsLoadingUntilItIsReady(t *testing.T) {
 	v.Update(sendRest())
 	if showsLoading(v) {
 		t.Fatal("once every frame is there it no longer says loading")
+	}
+}
+
+var imageColour = regexp.MustCompile(`38;2;\d+;\d+;\d+m`)
+
+func TestAGIFKeepsShowingTheSameImageWhileItsFramesArrive(t *testing.T) {
+	var out bytes.Buffer
+	v, load := Open(writeGIF(t), newKitty(&out, true))
+	sendRest, _ := v.Update(load())
+	shown := imageColour.FindString(v.View(20, 10))
+	placedFirst := out.Len()
+	v.Update(sendRest())
+	if now := imageColour.FindString(v.View(20, 10)); shown == "" || now != shown {
+		t.Fatalf("the first frame was image %q and then image %q; switching images blanks it", shown, now)
+	}
+	if strings.Contains(out.String()[placedFirst:], "a=d,d=i") {
+		t.Fatal("the image must not lose its place while the other frames arrive")
 	}
 }

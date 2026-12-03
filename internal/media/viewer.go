@@ -152,28 +152,27 @@ func (v *Viewer) loaded(msg loadedMsg) tea.Cmd {
 	}
 	v.frames, v.anim, v.err = msg.frames, msg.anim, msg.err
 	if animate, ok := v.renderer.(animator); ok && v.anim != nil && v.animated() {
-		anim := v.anim
+		anim, id := v.anim, ImageID(animationKey+v.path)
 		v.bounds, v.sending, v.anim = anim.bounds(), true, nil
-		v.frames[0].Image = anim.frame(0)
-		return v.sendFrames(animate, anim)
+		animate.sendFrame(id, 0, encodedFrame{encodePNG(anim.frame(0)), v.frames[0].Delay})
+		v.sent = animate.animationIDs(id, len(v.frames))
+		return v.sendRest(animate, anim, id)
 	}
 	return v.schedule()
 }
 
-// sendFrames builds each frame and sends it on its own while the first frame already shows.
-func (v *Viewer) sendFrames(animate animator, anim *animation) tea.Cmd {
-	frames, id := slices.Clone(v.frames), ImageID(animationKey+v.path)
+// sendRest adds the other frames to the animation already showing its first, one at a time.
+func (v *Viewer) sendRest(animate animator, anim *animation, id uint32) tea.Cmd {
+	frames, ids := slices.Clone(v.frames), v.sent
 	return func() tea.Msg {
 		var shown *image.RGBA
 		writer := newPNGWriter()
-		for i, frame := range frames {
-			if v.closed.Load() {
-				break
-			}
+		for i := 1; i < len(frames) && !v.closed.Load(); i++ {
 			shown = anim.frameInto(i, shown)
-			animate.sendFrame(id, i, encodedFrame{writer.encode(shown), frame.Delay})
+			animate.sendFrame(id, i, encodedFrame{writer.encode(shown), frames[i].Delay})
 		}
-		return sentMsg{v, animate.finishAnimation(id, frames)}
+		animate.finishAnimation(id, frames[0].Delay)
+		return sentMsg{v, ids}
 	}
 }
 
@@ -182,13 +181,16 @@ func (v *Viewer) allSent(msg sentMsg) tea.Cmd {
 		v.forget(msg.ids)
 		return nil
 	}
-	v.sent, v.sending, v.frames[0].Image = msg.ids, false, nil
+	// Placing the animation again lets the terminal start it and place frames that came later.
+	v.sending, v.sequence = false, nil
 	// The decoded GIF is garbage now, and a terminal-played animation allocates nothing to collect it.
 	debug.FreeOSMemory()
 	return v.schedule()
 }
 
-func (v *Viewer) playedByTerminal() bool { return len(v.sent) > 0 && len(v.sent) < len(v.frames) }
+func (v *Viewer) playedByTerminal() bool {
+	return !v.sending && len(v.sent) > 0 && len(v.sent) < len(v.frames)
+}
 
 func (v *Viewer) animated() bool { return len(v.frames) > 1 }
 

@@ -187,7 +187,8 @@ type encodedFrame struct {
 // others get one image per frame for the viewer to switch between.
 type animator interface {
 	sendFrame(id uint32, i int, frame encodedFrame)
-	finishAnimation(id uint32, frames []Frame) (ids []uint32)
+	animationIDs(id uint32, count int) []uint32
+	finishAnimation(id uint32, firstDelay time.Duration)
 	animationLines(ids []uint32, cols, rows int) [][]string
 	setPlaying(id uint32, playing bool)
 }
@@ -209,16 +210,24 @@ func (k *kittyPlaceholders) sendFrame(id uint32, i int, frame encodedFrame) {
 	}
 }
 
-func (k *kittyPlaceholders) finishAnimation(id uint32, frames []Frame) []uint32 {
+// finishAnimation lets go of the frame buffers and has terminals that animate start looping.
+func (k *kittyPlaceholders) finishAnimation(id uint32, firstDelay time.Duration) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	k.frameBuffers = commandBuffers{}
 	if k.animates {
-		k.send(fmt.Sprintf("a=a,i=%d,r=1,z=%d", id, frames[0].Delay.Milliseconds()), nil)
+		k.send(fmt.Sprintf("a=a,i=%d,r=1,z=%d", id, firstDelay.Milliseconds()), nil)
+	}
+}
+
+// animationIDs are the images an animation is shown with: one that the terminal plays,
+// or one per frame for tie to switch between.
+func (k *kittyPlaceholders) animationIDs(id uint32, count int) []uint32 {
+	if k.animates {
 		return []uint32{id}
 	}
-	ids := make([]uint32, len(frames))
-	for i := range frames {
+	ids := make([]uint32, count)
+	for i := range ids {
 		ids[i] = frameID(id, i)
 	}
 	return ids
