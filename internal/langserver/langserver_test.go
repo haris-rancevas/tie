@@ -428,3 +428,32 @@ func TestARunningServerCanBeRestarted(t *testing.T) {
 		t.Fatal("the file should be opened again in the restarted server")
 	}
 }
+
+func TestARestartedServerSaysSoOnceItIsBack(t *testing.T) {
+	e := fakeServerEditor(t)
+	s := New(".")
+	pipe, _ := io.Pipe()
+	s.servers[keyOf(s, e)] = server{status: running, name: "fake", client: lsp.NewClient(pipe, io.Discard)}
+	s.Restart(e)
+	srv, _ := s.serverFor(e)
+	back := startedMsg{srv: srv, client: lsp.NewClient(pipe, io.Discard)}
+	if _, effect, _ := s.Update(back, []*editor.Model{e}, e); effect.Restarted != "true" {
+		t.Fatalf("restarted server named %q, want its command", effect.Restarted)
+	}
+	if _, effect, _ := s.Update(back, []*editor.Model{e}, e); effect.Restarted != "" {
+		t.Fatal("only the first start after a restart counts as restarted")
+	}
+}
+
+func TestARestartThatFailsSaysSo(t *testing.T) {
+	e := fakeServerEditor(t)
+	s := New(".")
+	pipe, _ := io.Pipe()
+	s.servers[keyOf(s, e)] = server{status: running, name: "fake", client: lsp.NewClient(pipe, io.Discard)}
+	s.Restart(e)
+	srv, _ := s.serverFor(e)
+	crashed := startedMsg{srv: srv, err: errors.New("exit status 1")}
+	if _, effect, _ := s.Update(crashed, []*editor.Model{e}, e); effect.RestartFailed != "true" || effect.Restarted != "" {
+		t.Fatalf("a restart that cannot start should say it failed, got %+v", effect)
+	}
+}

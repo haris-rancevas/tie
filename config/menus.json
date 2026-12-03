@@ -186,6 +186,12 @@
       "action": ""
     }
   ],
+  "serverRunning": [
+    {
+      "label": "Restart",
+      "action": "restartServer"
+    }
+  ],
   "confirmInstall": [
     {
       "label": "Install",

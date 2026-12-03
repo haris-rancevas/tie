@@ -6,9 +6,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"tie/config"
 	"tie/internal/buffer"
 	"tie/internal/confirm"
 	"tie/internal/editor"
+	"tie/internal/icons"
 	"tie/internal/langserver"
 	"tie/internal/lsp"
 	"tie/internal/media"
@@ -25,6 +27,12 @@ func (m *Model) updateLSP(msg tea.Msg) tea.Cmd {
 func (m *Model) applyLSPEffect(effect langserver.Effect) tea.Cmd {
 	if effect.Status != "" {
 		m.status = effect.Status
+	}
+	if effect.Restarted != "" {
+		return m.serverToast(icons.UI().Check + " " + restarted + effect.Restarted)
+	}
+	if effect.RestartFailed != "" {
+		return m.serverToast(icons.UI().Errors + " " + restartFailed + effect.RestartFailed)
 	}
 	if effect.Symbols != nil {
 		m.showSymbols(effect.Symbols)
@@ -67,7 +75,8 @@ const (
 func (m *Model) explainServer() tea.Cmd {
 	e := m.activeEditor()
 	if m.lsp.Running(e) {
-		return m.restartServer(e)
+		m.offerRestart(e)
+		return nil
 	}
 	if cmd := m.lsp.Retry(e); cmd != nil {
 		return cmd
@@ -85,11 +94,30 @@ func (m *Model) explainServer() tea.Cmd {
 	return m.toast.Show(m.lsp.Name(e), span.Start, m.h-1)
 }
 
-const restarting = "Restarting "
+const (
+	restarting    = "Restarting "
+	restarted     = "Restarted "
+	restartFailed = "Couldn't restart "
+)
+
+// offerRestart opens a menu above the footer's LSP item, its items naming the running server.
+func (m *Model) offerRestart(e *editor.Model) {
+	var items []config.MenuItem
+	for _, item := range m.cfg.Menus.ServerRunning {
+		item.Label = icons.UI().Restart + " " + item.Label + " " + m.lsp.Name(e)
+		items = append(items, item)
+	}
+	span, _ := m.statusBar.SpanOf("explainServer")
+	m.openMenu(items, nil, "", span.Start, m.h)
+}
 
 func (m *Model) restartServer(e *editor.Model) tea.Cmd {
+	return tea.Batch(m.lsp.Restart(e), m.serverToast(restarting+m.lsp.Name(e)))
+}
+
+func (m *Model) serverToast(text string) tea.Cmd {
 	span, _ := m.statusBar.SpanOf("explainServer")
-	return tea.Batch(m.lsp.Restart(e), m.toast.Show(restarting+m.lsp.Name(e), span.Start, m.h-1))
+	return m.toast.Show(text, span.Start, m.h-1)
 }
 
 func (m *Model) confirmKey(msg tea.KeyMsg) tea.Cmd {

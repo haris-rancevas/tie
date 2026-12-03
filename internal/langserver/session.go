@@ -39,15 +39,16 @@ type server struct {
 }
 
 type Session struct {
-	root      string
-	servers   map[string]server
-	synced    map[*editor.Model]int
-	roots     map[string]string
-	diags     map[string][]lsp.Diagnostic
-	spinner   spinner.Model
-	hover     hover
-	md        map[int]*glamour.TermRenderer
-	described struct{ key, text string }
+	root       string
+	servers    map[string]server
+	synced     map[*editor.Model]int
+	roots      map[string]string
+	diags      map[string][]lsp.Diagnostic
+	spinner    spinner.Model
+	hover      hover
+	md         map[int]*glamour.TermRenderer
+	described  struct{ key, text string }
+	restarting map[string]bool
 }
 
 type Effect struct {
@@ -59,6 +60,9 @@ type Effect struct {
 	Signature   *Signature
 	Missing     *lsp.Server
 	Save        *editor.Model
+	// Restarted names a server that is back after a restart, RestartFailed one that did not come back.
+	Restarted     string
+	RestartFailed string
 }
 
 type (
@@ -83,13 +87,14 @@ type (
 
 func New(root string) *Session {
 	return &Session{
-		root:    root,
-		servers: map[string]server{},
-		md:      map[int]*glamour.TermRenderer{},
-		synced:  map[*editor.Model]int{},
-		roots:   map[string]string{},
-		diags:   map[string][]lsp.Diagnostic{},
-		spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot)),
+		root:       root,
+		servers:    map[string]server{},
+		md:         map[int]*glamour.TermRenderer{},
+		synced:     map[*editor.Model]int{},
+		roots:      map[string]string{},
+		restarting: map[string]bool{},
+		diags:      map[string][]lsp.Diagnostic{},
+		spinner:    spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 	}
 }
 
@@ -129,8 +134,10 @@ func (s *Session) Restart(e *editor.Model) tea.Cmd {
 	case !ok:
 		return nil
 	case current.status == failed:
+		s.restarting[srv.Key()] = true
 		return s.start(srv)
 	case current.status == running:
+		s.restarting[srv.Key()] = true
 		s.unsync(srv)
 		return tea.Batch(closeInBackground(current.client), s.start(srv))
 	}
@@ -270,7 +277,8 @@ func (s *Session) Update(msg tea.Msg, editors []*editor.Model, active *editor.Mo
 
 func (s *Session) started(msg startedMsg, editors []*editor.Model) (tea.Cmd, Effect) {
 	if msg.err != nil {
-		return s.launch(msg.srv, msg.tried+1, append(msg.earlier, msg.err.Error())), Effect{}
+		cmd := s.launch(msg.srv, msg.tried+1, append(msg.earlier, msg.err.Error()))
+		return cmd, s.restartOutcome(msg.srv)
 	}
 	s.servers[msg.srv.Key()] = server{status: running, client: msg.client, name: s.servers[msg.srv.Key()].name}
 	for _, e := range editors {
@@ -278,7 +286,20 @@ func (s *Session) started(msg startedMsg, editors []*editor.Model) (tea.Cmd, Eff
 			s.didOpen(msg.client, srv, e)
 		}
 	}
-	return listen(msg.client), Effect{}
+	return listen(msg.client), s.restartOutcome(msg.srv)
+}
+
+// restartOutcome reports a restart once its server is running or has given up trying.
+func (s *Session) restartOutcome(srv lsp.Server) Effect {
+	current := s.servers[srv.Key()]
+	if !s.restarting[srv.Key()] || current.status == starting {
+		return Effect{}
+	}
+	delete(s.restarting, srv.Key())
+	if current.status == running {
+		return Effect{Restarted: current.name}
+	}
+	return Effect{RestartFailed: current.name}
 }
 
 func (s *Session) spin(msg spinner.TickMsg) tea.Cmd {

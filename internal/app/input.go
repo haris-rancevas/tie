@@ -30,7 +30,7 @@ var commands = map[string]command{
 	"installServer":     func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.installServer() },
 	"installUpdate":     func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.installUpdate() },
 	"explainServer":     withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.explainServer() }),
-	"restartServer":     withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.lsp.Restart(e) }),
+	"restartServer":     withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.restartServer(e) }),
 	"quit":              func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.quit() },
 	"saveAndQuit":       func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.saveAndQuit() },
 	"quitWithoutSaving": func(*Model, *editor.Model, string) tea.Cmd { return tea.Quit },

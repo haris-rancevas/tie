@@ -176,6 +176,10 @@ func TestClickingAFailedServerExplainsWhyAndOffersARetry(t *testing.T) {
 	if cmd == nil || m.confirm != nil {
 		t.Fatal("y should close the dialog and start the server again")
 	}
+	drive(t, m, cmd, func(tea.Msg) bool { _, failed := m.lsp.Failure(m.activeEditor()); return failed })
+	if !strings.Contains(screenText(m), icons.UI().Errors+" Couldn't restart sh") {
+		t.Fatalf("a retry that fails again should say so:\n%s", screenText(m))
+	}
 }
 
 func treeRow(m *Model, name string) string {
@@ -203,7 +207,7 @@ func TestTypeScriptReportsErrorsWithoutTypeScriptInTheProject(t *testing.T) {
 	})
 }
 
-func TestClickingARunningServerRestartsIt(t *testing.T) {
+func runningGopls(t *testing.T) *Model {
 	if _, err := exec.LookPath("gopls"); err != nil || testing.Short() {
 		t.Skip("gopls not installed")
 	}
@@ -212,14 +216,36 @@ func TestClickingARunningServerRestartsIt(t *testing.T) {
 	path := filepath.Join(dir, "main.go")
 	os.WriteFile(path, []byte("package main\n\nfunc main() {}\n"), 0o644)
 	m := New(dir, &fakeClip{}, config.Default())
-	defer m.Close()
+	t.Cleanup(m.Close)
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	drive(t, m, m.Open(path), func(tea.Msg) bool { return m.lsp.Running(m.activeEditor()) })
-	line := statusLine(m)
-	x := len([]rune(line[:strings.Index(line, "LSP")]))
-	_, cmd := m.Update(mouseAt(x, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
-	if cmd == nil || m.lsp.Running(m.activeEditor()) || !strings.Contains(ansi.Strip(m.View()), "Restarting gopls") {
-		t.Fatalf("clicking a running server should restart it:\n%s", ansi.Strip(m.View()))
+	return m
+}
+
+func clickText(t *testing.T, m *Model, text string) tea.Cmd {
+	t.Helper()
+	for y, line := range screenLines(m) {
+		if i := strings.Index(line, text); i >= 0 {
+			_, cmd := m.Update(mouseAt(len([]rune(line[:i])), y, tea.MouseActionPress, tea.MouseButtonLeft))
+			return cmd
+		}
+	}
+	t.Fatalf("%q is not on screen:\n%s", text, ansi.Strip(m.View()))
+	return nil
+}
+
+func TestARunningServerIsRestartedFromAPopupAndSaysWhenItIsBack(t *testing.T) {
+	m := runningGopls(t)
+	clickText(t, m, "LSP")
+	if !strings.Contains(screenText(m), icons.UI().Restart+" Restart gopls") {
+		t.Fatalf("clicking LSP should offer a restart:\n%s", screenText(m))
+	}
+	cmd := clickText(t, m, "Restart gopls")
+	if m.lsp.Running(m.activeEditor()) || !strings.Contains(screenText(m), "Restarting gopls") {
+		t.Fatalf("restart should begin and say so:\n%s", screenText(m))
 	}
 	drive(t, m, cmd, func(tea.Msg) bool { return m.lsp.Running(m.activeEditor()) })
+	if !strings.Contains(screenText(m), icons.UI().Check+" Restarted gopls") {
+		t.Fatalf("the server is back, so tie should say it restarted:\n%s", screenText(m))
+	}
 }

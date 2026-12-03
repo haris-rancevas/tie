@@ -172,6 +172,7 @@ type Menus struct {
 	ConfirmInstall []MenuItem `json:"confirmInstall"`
 	ConfirmUpdate  []MenuItem `json:"confirmUpdate"`
 	ServerFailed   []MenuItem `json:"serverFailed"`
+	ServerRunning  []MenuItem `json:"serverRunning"`
 	Palette        []MenuItem `json:"palette"`
 }
 
