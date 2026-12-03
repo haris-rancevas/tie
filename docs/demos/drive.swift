@@ -3,7 +3,7 @@ import CoreGraphics
 
 let columns = 140.0
 let rows = 36.0
-let windowTitle = "tie"
+let windowTitle = " "
 let ghostty = "/Applications/Ghostty.app"
 let bundleID = "com.mitchellh.ghostty"
 let typingDelay: useconds_t = 75_000

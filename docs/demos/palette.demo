@@ -5,30 +5,28 @@ sleep 3
 record
 sleep 0.8
 click 36 1
-sleep 0.8
-type statusbar
-sleep 1.2
+sleep 0.7
+type bar.go
+sleep 1
 click 50 4
-sleep 2
+sleep 1.5
 click 36 1
-sleep 0.6
+sleep 0.7
 type >tab width
-sleep 2
+sleep 1.5
 key escape
 sleep 0.5
 click 36 1
-sleep 0.5
-type editor/editor.go
-sleep 0.8
-click 50 4
-sleep 4
-click 36 1
-sleep 0.5
-type @
-sleep 2
-type GoTo
-sleep 1.2
+sleep 0.7
+type foo.go
+sleep 1
 click 50 4
 sleep 2.5
+click 36 1
+sleep 0.7
+type @Greet
+sleep 1.2
+click 50 4
+sleep 2
 stop
 key ctrl+q

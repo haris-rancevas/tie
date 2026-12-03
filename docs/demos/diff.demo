@@ -2,30 +2,24 @@ output docs/media/diff.gif
 type tie .
 key enter
 sleep 3
-key ctrl+p
+click 9 7
 sleep 0.5
-type editor/editor.go
-key enter
+click 12 8
 sleep 5
-key ctrl+p
-sleep 0.5
-type :572
-key enter
-sleep 1
 record
 sleep 0.8
-click 100 34
+click 100 20
 sleep 0.5
-key enter
-type m.Query = ""
-sleep 0.8
+type  + "!"
+sleep 1
+key escape
 click 5 1
 sleep 0.7
 click 8 6
-sleep 1.5
+sleep 2
 click 21 1
 sleep 0.7
 click 25 5
-sleep 4
+sleep 3
 stop
 key ctrl+q

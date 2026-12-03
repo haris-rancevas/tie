@@ -2,26 +2,18 @@ output docs/media/problems.gif
 type tie .
 key enter
 sleep 3
-key ctrl+p
-sleep 0.5
-type editor/editor.go
-key enter
+click 12 11
 sleep 5
-key ctrl+p
-sleep 0.5
-type :572
-key enter
-sleep 1
 record
 sleep 0.8
-click 100 34
+click 100 15
 sleep 0.5
 key enter
 type undefinedThing()
 key enter
 type unused := 1
-sleep 4
-move 58 33
-sleep 3.5
+sleep 3
+move 60 16
+sleep 3
 stop
 key ctrl+q

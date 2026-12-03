@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
 </p>
 
-<p align="center"><img src="docs/media/hero.gif" width="75%" alt="Typing &quot;tie .&quot; in a terminal, clicking through the explorer to a file, then switching the syntax theme from the palette"></p>
+<p align="center"><img src="docs/media/hero.gif" width="75%" alt="Typing &quot;tie .&quot; in a terminal, opening foo.go from the explorer, then switching the syntax theme from the palette"></p>
 
 **tie** is a minimal IDE for people who live in the terminal but don’t want to learn Vim. It has the basics without the bloat: explorer, tabs, command palette, language servers and previews.
 
@@ -25,19 +25,19 @@
 <td width="50%" valign="top">
 <h3>Command palette</h3>
 <p>One box for files, <kbd>&gt;</kbd> commands and settings, <kbd>@</kbd> symbols, <kbd>#</kbd> tabs and <kbd>:</kbd> lines.</p>
-<img src="docs/media/palette.gif" alt="Opening the palette from its button to find a file, browse settings commands and jump to a symbol with @">
+<img src="docs/media/palette.gif" alt="Opening the palette from its button to find bar.go, browse settings commands, open foo.go and jump to Greet with @">
 </td>
 <td width="50%" valign="top">
 <h3>Language servers</h3>
 <p>Documentation on hover and go to definition with <kbd>ctrl</kbd> + click.</p>
-<img src="docs/media/lsp.gif" alt="Hovering MoveTo with the mouse for its documentation, then ctrl+clicking to its definition">
+<img src="docs/media/lsp.gif" alt="Hovering Greet with the mouse for its documentation, then ctrl+clicking to its definition in foo.go">
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <h3>Suggestions</h3>
 <p>Suggestions with signatures and snippets as you type, alongside syntax highlighting, word wrap, undo/redo, find and mouse selection.</p>
-<img src="docs/media/complete.gif" alt="Clicking at the end of a line, typing m.Buf.Ins and accepting Insert from the suggestions">
+<img src="docs/media/complete.gif" alt="Typing bar. to list its functions with their docs, accepting Longest, then filling in its argument with the signature shown above">
 </td>
 <td width="50%" valign="top">
 <h3>Problems</h3>
@@ -49,24 +49,24 @@
 <td width="50%" valign="top">
 <h3>Explorer and tabs</h3>
 <p>File icons, git status, problem counts, live updates and right-click actions; tabs drag to reorder and open as previews.</p>
-<img src="docs/media/explorer.gif" alt="Clicking folders open, opening and scrolling editor.go, then creating notes.md from the right-click menu">
+<img src="docs/media/explorer.gif" alt="Clicking folders open, opening bar.go, then creating notes.md from the right-click menu">
 </td>
 <td width="50%" valign="top">
 <h3>Git</h3>
 <p>Changed lines in the gutter, the branch in the footer, and the diff of the current file.</p>
-<img src="docs/media/diff.gif" alt="Editing editor.go, saving from the File menu, then opening its diff from the View menu">
+<img src="docs/media/diff.gif" alt="Editing foo.go, saving from the File menu, then opening its diff from the View menu">
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <h3>Themes and settings</h3>
 <p>Syntax themes apply live while you browse them, and every keybinding can be changed from the same panel.</p>
-<img src="docs/media/settings.gif" alt="Opening settings from the File menu and previewing syntax themes by hovering the dropdown">
+<img src="docs/media/settings.gif" alt="Opening settings from the File menu, previewing syntax themes by hovering the dropdown, then the Suggestions section">
 </td>
 <td width="50%" valign="top">
 <h3>Previews</h3>
 <p>Markdown and JSON open rendered; images, GIFs and SVG show inline, and video plays with <a href="https://ffmpeg.org">FFmpeg</a>.</p>
-<img src="docs/media/markdown.gif" alt="Opening the configuration guide from the explorer, then switching between code and preview from the tab bar">
+<img src="docs/media/markdown.gif" alt="Opening README.md rendered with its image, switching between code and preview from the tab bar, then opening logo.png">
 </td>
 </tr>
 </table>

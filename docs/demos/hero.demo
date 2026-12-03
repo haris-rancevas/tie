@@ -1,28 +1,20 @@
 output docs/media/hero.gif
 record
-sleep 1.2
+sleep 0.8
 typedelay 0.18
 type tie .
 typedelay 0.075
-sleep 0.8
 key enter
-sleep 0.4
-sleep 2.4
-click 8 8
-sleep 0.6
-click 10 13
-sleep 0.6
-click 14 14
 sleep 2
-scroll 80 20 2
-sleep 1.2
+click 9 7
+sleep 0.7
+click 12 8
+sleep 2
 click 36 1
-sleep 0.4
-sleep 0.8
+sleep 0.7
 type >syntax theme: gruvbox
-sleep 0.9
+sleep 1
 click 50 4
-sleep 0.6
-sleep 3
+sleep 2.5
 stop
 key ctrl+q
