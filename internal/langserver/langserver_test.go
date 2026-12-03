@@ -2,6 +2,7 @@ package langserver
 
 import (
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -411,5 +412,19 @@ func TestDescribeWrapsToTheWidthItIsGiven(t *testing.T) {
 		if width == 40 && len(lines) < 4 {
 			t.Fatalf("narrow docs wrap onto more lines: %q", lines)
 		}
+	}
+}
+
+func TestARunningServerCanBeRestarted(t *testing.T) {
+	e := fakeServerEditor(t)
+	s := New(".")
+	client, _ := io.Pipe()
+	s.servers[keyOf(s, e)] = server{status: running, client: lsp.NewClient(client, io.Discard)}
+	s.synced[e] = e.Buf.Version
+	if cmd := s.Restart(e); cmd == nil || s.servers[keyOf(s, e)].status != starting {
+		t.Fatalf("restart should start the server again, status %d", s.servers[keyOf(s, e)].status)
+	}
+	if _, open := s.synced[e]; open {
+		t.Fatal("the file should be opened again in the restarted server")
 	}
 }

@@ -121,12 +121,36 @@ func (s *Session) Failure(e *editor.Model) (string, bool) {
 	return current.failure, ok && current.status == failed
 }
 
+// Restart starts a failed or running server again; a running one reopens its files.
 func (s *Session) Restart(e *editor.Model) tea.Cmd {
-	if _, failed := s.Failure(e); !failed {
+	srv, ok := s.serverFor(e)
+	current := s.servers[srv.Key()]
+	switch {
+	case !ok:
+		return nil
+	case current.status == failed:
+		return s.start(srv)
+	case current.status == running:
+		s.unsync(srv)
+		return tea.Batch(closeInBackground(current.client), s.start(srv))
+	}
+	return nil
+}
+
+func (s *Session) unsync(srv lsp.Server) {
+	for e := range s.synced {
+		if other, _ := s.serverFor(e); other.Key() == srv.Key() {
+			delete(s.synced, e)
+		}
+	}
+}
+
+// closeInBackground shuts a client down off the update loop, as the server may be slow to answer.
+func closeInBackground(c *lsp.Client) tea.Cmd {
+	return func() tea.Msg {
+		c.Close()
 		return nil
 	}
-	srv, _ := s.serverFor(e)
-	return s.start(srv)
 }
 
 func (s *Session) serverFor(e *editor.Model) (lsp.Server, bool) {
@@ -379,6 +403,11 @@ func (s *Session) State(e *editor.Model) (string, lipgloss.TerminalColor) {
 		return icons.UI().Running, theme.ErrorFg
 	}
 	return "", nil
+}
+
+func (s *Session) Running(e *editor.Model) bool {
+	srv, ok := s.serverFor(e)
+	return ok && s.servers[srv.Key()].status == running
 }
 
 func (s *Session) Name(e *editor.Model) string {

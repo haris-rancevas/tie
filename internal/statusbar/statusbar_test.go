@@ -129,7 +129,7 @@ func TestHoveredServerShowsItsDotNotRawColourCodes(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
 	layout := config.StatusBar{Right: []string{"lsp"}}
-	sources := map[string]Source{"lsp": func() Segment { return Server(icons.UI().Running, theme.Success) }}
+	sources := map[string]Source{"lsp": func() Segment { return Server(icons.UI().Running, theme.Success, false) }}
 	var bar Bar
 	width := 30
 	bar.Hover(width - 2)
@@ -161,5 +161,19 @@ func TestProblemPositionKeepsItsWidthAsItCounts(t *testing.T) {
 	}
 	if got := problemCount(0, 12); got != "12" {
 		t.Fatalf("%q", got)
+	}
+}
+
+func TestHoveringARunningServerOffersARestart(t *testing.T) {
+	layout := config.StatusBar{Right: []string{"lsp"}}
+	running := map[string]Source{"lsp": func() Segment { return Server(icons.UI().Running, theme.Success, true) }}
+	var bar Bar
+	width := 30
+	if line := ansi.Strip(bar.View(width, layout, running)); !strings.Contains(line, "LSP "+icons.UI().Running) {
+		t.Fatalf("unhovered server item %q", line)
+	}
+	bar.Hover(width - 2)
+	if line := ansi.Strip(bar.View(width, layout, running)); !strings.Contains(line, "LSP "+icons.UI().Restart) {
+		t.Fatalf("hovered running server %q should offer a restart", line)
 	}
 }

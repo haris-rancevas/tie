@@ -50,5 +50,7 @@ func (m *Model) now() time.Time { return time.Now() }
 func (m *Model) statusMessage() string { return m.status }
 
 func (m *Model) lspSegment() statusbar.Segment {
-	return statusbar.Server(m.lsp.State(m.activeEditor()))
+	e := m.activeEditor()
+	state, color := m.lsp.State(e)
+	return statusbar.Server(state, color, m.lsp.Running(e))
 }

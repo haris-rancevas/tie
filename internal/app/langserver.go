@@ -66,6 +66,9 @@ const (
 
 func (m *Model) explainServer() tea.Cmd {
 	e := m.activeEditor()
+	if m.lsp.Running(e) {
+		return m.restartServer(e)
+	}
 	if cmd := m.lsp.Retry(e); cmd != nil {
 		return cmd
 	}
@@ -80,6 +83,13 @@ func (m *Model) explainServer() tea.Cmd {
 	}
 	span, _ := m.statusBar.SpanOf("explainServer")
 	return m.toast.Show(m.lsp.Name(e), span.Start, m.h-1)
+}
+
+const restarting = "Restarting "
+
+func (m *Model) restartServer(e *editor.Model) tea.Cmd {
+	span, _ := m.statusBar.SpanOf("explainServer")
+	return tea.Batch(m.lsp.Restart(e), m.toast.Show(restarting+m.lsp.Name(e), span.Start, m.h-1))
 }
 
 func (m *Model) confirmKey(msg tea.KeyMsg) tea.Cmd {

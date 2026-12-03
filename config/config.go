@@ -113,6 +113,7 @@ type UIIcons struct {
 	Dropdown     string            `json:"dropdown"`
 	Rule         string            `json:"rule"`
 	Copy         string            `json:"copy"`
+	Restart      string            `json:"restart"`
 	Alerts       map[string]string `json:"alerts"`
 	PreviewTab   string            `json:"previewTab"`
 	Jump         string            `json:"jump"`

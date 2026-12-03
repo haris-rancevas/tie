@@ -79,11 +79,6 @@ func TestLSPWithGopls(t *testing.T) {
 	if footer := statusLine(m); !strings.Contains(footer, "LSP ●") || strings.Contains(footer, "gopls") {
 		t.Fatalf("footer names the server before it is asked: %q", footer)
 	}
-	clickStatus(t, m, "LSP")
-	if !strings.Contains(ansi.Strip(m.View()), "gopls") {
-		t.Fatal("clicking LSP should name the server")
-	}
-
 	_, cmd := m.Update(tea.MouseMsg{X: m.editorX() + m.activeEditor().GutterWidth() + 4 + 5, Y: editorY(5), Action: tea.MouseActionMotion, Button: tea.MouseButtonNone})
 	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(langserver.HoverMsg); return ok })
 	if !strings.Contains(ansi.Strip(m.View()), "a ...any") {
@@ -206,4 +201,25 @@ func TestTypeScriptReportsErrorsWithoutTypeScriptInTheProject(t *testing.T) {
 		_, ok := msg.(langserver.DiagnosticsMsg)
 		return ok && len(m.activeEditor().Diags) > 0
 	})
+}
+
+func TestClickingARunningServerRestartsIt(t *testing.T) {
+	if _, err := exec.LookPath("gopls"); err != nil || testing.Short() {
+		t.Skip("gopls not installed")
+	}
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module x\n\ngo 1.21\n"), 0o644)
+	path := filepath.Join(dir, "main.go")
+	os.WriteFile(path, []byte("package main\n\nfunc main() {}\n"), 0o644)
+	m := New(dir, &fakeClip{}, config.Default())
+	defer m.Close()
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	drive(t, m, m.Open(path), func(tea.Msg) bool { return m.lsp.Running(m.activeEditor()) })
+	line := statusLine(m)
+	x := len([]rune(line[:strings.Index(line, "LSP")]))
+	_, cmd := m.Update(mouseAt(x, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
+	if cmd == nil || m.lsp.Running(m.activeEditor()) || !strings.Contains(ansi.Strip(m.View()), "Restarting gopls") {
+		t.Fatalf("clicking a running server should restart it:\n%s", ansi.Strip(m.View()))
+	}
+	drive(t, m, cmd, func(tea.Msg) bool { return m.lsp.Running(m.activeEditor()) })
 }
