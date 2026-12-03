@@ -141,7 +141,7 @@ const (
 
 func (m *Model) editorX() int { return m.sidebarWidth() + paneGap }
 
-func (m *Model) bodyHeight() int { return m.h - bodyTop - footerGap - 1 }
+func (m *Model) bodyHeight() int { return max(0, m.h-bodyTop-footerGap-1) }
 
 func (m *Model) activeEditor() *editor.Model {
 	return m.tabs.Current()

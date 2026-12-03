@@ -755,3 +755,16 @@ func TestLargeFilesGetTheirColoursFromTheBackground(t *testing.T) {
 		t.Fatal("the large file should be coloured once the background work is in")
 	}
 }
+
+func TestATinyWindowDoesNotCrash(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.txt")
+	os.WriteFile(path, []byte("hello\n"), 0o644)
+	m := New(dir, &fakeClip{}, config.Default())
+	defer m.Close()
+	deliver(m, m.Open(path))
+	for height := range 6 {
+		m.Update(tea.WindowSizeMsg{Width: 140, Height: height})
+		m.View()
+	}
+}
