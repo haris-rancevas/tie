@@ -16,7 +16,7 @@
 
 <p align="center"><img src="docs/media/hero.gif" width="75%" alt="Typing &quot;tie .&quot; in a terminal, opening foo.go from the explorer, then switching the syntax theme from the palette"></p>
 
-**tie** is a minimal IDE for people who live in the terminal but don’t want to learn Vim. It has the basics without the bloat: explorer, tabs, command palette, language servers and previews.
+**tie** is an IDE for people who live in the terminal but don’t want to learn Vim. Autocomplete, go to definition, errors as you type and git changes work out of the box, all with the mouse.
 
 ## Features
 
