@@ -17,6 +17,7 @@ import (
 	"tie/internal/editor"
 	"tie/internal/files"
 	"tie/internal/filetree"
+	"tie/internal/findbar"
 	"tie/internal/git"
 	"tie/internal/icons"
 	"tie/internal/langserver"
@@ -54,8 +55,7 @@ type Model struct {
 	tree                 *filetree.Model
 	tabs                 *tabs.Bar
 	focus                focus
-	find                 string
-	findArrows           findArrows
+	findBar              findbar.Bar
 	status               string
 	awaitingConfirmation string
 	clip                 Clipboard

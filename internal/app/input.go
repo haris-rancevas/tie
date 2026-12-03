@@ -47,8 +47,9 @@ var commands = map[string]command{
 		return nil
 	}),
 	"find": withEditor(func(m *Model, e *editor.Model) tea.Cmd {
-		m.focus, m.find = focusFind, e.Buf.SelectedText()
-		e.Query = m.find
+		m.focus = focusFind
+		m.findBar.Open(e.Buf.SelectedText())
+		e.Query = m.findBar.Query
 		return nil
 	}),
 	"copy":             withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.copy(e, false); return nil }),
@@ -194,29 +195,6 @@ func (m *Model) copy(ed *editor.Model, cut bool) {
 	if cut {
 		ed.Buf.DeleteSelection()
 	}
-}
-
-func (m *Model) findKey(msg tea.KeyMsg) {
-	e := m.activeEditor()
-	switch msg.Type {
-	case tea.KeyEsc:
-		e.Query, m.find = "", ""
-		m.setFocus(focusEditor)
-		return
-	case tea.KeyEnter, tea.KeyDown:
-		m.findStep(false)
-		return
-	case tea.KeyUp:
-		m.findStep(true)
-		return
-	case tea.KeyBackspace:
-		if r := []rune(m.find); len(r) > 0 {
-			m.find = string(r[:len(r)-1])
-		}
-	case tea.KeyRunes, tea.KeySpace:
-		m.find += string(msg.Runes)
-	}
-	e.Query = m.find
 }
 
 type region int

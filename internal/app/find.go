@@ -1,66 +1,50 @@
 package app
 
 import (
-	"fmt"
-
 	tea "github.com/charmbracelet/bubbletea"
 
-	"tie/internal/ui"
+	"tie/internal/findbar"
 )
-
-const (
-	findGap      = "   "
-	findArrowGap = "  "
-	noMatches    = "No matches"
-)
-
-type findArrows struct{ previous, next ui.Span }
 
 // findStep moves to the next or previous match in whatever the tab shows: its preview or its code.
 func (m *Model) findStep(back bool) {
 	e := m.activeEditor()
 	if p := m.preview(e); p != nil {
-		p.Find(m.find, back, e, m.w-m.editorX(), m.bodyHeight())
+		p.Find(m.findBar.Query, back, e, m.w-m.editorX(), m.bodyHeight())
 		return
 	}
-	e.FindNext(m.find, back)
+	e.FindNext(m.findBar.Query, back)
 }
 
 func (m *Model) findPosition() (current, total int) {
 	e := m.activeEditor()
 	if p := m.preview(e); p != nil {
-		return p.MatchPosition(m.find)
+		return p.MatchPosition(m.findBar.Query)
 	}
 	start, _, selected := e.Buf.Selection()
 	if !selected {
-		return 0, e.Buf.CountMatches(m.find)
+		return 0, e.Buf.CountMatches(m.findBar.Query)
 	}
-	return e.Buf.MatchPosition(m.find, start)
-}
-
-func (m *Model) findCount() string {
-	current, total := m.findPosition()
-	switch {
-	case total == 0:
-		return noMatches
-	case current == 0:
-		return fmt.Sprintf("%d %s", total, plural(total, "match", "matches"))
-	}
-	return fmt.Sprintf("%d of %d", current, total)
-}
-
-func (m *Model) findArrowAt(x int) (back, on bool) {
-	switch {
-	case m.findArrows.previous.Contains(x):
-		return true, true
-	case m.findArrows.next.Contains(x):
-		return false, true
-	}
-	return false, false
+	return e.Buf.MatchPosition(m.findBar.Query, start)
 }
 
 func (m *Model) findBarMouse(msg tea.MouseMsg) {
-	if back, on := m.findArrowAt(msg.X); on && ui.IsLeftClick(msg) {
-		m.findStep(back)
+	m.runFindAction(m.findBar.Mouse(msg))
+}
+
+func (m *Model) findKey(msg tea.KeyMsg) {
+	m.runFindAction(m.findBar.Key(msg))
+}
+
+func (m *Model) runFindAction(action findbar.Action) {
+	e := m.activeEditor()
+	switch action {
+	case findbar.Close:
+		e.Query = ""
+		m.setFocus(focusEditor)
+	case findbar.Next, findbar.Previous:
+		m.findStep(action == findbar.Previous)
+	case findbar.Edited:
+		e.Query = m.findBar.Query
 	}
 }

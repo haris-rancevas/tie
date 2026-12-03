@@ -1,5 +1,7 @@
 package app
 
+import "tie/internal/findbar"
+
 const (
 	pointerDefault = "default"
 	pointerHand    = "pointer"
@@ -51,7 +53,7 @@ var regionPointers = map[region]func(m *Model, x, y int) string{
 	},
 	regionTabBar: func(m *Model, x, _ int) string { return pointerIf(m.tabs.Hovered() >= 0 || m.previews.OnSwitch(x)) },
 	regionStatusBar: func(m *Model, x, _ int) string {
-		_, onArrow := m.findArrowAt(x)
+		onArrow := m.findBar.ArrowAt(x) != findbar.None
 		return pointerIf(m.focus == focusFind && onArrow || m.focus != focusFind && m.statusBar.ActionAt(x) != "")
 	},
 	regionTree: func(m *Model, x, y int) string {
