@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -51,8 +52,7 @@ func start(target, configDir string) (*app.Model, error) {
 		return nil, err
 	}
 	m := app.New(root, systemClipboard{}, cfg)
-	home, _ := os.UserHomeDir()
-	if !icons.HasNerdFont(os.Getenv, icons.NerdFontInstalled(filepath.Join(home, "Library", "Fonts"), "/Library/Fonts")) {
+	if !icons.HasNerdFont(os.Getenv, iTermProfiles) {
 		m.UsePlainGlyphs()
 	}
 	if os.Getenv("TERM_PROGRAM") == "iTerm.app" {
@@ -102,4 +102,9 @@ func entryNamed(dir, name string) string {
 		}
 	}
 	return name
+}
+
+func iTermProfiles() string {
+	out, _ := exec.Command("defaults", "read", "com.googlecode.iterm2", "New Bookmarks").Output()
+	return string(out)
 }

@@ -1,35 +1,30 @@
 package icons
 
 import (
-	"path/filepath"
+	"regexp"
 	"strings"
 )
 
 var (
-	bundlesNerdFont   = map[string]bool{"ghostty": true, "wezterm": true, "kitty": true}
-	borrowsNerdFont   = map[string]bool{"iterm.app": true}
-	nerdFontFileMatch = "*NerdFont*"
+	bundlesNerdFont = map[string]bool{"ghostty": true, "wezterm": true, "kitty": true}
+	// Nerd Font PostScript names end in NerdFont, NerdFontMono, NF, NFM or NFP.
+	nerdFontName = regexp.MustCompile(`NerdFont|NF[MP]?-`)
 )
 
 // HasNerdFont reports whether the terminal can draw Nerd Font symbols: some
-// ship them, iTerm2 borrows them from any installed Nerd Font, and the rest
-// (Terminal.app among them) only draw them from their own profile font,
-// which tie cannot see.
-func HasNerdFont(getenv func(string) string, installed bool) bool {
+// ship them, iTerm2 draws them only from its profile font, and the rest
+// (Terminal.app among them) only from a font tie cannot see.
+func HasNerdFont(getenv func(string) string, iTermProfiles func() string) bool {
 	program, term := strings.ToLower(getenv("TERM_PROGRAM")), getenv("TERM")
+	if program == "iterm.app" {
+		return ITermUsesNerdFont(iTermProfiles())
+	}
 	return bundlesNerdFont[program] || getenv("KITTY_WINDOW_ID") != "" ||
-		strings.Contains(term, "ghostty") || strings.Contains(term, "kitty") ||
-		borrowsNerdFont[program] && installed
+		strings.Contains(term, "ghostty") || strings.Contains(term, "kitty")
 }
 
-func NerdFontInstalled(fontDirs ...string) bool {
-	for _, dir := range fontDirs {
-		if found, _ := filepath.Glob(filepath.Join(dir, nerdFontFileMatch)); len(found) > 0 {
-			return true
-		}
-	}
-	return false
-}
+// shortcut: true when any profile uses a Nerd Font, not just the one running tie; read ITERM_PROFILE's entry if people mix fonts.
+func ITermUsesNerdFont(profiles string) bool { return nerdFontName.MatchString(profiles) }
 
 const unknownGlyph = '•'
 

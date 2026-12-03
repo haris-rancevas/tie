@@ -7,7 +7,7 @@ Settings live in `~/.config/tie/` (or `$XDG_CONFIG_HOME/tie/`). The settings mod
 | `settings.json` | syntax theme, tab width, word wrap, explorer width, hidden files, media quality, status bar layout, … |
 | `keymap.json` | keybindings for the editor, explorer and everywhere else |
 | `icons.json` | file icons by name and extension, and interface glyphs |
-| `icons-plain.json` | the plain symbol drawn for each icon in terminals without Nerd Font symbols (Terminal.app, and iTerm2 without a Nerd Font installed) |
+| `icons-plain.json` | the plain symbol drawn for each icon in terminals without Nerd Font symbols (Terminal.app, and iTerm2 unless its profile font is a Nerd Font) |
 | `languages.json` | language servers, how to install them, which file extensions use them, and settings sent to each server |
 | `snippets.json` | your own snippets, per language, in the VS Code format, e.g. `"typescript": { "log": { "prefix": "lg", "body": "console.log($1)" } }`; they add to the bundled [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) and replace any with the same prefix |
 | `menus.json` | menu bar, right-click menus and the command palette's commands |

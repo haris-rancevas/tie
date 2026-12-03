@@ -82,7 +82,7 @@
 mkdir -p ~/.local/bin && curl -fsSL "https://github.com/haris-rancevas/tie/releases/latest/download/tie_Darwin_$(uname -m).tar.gz" | tar -xz -C ~/.local/bin tie
 ```
 
-This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. Ghostty and cmux show **tie**'s file icons out of the box, iTerm2 shows them once any [Nerd Font](https://www.nerdfonts.com/) is installed, and other terminals get plain symbols instead.
+This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. Ghostty and cmux show **tie**'s file icons out of the box, iTerm2 shows them when its profile font is a [Nerd Font](https://www.nerdfonts.com/), and everywhere else **tie** draws plain symbols instead, so there is nothing to install.
 
 ### From source
 
@@ -92,7 +92,7 @@ You need Go 1.27 or newer.
 tmp=$(mktemp -d) && git clone --depth 1 https://github.com/haris-rancevas/tie.git "$tmp" && make -C "$tmp" install; rm -rf "$tmp"
 ```
 
-This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bin` and the [Nerd Font](https://www.nerdfonts.com/) symbols in `~/Library/Fonts` (iTerm2 uses them for file icons), then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
+This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bin`, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
 
 ### Optional extras
 

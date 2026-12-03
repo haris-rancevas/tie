@@ -16,36 +16,38 @@ func env(vars map[string]string) func(string) string {
 }
 
 func TestOnlyTerminalsThatCanDrawNerdFontSymbolsKeepTheIcons(t *testing.T) {
+	nerdProfile := func() string { return `"Normal Font" = "JetBrainsMonoNFM-Regular 13";` }
+	monacoProfile := func() string { return `"Normal Font" = "Monaco 12";` }
 	cases := []struct {
-		program   string
-		installed bool
-		want      bool
+		program  string
+		profiles func() string
+		want     bool
 	}{
-		{"ghostty", false, true},
-		{"WezTerm", false, true},
-		{"iTerm.app", true, true},
-		{"iTerm.app", false, false},
-		{"Apple_Terminal", true, false},
-		{"vscode", true, false},
+		{"ghostty", monacoProfile, true},
+		{"WezTerm", monacoProfile, true},
+		{"iTerm.app", nerdProfile, true},
+		{"iTerm.app", monacoProfile, false},
+		{"Apple_Terminal", nerdProfile, false},
+		{"vscode", nerdProfile, false},
 	}
 	for _, c := range cases {
-		if got := HasNerdFont(env(map[string]string{"TERM_PROGRAM": c.program}), c.installed); got != c.want {
-			t.Errorf("%s with font installed %v: got %v", c.program, c.installed, got)
+		if got := HasNerdFont(env(map[string]string{"TERM_PROGRAM": c.program}), c.profiles); got != c.want {
+			t.Errorf("%s with %q: got %v", c.program, c.profiles(), got)
 		}
 	}
-	if !HasNerdFont(env(map[string]string{"TERM": "xterm-kitty"}), false) || !HasNerdFont(env(map[string]string{"TERM": "xterm-ghostty"}), false) {
+	if !HasNerdFont(env(map[string]string{"TERM": "xterm-kitty"}), monacoProfile) || !HasNerdFont(env(map[string]string{"TERM": "xterm-ghostty"}), monacoProfile) {
 		t.Error("kitty and ghostty are also known by TERM")
 	}
 }
 
-func TestANerdFontCountsAsInstalledWhenAFontFileSaysSo(t *testing.T) {
-	dir := t.TempDir()
-	if NerdFontInstalled(dir) {
-		t.Fatal("empty font folder")
+func TestITermDrawsNerdIconsOnlyWhenAProfileFontIsANerdFont(t *testing.T) {
+	monaco := `( { "Normal Font" = "Monaco 12"; "Non Ascii Font" = "Monaco 12"; } )`
+	nerd := `( { "Normal Font" = "JetBrainsMonoNFM-Regular 13"; }, { "Non Ascii Font" = "SymbolsNerdFontMono-Regular 12"; } )`
+	if ITermUsesNerdFont(monaco) {
+		t.Error("Monaco has no Nerd icons")
 	}
-	os.WriteFile(dir+"/SymbolsNerdFontMono-Regular.ttf", nil, 0o644)
-	if !NerdFontInstalled(t.TempDir(), dir) {
-		t.Fatal("font file in a later folder")
+	if !ITermUsesNerdFont(nerd) {
+		t.Error("a Nerd Font profile draws them")
 	}
 }
 
