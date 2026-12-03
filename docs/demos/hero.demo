@@ -10,9 +10,10 @@ click 12 11
 sleep 1.2
 click 36 1
 sleep 0.6
-type %hello
+type %bar.Count
 sleep 1.5
-key escape
+key enter
+sleep 1
 sleep 0.5
 click 100 14
 sleep 0.4
