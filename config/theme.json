@@ -40,20 +40,6 @@
       "badge": "!"
     }
   },
-  "gitGutter": {
-    "added": {
-      "color": "#587c0c",
-      "glyph": "\u258e"
-    },
-    "modified": {
-      "color": "#0c7d9d",
-      "glyph": "\u258e"
-    },
-    "deletedBelow": {
-      "color": "#c74e39",
-      "glyph": "\u2581"
-    }
-  },
   "name": "Default",
   "syntaxTheme": "monokai",
   "modalBorder": "#2f3136"

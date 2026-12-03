@@ -330,7 +330,8 @@ func (m *Model) gutter(vr visualRow) string {
 	if vr.row == m.Buf.Cursor.Row {
 		number = theme.GutterActive
 	}
-	return theme.GitGutter(m.GitLines[vr.row].String()) + m.marker(vr.row) + " " + number.Render(fmt.Sprintf("%*d", m.lineDigits(), vr.row+1)) + m.rule()
+	number = theme.GitLineNumber(m.GitLines[vr.row].String(), number)
+	return " " + m.marker(vr.row) + " " + number.Render(fmt.Sprintf("%*d", m.lineDigits(), vr.row+1)) + m.rule()
 }
 
 var Problems = []Severity{SevError, SevWarning}

@@ -69,13 +69,11 @@ type Theme struct {
 	BrightText      string            `json:"brightText"`
 	DarkText        string            `json:"darkText"`
 	Git             map[string]Marker `json:"git"`
-	GitGutter       map[string]Marker `json:"gitGutter"`
 }
 
 type Marker struct {
 	Color string `json:"color"`
 	Badge string `json:"badge"`
-	Glyph string `json:"glyph"`
 }
 
 type Icon struct {

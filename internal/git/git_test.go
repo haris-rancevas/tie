@@ -117,7 +117,7 @@ func TestNamesMatchThemeKeys(t *testing.T) {
 	if Modified.String() != "modified" || Untracked.String() != "untracked" || Unmodified.String() != "" {
 		t.Fatal("file status names")
 	}
-	if LineAdded.String() != "added" || LinesDeletedBelow.String() != "deletedBelow" || Unchanged.String() != "" {
+	if LineAdded.String() != "added" || LinesDeletedBelow.String() != "deleted" || Unchanged.String() != "" {
 		t.Fatal("line change names")
 	}
 }

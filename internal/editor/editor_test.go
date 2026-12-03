@@ -14,6 +14,7 @@ import (
 	"tie/internal/buffer"
 	"tie/internal/git"
 	"tie/internal/icons"
+	"tie/internal/theme"
 )
 
 func key(t tea.KeyType, r ...rune) tea.KeyMsg { return tea.KeyMsg{Type: t, Runes: r} }
@@ -212,13 +213,25 @@ func TestCursorVisibleOnCR(t *testing.T) {
 	}
 }
 
-func TestGitChangesShowInGutter(t *testing.T) {
-	m := newEd("same\nnew\nedited")
-	plain := m.View(false)
-	m.GitLines = map[int]git.LineChange{1: git.LineAdded, 2: git.LineModified}
-	view := ansi.Strip(m.View(false))
-	if strings.Count(view, "▎") != 2 || m.View(false) == plain {
-		t.Fatalf("expected two change bars:\n%s", view)
+func footerBackground(status string) string {
+	style, _ := theme.GitStatus(status)
+	return lipgloss.ColorProfile().FromColor(style.GetForeground()).Sequence(true)
+}
+
+func lineNumberCell(m *Model, row int) string {
+	return strings.Split(m.View(false), "\n")[row]
+}
+
+func TestGitChangesColourTheLineNumberLikeTheFooter(t *testing.T) {
+	m := newEd("same\nnew\nedited\ngone below")
+	m.GitLines = map[int]git.LineChange{1: git.LineAdded, 2: git.LineModified, 3: git.LinesDeletedBelow}
+	for row, status := range map[int]string{1: "added", 2: "modified", 3: "deleted"} {
+		if !strings.Contains(lineNumberCell(m, row), footerBackground(status)) {
+			t.Errorf("line %d is not on the footer's %s colour: %q", row+1, status, lineNumberCell(m, row))
+		}
+	}
+	if strings.Contains(lineNumberCell(m, 0), footerBackground("added")) || strings.Contains(ansi.Strip(m.View(false)), "▎") {
+		t.Fatalf("unchanged line coloured or change bars still drawn:\n%s", ansi.Strip(m.View(false)))
 	}
 }
 

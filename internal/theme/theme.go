@@ -47,22 +47,26 @@ func Apply(t config.Theme) {
 	Status = lipgloss.NewStyle().Background(Accent).Foreground(dark)
 	StatusMuted = lipgloss.NewStyle().Background(statusBg).Foreground(Fg)
 	Prompt = lipgloss.NewStyle().Background(statusBg).Foreground(bright)
-	git, gitGutter = t.Git, t.GitGutter
+	git, onGitChange = t.Git, dark
 }
 
-var git, gitGutter map[string]config.Marker
+var (
+	git         map[string]config.Marker
+	onGitChange lipgloss.Color
+)
 
 func GitStatus(name string) (lipgloss.Style, string) {
 	marker := git[name]
 	return lipgloss.NewStyle().Foreground(lipgloss.Color(marker.Color)), marker.Badge
 }
 
-func GitGutter(name string) string {
-	marker, ok := gitGutter[name]
+// GitLineNumber colours a changed line's number like the footer shows that change.
+func GitLineNumber(change string, number lipgloss.Style) lipgloss.Style {
+	marker, ok := git[change]
 	if !ok {
-		return " "
+		return number
 	}
-	return lipgloss.NewStyle().Foreground(lipgloss.Color(marker.Color)).Render(marker.Glyph)
+	return number.Background(lipgloss.Color(marker.Color)).Foreground(onGitChange)
 }
 
 const reset = "\x1b[0m"
