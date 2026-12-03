@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/ansi/kitty"
 
+	"tie/internal/markdown"
 	"tie/internal/theme"
 )
 
@@ -71,7 +72,7 @@ func (p *Pane) SelectedText() string {
 		}
 		part := string(text[start:end])
 		if row > a.row {
-			part = strings.TrimPrefix(part, strings.Repeat(" ", min(glamourMargin, len(part)-len(strings.TrimLeft(part, " ")))))
+			part = strings.TrimPrefix(part, strings.Repeat(" ", min(markdown.Margin, len(part)-len(strings.TrimLeft(part, " ")))))
 		}
 		lines = append(lines, strings.TrimRight(part, " "))
 	}

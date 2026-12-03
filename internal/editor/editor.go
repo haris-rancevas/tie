@@ -612,6 +612,8 @@ func (m *Model) ApplySettings(s config.Settings) {
 
 func (m *Model) Language() string { return m.highlighter.language() }
 
+func (m *Model) SyntaxTheme() string { return m.settings.SyntaxTheme }
+
 func (m *Model) problems() []Diag {
 	diags := slices.DeleteFunc(slices.Clone(m.Diags), func(d Diag) bool { return !d.Severity.isProblem() })
 	slices.SortFunc(diags, func(a, b Diag) int { return cmp.Or(cmp.Compare(a.Row, b.Row), cmp.Compare(a.Start, b.Start)) })
