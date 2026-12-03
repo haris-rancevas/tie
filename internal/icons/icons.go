@@ -51,6 +51,11 @@ const (
 	LeadingWidth = glyphWidth + leadingGap
 )
 
+// SectionLabel is a muted glyph and title, as section headers show them.
+func SectionLabel(glyph, title string) string {
+	return Leading(glyph, lipgloss.NoColor{}) + lipgloss.NewStyle().Foreground(theme.Muted).Render(title)
+}
+
 func Leading(glyph string, bg lipgloss.TerminalColor) string {
 	return lipgloss.NewStyle().Foreground(theme.Muted).Background(bg).Width(LeadingWidth).Render(glyph)
 }

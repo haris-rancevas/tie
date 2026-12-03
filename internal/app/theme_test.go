@@ -86,7 +86,7 @@ func TestDefaultThemeModalsUseTheQuietBorderColor(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
 	m := openSettingsModal(t)
-	top := strings.Split(m.View(), "\n")[m.settingsFrame().y]
+	top := strings.Split(m.View(), "\n")[m.settingsWindow().Frame().Y]
 	sequence := func(c lipgloss.Color) string { return lipgloss.ColorProfile().Color(string(c)).Sequence(false) }
 	if !strings.Contains(top, sequence(theme.Border)) || strings.Contains(top, sequence(theme.Accent)) {
 		t.Fatal("the Default theme's modal border should be its grey border color, not the blue accent")

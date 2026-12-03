@@ -490,12 +490,12 @@ func TestSettingsOpenAsAModalOverTheAppAndEscClosesIt(t *testing.T) {
 
 func TestClickingASectionInTheModalShowsIt(t *testing.T) {
 	m := openSettingsModal(t)
-	sections := m.settingsSections()
-	m.Update(click(sections.x, sections.y+1))
+	sections := m.settingsWindow().Sections()
+	m.Update(click(sections.X, sections.Y+1))
 	if !strings.Contains(screenText(m), "Tab width") {
 		t.Fatal("clicking Editor should show its settings")
 	}
-	m.Update(click(sections.x, sections.y+m.settings.SectionCount()+1))
+	m.Update(click(sections.X, sections.Y+m.settings.SectionCount()+1))
 	m.View()
 	if m.settings == nil {
 		t.Fatal("clicking empty space inside the modal keeps it open")
@@ -504,11 +504,11 @@ func TestClickingASectionInTheModalShowsIt(t *testing.T) {
 
 func TestModalHeaderAndOutsideClicksClose(t *testing.T) {
 	m := openSettingsModal(t)
-	in := m.settingsInner()
-	if !strings.Contains(screenLines(m)[in.y], icons.UI().Back+"  Settings") {
-		t.Fatalf("header row %q", screenLines(m)[in.y])
+	in := m.settingsWindow().Inner()
+	if !strings.Contains(screenLines(m)[in.Y], icons.UI().Back+"  Settings") {
+		t.Fatalf("header row %q", screenLines(m)[in.Y])
 	}
-	m.Update(click(in.x, in.y))
+	m.Update(click(in.X, in.Y))
 	if m.settings != nil {
 		t.Fatal("clicking the header should close settings")
 	}

@@ -102,10 +102,6 @@ func emptyState(width, height int) string {
 	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, theme.Gutter.Render("Nothing here"))
 }
 
-func sectionLabel(glyph, title string) string {
-	return icons.Leading(glyph, lipgloss.NoColor{}) + lipgloss.NewStyle().Foreground(theme.Muted).Render(title)
-}
-
 func (m *Model) sidebarView() string {
 	gap := strings.Repeat("\n", sidebarHeaderHeight)
 	return m.sidebarHeader() + gap + m.tree.View(m.focus == focusTree)
@@ -121,7 +117,7 @@ func (m *Model) sidebarEdgeX() int { return m.sidebarWidth() - 1 - sidebarEdgeMa
 func (m *Model) sidebarHeader() string {
 	glyph := icons.Leading(icons.UI().Files, lipgloss.NoColor{})
 	room := m.sidebarEdgeX() - sidebarPadding - lipgloss.Width(glyph)
-	return sectionLabel(icons.UI().Files, ansi.Truncate(filepath.Base(m.tree.Root), max(0, room), folderNameOverrun))
+	return icons.SectionLabel(icons.UI().Files, ansi.Truncate(filepath.Base(m.tree.Root), max(0, room), folderNameOverrun))
 }
 
 const gripHeight = 3
