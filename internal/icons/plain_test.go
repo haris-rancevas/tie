@@ -15,15 +15,37 @@ func env(vars map[string]string) func(string) string {
 	return func(k string) string { return vars[k] }
 }
 
-func TestOnlyTerminalsThatShipNerdFontSymbolsKeepTheIcons(t *testing.T) {
-	cases := map[string]bool{"ghostty": true, "WezTerm": true, "Apple_Terminal": false, "iTerm.app": false, "vscode": false}
-	for program, want := range cases {
-		if got := HasNerdFont(env(map[string]string{"TERM_PROGRAM": program})); got != want {
-			t.Errorf("%s: got %v", program, got)
+func TestOnlyTerminalsThatCanDrawNerdFontSymbolsKeepTheIcons(t *testing.T) {
+	cases := []struct {
+		program   string
+		installed bool
+		want      bool
+	}{
+		{"ghostty", false, true},
+		{"WezTerm", false, true},
+		{"iTerm.app", true, true},
+		{"iTerm.app", false, false},
+		{"Apple_Terminal", true, false},
+		{"vscode", true, false},
+	}
+	for _, c := range cases {
+		if got := HasNerdFont(env(map[string]string{"TERM_PROGRAM": c.program}), c.installed); got != c.want {
+			t.Errorf("%s with font installed %v: got %v", c.program, c.installed, got)
 		}
 	}
-	if !HasNerdFont(env(map[string]string{"TERM": "xterm-kitty"})) || !HasNerdFont(env(map[string]string{"TERM": "xterm-ghostty"})) {
+	if !HasNerdFont(env(map[string]string{"TERM": "xterm-kitty"}), false) || !HasNerdFont(env(map[string]string{"TERM": "xterm-ghostty"}), false) {
 		t.Error("kitty and ghostty are also known by TERM")
+	}
+}
+
+func TestANerdFontCountsAsInstalledWhenAFontFileSaysSo(t *testing.T) {
+	dir := t.TempDir()
+	if NerdFontInstalled(dir) {
+		t.Fatal("empty font folder")
+	}
+	os.WriteFile(dir+"/SymbolsNerdFontMono-Regular.ttf", nil, 0o644)
+	if !NerdFontInstalled(t.TempDir(), dir) {
+		t.Fatal("font file in a later folder")
 	}
 }
 

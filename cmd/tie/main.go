@@ -51,7 +51,8 @@ func start(target, configDir string) (*app.Model, error) {
 		return nil, err
 	}
 	m := app.New(root, systemClipboard{}, cfg)
-	if !icons.HasNerdFont(os.Getenv) {
+	home, _ := os.UserHomeDir()
+	if !icons.HasNerdFont(os.Getenv, icons.NerdFontInstalled(filepath.Join(home, "Library", "Fonts"), "/Library/Fonts")) {
 		m.UsePlainGlyphs()
 	}
 	m.OpenOnStart(file)
