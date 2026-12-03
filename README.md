@@ -16,7 +16,7 @@
 
 <p align="center"><img src="docs/media/hero.gif" width="75%" alt="Typing &quot;tie .&quot; in a terminal, opening foo.go from the explorer, then switching the syntax theme from the palette"></p>
 
-**tie** is an IDE for people who live in the terminal but don’t want to learn Vim. Autocomplete, go to definition, errors as you type and git changes work out of the box, all with the mouse.
+**tie** is an IDE for people who live in the terminal but don’t want to learn Vim. Autocomplete, go to definition and errors as you type work out of the box, all with the mouse. One small binary, nothing to configure.
 
 ## Features
 
