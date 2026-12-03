@@ -152,16 +152,12 @@ func LineEnding(e *editor.Model) Segment {
 
 const serverLabel = "LSP"
 
-// Server is the language server's state; pointing at a running one offers a restart.
-func Server(state string, color lipgloss.TerminalColor, restartable bool) Segment {
+func Server(state string, color lipgloss.TerminalColor) Segment {
 	if state == "" {
 		return Segment{}
 	}
 	segment := Clickable(serverLabel+" "+state, serverAction, dim())
-	segment.Parts = []Part{{Text: serverLabel + " "}, {Text: state, Color: color}}
-	if restartable {
-		segment.Parts[1].HoverText = icons.UI().Restart
-	}
+	segment.Parts = []Part{{Text: serverLabel, Link: true}, {Text: " "}, {Text: state, Color: color}}
 	return segment
 }
 

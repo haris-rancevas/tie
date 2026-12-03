@@ -113,6 +113,9 @@ func TestHoverUnderlinesOnlyTheName(t *testing.T) {
 
 func underlined(s string, at int) bool {
 	start := strings.LastIndex(s[:at], "\x1b[")
+	if start < 0 {
+		return false
+	}
 	params := s[start+2 : start+strings.Index(s[start:], "m")]
 	return slices.Contains(strings.Split(params, ";"), "4")
 }
@@ -129,7 +132,7 @@ func TestHoveredServerShowsItsDotNotRawColourCodes(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
 	layout := config.StatusBar{Right: []string{"lsp"}}
-	sources := map[string]Source{"lsp": func() Segment { return Server(icons.UI().Running, theme.Success, false) }}
+	sources := map[string]Source{"lsp": func() Segment { return Server(icons.UI().Running, theme.Success) }}
 	var bar Bar
 	width := 30
 	bar.Hover(width - 2)
@@ -164,16 +167,14 @@ func TestProblemPositionKeepsItsWidthAsItCounts(t *testing.T) {
 	}
 }
 
-func TestHoveringARunningServerOffersARestart(t *testing.T) {
-	layout := config.StatusBar{Right: []string{"lsp"}}
-	running := map[string]Source{"lsp": func() Segment { return Server(icons.UI().Running, theme.Success, true) }}
-	var bar Bar
-	width := 30
-	if line := ansi.Strip(bar.View(width, layout, running)); !strings.Contains(line, "LSP "+icons.UI().Running) {
-		t.Fatalf("unhovered server item %q", line)
+func TestHoveringTheServerUnderlinesOnlyItsLabel(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+	body := Server(icons.UI().Running, theme.Success).body(0, noHover, true)
+	if !underlined(body, strings.Index(body, "P")) {
+		t.Fatal("the LSP label should be underlined")
 	}
-	bar.Hover(width - 2)
-	if line := ansi.Strip(bar.View(width, layout, running)); !strings.Contains(line, "LSP "+icons.UI().Restart) {
-		t.Fatalf("hovered running server %q should offer a restart", line)
+	if dot := strings.Index(body, icons.UI().Running); underlined(body, dot) || underlined(body, dot-1) {
+		t.Fatalf("the dot and the space before it should not be underlined: %q", body)
 	}
 }
