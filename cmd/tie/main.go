@@ -52,7 +52,7 @@ func start(target, configDir string) (*app.Model, error) {
 		return nil, err
 	}
 	m := app.New(root, systemClipboard{}, cfg)
-	if !icons.HasNerdFont(os.Getenv, iTermProfiles) {
+	if !icons.HasNerdFont(os.Getenv, profileFonts) {
 		m.UsePlainGlyphs()
 	}
 	if os.Getenv("TERM_PROGRAM") == "iTerm.app" {
@@ -104,7 +104,12 @@ func entryNamed(dir, name string) string {
 	return name
 }
 
-func iTermProfiles() string {
-	out, _ := exec.Command("defaults", "read", "com.googlecode.iterm2", "New Bookmarks").Output()
-	return string(out)
+func profileFonts(program string) string {
+	if program == "iTerm.app" {
+		out, _ := exec.Command("defaults", "read", "com.googlecode.iterm2", "New Bookmarks").Output()
+		return string(out)
+	}
+	home, _ := os.UserHomeDir()
+	out, _ := exec.Command("plutil", "-convert", "xml1", "-o", "-", filepath.Join(home, "Library", "Preferences", "com.apple.Terminal.plist")).Output()
+	return icons.ArchivedText(string(out))
 }

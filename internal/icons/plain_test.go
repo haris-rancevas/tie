@@ -1,6 +1,7 @@
 package icons
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"strings"
@@ -16,23 +17,24 @@ func env(vars map[string]string) func(string) string {
 }
 
 func TestOnlyTerminalsThatCanDrawNerdFontSymbolsKeepTheIcons(t *testing.T) {
-	nerdProfile := func() string { return `"Normal Font" = "JetBrainsMonoNFM-Regular 13";` }
-	monacoProfile := func() string { return `"Normal Font" = "Monaco 12";` }
+	nerdProfile := func(string) string { return `"Normal Font" = "JetBrainsMonoNFM-Regular 13";` }
+	monacoProfile := func(string) string { return `"Normal Font" = "Monaco 12";` }
 	cases := []struct {
 		program  string
-		profiles func() string
+		profiles func(string) string
 		want     bool
 	}{
 		{"ghostty", monacoProfile, true},
 		{"WezTerm", monacoProfile, true},
 		{"iTerm.app", nerdProfile, true},
 		{"iTerm.app", monacoProfile, false},
-		{"Apple_Terminal", nerdProfile, false},
+		{"Apple_Terminal", nerdProfile, true},
+		{"Apple_Terminal", monacoProfile, false},
 		{"vscode", nerdProfile, false},
 	}
 	for _, c := range cases {
 		if got := HasNerdFont(env(map[string]string{"TERM_PROGRAM": c.program}), c.profiles); got != c.want {
-			t.Errorf("%s with %q: got %v", c.program, c.profiles(), got)
+			t.Errorf("%s with %q: got %v", c.program, c.profiles(c.program), got)
 		}
 	}
 	if !HasNerdFont(env(map[string]string{"TERM": "xterm-kitty"}), monacoProfile) || !HasNerdFont(env(map[string]string{"TERM": "xterm-ghostty"}), monacoProfile) {
@@ -40,14 +42,22 @@ func TestOnlyTerminalsThatCanDrawNerdFontSymbolsKeepTheIcons(t *testing.T) {
 	}
 }
 
-func TestITermDrawsNerdIconsOnlyWhenAProfileFontIsANerdFont(t *testing.T) {
+func TestProfilesDrawNerdIconsOnlyWithANerdFont(t *testing.T) {
 	monaco := `( { "Normal Font" = "Monaco 12"; "Non Ascii Font" = "Monaco 12"; } )`
 	nerd := `( { "Normal Font" = "JetBrainsMonoNFM-Regular 13"; }, { "Non Ascii Font" = "SymbolsNerdFontMono-Regular 12"; } )`
-	if ITermUsesNerdFont(monaco) {
+	if UsesNerdFont(monaco) {
 		t.Error("Monaco has no Nerd icons")
 	}
-	if !ITermUsesNerdFont(nerd) {
+	if !UsesNerdFont(nerd) {
 		t.Error("a Nerd Font profile draws them")
+	}
+}
+
+func TestTerminalFontNamesAreReadFromItsArchivedProfiles(t *testing.T) {
+	archived := base64.StdEncoding.EncodeToString([]byte("bplist\x00\x01JetBrainsMonoNF-Regular\x02classesVNSFont"))
+	plist := "<plist><dict><key>Font</key><data>\n\t" + archived[:10] + "\n\t" + archived[10:] + "\n</data></dict></plist>"
+	if got := ArchivedText(plist); !strings.Contains(got, "JetBrainsMonoNF-Regular") {
+		t.Fatalf("got %q", got)
 	}
 }
 

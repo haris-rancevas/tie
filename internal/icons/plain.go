@@ -1,30 +1,45 @@
 package icons
 
 import (
+	"encoding/base64"
 	"regexp"
 	"strings"
 )
 
 var (
-	bundlesNerdFont = map[string]bool{"ghostty": true, "wezterm": true, "kitty": true}
+	bundlesNerdFont  = map[string]bool{"ghostty": true, "wezterm": true, "kitty": true}
+	readsProfileFont = map[string]bool{"iTerm.app": true, "Apple_Terminal": true}
 	// Nerd Font PostScript names end in NerdFont, NerdFontMono, NF, NFM or NFP.
 	nerdFontName = regexp.MustCompile(`NerdFont|NF[MP]?-`)
 )
 
 // HasNerdFont reports whether the terminal can draw Nerd Font symbols: some
-// ship them, iTerm2 draws them only from its profile font, and the rest
-// (Terminal.app among them) only from a font tie cannot see.
-func HasNerdFont(getenv func(string) string, iTermProfiles func() string) bool {
-	program, term := strings.ToLower(getenv("TERM_PROGRAM")), getenv("TERM")
-	if program == "iterm.app" {
-		return ITermUsesNerdFont(iTermProfiles())
+// ship them, while iTerm2 and Terminal.app draw them only from the profile
+// font that profileFonts reads for them.
+func HasNerdFont(getenv func(string) string, profileFonts func(program string) string) bool {
+	program, term := getenv("TERM_PROGRAM"), getenv("TERM")
+	if readsProfileFont[program] {
+		return UsesNerdFont(profileFonts(program))
 	}
-	return bundlesNerdFont[program] || getenv("KITTY_WINDOW_ID") != "" ||
+	return bundlesNerdFont[strings.ToLower(program)] || getenv("KITTY_WINDOW_ID") != "" ||
 		strings.Contains(term, "ghostty") || strings.Contains(term, "kitty")
 }
 
-// shortcut: true when any profile uses a Nerd Font, not just the one running tie; read ITERM_PROFILE's entry if people mix fonts.
-func ITermUsesNerdFont(profiles string) bool { return nerdFontName.MatchString(profiles) }
+// shortcut: true when any profile uses a Nerd Font, not just the one running tie; read the active profile if people mix fonts.
+func UsesNerdFont(profiles string) bool { return nerdFontName.MatchString(profiles) }
+
+var plistData = regexp.MustCompile(`(?s)<data>(.*?)</data>`)
+
+// ArchivedText decodes the data blobs of a plist in XML form, where
+// Terminal.app keeps each profile's font as an archived NSFont.
+func ArchivedText(plistXML string) string {
+	var text strings.Builder
+	for _, blob := range plistData.FindAllStringSubmatch(plistXML, -1) {
+		decoded, _ := base64.StdEncoding.DecodeString(strings.Join(strings.Fields(blob[1]), ""))
+		text.Write(decoded)
+	}
+	return text.String()
+}
 
 const unknownGlyph = '•'
 
