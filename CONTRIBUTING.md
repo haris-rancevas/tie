@@ -21,7 +21,7 @@ The standards live in [AGENTS.md](AGENTS.md), written so both people and coding 
 
 ## Using an AI agent
 
-Agents are welcome. Coding agents read [AGENTS.md](AGENTS.md) automatically. You stay responsible for the result:
+Agents are welcome: about 90% of tie's code was written with AI, so a pull request made with an agent is judged like any other. Coding agents read [AGENTS.md](AGENTS.md) automatically. You stay responsible for the result:
 
 - run the change yourself, in the app and with the checks below;
 - read and understand every line before you open the pull request;
