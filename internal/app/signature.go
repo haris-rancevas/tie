@@ -24,7 +24,7 @@ type shownSignature struct {
 }
 
 func (m *Model) askSignature(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
-	if msg.Type != tea.KeyRunes || len(msg.Runes) != 1 || !strings.ContainsRune(callKeys, msg.Runes[0]) {
+	if !m.cfg.Settings.ArgumentHints || msg.Type != tea.KeyRunes || len(msg.Runes) != 1 || !strings.ContainsRune(callKeys, msg.Runes[0]) {
 		return nil
 	}
 	return m.lsp.SignatureHelp(e)
@@ -32,7 +32,7 @@ func (m *Model) askSignature(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
 
 func (m *Model) showSignature(found *langserver.Signature) {
 	e := m.activeEditor()
-	if e == nil || e.Path != found.Path || found.Help == nil {
+	if e == nil || e.Path != found.Path || found.Help == nil || !m.cfg.Settings.ArgumentHints {
 		m.signature = nil
 		return
 	}

@@ -129,7 +129,7 @@ func (m *Model) afterTyping(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
 
 // ghostText is the rest of the chosen suggestion, shown dimmed after the cursor.
 func (m *Model) ghostText(e *editor.Model) string {
-	if m.completion == nil || e != m.activeEditor() {
+	if m.completion == nil || e != m.activeEditor() || !m.cfg.Settings.SuggestionPreview {
 		return ""
 	}
 	item := m.completion.Chosen()
@@ -164,22 +164,42 @@ func (m *Model) suggest(e *editor.Model, msg tea.KeyMsg) tea.Cmd {
 		}
 		m.completion = nil
 	}
-	if !startsCompletion(e, msg) {
+	if !startsCompletion(e, msg, m.cfg.Settings.Suggestions) {
 		return nil
 	}
+	return m.openSuggestions(e)
+}
+
+// openSuggestions shows the snippets and file words at once and asks the
+// language server for its suggestions.
+func (m *Model) openSuggestions(e *editor.Model) tea.Cmd {
 	if start, prefix := e.WordBeforeCursor(); prefix != "" && !afterMemberAccess(e, start) {
 		m.completion, m.completionStart = completion.New(m.localItems(e, nil), prefix), start
 	}
 	return tea.Batch(m.describeChosen(), m.lsp.Complete(e))
 }
 
-// The list opens on a dot and on every word, but not on numbers.
-func startsCompletion(e *editor.Model, msg tea.KeyMsg) bool {
+const (
+	suggestWhileTyping = "typing"
+	suggestAfterDot    = "dot"
+)
+
+// startsCompletion says whether a typed key opens the list: in "typing" on a
+// dot and every word but numbers, in "dot" on a dot and the word after it.
+func startsCompletion(e *editor.Model, msg tea.KeyMsg, when string) bool {
 	if msg.Type != tea.KeyRunes || msg.Paste || len(msg.Runes) != 1 {
 		return false
 	}
-	_, word := e.WordBeforeCursor()
-	return msg.Runes[0] == '.' || editor.IsIdentifierRune(msg.Runes[0]) && word != "" && !unicode.IsDigit([]rune(word)[0])
+	start, word := e.WordBeforeCursor()
+	typed := msg.Runes[0]
+	inWord := editor.IsIdentifierRune(typed) && word != "" && !unicode.IsDigit([]rune(word)[0])
+	switch when {
+	case suggestWhileTyping:
+		return typed == '.' || inWord
+	case suggestAfterDot:
+		return typed == '.' || inWord && afterMemberAccess(e, start)
+	}
+	return false
 }
 
 func (m *Model) showCompletions(found *langserver.Completions) tea.Cmd {
@@ -216,6 +236,9 @@ func (m *Model) localItems(e *editor.Model, server []lsp.CompletionItem) []lsp.C
 		offered[item.Label] = true
 	}
 	items := m.snippetItems(e.Path)
+	if !m.cfg.Settings.SuggestFileWords {
+		return items
+	}
 	for _, word := range fileWords(e) {
 		if !offered[word] {
 			items = append(items, lsp.CompletionItem{Label: word, Kind: wordKind, Insert: word})
@@ -284,7 +307,7 @@ func (m *Model) placeCompletion(screen string) string {
 	x, y := m.activeEditor().CursorScreen()
 	listX := m.editorX() + x - ansi.StringWidth(m.typedPrefix()) - completion.LabelInset
 	list, docs, chosen := m.completion.View(), "", m.completion.Chosen()
-	if !m.completionDocsHidden && !completion.RowSaysItAll(chosen) {
+	if m.cfg.Settings.SuggestionDocs && !m.completionDocsHidden && !completion.RowSaysItAll(chosen) {
 		room := ui.SideRoom(list, listX, m.w)
 		docs = completion.Docs(m.lsp.Describe(chosen, room), room)
 	}

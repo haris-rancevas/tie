@@ -415,12 +415,78 @@ func TestTheListOpensOnWordsAndDotsButNotNumbersOrSpaces(t *testing.T) {
 		e.GoTo(buffer.Pos{Row: row, Col: col})
 		e.Buf.Insert(string(r))
 		defer e.Buf.Undo()
-		return startsCompletion(e, key(tea.KeyRunes, r))
+		return startsCompletion(e, key(tea.KeyRunes, r), "typing")
 	}
 	if !typed(0, 3, 'f') || !typed(0, 2, '.') || !typed(1, 2, 'n') {
 		t.Fatal("words and dots open the list")
 	}
 	if typed(1, 2, ' ') || typed(2, 2, '3') {
 		t.Fatal("spaces and numbers do not")
+	}
+}
+
+func withSettings(t *testing.T, change func(*config.Settings)) func(*Model) {
+	t.Helper()
+	return func(m *Model) {
+		s := m.cfg.Settings
+		change(&s)
+		m.applySettings(s)
+	}
+}
+
+func typeWith(t *testing.T, change func(*config.Settings), name, content, typed string) *Model {
+	t.Helper()
+	m, dir, _ := setup(t)
+	withSettings(t, change)(m)
+	path := filepath.Join(dir, name)
+	os.WriteFile(path, []byte(content), 0o644)
+	m.Open(path)
+	m.activeEditor().GoTo(buffer.Pos{Row: strings.Count(content, "\n")})
+	for _, r := range typed {
+		m.Update(key(tea.KeyRunes, r))
+	}
+	return m
+}
+
+func TestTheSuggestionsSettingDecidesWhenTheListOpens(t *testing.T) {
+	off := typeWith(t, func(s *config.Settings) { s.Suggestions = "off" }, "loop.ts", "\n", "for")
+	if off.completion != nil {
+		t.Fatal("off: typing opens nothing")
+	}
+	off.Update(key(tea.KeyCtrlAt))
+	if off.completion == nil {
+		t.Fatal("off: ctrl+space still opens the list")
+	}
+	if dot := typeWith(t, func(s *config.Settings) { s.Suggestions = "dot" }, "loop.ts", "\n", "for"); dot.completion != nil {
+		t.Fatal("after a dot: a plain word opens nothing")
+	}
+	e := editor.New("a.ts", "xs.f\n", config.Default().Settings, nil)
+	e.GoTo(buffer.Pos{Col: 4})
+	if !startsCompletion(e, key(tea.KeyRunes, 'f'), "dot") || startsCompletion(e, key(tea.KeyRunes, 'f'), "off") {
+		t.Fatal("after a dot: members still open the list; off: never")
+	}
+}
+
+func TestEachPartOfSuggestionsCanBeTurnedOff(t *testing.T) {
+	noWords := typeWith(t, func(s *config.Settings) { s.SuggestFileWords = false }, "notes.txt", "the counterValue went up\n", "cou")
+	if noWords.completion != nil {
+		t.Fatal("no file words: nothing to suggest in a plain text file")
+	}
+	noPreview := typeWith(t, func(s *config.Settings) { s.SuggestionPreview = false }, "loop.ts", "\n", "for")
+	if noPreview.completion == nil || noPreview.ghostText(noPreview.activeEditor()) != "" {
+		t.Fatal("no preview: nothing dimmed after the cursor")
+	}
+	m := openA(t)
+	withSettings(t, func(s *config.Settings) { s.SuggestionDocs = false })(m)
+	e := m.activeEditor()
+	e.GoTo(buffer.Pos{Col: len("hello foo")})
+	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: []lsp.CompletionItem{{Label: "foobar", Insert: "foobar", Documentation: "Makes a foobar."}}}})
+	if strings.Contains(ansi.Strip(m.View()), "Makes a foobar.") {
+		t.Fatal("no docs: no panel beside the list")
+	}
+	withSettings(t, func(s *config.Settings) { s.ArgumentHints = false })(m)
+	m.applyLSPEffect(langserver.Effect{Signature: &langserver.Signature{Path: e.Path, Help: &lsp.Signature{Label: "greet(name string)"}}})
+	if strings.Contains(ansi.Strip(m.View()), "greet(name string)") {
+		t.Fatal("no argument hints")
 	}
 }

@@ -15,20 +15,26 @@ import (
 var defaults embed.FS
 
 type Settings struct {
-	TabWidth        int       `json:"tabWidth"`
-	WordWrap        bool      `json:"wordWrap"`
-	MediaQuality    int       `json:"mediaQuality"`
-	SidebarWidth    int       `json:"sidebarWidth"`
-	SyntaxTheme     string    `json:"syntaxTheme"`
-	HoverDelayMs    int       `json:"hoverDelayMs"`
-	MultiClickMs    int       `json:"multiClickMs"`
-	MaxFileBytes    int64     `json:"maxFileBytes"`
-	ShowHiddenFiles bool      `json:"showHiddenFiles"`
-	ShowIgnored     bool      `json:"showIgnoredFiles"`
-	CheckUpdates    bool      `json:"checkForUpdates"`
-	FormatOnSave    bool      `json:"formatOnSave"`
-	FormatOnType    bool      `json:"formatOnType"`
-	StatusBar       StatusBar `json:"statusBar"`
+	TabWidth        int    `json:"tabWidth"`
+	WordWrap        bool   `json:"wordWrap"`
+	MediaQuality    int    `json:"mediaQuality"`
+	SidebarWidth    int    `json:"sidebarWidth"`
+	SyntaxTheme     string `json:"syntaxTheme"`
+	HoverDelayMs    int    `json:"hoverDelayMs"`
+	MultiClickMs    int    `json:"multiClickMs"`
+	MaxFileBytes    int64  `json:"maxFileBytes"`
+	ShowHiddenFiles bool   `json:"showHiddenFiles"`
+	ShowIgnored     bool   `json:"showIgnoredFiles"`
+	CheckUpdates    bool   `json:"checkForUpdates"`
+	FormatOnSave    bool   `json:"formatOnSave"`
+	FormatOnType    bool   `json:"formatOnType"`
+	// Suggestions is when the list opens by itself: "typing", "dot" or "off".
+	Suggestions       string    `json:"suggestions"`
+	SuggestionDocs    bool      `json:"suggestionDocs"`
+	SuggestionPreview bool      `json:"suggestionPreview"`
+	SuggestFileWords  bool      `json:"suggestFileWords"`
+	ArgumentHints     bool      `json:"argumentHints"`
+	StatusBar         StatusBar `json:"statusBar"`
 }
 
 type StatusBar struct {

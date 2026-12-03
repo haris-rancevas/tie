@@ -131,7 +131,7 @@ func selectedLine(p *Panel) string {
 
 func TestClickingToggleArrowsFlipsIt(t *testing.T) {
 	p := open(t)
-	p.SelectSection(2)
+	p.SelectSection(3)
 	p.View(panelWidth, panelHeight, true)
 	before := p.Settings().ShowHiddenFiles
 	if !click(t, p, "›") || p.Settings().ShowHiddenFiles == before {

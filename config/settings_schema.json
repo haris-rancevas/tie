@@ -11,6 +11,39 @@
       { "key": "hoverDelayMs", "label": "Hover delay", "description": "How long the pointer rests on code before its documentation appears.", "choices": [200, 400, 700, 1000], "unit": "ms" },
       { "key": "multiClickMs", "label": "Double-click speed", "description": "Longest pause between clicks that still counts as a double or triple click.", "choices": [250, 400, 600], "unit": "ms" }
     ]},
+    {
+      "name": "Suggestions",
+      "icon": "\udb80\ude95",
+      "items": [
+        {
+          "key": "suggestions",
+          "label": "Open suggestions",
+          "description": "When the suggestion list opens by itself; ctrl+space opens it any time.",
+          "choices": ["typing", "dot", "off"],
+          "labels": ["As you type", "After a dot", "Off"]
+        },
+        {
+          "key": "suggestionDocs",
+          "label": "Docs beside suggestions",
+          "description": "Show the chosen suggestion's signature and documentation next to the list."
+        },
+        {
+          "key": "suggestionPreview",
+          "label": "Preview the chosen suggestion",
+          "description": "Show the rest of the chosen suggestion dimmed after the cursor."
+        },
+        {
+          "key": "suggestFileWords",
+          "label": "Words from the file",
+          "description": "Offer words already in the file alongside the language server's suggestions."
+        },
+        {
+          "key": "argumentHints",
+          "label": "Argument hints",
+          "description": "While typing a call, show its signature above the line with the current argument highlighted."
+        }
+      ]
+    },
     { "name": "Files", "icon": "\uf115", "items": [
       { "key": "showHiddenFiles", "label": "Show hidden files", "description": "List files and folders whose names start with a dot in the explorer." },
       { "key": "showIgnoredFiles", "label": "Show ignored files", "description": "List files and folders matched by .gitignore in the explorer." },
