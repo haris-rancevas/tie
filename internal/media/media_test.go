@@ -12,8 +12,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/ansi/kitty"
+	"github.com/muesli/termenv"
+
+	"tie/internal/theme"
 )
 
 func writePNG(t *testing.T, w, h int) string {
@@ -368,7 +372,7 @@ func TestMediaFilesShowANoticeWhereTheTerminalCannotDisplayThem(t *testing.T) {
 			t.Fatalf("%s: nothing is decoded for a file that cannot be shown", name)
 		}
 		view := ansi.Strip(v.View(60, 20))
-		if !strings.Contains(view, notShownHere) || !strings.Contains(view, shownIn) {
+		if !strings.Contains(view, notShownHere) || strings.Contains(view, "Ghostty and cmux") {
 			t.Fatalf("%s: the notice is missing:\n%s", name, view)
 		}
 		if !strings.Contains(view, "PNG") || !strings.Contains(view, "64 × 32") {
@@ -393,12 +397,19 @@ func TestVideosShowANoticeInEveryTerminal(t *testing.T) {
 	if err := os.WriteFile(path, []byte("not decoded"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	defer lipgloss.SetColorProfile(lipgloss.ColorProfile())
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	boldName := lipgloss.NewStyle().Bold(true).Foreground(theme.Muted).Render("tie")
 	ghostty := newKitty(io.Discard, true)
 	for name, renderer := range map[string]Renderer{"Ghostty": ghostty, "iTerm2": iTermLike(), "other terminals": blocks{}} {
 		v, load := Open(path, renderer)
-		view := ansi.Strip(v.View(60, 20))
-		if load != nil || !strings.Contains(view, notPlayable) || !strings.Contains(view, "MP4") {
+		raw := v.View(60, 20)
+		view := ansi.Strip(raw)
+		if load != nil || !strings.Contains(view, "Video files can't be played in tie.") || !strings.Contains(view, "MP4") {
 			t.Fatalf("%s: videos show the notice and their facts:\n%s", name, view)
+		}
+		if strings.Contains(view, "video player") || !strings.Contains(raw, boldName) {
+			t.Fatalf("%s: the notice is one line with tie in bold:\n%q", name, raw)
 		}
 	}
 }

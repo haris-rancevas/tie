@@ -16,10 +16,9 @@ import (
 )
 
 const (
-	notShownHere  = "This file can't be shown in this terminal."
-	shownIn       = "Images and GIFs open in Ghostty and cmux."
-	notPlayable   = "Video files can't be played in tie."
-	playElsewhere = "Open this file in a video player."
+	notShownHere = "This file can't be shown in this terminal."
+	notPlayable  = "Video files can't be played in "
+	appName      = "tie"
 )
 
 const (
@@ -66,7 +65,7 @@ type Viewer struct {
 	bounds     image.Rectangle
 	sent       []uint32
 	sequence   [][]string
-	notice     []string
+	notice     string
 }
 
 type idForgetter interface{ forgetID(uint32) }
@@ -75,13 +74,19 @@ func Open(path string, renderer Renderer) (*Viewer, tea.Cmd) {
 	v := &Viewer{path: path, renderer: renderer, id: ImageID(viewerKey + path), playing: true, cache: rendered{frame: -1}}
 	switch {
 	case KindOf(path) == Video:
-		v.notice = []string{notPlayable, playElsewhere}
+		v.notice = videoNotice()
 	case !showsMediaFiles(renderer):
-		v.notice, v.bounds = []string{notShownHere, shownIn}, headerBounds(path)
+		v.notice, v.bounds = muted.Render(notShownHere), headerBounds(path)
 	default:
 		return v, v.load()
 	}
 	return v, nil
+}
+
+var muted = lipgloss.NewStyle().Foreground(theme.Muted)
+
+func videoNotice() string {
+	return muted.Render(notPlayable) + muted.Bold(true).Render(appName) + muted.Render(".")
 }
 
 // headerBounds reads an image's size from its header without decoding its pixels.
@@ -206,8 +211,8 @@ func (v *Viewer) View(width, height int) string {
 }
 
 func (v *Viewer) body(width, height int) string {
-	if v.notice != nil {
-		return lipgloss.NewStyle().Foreground(theme.Muted).Align(lipgloss.Center).Render(strings.Join(v.notice, "\n"))
+	if v.notice != "" {
+		return v.notice
 	}
 	if v.err != nil {
 		return lipgloss.NewStyle().Foreground(theme.Muted).Render(v.err.Error())
