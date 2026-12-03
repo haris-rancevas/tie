@@ -122,6 +122,6 @@ func (p *Pane) LinkAt(x, y int) string {
 }
 
 func (p *Pane) CodeAt(x, y int) (string, bool) {
-	copy, ok := hotspotAt(p.doc.Copies, p.top+y, x)
-	return copy.Target, ok
+	button, ok := hotspotAt(p.doc.Copies, p.top+y, x)
+	return button.Target, ok
 }
