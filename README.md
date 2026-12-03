@@ -82,7 +82,7 @@
 mkdir -p ~/.local/bin && curl -fsSL "https://github.com/haris-rancevas/tie/releases/latest/download/tie_Darwin_$(uname -m).tar.gz" | tar -xz -C ~/.local/bin tie
 ```
 
-This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. Ghostty and cmux show **tie**'s file icons out of the box, iTerm2 shows them when its profile font is a [Nerd Font](https://www.nerdfonts.com/), and everywhere else **tie** draws plain symbols instead, so there is nothing to install.
+This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. File icons work out of the box in Ghostty and cmux; elsewhere **tie** draws plain symbols until you set up [file icons](#file-icons).
 
 ### From source
 
@@ -109,6 +109,16 @@ Autocomplete, errors and go to definition come from language servers. **tie** st
 If one is missing, **tie** prompts you to install it.
 
 Videos play when [FFmpeg](https://ffmpeg.org) is installed.
+
+#### File icons
+
+File icons come from [Nerd Fonts](https://www.nerdfonts.com/). Terminals that cannot draw them get plain symbols instead. Restart **tie** after changing a font.
+
+| Terminal | What to do |
+| --- | --- |
+| Ghostty, cmux, kitty, WezTerm | Nothing, they ship the icons. |
+| iTerm2 | Run `brew install --cask font-symbols-only-nerd-font`, then in **Settings → Profiles → Text** tick **Use a different font for non-ASCII text** and pick **Symbols Nerd Font Mono**. Your text font stays as it is. |
+| Terminal.app | Run `brew install --cask font-jetbrains-mono-nerd-font` (or the Nerd Font version of any font you like), then in **Settings → Profiles → Text → Font** pick **JetBrainsMono Nerd Font Mono**. Terminal.app has no separate icon font, so this changes your text font too. |
 
 ## Getting started
 
