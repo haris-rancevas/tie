@@ -57,6 +57,9 @@ var detected = sync.OnceValue(func() Renderer { return detect(os.Getenv, screen)
 
 func DefaultRenderer() Renderer { return detected() }
 
+// ShowsMediaFiles says whether this terminal can show image and GIF files in their own tab.
+func ShowsMediaFiles() bool { return showsMediaFiles(DefaultRenderer()) }
+
 const imageIDMask = 0xffffff
 
 func ImageID(key string) uint32 {

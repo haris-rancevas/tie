@@ -19,7 +19,7 @@ func (m *Model) openSettings() tea.Cmd {
 		return nil
 	}
 	m.clearHover()
-	m.settings = settings.New(m.cfg, m.settingChoiceSets())
+	m.settings = settings.New(m.settingsConfig(), m.settingChoiceSets())
 	m.settings.SetPreview(m.codePreview)
 	m.setFocus(focusTree)
 	return nil
@@ -30,6 +30,17 @@ func (m *Model) codePreview(width int) string {
 	e := editor.New(config.PreviewSampleName, sample, m.cfg.Resolve(m.settings.Settings()), nil)
 	e.SetSize(width, strings.Count(sample, "\n"))
 	return e.View(false)
+}
+
+const mediaQualityKey = "mediaQuality"
+
+// settingsConfig is the config the settings panel and palette offer, without settings this terminal cannot use.
+func (m *Model) settingsConfig() *config.Config {
+	cfg := *m.cfg
+	if !m.mediaFiles {
+		cfg.Schema = cfg.Schema.Without(mediaQualityKey)
+	}
+	return &cfg
 }
 
 func (m *Model) settingChoiceSets() map[string][]string {

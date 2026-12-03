@@ -82,7 +82,7 @@ func (m *Model) paletteCommands() []palette.Entry {
 		checked, toggle := toggles[item.Action]
 		entries = append(entries, palette.Entry{Label: item.Label, Action: item.Action, Toggle: toggle, Checked: checked})
 	}
-	for _, option := range settings.New(m.cfg, m.settingChoiceSets()).Options() {
+	for _, option := range settings.New(m.settingsConfig(), m.settingChoiceSets()).Options() {
 		entries = append(entries, palette.Entry{Label: option.Label, Hint: settingHint, Setting: option.Key, Value: option.Value, Toggle: option.Toggle, Checked: option.On})
 	}
 	return entries
@@ -141,7 +141,7 @@ func (m *Model) runPaletteEntry(e palette.Entry) tea.Cmd {
 		return m.Open(filepath.Join(m.tree.Root, e.Buffer))
 	case e.Setting != "":
 		before := m.cfg.Settings
-		m.applySettings(settings.New(m.cfg, m.settingChoiceSets()).With(e.Setting, e.Value))
+		m.applySettings(settings.New(m.settingsConfig(), m.settingChoiceSets()).With(e.Setting, e.Value))
 		return repaintIfRecolored(before, m.cfg.Settings)
 	case e.Line > 0:
 		m.goTo(e.Line, e.Col)

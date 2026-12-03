@@ -49,7 +49,7 @@
     { "name": "Files", "icon": "\uf115", "items": [
       { "key": "showHiddenFiles", "label": "Show hidden files", "description": "List files and folders whose names start with a dot in the explorer." },
       { "key": "showIgnoredFiles", "label": "Show ignored files", "description": "List files and folders matched by .gitignore in the explorer." },
-      { "key": "mediaQuality", "label": "Media quality", "description": "How sharp images are kept; sharper takes longer to load. Terminals without image support always show a coarse preview.", "choices": [480, 960, 1920], "labels": ["Fast", "Balanced", "Sharp"] },
+      { "key": "mediaQuality", "label": "Media quality", "description": "How sharp images are kept; sharper takes longer to load.", "choices": [480, 960, 1920], "labels": ["Fast", "Balanced", "Sharp"] },
       { "key": "maxFileBytes", "label": "Largest file to open", "description": "Files bigger than this are refused to keep the editor responsive.", "choices": [1048576, 4194304, 16777216], "labels": ["1 MB", "4 MB", "16 MB"] }
     ]},
     { "name": "Layout", "icon": "\uf0db", "items": [

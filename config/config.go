@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 )
@@ -195,6 +196,16 @@ type SettingCategory struct {
 
 type SettingsSchema struct {
 	Categories []SettingCategory `json:"categories"`
+}
+
+// Without is a copy of the schema lacking the setting with this key.
+func (s SettingsSchema) Without(key string) SettingsSchema {
+	var kept SettingsSchema
+	for _, category := range s.Categories {
+		category.Items = slices.DeleteFunc(slices.Clone(category.Items), func(item SettingItem) bool { return item.Key == key })
+		kept.Categories = append(kept.Categories, category)
+	}
+	return kept
 }
 
 type Config struct {

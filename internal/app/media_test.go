@@ -102,3 +102,28 @@ func TestClosingAMarkdownTabFreesItsImages(t *testing.T) {
 		t.Fatalf("closed preview still holds %d KB", kept>>10)
 	}
 }
+
+func offersMediaQuality(m *Model) (inPalette, inSettings bool) {
+	m.Update(key(tea.KeyCtrlP))
+	typeInto(m, ">media quality")
+	inPalette = strings.Contains(screenText(m), "Media quality")
+	m.Update(key(tea.KeyEsc))
+	m.openSettings()
+	for _, option := range m.settings.Options() {
+		inSettings = inSettings || option.Key == "mediaQuality"
+	}
+	m.openSettings()
+	return inPalette, inSettings
+}
+
+func TestMediaQualityIsOfferedOnlyWhereMediaFilesShow(t *testing.T) {
+	m, _, _ := setup(t)
+	m.mediaFiles = false
+	if inPalette, inSettings := offersMediaQuality(m); inPalette || inSettings {
+		t.Fatalf("offered where media cannot show: palette %v, settings %v", inPalette, inSettings)
+	}
+	m.mediaFiles = true
+	if inPalette, inSettings := offersMediaQuality(m); !inPalette || !inSettings {
+		t.Fatalf("missing where media shows: palette %v, settings %v", inPalette, inSettings)
+	}
+}

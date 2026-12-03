@@ -87,6 +87,7 @@ type Model struct {
 	settings             *settings.Panel
 	menu                 *menu.Model
 	palette              *palette.Model
+	mediaFiles           bool
 	search               *search.Search
 	prompt               *prompt.Model
 	applyPrompt          func(value string) tea.Cmd
@@ -113,7 +114,7 @@ type Model struct {
 func (m *Model) UsePlainGlyphs() { m.plainGlyphs = icons.PlainGlyphs(m.cfg.PlainGlyphs) }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root)}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuHover: -1, previews: preview.NewSet(), sidebarDrag: -1, openMenuTitle: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles()}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.Theme)
 	icons.Configure(cfg.Icons)
