@@ -1,10 +1,12 @@
-package app
+package pointer
 
 import (
 	"regexp"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"tie/internal/ui"
 )
 
 // pointerFrame matches Bubble Tea's 60 frames a second; more moves than that are never drawn.
@@ -12,19 +14,19 @@ const pointerFrame = time.Second / 60
 
 type pointerSettledMsg struct{}
 
-// PointerThrottle hands at most one pointer move per frame to the model, always ending on the latest.
-type PointerThrottle struct {
+// Throttle hands at most one pointer move per frame to the model, always ending on the latest.
+type Throttle struct {
 	send      func(tea.Msg)
 	handled   time.Time
 	held      *tea.MouseMsg
 	scheduled bool
 }
 
-func NewPointerThrottle() *PointerThrottle { return &PointerThrottle{} }
+func NewThrottle() *Throttle { return &Throttle{} }
 
-func (t *PointerThrottle) Attach(send func(tea.Msg)) { t.send = send }
+func (t *Throttle) Attach(send func(tea.Msg)) { t.send = send }
 
-func (t *PointerThrottle) Filter(_ tea.Model, msg tea.Msg) tea.Msg {
+func (t *Throttle) Filter(_ tea.Model, msg tea.Msg) tea.Msg {
 	switch msg := msg.(type) {
 	case pointerSettledMsg:
 		t.scheduled = false
@@ -34,7 +36,7 @@ func (t *PointerThrottle) Filter(_ tea.Model, msg tea.Msg) tea.Msg {
 			return nil
 		}
 	case tea.MouseMsg:
-		if !isPointerMove(msg) {
+		if !ui.IsPointerMove(msg) {
 			t.held = nil
 			return msg
 		}
@@ -51,7 +53,7 @@ func isSplitMouseReport(msg tea.KeyMsg) bool {
 	return msg.Type == tea.KeyRunes && !msg.Paste && splitMouseReport.MatchString(string(msg.Runes))
 }
 
-func (t *PointerThrottle) move(msg tea.MouseMsg) tea.Msg {
+func (t *Throttle) move(msg tea.MouseMsg) tea.Msg {
 	wait := pointerFrame - time.Since(t.handled)
 	if wait <= 0 && !t.scheduled {
 		t.handled = time.Now()
@@ -65,7 +67,7 @@ func (t *PointerThrottle) move(msg tea.MouseMsg) tea.Msg {
 	return nil
 }
 
-func (t *PointerThrottle) release() tea.Msg {
+func (t *Throttle) release() tea.Msg {
 	if t.held == nil {
 		return nil
 	}

@@ -16,6 +16,7 @@ import (
 	"tie/internal/app"
 	"tie/internal/icons"
 	"tie/internal/media"
+	"tie/internal/pointer"
 )
 
 var version = "dev"
@@ -43,7 +44,7 @@ func run() error {
 	}
 	defer m.Close()
 	m.SetVersion(version)
-	throttle := app.NewPointerThrottle()
+	throttle := pointer.NewThrottle()
 	program := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseAllMotion(), tea.WithReportFocus(), tea.WithFilter(throttle.Filter), tea.WithOutput(media.Screen()))
 	throttle.Attach(program.Send)
 	_, err = program.Run()

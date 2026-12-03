@@ -325,10 +325,6 @@ func quotedAt(line []rune, p buffer.Pos) (start, end buffer.Pos, ok bool) {
 	return p, p, false
 }
 
-func isPointerMove(msg tea.MouseMsg) bool {
-	return msg.Action == tea.MouseActionMotion && msg.Button == tea.MouseButtonNone
-}
-
 func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 	defer func() { m.pointer = m.pointerAt(msg.X, msg.Y) }()
 	if ui.IsClick(msg) {
@@ -444,12 +440,12 @@ func (m *Model) editorMouse(e *editor.Model, msg tea.MouseMsg) tea.Cmd {
 	p, onText := e.TextPosAt(local.X, local.Y)
 	e.ClearLink()
 	switch {
-	case isPointerMove(msg) && onText && m.definitionModifierHeld(msg):
+	case ui.IsPointerMove(msg) && onText && m.definitionModifierHeld(msg):
 		m.clearHover()
 		m.showDefinitionLink(e, p)
-	case isPointerMove(msg) && onText:
+	case ui.IsPointerMove(msg) && onText:
 		return m.hoverAt(e, p, msg.X, msg.Y)
-	case isPointerMove(msg):
+	case ui.IsPointerMove(msg):
 		m.clearHover()
 	case m.isDefinitionClick(msg) && onText:
 		m.clearHover()

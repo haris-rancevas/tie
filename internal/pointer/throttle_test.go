@@ -1,4 +1,4 @@
-package app
+package pointer
 
 import (
 	"testing"
@@ -13,7 +13,7 @@ func pointerAt(x, y int) tea.MouseMsg {
 
 func TestPointerMovesWithinAFrameAreHandledOnceAtTheLatestPosition(t *testing.T) {
 	sent := make(chan tea.Msg, 1)
-	throttle := NewPointerThrottle()
+	throttle := NewThrottle()
 	throttle.Attach(func(msg tea.Msg) { sent <- msg })
 
 	if got := throttle.Filter(nil, pointerAt(1, 1)); got != pointerAt(1, 1) {
@@ -37,7 +37,7 @@ func TestPointerMovesWithinAFrameAreHandledOnceAtTheLatestPosition(t *testing.T)
 }
 
 func TestClicksAndKeysAreNeverHeld(t *testing.T) {
-	throttle := NewPointerThrottle()
+	throttle := NewThrottle()
 	throttle.Attach(func(tea.Msg) {})
 	throttle.Filter(nil, pointerAt(1, 1))
 
@@ -52,7 +52,7 @@ func TestClicksAndKeysAreNeverHeld(t *testing.T) {
 }
 
 func TestMouseReportsSplitIntoKeysAreDropped(t *testing.T) {
-	throttle := NewPointerThrottle()
+	throttle := NewThrottle()
 	for _, fragment := range []tea.KeyMsg{
 		{Type: tea.KeyRunes, Alt: true, Runes: []rune("[<65;57;30M")},
 		{Type: tea.KeyRunes, Alt: true, Runes: []rune("[<66;57;30m")},

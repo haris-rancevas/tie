@@ -12,6 +12,10 @@ func IsWheel(msg tea.MouseMsg) bool {
 	return false
 }
 
+func IsPointerMove(msg tea.MouseMsg) bool {
+	return msg.Action == tea.MouseActionMotion && msg.Button == tea.MouseButtonNone
+}
+
 func IsClick(msg tea.MouseMsg) bool {
 	return msg.Action == tea.MouseActionPress && !IsWheel(msg)
 }
