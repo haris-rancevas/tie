@@ -12,6 +12,7 @@ import (
 
 	"tie/config"
 	"tie/internal/buffer"
+	"tie/internal/completion"
 	"tie/internal/editor"
 	"tie/internal/langserver"
 	"tie/internal/lsp"
@@ -392,7 +393,7 @@ func TestLeavingTheWordClosesTheListAndItsPreview(t *testing.T) {
 }
 
 func TestServerItemsJoinTheOpenListAheadOfLocalOnes(t *testing.T) {
-	m := typeWith(t, func(s *config.Settings) { s.SuggestFileWords = fileWordsAlways }, "a.ts", "const filtered = 1\n", "fil")
+	m := typeWith(t, func(s *config.Settings) { s.SuggestFileWords = completion.FileWordsAlways }, "a.ts", "const filtered = 1\n", "fil")
 	e := m.activeEditor()
 	m.applyLSPEffect(langserver.Effect{Completions: &langserver.Completions{Path: e.Path, Items: []lsp.CompletionItem{{Label: "filterItems", Kind: "function", Insert: "filterItems"}}}})
 	view := ansi.Strip(m.View())
@@ -428,7 +429,7 @@ func TestTheListOpensOnWordsAndDotsButNotNumbersOrSpaces(t *testing.T) {
 		e.GoTo(buffer.Pos{Row: row, Col: col})
 		e.Buf.Insert(string(r))
 		defer e.Buf.Undo()
-		return startsCompletion(e, key(tea.KeyRunes, r), "typing")
+		return completion.StartsCompletion(e, key(tea.KeyRunes, r), "typing")
 	}
 	if !typed(0, 3, 'f') || !typed(0, 2, '.') || !typed(1, 2, 'n') {
 		t.Fatal("words and dots open the list")
@@ -475,13 +476,13 @@ func TestTheSuggestionsSettingDecidesWhenTheListOpens(t *testing.T) {
 	}
 	e := editor.New("a.ts", "xs.f\n", config.Default().Settings, nil)
 	e.GoTo(buffer.Pos{Col: 4})
-	if !startsCompletion(e, key(tea.KeyRunes, 'f'), "dot") || startsCompletion(e, key(tea.KeyRunes, 'f'), "off") {
+	if !completion.StartsCompletion(e, key(tea.KeyRunes, 'f'), "dot") || completion.StartsCompletion(e, key(tea.KeyRunes, 'f'), "off") {
 		t.Fatal("after a dot: members still open the list; off: never")
 	}
 }
 
 func TestEachPartOfSuggestionsCanBeTurnedOff(t *testing.T) {
-	noWords := typeWith(t, func(s *config.Settings) { s.SuggestFileWords = fileWordsOff }, "notes.txt", "the counterValue went up\n", "cou")
+	noWords := typeWith(t, func(s *config.Settings) { s.SuggestFileWords = completion.FileWordsOff }, "notes.txt", "the counterValue went up\n", "cou")
 	if noWords.completion != nil {
 		t.Fatal("no file words: nothing to suggest in a plain text file")
 	}
@@ -505,7 +506,7 @@ func TestEachPartOfSuggestionsCanBeTurnedOff(t *testing.T) {
 }
 
 func TestLargeFilesSuggestOnlyWordsNearTheCursor(t *testing.T) {
-	alwaysWords := func(s *config.Settings) { s.SuggestFileWords = fileWordsAlways }
+	alwaysWords := func(s *config.Settings) { s.SuggestFileWords = completion.FileWordsAlways }
 	content := "farawayword\n" + strings.Repeat("x\n", 30000) + "nearbyword\n"
 	near := typeWith(t, alwaysWords, "notes.txt", content, "nea")
 	if near.completion == nil || near.completion.Chosen().Label != "nearbyword" {
