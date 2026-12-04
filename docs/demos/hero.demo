@@ -1,6 +1,7 @@
 output docs/media/hero.gif
 record
-sleep 0.8
+click 100 25
+sleep 1.5
 typedelay 0.18
 type tie .
 typedelay 0.075
