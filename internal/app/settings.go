@@ -21,6 +21,7 @@ func (m *Model) openSettings() tea.Cmd {
 	m.clearHover()
 	m.settings = settings.New(m.settingsConfig(), m.settingChoiceSets())
 	m.settings.SetPreview(m.codePreview)
+	m.settings.SetVersion(m.version)
 	m.setFocus(focusTree)
 	return nil
 }

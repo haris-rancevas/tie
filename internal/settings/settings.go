@@ -45,12 +45,17 @@ type Panel struct {
 	dropdown   *dropdown
 	anchors    map[int]anchor
 	preview    func(width int) string
+	version    string
+	changelog  []string
 	areas      []area
 	lines      []line
+	height     int
+
+	followSelection bool
 }
 
 func New(cfg *config.Config, choiceSets map[string][]string) *Panel {
-	p := &Panel{schema: cfg.Schema, original: cfg.Settings, keymap: copyKeymap(cfg.Keymap), choiceSets: map[string][]any{}}
+	p := &Panel{schema: cfg.Schema, original: cfg.Settings, changelog: cfg.Changelog, keymap: copyKeymap(cfg.Keymap), choiceSets: map[string][]any{}}
 	data, _ := json.Marshal(cfg.Settings)
 	json.Unmarshal(data, &p.values)
 	for name, set := range choiceSets {
@@ -67,6 +72,8 @@ func copyKeymap(k config.Keymap) config.Keymap {
 }
 
 func (p *Panel) SetPreview(render func(width int) string) { p.preview = render }
+
+func (p *Panel) SetVersion(version string) { p.version = version }
 
 func (p *Panel) Closed() bool    { return p.closed }
 func (p *Panel) close()          { p.closed = true }
@@ -123,12 +130,39 @@ func (p *Panel) hasSelection() bool { return p.selected != noSelection }
 
 func (p *Panel) move(step int) {
 	p.message = ""
+
+	if p.leavesSection(step) && p.hiddenBeyond(step) {
+		p.top += step
+		p.followSelection = false
+
+		return
+	}
+
 	if p.hasSelection() {
 		p.selected = p.nextSelectable(p.selected, step)
 	} else {
 		p.selected = p.edgeOf(p.current, step)
 	}
-	p.current = p.rows()[p.selected].section
+
+	p.enterSection(p.rows()[p.selected].section)
+}
+
+func (p *Panel) enterSection(section int) {
+	if section != p.current {
+		p.top = 0
+	}
+
+	p.current = section
+}
+
+func (p *Panel) leavesSection(step int) bool {
+	if !p.hasSelection() {
+		return false
+	}
+
+	next := p.nextSelectable(p.selected, step)
+
+	return next == p.selected || p.rows()[next].section != p.current
 }
 
 func (p *Panel) edgeOf(section, step int) int {
@@ -168,6 +202,8 @@ func (p *Panel) Update(msg tea.Msg) (changed bool) {
 }
 
 func (p *Panel) key(msg tea.KeyMsg) bool {
+	p.followSelection = true
+
 	switch {
 	case p.recording:
 		return p.record(msg.String())

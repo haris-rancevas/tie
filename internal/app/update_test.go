@@ -3,12 +3,14 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
+	"tie/config"
 	"tie/internal/update"
 )
 
@@ -95,5 +97,17 @@ func TestTurningChecksOffStopsThem(t *testing.T) {
 	m.cfg.Settings.CheckUpdates = false
 	if m.checkForUpdate() != nil {
 		t.Fatal("the setting should turn the check off")
+	}
+}
+
+func TestSettingsUpdatesShowsTheRunningVersion(t *testing.T) {
+	m := openA(t)
+	m.SetVersion("v9.8.7")
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	m.openSettings()
+	m.settings.SelectSection(slices.IndexFunc(m.cfg.Schema.Categories, func(c config.SettingCategory) bool { return c.Name == "Updates" }))
+
+	if screen := screenText(m); !strings.Contains(screen, "Version v9.8.7") {
+		t.Fatalf("settings should show the running version:\n%s", screen)
 	}
 }

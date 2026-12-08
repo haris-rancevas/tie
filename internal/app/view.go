@@ -31,7 +31,14 @@ func (m *Model) View() string {
 	if m.plainGlyphs != nil {
 		screen = m.plainGlyphs(screen)
 	}
-	return theme.PaintBackground(screen + ansi.SetPointerShape(m.pointerName()))
+
+	return theme.PaintBackground(m.fitRows(screen) + ansi.SetPointerShape(m.pointerName()))
+}
+
+func (m *Model) fitRows(screen string) string {
+	rows := strings.Split(screen, "\n")
+
+	return strings.Join(rows[:max(0, min(len(rows), m.h))], "\n")
 }
 
 func (m *Model) withToast(screen string) string {

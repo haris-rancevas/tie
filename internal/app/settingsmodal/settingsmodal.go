@@ -36,25 +36,29 @@ type Window struct {
 
 func (w Window) Frame() Area {
 	content := sectionsWidth + sectionsGap + settings.PageWidth + 2*(border+paddingX)
-	width := min(content, w.W-2*marginX)
-	return Area{(w.W - width) / 2, marginY, width, w.H - 2*marginY}
+	width := max(0, min(content, w.W-2*marginX))
+
+	return Area{(w.W - width) / 2, marginY, width, max(0, w.H-2*marginY)}
 }
 
 func (w Window) Inner() Area {
 	f := w.Frame()
 	inset := border + paddingX
-	return Area{f.X + inset, f.Y + border + paddingY, f.W - 2*inset, f.H - 2*(border+paddingY)}
+
+	return Area{f.X + inset, f.Y + border + paddingY, max(0, f.W-2*inset), max(0, f.H-2*(border+paddingY))}
 }
 
 func (w Window) Page() Area {
 	in := w.Inner()
 	offset := sectionsWidth + sectionsGap
-	return Area{in.X + offset, in.Y, in.W - offset, in.H}
+
+	return Area{in.X + offset, in.Y, max(0, in.W-offset), in.H}
 }
 
 func (w Window) Sections() Area {
 	in := w.Inner()
-	return Area{in.X, in.Y + w.HeaderHeight, sectionsWidth, in.H - w.HeaderHeight}
+
+	return Area{in.X, in.Y + w.HeaderHeight, sectionsWidth, max(0, in.H-w.HeaderHeight)}
 }
 
 func (w Window) Draw(screen string, panel *settings.Panel) string {

@@ -16,6 +16,8 @@ import (
 //go:embed *.json samples/* snippets/*
 var defaults embed.FS
 
+const changelogFile = "changelog.json"
+
 type Settings struct {
 	TabWidth        int    `json:"tabWidth"`
 	WordWrap        bool   `json:"wordWrap"`
@@ -112,6 +114,7 @@ type UIIcons struct {
 	Back         string            `json:"back"`
 	Dropdown     string            `json:"dropdown"`
 	Rule         string            `json:"rule"`
+	Bullet       string            `json:"bullet"`
 	Copy         string            `json:"copy"`
 	Restart      string            `json:"restart"`
 	Loading      string            `json:"loading"`
@@ -193,6 +196,7 @@ type SettingCategory struct {
 	Items       []SettingItem `json:"items"`
 	Keybindings bool          `json:"keybindings"`
 	Preview     bool          `json:"preview"`
+	Changelog   bool          `json:"changelog"`
 	Icon        string        `json:"icon"`
 }
 
@@ -220,6 +224,7 @@ type Config struct {
 	Menus     Menus
 	Schema    SettingsSchema
 	Snippets  map[string]map[string]Snippet
+	Changelog []string
 
 	PlainGlyphs map[string]string
 }
@@ -248,6 +253,11 @@ func Load(userDir string) (*Config, error) {
 			return nil, err
 		}
 	}
+
+	if err := loadDefault(changelogFile, &c.Changelog); err != nil {
+		return nil, err
+	}
+
 	return c, c.addBundledSnippets()
 }
 
