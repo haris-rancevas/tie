@@ -530,6 +530,67 @@ func TestSettingsModalLocksTheTabs(t *testing.T) {
 	}
 }
 
+func screenRows(t *testing.T, m *Model, size tea.WindowSizeMsg) []string {
+	t.Helper()
+	defer func() {
+		if r := recover(); r != nil {
+			t.Fatalf("settings at %dx%d panicked: %v", size.Width, size.Height, r)
+		}
+	}()
+	view := ansi.Strip(m.View())
+
+	if view == "" {
+		return nil
+	}
+
+	return strings.Split(view, "\n")
+}
+
+func resizeAndCheckRows(t *testing.T, m *Model, width, height int) []string {
+	t.Helper()
+	size := tea.WindowSizeMsg{Width: width, Height: height}
+	m.Update(size)
+	rows := screenRows(t, m, size)
+
+	if len(rows) != height {
+		t.Fatalf("settings at %dx%d drew %d rows", width, height, len(rows))
+	}
+
+	return rows
+}
+
+var tinyHeights = []int{6, 3, 2, 1, 0}
+
+func TestSettingsSurviveATinyTerminalAndRecover(t *testing.T) {
+	m := openA(t)
+	m.Update(key(tea.KeyCtrlO))
+
+	for _, height := range tinyHeights {
+		resizeAndCheckRows(t, m, 80, height)
+	}
+
+	rows := resizeAndCheckRows(t, m, 80, 40)
+	screen := strings.Join(rows, "\n")
+
+	for _, want := range []string{"Settings", "Keybindings", "Syntax theme"} {
+		if !strings.Contains(screen, want) {
+			t.Errorf("settings should show %q after growing back:\n%s", want, screen)
+		}
+	}
+}
+
+var smallNarrowSizes = []tea.WindowSizeMsg{{Width: 14, Height: 5}, {Width: 30, Height: 8}}
+
+func TestSettingsSurviveSmallNarrowTerminals(t *testing.T) {
+	for _, size := range smallNarrowSizes {
+		m := openA(t)
+		m.Update(key(tea.KeyCtrlO))
+		resizeAndCheckRows(t, m, size.Width, size.Height)
+		m.Update(key(tea.KeyDown))
+		resizeAndCheckRows(t, m, size.Width, size.Height)
+	}
+}
+
 func TestSingleClicksInTheTreeShareOnePreviewTab(t *testing.T) {
 	m, _, _ := setup(t)
 	m.Update(click(3, treeY(0)))

@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -156,5 +157,27 @@ func TestAnOldOnOffFileWordsSettingNoLongerStopsTheStart(t *testing.T) {
 	cfg, err := Load(dir)
 	if err != nil || cfg.Settings.SuggestFileWords != "fallback" {
 		t.Fatalf("err %v, words %q", err, cfg.Settings.SuggestFileWords)
+	}
+}
+
+func TestChangelogListsThisVersionsChanges(t *testing.T) {
+	c := Default()
+
+	if len(c.Changelog) == 0 || c.Changelog[0] == "" {
+		t.Fatalf("changelog not loaded: %q", c.Changelog)
+	}
+}
+
+func TestUserFilesCannotRewriteTheChangelog(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "changelog.json"), []byte(`["fake"]`), 0o644)
+	c, err := Load(dir)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if slices.Contains(c.Changelog, "fake") {
+		t.Fatal("the changelog should come only from the binary")
 	}
 }

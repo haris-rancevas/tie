@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"slices"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -13,9 +14,10 @@ import (
 )
 
 const (
-	PageWidth  = 72
-	columnGap  = 3
-	sideMargin = 1
+	PageWidth    = 72
+	columnGap    = 3
+	sideMargin   = 1
+	versionLabel = "Version "
 )
 
 type line struct {
@@ -38,8 +40,11 @@ func fit(s string, width int) string {
 
 func (p *Panel) View(width, height int, focused bool) string {
 	width = min(width, PageWidth)
+	height = max(0, height)
+	p.followSelection = p.followSelection || height != p.height
 	p.lines = p.layout(width, focused)
-	p.scrollToSelection(height)
+	p.height = height
+	p.scrollToSelection()
 	p.areas, p.anchors = nil, map[int]anchor{}
 	out := make([]string, height)
 	for y := range out {
@@ -56,6 +61,7 @@ func (p *Panel) View(width, height int, focused bool) string {
 }
 
 func (p *Panel) SectionsView(width, height int) string {
+	height = max(0, height)
 	out := make([]string, height)
 	for y := range out {
 		if y < len(p.schema.Categories) {
@@ -89,9 +95,15 @@ func (p *Panel) layout(width int, focused bool) []line {
 			l.add(i, r)
 		}
 	}
+
 	if category.Preview && p.preview != nil {
 		l.lines = append(l.lines, p.previewLines(width)...)
 	}
+
+	if category.Changelog {
+		l.lines = append(l.lines, p.changelogLines(width)...)
+	}
+
 	return l.lines
 }
 
@@ -137,16 +149,50 @@ func (l *layout) binding(i int, r row) {
 
 const previewTitle = "Preview"
 
+var margin = strings.Repeat(" ", sideMargin)
+
 func (p *Panel) previewLines(width int) []line {
-	margin := strings.Repeat(" ", sideMargin)
-	lines := blankLines(itemGap)
-	lines = append(lines, p.rule(width))
-	lines = append(lines, blankLines(itemGap)...)
-	lines = append(lines, line{margin + muted(previewTitle), -1, false})
-	lines = append(lines, blankLines(itemGap)...)
+	lines := p.extraHeading(width, margin+muted(previewTitle))
+
 	for _, text := range strings.Split(p.preview(width-2*sideMargin), "\n") {
 		lines = append(lines, line{margin + text, -1, false})
 	}
+
+	return lines
+}
+
+func (p *Panel) changelogLines(width int) []line {
+	lines := p.extraHeading(width, margin+versionLabel+p.version)
+
+	for _, change := range p.changelog {
+		lines = append(lines, bulletLines(change, width)...)
+	}
+
+	return lines
+}
+
+func (p *Panel) extraHeading(width int, heading string) []line {
+	gap := blankLines(itemGap)
+
+	return slices.Concat(gap, []line{p.rule(width)}, gap, []line{{heading, -1, false}}, gap)
+}
+
+func bulletLines(change string, width int) []line {
+	marker := icons.UI().Bullet + " "
+	markerWidth := ansi.StringWidth(marker)
+	hang := strings.Repeat(" ", markerWidth)
+	var lines []line
+
+	for i, text := range wrap(change, width-2*sideMargin-markerWidth) {
+		lead := hang
+
+		if i == 0 {
+			lead = marker
+		}
+
+		lines = append(lines, line{margin + muted(lead+text), -1, false})
+	}
+
 	return lines
 }
 
@@ -186,7 +232,7 @@ const (
 )
 
 func (p *Panel) rule(width int) line {
-	text := strings.Repeat(" ", sideMargin) + strings.Repeat(icons.UI().Rule, width-2*sideMargin)
+	text := strings.Repeat(" ", sideMargin) + strings.Repeat(icons.UI().Rule, max(0, width-2*sideMargin))
 	return line{lipgloss.NewStyle().Foreground(theme.Border).Render(text), -1, false}
 }
 
@@ -199,7 +245,7 @@ func blankLines(count int) []line {
 }
 
 func wrap(text string, width int) []string {
-	if text == "" {
+	if strings.TrimSpace(text) == "" {
 		return nil
 	}
 	return strings.Split(ansi.Wordwrap(text, width, ""), "\n")
@@ -228,7 +274,6 @@ func (p *Panel) settingBlock(i int, r row, width, valueWidth int, focused bool) 
 		texts = append(texts, muted(text))
 	}
 	center := (len(texts) - 1) / 2
-	margin := strings.Repeat(" ", sideMargin)
 	block := make([]line, len(texts))
 	for k, text := range texts {
 		value := strings.Repeat(" ", valueWidth)
@@ -242,7 +287,6 @@ func (p *Panel) settingBlock(i int, r row, width, valueWidth int, focused bool) 
 }
 
 func (p *Panel) stackedBlock(i int, r row, width int, style lipgloss.Style) []line {
-	margin := strings.Repeat(" ", sideMargin)
 	value := p.valueLabel(r.item)
 	labelWidth := max(0, width-2*sideMargin-columnGap-lipgloss.Width(value))
 	block := []line{{margin + style.Render(fit(r.item.Label, labelWidth)) + strings.Repeat(" ", columnGap) + style.Render(value) + margin, i, true}}
@@ -274,11 +318,21 @@ func (p *Panel) bindingValue(b binding) string {
 	}
 }
 
-func (p *Panel) scrollToSelection(height int) {
-	if p.hasSelection() {
-		p.top = min(max(p.top, p.lastLineOf(p.selected)-height+1), p.lineOf(p.selected))
+func (p *Panel) scrollToSelection() {
+	if p.followSelection && p.hasSelection() {
+		p.top = min(max(p.top, p.lastLineOf(p.selected)-p.height+1), p.lineOf(p.selected))
 	}
-	p.top = max(0, min(p.top, len(p.lines)-height))
+
+	p.followSelection = false
+	p.top = max(0, min(p.top, len(p.lines)-p.height))
+}
+
+func (p *Panel) hiddenBeyond(step int) bool {
+	if step < 0 {
+		return p.top > 0
+	}
+
+	return p.top+p.height < len(p.lines)
 }
 
 func (p *Panel) lineOf(row int) int {

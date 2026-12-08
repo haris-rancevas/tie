@@ -2,6 +2,7 @@ package settings
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 
 	"tie/config"
 	"tie/internal/icons"
+	"tie/internal/ui"
 )
 
 const panelWidth, panelHeight = PageWidth, 60
@@ -320,5 +322,281 @@ func TestWheelScrollsThePage(t *testing.T) {
 	p.View(panelWidth, 10, true)
 	if p.top != 0 {
 		t.Fatalf("wheel up should scroll back, top %d", p.top)
+	}
+}
+
+func openUpdates(t *testing.T, changelog []string) *Panel {
+	t.Helper()
+	cfg := config.Default()
+	cfg.Changelog = changelog
+	p := New(cfg, nil)
+	p.SetVersion("v1.2.2")
+	p.SelectSection(slices.IndexFunc(cfg.Schema.Categories, func(c config.SettingCategory) bool { return c.Name == "Updates" }))
+	p.View(panelWidth, panelHeight, true)
+
+	return p
+}
+
+func lineIndex(p *Panel, text string) int {
+	return slices.IndexFunc(screen(p), func(l string) bool { return strings.Contains(l, text) })
+}
+
+func TestUpdatesShowsTheVersion(t *testing.T) {
+	p := openUpdates(t, nil)
+
+	if !shows(p, "Version v1.2.2") {
+		t.Fatalf("version missing:\n%s", strings.Join(screen(p), "\n"))
+	}
+}
+
+func TestUpdatesHasNoWhatsNewTitle(t *testing.T) {
+	p := openUpdates(t, []string{"A change"})
+
+	if shows(p, "What's new") {
+		t.Fatalf("title still shown:\n%s", strings.Join(screen(p), "\n"))
+	}
+}
+
+func bullet(t *testing.T) string {
+	t.Helper()
+	glyph := icons.UI().Bullet
+
+	if glyph == "" {
+		t.Fatal("no bullet glyph in icons.json")
+	}
+
+	return glyph
+}
+
+func TestUpdatesListsEachChangeAsABulletBelowTheVersionInFileOrder(t *testing.T) {
+	changes := []string{"First change", "Second change", "Third change"}
+	p := openUpdates(t, changes)
+	lines := screen(p)
+	previous := lineIndex(p, "Version v1.2.2")
+
+	for _, change := range changes {
+		at := lineIndex(p, change)
+
+		if at <= previous {
+			t.Fatalf("%q out of order:\n%s", change, strings.Join(lines, "\n"))
+		}
+
+		if !strings.HasPrefix(strings.TrimSpace(lines[at]), bullet(t)+" "+change) {
+			t.Fatalf("%q has no bullet:\n%s", change, strings.Join(lines, "\n"))
+		}
+
+		previous = at
+	}
+}
+
+func TestUpdatesShowsTheVersionOnlyOnce(t *testing.T) {
+	p := openUpdates(t, []string{"A change"})
+	seen := strings.Count(strings.Join(screen(p), "\n"), "v1.2.2")
+
+	if seen != 1 {
+		t.Fatalf("version shown %d times:\n%s", seen, strings.Join(screen(p), "\n"))
+	}
+}
+
+func textColumn(l string) int { return len(l) - len(strings.TrimLeft(l, " ")) }
+
+func runeColumn(l, text string) int { return len([]rune(l[:strings.Index(l, text)])) }
+
+func TestWrappedChangesHangUnderTheTextNotTheBullet(t *testing.T) {
+	longChange := "Wrapped start " + strings.Repeat("word ", PageWidth) + "wrapped end"
+	p := openUpdates(t, []string{longChange})
+	lines := screen(p)
+	first := lines[lineIndex(p, "Wrapped start")]
+
+	if !strings.Contains(first, bullet(t)) {
+		t.Fatalf("first line has no bullet:\n%s", strings.Join(lines, "\n"))
+	}
+
+	text := runeColumn(first, "Wrapped start")
+
+	for _, continuation := range lines[lineIndex(p, "Wrapped start")+1 : lineIndex(p, "wrapped end")+1] {
+		if strings.Contains(continuation, bullet(t)) || textColumn(continuation) != text {
+			t.Fatalf("continuation should start at column %d, no bullet:\n%s", text, strings.Join(lines, "\n"))
+		}
+	}
+}
+
+const shortHeight = 12
+
+func screenIn(p *Panel, height int) string {
+	return ansi.Strip(p.View(panelWidth, height, true))
+}
+
+func pressIn(p *Panel, height int, k tea.KeyMsg) {
+	p.Update(k)
+	p.View(panelWidth, height, true)
+}
+
+func numbered(prefix string, count int) []string {
+	var lines []string
+
+	for i := 1; i <= count; i++ {
+		lines = append(lines, prefix+" "+strconv.Itoa(100+i))
+	}
+
+	return lines
+}
+
+func lastOf(lines []string) string { return lines[len(lines)-1] }
+
+func firstLine(view string) string {
+	return strings.TrimSpace(strings.Split(view, "\n")[0])
+}
+
+func titled(view, section string) bool { return strings.HasSuffix(firstLine(view), section) }
+
+func scrolledOneLine(before, after string, step int) bool {
+	old, now := strings.Split(before, "\n"), strings.Split(after, "\n")
+	kept := len(old) - 1
+
+	if step < 0 {
+		return slices.Equal(old[:kept], now[1:])
+	}
+
+	return slices.Equal(old[1:], now[:kept])
+}
+
+func scrollUntil(t *testing.T, p *Panel, k tea.KeyMsg, done func(view string) bool) {
+	t.Helper()
+	step := map[tea.KeyType]int{tea.KeyDown: 1, tea.KeyUp: -1}[k.Type]
+
+	for press := 0; !done(screenIn(p, shortHeight)); press++ {
+		if press > len(p.lines) {
+			t.Fatalf("scrolling never finished:\n%s", screenIn(p, shortHeight))
+		}
+
+		before := screenIn(p, shortHeight)
+		pressIn(p, shortHeight, k)
+
+		if after := screenIn(p, shortHeight); !scrolledOneLine(before, after, step) {
+			t.Fatalf("each press should scroll one line:\n%s\n----\n%s", before, after)
+		}
+	}
+}
+
+func scrollDownToEnd(t *testing.T, p *Panel, end string) {
+	t.Helper()
+	pressIn(p, shortHeight, key(tea.KeyDown))
+	scrollUntil(t, p, key(tea.KeyDown), func(view string) bool { return strings.Contains(view, end) })
+}
+
+func TestDownScrollsTheChangelogIntoViewBeforeLeavingUpdates(t *testing.T) {
+	changes := numbered("Change", 20)
+	p := openUpdates(t, changes)
+	p.View(panelWidth, shortHeight, true)
+	scrollDownToEnd(t, p, lastOf(changes))
+	pressIn(p, shortHeight, key(tea.KeyDown))
+
+	if view := screenIn(p, shortHeight); !titled(view, "Keybindings") {
+		t.Fatalf("down at the end of Updates should show the Keybindings title:\n%s", view)
+	}
+}
+
+func TestUpScrollsBackToTheTopBeforeLeavingUpdates(t *testing.T) {
+	changes := numbered("Change", 20)
+	p := openUpdates(t, changes)
+	p.View(panelWidth, shortHeight, true)
+	scrollDownToEnd(t, p, lastOf(changes))
+	scrollUntil(t, p, key(tea.KeyUp), func(view string) bool { return titled(view, "Updates") })
+	pressIn(p, shortHeight, key(tea.KeyUp))
+
+	if view := screenIn(p, shortHeight); !titled(view, "Layout") {
+		t.Fatalf("up at the top of Updates should show Layout:\n%s", view)
+	}
+}
+
+func TestDownScrollsThePreviewIntoViewBeforeLeavingAppearance(t *testing.T) {
+	preview := numbered("Preview line", 20)
+	p := open(t)
+	p.SetPreview(func(int) string { return strings.Join(preview, "\n") })
+	p.View(panelWidth, shortHeight, true)
+	scrollDownToEnd(t, p, lastOf(preview))
+	pressIn(p, shortHeight, key(tea.KeyDown))
+
+	if view := screenIn(p, shortHeight); !titled(view, "Editor") {
+		t.Fatalf("down at the end of Appearance should show the Editor title:\n%s", view)
+	}
+}
+
+func TestDownOnATallPanelLeavesUpdatesAtOnce(t *testing.T) {
+	p := openUpdates(t, []string{"A change"})
+	press(p, key(tea.KeyDown), key(tea.KeyDown))
+
+	if view := strings.Join(screen(p), "\n"); !titled(view, "Keybindings") {
+		t.Fatalf("with everything shown, down should move straight on:\n%s", view)
+	}
+}
+
+func TestBlankChangesShowNoBullet(t *testing.T) {
+	p := openUpdates(t, []string{"Before", "   ", "", "After"})
+	lines := screen(p)
+	bullets := strings.Count(strings.Join(lines, "\n"), bullet(t))
+
+	if bullets != 2 || lineIndex(p, "After") != lineIndex(p, "Before")+1 {
+		t.Fatalf("blank changes should render nothing, %d bullets:\n%s", bullets, strings.Join(lines, "\n"))
+	}
+}
+
+func TestWheelScrollSurvivesTheNextRenderWithARowSelected(t *testing.T) {
+	p := openKeybindings(t)
+	pressIn(p, shortHeight, key(tea.KeyDown))
+	selected := selectedLabel(p)
+
+	for strings.Contains(screenIn(p, shortHeight), selected) {
+		p.Update(tea.MouseMsg{Button: tea.MouseButtonWheelDown, Action: tea.MouseActionPress})
+	}
+
+	if strings.Contains(screenIn(p, shortHeight), selected) {
+		t.Fatalf("wheel should scroll past %q and stay there:\n%s", selected, screenIn(p, shortHeight))
+	}
+}
+
+const rowsMovedBeforeShrinking = 8
+
+func TestShrinkingTheHeightKeepsTheSelectedRowInView(t *testing.T) {
+	p := openKeybindings(t)
+
+	for range rowsMovedBeforeShrinking {
+		pressIn(p, panelHeight, key(tea.KeyDown))
+	}
+
+	selected := selectedLabel(p)
+
+	if view := screenIn(p, shortHeight); !strings.Contains(view, selected) {
+		t.Fatalf("%q should stay visible after shrinking:\n%s", selected, view)
+	}
+}
+
+func selectedLabel(p *Panel) string {
+	return ui.ActionLabel(p.rows()[p.selected].binding.action)
+}
+
+func viewWithoutPanic(t *testing.T, p *Panel, width, height int) (view string) {
+	t.Helper()
+	defer func() {
+		if r := recover(); r != nil {
+			t.Fatalf("View(%d, %d) panicked: %v", width, height, r)
+		}
+	}()
+
+	return p.View(width, height, true)
+}
+
+func TestNonPositiveHeightShowsNothing(t *testing.T) {
+	p := open(t)
+
+	for _, height := range []int{0, -1, -5} {
+		if view := viewWithoutPanic(t, p, panelWidth, height); view != "" {
+			t.Fatalf("height %d should show no lines, got %q", height, view)
+		}
+	}
+
+	if len(screen(p)) != panelHeight {
+		t.Fatalf("page should fill %d rows after growing back, got %d", panelHeight, len(screen(p)))
 	}
 }
