@@ -43,6 +43,7 @@ func setup(t *testing.T) (*Model, string, *fakeClip) {
 	os.WriteFile(filepath.Join(dir, "b.txt"), []byte("bbb\n"), 0o644)
 	clip := &fakeClip{}
 	m := New(dir, clip, config.Default())
+	t.Cleanup(m.Close)
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	return m, dir, clip
 }
@@ -799,7 +800,7 @@ func TestUserIconsApply(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer icons.Configure(config.Default().Icons)
-	New(t.TempDir(), &fakeClip{}, cfg)
+	t.Cleanup(New(t.TempDir(), &fakeClip{}, cfg).Close)
 	if got := icons.For("a.txt", false, false).Glyph; got != "T" {
 		t.Fatalf("glyph %q", got)
 	}

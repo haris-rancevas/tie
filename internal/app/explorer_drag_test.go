@@ -48,6 +48,7 @@ func dragProject(t *testing.T) (*Model, string) {
 	os.WriteFile(filepath.Join(dir, notesFile), []byte(notesText), 0o644)
 	os.WriteFile(filepath.Join(dir, readmeFile), []byte("readme\n"), 0o644)
 	m := New(dir, &fakeClip{}, config.Default())
+	t.Cleanup(m.Close)
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 
 	return m, dir
