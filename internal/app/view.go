@@ -8,9 +8,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"tie/internal/editor"
-	"tie/internal/icons"
-	"tie/internal/theme"
+	"tie/internal/feature/editor"
+	"tie/internal/ui/icons"
+	"tie/internal/ui/theme"
 )
 
 func (m *Model) View() string {

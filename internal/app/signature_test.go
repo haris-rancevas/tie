@@ -11,10 +11,10 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"tie/config"
-	"tie/internal/buffer"
-	"tie/internal/icons"
-	"tie/internal/langserver"
-	"tie/internal/lsp"
+	"tie/internal/core/buffer"
+	"tie/internal/core/lsp"
+	"tie/internal/feature/langserver"
+	"tie/internal/ui/icons"
 )
 
 func lineWith(view, text string) int {

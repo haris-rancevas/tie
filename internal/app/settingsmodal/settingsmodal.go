@@ -5,10 +5,10 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"tie/internal/icons"
-	"tie/internal/settings"
-	"tie/internal/theme"
+	"tie/internal/feature/settings"
 	"tie/internal/ui"
+	"tie/internal/ui/icons"
+	"tie/internal/ui/theme"
 )
 
 const (

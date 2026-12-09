@@ -10,10 +10,10 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"tie/internal/buffer"
-	"tie/internal/editor"
-	"tie/internal/filetree"
-	"tie/internal/lsp"
+	"tie/internal/core/buffer"
+	"tie/internal/core/lsp"
+	"tie/internal/feature/editor"
+	"tie/internal/feature/filetree"
 )
 
 type command func(m *Model, e *editor.Model, pending string) tea.Cmd

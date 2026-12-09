@@ -4,8 +4,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"tie/internal/editor"
-	"tie/internal/langserver"
+	"tie/internal/feature/editor"
+	"tie/internal/feature/langserver"
 	"tie/internal/ui"
 )
 

@@ -12,7 +12,7 @@ import (
 	"github.com/muesli/termenv"
 
 	"tie/config"
-	"tie/internal/theme"
+	"tie/internal/ui/theme"
 )
 
 func TestChangingSyntaxThemeRecolorsOpenEditors(t *testing.T) {

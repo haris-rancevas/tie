@@ -1,6 +1,6 @@
 package app
 
-import "tie/internal/findbar"
+import "tie/internal/feature/findbar"
 
 const (
 	pointerDefault = "default"

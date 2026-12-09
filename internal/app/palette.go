@@ -8,11 +8,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"tie/internal/buffer"
-	"tie/internal/langserver"
-	"tie/internal/palette"
-	"tie/internal/search"
-	"tie/internal/settings"
+	"tie/internal/core/buffer"
+	"tie/internal/core/search"
+	"tie/internal/feature/langserver"
+	"tie/internal/feature/palette"
+	"tie/internal/feature/settings"
 	"tie/internal/ui"
 )
 

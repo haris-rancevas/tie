@@ -2,7 +2,7 @@ package app
 
 import (
 	"tie/config"
-	"tie/internal/icons"
+	"tie/internal/ui/icons"
 
 	"os"
 	"path/filepath"

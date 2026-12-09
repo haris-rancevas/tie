@@ -11,7 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"tie/config"
-	"tie/internal/update"
+	"tie/internal/core/update"
 )
 
 func newRelease(t *testing.T) update.AvailableMsg {

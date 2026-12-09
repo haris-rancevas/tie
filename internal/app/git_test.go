@@ -11,7 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"tie/config"
-	"tie/internal/git"
+	"tie/internal/core/git"
 )
 
 func repoWithModifiedFile(t *testing.T) (dir, path string) {

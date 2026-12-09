@@ -7,7 +7,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"tie/config"
-	"tie/internal/settings"
+	"tie/internal/feature/settings"
 )
 
 const headerHeight = 2

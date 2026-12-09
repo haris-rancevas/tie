@@ -12,7 +12,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"tie/config"
-	"tie/internal/media"
+	"tie/internal/ui/media"
 )
 
 func writeImage(t *testing.T, dir string) string {

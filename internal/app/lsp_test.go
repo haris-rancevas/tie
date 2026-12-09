@@ -2,9 +2,9 @@ package app
 
 import (
 	"tie/config"
-	"tie/internal/icons"
-	"tie/internal/langserver"
-	"tie/internal/lsp"
+	"tie/internal/core/lsp"
+	"tie/internal/feature/langserver"
+	"tie/internal/ui/icons"
 
 	"os"
 	"os/exec"

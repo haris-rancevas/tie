@@ -5,8 +5,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"tie/internal/confirm"
-	"tie/internal/update"
+	"tie/internal/core/update"
+	"tie/internal/ui/confirm"
 )
 
 const (

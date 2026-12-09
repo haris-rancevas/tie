@@ -7,10 +7,10 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"tie/config"
-	"tie/internal/editor"
-	"tie/internal/media"
-	"tie/internal/settings"
-	"tie/internal/theme"
+	"tie/internal/feature/editor"
+	"tie/internal/feature/settings"
+	"tie/internal/ui/media"
+	"tie/internal/ui/theme"
 )
 
 func (m *Model) openSettings() tea.Cmd {

@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"tie/internal/editor"
-	"tie/internal/git"
+	"tie/internal/core/git"
+	"tie/internal/feature/editor"
 )
 
 const originProblems = 2

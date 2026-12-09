@@ -3,7 +3,7 @@ package app
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
-	"tie/internal/findbar"
+	"tie/internal/feature/findbar"
 )
 
 // findStep moves to the next or previous match in whatever the tab shows: its preview or its code.

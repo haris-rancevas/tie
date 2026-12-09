@@ -8,7 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"tie/internal/icons"
+	"tie/internal/ui/icons"
 )
 
 func openMarkdown(t *testing.T, text string) *Model {

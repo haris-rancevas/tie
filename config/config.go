@@ -282,8 +282,10 @@ func Default() *Config {
 // Builtin is the default config parsed once and shared; read it, never change it.
 var Builtin = sync.OnceValue(Default)
 
+func DefaultFile(name string) ([]byte, error) { return defaults.ReadFile(name) }
+
 func loadDefault(name string, target any) error {
-	data, err := defaults.ReadFile(name)
+	data, err := DefaultFile(name)
 	if err != nil {
 		return err
 	}
@@ -342,6 +344,6 @@ const previewSamplePath = "samples/preview.go.txt"
 const PreviewSampleName = "preview.go"
 
 func PreviewSample() string {
-	data, _ := defaults.ReadFile(previewSamplePath)
+	data, _ := DefaultFile(previewSamplePath)
 	return string(data)
 }

@@ -8,7 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"tie/internal/buffer"
+	"tie/internal/core/buffer"
 )
 
 func typeAndFinishSearch(m *Model, text string) {

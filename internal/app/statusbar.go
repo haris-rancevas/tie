@@ -6,8 +6,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"tie/internal/editor"
-	"tie/internal/statusbar"
+	"tie/internal/feature/editor"
+	"tie/internal/feature/statusbar"
 )
 
 func (m *Model) statusSources() map[string]statusbar.Source {

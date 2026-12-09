@@ -8,7 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/muesli/termenv"
 
-	"tie/internal/theme"
+	"tie/internal/ui/theme"
 )
 
 const (

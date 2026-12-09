@@ -7,13 +7,13 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"tie/config"
-	"tie/internal/buffer"
-	"tie/internal/confirm"
-	"tie/internal/editor"
-	"tie/internal/icons"
-	"tie/internal/langserver"
-	"tie/internal/lsp"
-	"tie/internal/media"
+	"tie/internal/core/buffer"
+	"tie/internal/core/lsp"
+	"tie/internal/feature/editor"
+	"tie/internal/feature/langserver"
+	"tie/internal/ui/confirm"
+	"tie/internal/ui/icons"
+	"tie/internal/ui/media"
 )
 
 func (m *Model) updateLSP(msg tea.Msg) tea.Cmd {

@@ -5,9 +5,9 @@ import (
 	"os/exec"
 	"slices"
 	"tie/config"
-	"tie/internal/icons"
-	"tie/internal/update"
-	"tie/internal/watch"
+	"tie/internal/core/update"
+	"tie/internal/core/watch"
+	"tie/internal/ui/icons"
 
 	"fmt"
 	"os"

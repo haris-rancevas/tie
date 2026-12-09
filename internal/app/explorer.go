@@ -5,17 +5,17 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
-	"tie/internal/preview"
+	"tie/internal/feature/preview"
 
 	tea "github.com/charmbracelet/bubbletea"
 
 	"tie/config"
-	"tie/internal/confirm"
-	"tie/internal/files"
-	"tie/internal/filetree"
-	"tie/internal/menu"
-	"tie/internal/palette"
-	"tie/internal/prompt"
+	"tie/internal/core/files"
+	"tie/internal/feature/filetree"
+	"tie/internal/feature/palette"
+	"tie/internal/ui/confirm"
+	"tie/internal/ui/menu"
+	"tie/internal/ui/prompt"
 )
 
 const (

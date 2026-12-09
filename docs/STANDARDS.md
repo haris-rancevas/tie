@@ -18,7 +18,7 @@ Code is organised by feature, not by layer. Each feature is a slice under `inter
 
 - A new feature gets its own package; a change to a feature stays inside its slice.
 - `internal/app` is a thin shell: layout, focus, routing and the update loop. Feature logic never goes there.
-- Slices share only small building blocks: `internal/ui`, `internal/theme`, `config`.
+- Slices share only small building blocks: `internal/ui`, `internal/ui/theme`, `config`.
 
 ## Scope
 
