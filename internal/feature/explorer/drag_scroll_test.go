@@ -1,4 +1,4 @@
-package app
+package explorer
 
 import (
 	"path/filepath"
@@ -16,7 +16,7 @@ func scrolledDuringDrag(t *testing.T) (*Model, string) {
 	t.Helper()
 	m, dir := dragProject(t)
 	clickRow(t, m, srcFolder)
-	m.Update(tea.WindowSizeMsg{Width: 80, Height: treeTop + footerGap + 1 + visibleTreeRows})
+	m.SetSize(treeWidth, visibleTreeRows)
 	pressRow(t, m, docsFolder)
 	dragTo(m, treePointerColumn, lastVisibleTreeY)
 	m.Update(mouseAt(dragColumn, lastVisibleTreeY, tea.MouseActionPress, tea.MouseButtonWheelDown))

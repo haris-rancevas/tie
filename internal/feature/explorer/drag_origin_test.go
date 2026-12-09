@@ -1,11 +1,10 @@
-package app
+package explorer
 
 import (
 	"path/filepath"
 	"testing"
 
 	"tie/internal/core/git"
-	"tie/internal/feature/editor"
 )
 
 const originProblems = 2
@@ -15,8 +14,8 @@ func markedNotes(t *testing.T) *Model {
 	useTrueColor(t)
 	m, dir := dragProject(t)
 	notes := filepath.Join(dir, notesFile)
-	m.tree.SetProblems(map[string]editor.ProblemCount{notes: {Errors: originProblems}})
-	m.tree.SetGitStatuses(map[string]git.FileStatus{notes: git.Modified})
+	m.Update(Problems{notes: {Errors: originProblems}})
+	m.Update(GitStatuses{notes: git.Modified})
 
 	return m
 }
@@ -24,8 +23,8 @@ func markedNotes(t *testing.T) *Model {
 func treeRowsNamed(m *Model, name string) []int {
 	var rows []int
 
-	for y := treeTop; y <= lastTreeRowY(m); y++ {
-		if rowShows(m, y, screenLines(m)[y], name) {
+	for y := treeTop; y <= lastTreeRowY(); y++ {
+		if rowShows(y, screenLines(m)[y], name) {
 			rows = append(rows, y)
 		}
 	}

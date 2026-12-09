@@ -1,11 +1,10 @@
-package app
+package explorer
 
 import (
 	"slices"
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/muesli/termenv"
 
 	"tie/internal/ui/theme"
@@ -21,17 +20,17 @@ func selectedBackground() string {
 }
 
 func rowText(m *Model, y int) string {
-	return strings.TrimSpace(sidebarCell(m, screenLines(m)[y]))
+	return strings.TrimSpace(sidebarCell(screenLines(m)[y]))
 }
 
 func rowIndentAt(m *Model, y int) int {
-	return leadingSpaces(sidebarCell(m, screenLines(m)[y]))
+	return leadingSpaces(sidebarCell(screenLines(m)[y]))
 }
 
 func endOfTreeY(m *Model) int {
 	y := treeTop
 
-	for y <= lastTreeRowY(m) && rowText(m, y) != "" {
+	for y <= lastTreeRowY() && rowText(m, y) != "" {
 		y++
 	}
 
@@ -106,13 +105,13 @@ func TestDragImageHasTheSelectedRowBackgroundAndTheHoveredRowStaysBanded(t *test
 	m := docsOpened(t)
 	docsY := mustTreeRow(t, m, docsFolder)
 	dragOver(t, m, notesFile, docsY)
-	image := rowBackgrounds(m, docsY+imageBelowPointer, m.sidebarWidth()-sidebarCellLimit)
+	image := rowBackgrounds(m, docsY+imageBelowPointer, treeWidth-sidebarCellLimit)
 
 	if bg, even := uniform(image); !even || bg != selectedBackground() {
 		t.Fatalf("the drag image should have the selected-row background across the row, found %q:\n%s", image, screen(m))
 	}
 
-	if bg, even := uniform(rowBackgrounds(m, docsY, m.sidebarWidth())); !even || bg == noBackground || bg == selectedBackground() {
+	if bg, even := uniform(rowBackgrounds(m, docsY, treeWidth)); !even || bg == noBackground || bg == selectedBackground() {
 		t.Fatalf("docs under the pointer should keep the band background, found %q:\n%s", bg, screen(m))
 	}
 }
@@ -121,13 +120,13 @@ func TestDragImageOnTheLastVisibleLineIsCutOffAndTheTargetStaysBanded(t *testing
 	useTrueColor(t)
 	m, _ := dragProject(t)
 	clickRow(t, m, srcFolder)
-	m.Update(tea.WindowSizeMsg{Width: 80, Height: treeTop + footerGap + 1 + visibleTreeRows})
+	m.SetSize(treeWidth, visibleTreeRows)
 	pressAndLeave(t, m, mainFile)
 	before := treeTexts(m)
 	dragTo(m, treePointerColumn, lastVisibleTreeY)
 	assertTreeRowsUnchanged(t, m, before)
 
-	if bg, even := uniform(rowBackgrounds(m, lastVisibleTreeY, m.sidebarWidth())); !even || bg == noBackground {
+	if bg, even := uniform(rowBackgrounds(m, lastVisibleTreeY, treeWidth)); !even || bg == noBackground {
 		t.Fatalf("notes.txt under the pointer should stay banded, found %q:\n%s", bg, screen(m))
 	}
 }
@@ -159,12 +158,12 @@ func TestDragMovingLineByLineDownThenUpKeepsTheRowUnderThePointerStill(t *testin
 
 	for _, y := range treeLinesDownThenUp(treeTop, readmeY) {
 		dragTo(m, treePointerColumn, y)
-		shown := m.View()
+		shown := m.View(true)
 
 		for range repeatedMotions {
 			dragTo(m, treePointerColumn, y)
 
-			if m.View() != shown {
+			if m.View(true) != shown {
 				t.Fatalf("another motion on line %d should leave the screen unchanged:\n%s", y, screen(m))
 			}
 		}

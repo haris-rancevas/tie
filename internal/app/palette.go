@@ -10,6 +10,7 @@ import (
 
 	"tie/internal/core/buffer"
 	"tie/internal/core/search"
+	"tie/internal/feature/explorer"
 	"tie/internal/feature/langserver"
 	"tie/internal/feature/palette"
 	"tie/internal/feature/settings"
@@ -25,30 +26,32 @@ const (
 )
 
 func (m *Model) openPalette(prefix string) tea.Cmd {
-	return m.openPaletteIn(prefix, m.tree.Root)
+	return m.openPaletteIn(prefix, m.root)
 }
 
-// openPaletteIn opens the palette with its text search looking in folder.
-func (m *Model) openPaletteIn(prefix, folder string) tea.Cmd {
+func (m *Model) openPaletteIn(prefix, searchFolder string) tea.Cmd {
 	m.clearHover()
-	m.search = search.New(m.tree.Root, folder)
+	m.search = search.New(m.root, searchFolder)
 	m.palette = palette.New(palette.Sources{
-		Files:       palette.ProjectFiles(m.tree.Root, m.skipInPalette),
+		Files:       palette.ProjectFiles(m.root, m.skipInPalette),
 		Recent:      m.recent,
 		Commands:    m.paletteCommands(),
 		Buffers:     m.openBuffers(),
-		SearchScope: m.folderName(folder),
+		SearchScope: m.folderName(searchFolder),
 	}, prefix)
+
 	if e := m.activeEditor(); e != nil {
 		return m.lsp.Symbols(e)
 	}
+
 	return nil
 }
 
 func (m *Model) folderName(folder string) string {
-	if folder == m.tree.Root {
+	if folder == m.root {
 		return filepath.Base(folder) + "/"
 	}
+
 	return m.rel(folder) + "/"
 }
 
@@ -56,18 +59,23 @@ func (m *Model) showFound(found search.FoundMsg) {
 	if m.palette == nil {
 		return
 	}
+
 	entries := make([]palette.Entry, len(found.Matches))
+
 	for i, match := range found.Matches {
 		entries[i] = palette.Entry{Label: fmt.Sprintf("%s:%d  %s", match.Path, match.Line, match.Text), Path: match.Path, Line: match.Line, Col: match.Col}
 	}
+
 	m.palette.SetFound(found.Query, entries)
 }
 
 func (m *Model) paletteButtonMouse(msg tea.MouseMsg) tea.Cmd {
 	m.paletteButtonHover = true
+
 	if ui.IsLeftClick(msg) {
 		return m.openPalette("")
 	}
+
 	return nil
 }
 
@@ -78,21 +86,26 @@ func (m *Model) skipInPalette(name, path string) bool {
 func (m *Model) paletteCommands() []palette.Entry {
 	toggles := m.menuToggles()
 	var entries []palette.Entry
+
 	for _, item := range m.cfg.Menus.Palette {
 		checked, toggle := toggles[item.Action]
 		entries = append(entries, palette.Entry{Label: item.Label, Action: item.Action, Toggle: toggle, Checked: checked})
 	}
-	for _, option := range settings.New(m.settingsConfig(), m.settingChoiceSets()).Options() {
+
+	for _, option := range settings.New(m.supportedSettingsConfig(), m.settingChoiceSets()).Options() {
 		entries = append(entries, palette.Entry{Label: option.Label, Hint: settingHint, Setting: option.Key, Value: option.Value, Toggle: option.Toggle, Checked: option.On})
 	}
+
 	return entries
 }
 
 func (m *Model) openBuffers() []string {
 	buffers := make([]string, len(m.tabs.Editors))
+
 	for i, e := range m.tabs.Editors {
 		buffers[i] = m.rel(e.Path)
 	}
+
 	return buffers
 }
 
@@ -105,47 +118,60 @@ func (m *Model) rememberRecent(path string) {
 
 func (m *Model) showSymbols(found *langserver.Symbols) {
 	e := m.activeEditor()
+
 	if m.palette == nil || e == nil || e.Path != found.Path {
 		return
 	}
+
 	entries := make([]palette.Entry, len(found.Items))
+
 	for i, s := range found.Items {
 		entries[i] = palette.Entry{Label: s.Name, Hint: s.Kind, Line: s.Position.Line + 1, Col: s.Position.Character}
 	}
+
 	m.palette.SetSymbols(entries)
 }
 
 func (m *Model) paletteInput(msg tea.Msg) tea.Cmd {
 	chosen, done := m.palette.Update(msg)
+
 	if !done {
 		query, _ := m.palette.SearchQuery()
+
 		return m.search.For(query)
 	}
+
 	m.palette = nil
 	m.search.Stop()
+
 	return m.runPaletteEntry(chosen)
 }
 
 func (m *Model) runPaletteEntry(e palette.Entry) tea.Cmd {
 	switch {
 	case e.Path != "":
-		opened := m.Open(filepath.Join(m.tree.Root, e.Path))
+		opened := m.Open(filepath.Join(m.root, e.Path))
+
 		if e.Line > 0 {
 			m.goTo(e.Line, e.Col)
 		}
+
 		return opened
 	case e.Action != "":
-		m.explorerTarget = m.tree.CurrentPath()
+		m.explorerTarget = explorer.Selected
+
 		return m.runAction(e.Action)
 	case e.Buffer != "":
-		return m.Open(filepath.Join(m.tree.Root, e.Buffer))
+		return m.Open(filepath.Join(m.root, e.Buffer))
 	case e.Setting != "":
 		before := m.cfg.Settings
-		m.applySettings(settings.New(m.settingsConfig(), m.settingChoiceSets()).With(e.Setting, e.Value))
+		m.applySettings(settings.New(m.supportedSettingsConfig(), m.settingChoiceSets()).With(e.Setting, e.Value))
+
 		return repaintIfRecolored(before, m.cfg.Settings)
 	case e.Line > 0:
 		m.goTo(e.Line, e.Col)
 	}
+
 	return nil
 }
 
@@ -161,5 +187,6 @@ func (m *Model) placePalette(screen string) string {
 	width := min(paletteWidth, m.w-paletteMargin)
 	x, y := (m.w-width)/2, menuBarHeight
 	m.palette.SetBounds(x, y, width, min(paletteHeight, m.h-menuBarHeight-footerGap-1))
+
 	return ui.Overlay(screen, m.palette.View(), x, y)
 }

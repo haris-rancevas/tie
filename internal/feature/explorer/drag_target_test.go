@@ -1,17 +1,19 @@
-package app
+package explorer
 
 import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	tea "github.com/charmbracelet/bubbletea"
 )
 
-const projectHeaderY = bodyTop
-
 func styledLine(m *Model, y int) string {
-	return strings.Split(m.View(), "\n")[y]
+	lines := strings.Split(m.View(true), "\n")
+
+	if y >= len(lines) {
+		return ""
+	}
+
+	return lines[y]
 }
 
 func screen(m *Model) string {
@@ -89,8 +91,7 @@ func TestDragOutsideTheExplorerLeavesTheRowsAsTheyWere(t *testing.T) {
 	pressAndLeave(t, m, notesFile)
 	before := treeTexts(m)
 	dragTo(m, treePointerColumn, mustTreeRow(t, m, docsFolder))
-	x, y := outsideExplorer(m)
-	dragTo(m, x, y)
+	dragAway(m)
 	assertTreeRowsUnchanged(t, m, before)
 }
 
@@ -108,6 +109,6 @@ func TestDragRowsLookAsBeforeAfterAnAbandonedDrag(t *testing.T) {
 	docsY := mustTreeRow(t, m, docsFolder)
 	pressRow(t, m, readmeFile)
 	dragTo(m, treePointerColumn, docsY)
-	m.Update(mouseAt(treePointerColumn, docsY, tea.MouseActionMotion, tea.MouseButtonNone))
+	moveTo(m, treePointerColumn, docsY)
 	assertTreeRowsUnchanged(t, m, before)
 }

@@ -1,30 +1,28 @@
-package app
+package explorer
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 )
 
 const (
-	treePointerColumn     = dragColumn + dragJitter
-	noBackground          = ""
-	sgrParamSeparator     = ";"
-	sgrResetParam         = "0"
-	sgrDefaultBackground  = "49"
-	sgrBackground         = "48"
-	sgrForeground         = "38"
-	sgrUnderlineColor     = "58"
-	sgrTrueColor          = "2"
-	sgrPalette            = "5"
-	sgrTrueColorParams    = 5
-	sgrPaletteParams      = 3
-	firedMessageWaitLimit = 2 * time.Second
+	treePointerColumn    = dragColumn + dragJitter
+	noBackground         = ""
+	sgrParamSeparator    = ";"
+	sgrResetParam        = "0"
+	sgrDefaultBackground = "49"
+	sgrBackground        = "48"
+	sgrForeground        = "38"
+	sgrUnderlineColor    = "58"
+	sgrTrueColor         = "2"
+	sgrPalette           = "5"
+	sgrTrueColorParams   = 5
+	sgrPaletteParams     = 3
 )
 
 var sgrSequence = regexp.MustCompile(`\x1b\[[0-9;]*m`)
@@ -87,11 +85,11 @@ func cellBackgrounds(line string) []string {
 func rowBackgrounds(m *Model, y, end int) []string {
 	cells := cellBackgrounds(styledLine(m, y))
 
-	return cells[min(sidebarPadding, len(cells)):min(end, len(cells))]
+	return cells[:min(end, len(cells))]
 }
 
 func treeRowName(m *Model, y int) string {
-	fields := strings.Fields(sidebarCell(m, screenLines(m)[y]))
+	fields := strings.Fields(sidebarCell(screenLines(m)[y]))
 
 	if len(fields) == 0 {
 		return ""
@@ -108,29 +106,48 @@ func uniform(cells []string) (string, bool) {
 	return cells[0], true
 }
 
+type bandCheck struct {
+	band       []string
+	background string
+}
+
+func (b *bandCheck) problem(name string, cells []string) string {
+	bg, even := uniform(cells)
+
+	switch {
+	case even && bg == selectedBackground():
+		return ""
+	case slices.Contains(b.band, name):
+		return b.bandRowProblem(name, cells)
+	case name != "" && slices.ContainsFunc(cells, func(c string) bool { return c != noBackground }):
+		return fmt.Sprintf("%s is outside the drop band %q and should have no background, found %q", name, b.band, cells)
+	}
+
+	return ""
+}
+
+func (b *bandCheck) bandRowProblem(name string, cells []string) string {
+	bg, even := uniform(cells)
+
+	switch {
+	case !even || bg == noBackground:
+		return fmt.Sprintf("%s should be inside the drop band, one background across its row, found %q", name, cells)
+	case b.background != noBackground && bg != b.background:
+		return fmt.Sprintf("%s should share the band's background %q, found %q", name, b.background, bg)
+	}
+
+	b.background = bg
+
+	return ""
+}
+
 func assertBand(t *testing.T, m *Model, band []string) {
 	t.Helper()
-	shown := screen(m)
-	bandBackground := noBackground
+	check := bandCheck{band: band}
 
-	for y := treeTop; y <= lastTreeRowY(m); y++ {
-		name := treeRowName(m, y)
-		cells := rowBackgrounds(m, y, m.sidebarWidth())
-		bg, even := uniform(cells)
-
-		if even && bg == selectedBackground() {
-			continue
-		}
-
-		switch {
-		case slices.Contains(band, name) && (!even || bg == noBackground):
-			t.Fatalf("%s should be inside the drop band, one background across its row, found %q:\n%s", name, cells, shown)
-		case slices.Contains(band, name) && bandBackground != noBackground && bg != bandBackground:
-			t.Fatalf("%s should share the band's background %q, found %q:\n%s", name, bandBackground, bg, shown)
-		case slices.Contains(band, name):
-			bandBackground = bg
-		case name != "" && slices.ContainsFunc(cells, func(c string) bool { return c != noBackground }):
-			t.Fatalf("%s is outside the drop band %q and should have no background, found %q:\n%s", name, band, cells, shown)
+	for y := treeTop; y <= lastTreeRowY(); y++ {
+		if problem := check.problem(treeRowName(m, y), rowBackgrounds(m, y, treeWidth)); problem != "" {
+			t.Fatalf("%s:\n%s", problem, screen(m))
 		}
 	}
 }
@@ -139,8 +156,8 @@ func treeTexts(m *Model) []string {
 	var texts []string
 	lines := screenLines(m)
 
-	for y := treeTop; y <= lastTreeRowY(m); y++ {
-		texts = append(texts, sidebarCell(m, lines[y]))
+	for y := treeTop; y <= lastTreeRowY(); y++ {
+		texts = append(texts, sidebarCell(lines[y]))
 	}
 
 	return texts
@@ -154,50 +171,6 @@ func assertTreeRowsUnchanged(t *testing.T, m *Model, before []string) {
 		if before[i] != after[i] {
 			t.Fatalf("tree row %d should be as before the drag:\nbefore %q\nnow    %q\n%s", treeTop+i, before[i], after[i], screen(m))
 		}
-	}
-}
-
-func runWithin(cmd tea.Cmd, limit time.Duration) (tea.Msg, bool) {
-	done := make(chan tea.Msg, 1)
-	go func() { done <- cmd() }()
-
-	select {
-	case msg := <-done:
-		return msg, true
-	case <-time.After(limit):
-		return nil, false
-	}
-}
-
-func firedMessages(cmd tea.Cmd) []tea.Msg {
-	if cmd == nil {
-		return nil
-	}
-
-	msg, ok := runWithin(cmd, firedMessageWaitLimit)
-
-	if !ok || msg == nil {
-		return nil
-	}
-
-	batch, isBatch := msg.(tea.BatchMsg)
-
-	if !isBatch {
-		return []tea.Msg{msg}
-	}
-
-	var msgs []tea.Msg
-
-	for _, next := range batch {
-		msgs = append(msgs, firedMessages(next)...)
-	}
-
-	return msgs
-}
-
-func deliverMessages(m *Model, msgs []tea.Msg) {
-	for _, msg := range msgs {
-		m.Update(msg)
 	}
 }
 
@@ -262,7 +235,6 @@ func TestDragOutsideTheExplorerShowsNoBand(t *testing.T) {
 	useTrueColor(t)
 	m := docsOpened(t)
 	dragOver(t, m, notesFile, mustTreeRow(t, m, docsFolder))
-	x, y := outsideExplorer(m)
-	dragTo(m, x, y)
+	dragAway(m)
 	assertBand(t, m, nil)
 }

@@ -17,6 +17,7 @@ func (m *Model) View() string {
 	if m.w == 0 {
 		return ""
 	}
+
 	bodyH := m.bodyHeight()
 	sidebar := lipgloss.NewStyle().
 		Width(m.sidebarWidth()).Height(bodyH).MaxHeight(bodyH).PaddingLeft(sidebarPadding).
@@ -28,6 +29,7 @@ func (m *Model) View() string {
 	screen := lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), "", body, "", m.statusView())
 	screen = m.withSettings(ui.Overlay(screen, m.resizeHandle(), m.handleX(), m.handleTop()))
 	screen = m.withToast(m.withOverlay(screen))
+
 	if m.plainGlyphs != nil {
 		screen = m.plainGlyphs(screen)
 	}
@@ -45,8 +47,10 @@ func (m *Model) withToast(screen string) string {
 	if !m.toast.Visible() {
 		return screen
 	}
+
 	box := m.toast.View()
 	x, y := m.toast.Anchor()
+
 	return ui.Overlay(screen, box, max(0, min(x, m.w-lipgloss.Width(box))), max(0, y-lipgloss.Height(box)))
 }
 
@@ -54,6 +58,7 @@ func (m *Model) withOverlay(screen string) string {
 	switch {
 	case m.confirm != nil:
 		x, y := m.confirm.Position()
+
 		return ui.Overlay(screen, m.confirm.View(), x, y)
 	case m.menu != nil:
 		return ui.Overlay(screen, m.menu.View(), m.menu.X, m.menu.Y)
@@ -62,7 +67,7 @@ func (m *Model) withOverlay(screen string) string {
 	case m.completion != nil:
 		return m.placeCompletion(m.placeSignature(screen))
 	case m.lsp.HasPopup():
-		return m.lsp.PlacePopup(screen, m.w, menuBarHeight, m.h-1-footerGap)
+		return m.lsp.PlacePopup(screen, m.w, menuBarHeight, m.statusBarY()-footerGap)
 	default:
 		return m.placeSignature(screen)
 	}
@@ -70,9 +75,11 @@ func (m *Model) withOverlay(screen string) string {
 
 func (m *Model) mainView(bodyH int) string {
 	e := m.activeEditor()
+
 	if e == nil {
 		return emptyState(m.w-m.editorX(), bodyH)
 	}
+
 	return m.editorArea(e, m.w-m.editorX(), bodyH)
 }
 
@@ -83,10 +90,13 @@ func (m *Model) editorArea(e *editor.Model, width, height int) string {
 	case m.preview(e) != nil:
 		p := m.preview(e)
 		view := p.View(e, width, height)
+
 		return ui.FadeRows(view, p.HiddenAbove(), p.HiddenBelow(height), ui.NoRow)
 	}
+
 	_, cursorRow := e.CursorScreen()
 	e.Ghost = m.ghostText(e)
+
 	return ui.FadeRows(e.View(m.focus != focusTree), e.HiddenAbove(), e.HiddenBelow(), cursorRow)
 }
 
@@ -94,14 +104,17 @@ func (m *Model) statusView() string {
 	if m.prompt != nil {
 		return m.prompt.View(m.w)
 	}
+
 	if m.focus == focusFind {
 		return m.findPromptView()
 	}
+
 	return m.statusBarView()
 }
 
 func (m *Model) findPromptView() string {
 	current, total := m.findPosition()
+
 	return m.findBar.View(m.w, current, total)
 }
 
@@ -111,6 +124,7 @@ func emptyState(width, height int) string {
 
 func (m *Model) sidebarView() string {
 	gap := strings.Repeat("\n", sidebarHeaderHeight)
+
 	return m.sidebarHeader() + gap + m.tree.View(m.focus == focusTree)
 }
 
@@ -124,7 +138,8 @@ func (m *Model) sidebarEdgeX() int { return m.sidebarWidth() - 1 - sidebarEdgeMa
 func (m *Model) sidebarHeader() string {
 	glyph := icons.Leading(icons.UI().Files, lipgloss.NoColor{})
 	room := m.sidebarEdgeX() - sidebarPadding - lipgloss.Width(glyph)
-	return icons.SectionLabel(icons.UI().Files, ansi.Truncate(filepath.Base(m.tree.Root), max(0, room), folderNameOverrun))
+
+	return icons.SectionLabel(icons.UI().Files, ansi.Truncate(filepath.Base(m.root), max(0, room), folderNameOverrun))
 }
 
 const gripHeight = 3
@@ -137,17 +152,23 @@ func (m *Model) handleBottom() int { return bodyTop + m.bodyHeight() }
 
 func (m *Model) resizeHandle() string {
 	style := lipgloss.NewStyle().Foreground(theme.Border)
+
 	if m.gapHover || m.sidebarDrag >= 0 {
 		style = style.Foreground(theme.Accent)
 	}
+
 	rows := make([]string, m.handleBottom()-m.handleTop())
 	gripTop := (len(rows) - gripHeight) / 2
+
 	for y := range rows {
 		glyph := icons.UI().Resize
+
 		if y >= gripTop && y < gripTop+gripHeight {
 			glyph = icons.UI().Grip
 		}
+
 		rows[y] = style.Render(glyph)
 	}
+
 	return strings.Join(rows, "\n")
 }

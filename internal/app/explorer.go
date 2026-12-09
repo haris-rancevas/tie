@@ -1,252 +1,74 @@
 package app
 
 import (
-	"errors"
-	"fmt"
-	"path/filepath"
-	"slices"
-	"tie/internal/feature/preview"
-
 	tea "github.com/charmbracelet/bubbletea"
 
-	"tie/config"
 	"tie/internal/core/files"
-	"tie/internal/feature/filetree"
+	"tie/internal/feature/explorer"
 	"tie/internal/feature/palette"
 	"tie/internal/ui/confirm"
-	"tie/internal/ui/menu"
-	"tie/internal/ui/prompt"
 )
 
 const (
-	replaceItemQuestion = "Replace %s in %s?"
-	replaceDetail       = "The one already there is deleted."
+	toggleHiddenAction = "toggleHidden"
+	focusEditorAction  = "focusEditor"
 )
 
-type explorerAction func(m *Model, target string) tea.Cmd
+func (m *Model) routeExplorer(msg tea.Msg) tea.Cmd {
+	switch msg := msg.(type) {
+	case explorer.OpenFile:
+		return m.open(msg.Path, msg.Preview)
+	case explorer.Created:
+		return tea.Batch(m.Open(msg.Path), m.refreshGit())
+	case explorer.Moved:
+		return m.followMove(msg)
+	case explorer.Deleted:
+		m.status = ""
 
-var explorerActions = map[string]explorerAction{
-	"newFile":       (*Model).askNewFile,
-	"newFolder":     (*Model).askNewFolder,
-	"rename":        (*Model).askRename,
-	"delete":        (*Model).askDelete,
-	"confirmDelete": (*Model).moveToTrash,
-	"replaceOnMove": (*Model).replacePendingMove,
-	"copyPath":      func(m *Model, target string) tea.Cmd { return m.copyFromTree(copiedFullPath, target, target) },
-	"copyRelativePath": func(m *Model, target string) tea.Cmd {
-		return m.copyFromTree(copiedRelativePath, m.rel(target), target)
-	},
-	"findInFolder": func(m *Model, target string) tea.Cmd {
-		return m.openPaletteIn(palette.SearchPrefix, files.FolderOf(target))
-	},
-	"findInFiles":  func(m *Model, _ string) tea.Cmd { return m.openPaletteIn(palette.SearchPrefix, m.tree.Root) },
-	"toggleHidden": func(m *Model, _ string) tea.Cmd { m.toggleHiddenFiles(); return nil },
+		return m.refreshGit()
+	case explorer.Copy:
+		return m.copyText(msg.Label, msg.Text, msg.X+sidebarPadding, msg.Y+treeTop)
+	case explorer.Find:
+		return m.openPaletteIn(palette.SearchPrefix, msg.Folder)
+	}
+
+	m.showExplorerRequest(msg)
+
+	return nil
 }
 
-func (m *Model) openMenu(items []config.MenuItem, shortcuts map[string]string, target string, x, y int) {
-	m.explorerTarget = target
-	m.menu = menu.New(items, shortcuts, x, y)
-	m.menu.SetChecked(m.menuToggles())
-	m.menu.X = max(0, min(x, m.w-m.menu.Width()))
-	m.menu.Y = max(0, min(y, m.h-1-m.menu.Height()))
+func (m *Model) showExplorerRequest(msg tea.Msg) {
+	switch msg := msg.(type) {
+	case explorer.Failed:
+		m.status = msg.Err.Error()
+	case explorer.Ask:
+		m.ask(msg.Title, msg.Initial, func(name string) tea.Cmd { return m.routeExplorer(msg.Answer(name)) })
+	case explorer.Menu:
+		m.openExplorerMenu(msg)
+	case explorer.Confirm:
+		m.confirm = confirm.New(msg.Question, msg.Detail, msg.Items)
+		m.confirm.Place(m.w, m.h)
+	}
 }
 
-func (m *Model) openExplorerMenu(msg tea.MouseMsg) {
-	i := m.tree.NodeAt(msg.Y - treeTop)
-	if i < 0 {
-		m.openMenu(m.cfg.Menus.ExplorerEmpty, m.shortcuts(m.cfg.Keymap.Tree), m.tree.Root, msg.X, msg.Y)
+func (m *Model) openExplorerMenu(msg explorer.Menu) {
+	if msg.Confirming {
+		m.openMenu(msg.Items, nil, msg.Target, m.sidebarWidth()/2, msg.Y+treeTop)
+
 		return
 	}
-	m.tree.Cursor = i
-	m.openMenu(m.cfg.Menus.ExplorerItem, m.shortcuts(m.cfg.Keymap.Tree), m.tree.Nodes[i].Path, msg.X, msg.Y)
+
+	m.openMenu(msg.Items, m.shortcuts(m.cfg.Keymap.Tree), msg.Target, msg.X+sidebarPadding, msg.Y+treeTop)
 }
 
-func (m *Model) menuKey(msg tea.KeyMsg) tea.Cmd {
-	return m.closeMenuIfDone(m.menu.Key(msg))
-}
-
-func (m *Model) menuMouse(msg tea.MouseMsg) tea.Cmd {
-	return m.closeMenuIfDone(m.menu.Mouse(msg))
-}
-
-func (m *Model) closeMenuIfDone(action string, done bool) tea.Cmd {
-	if !done {
-		return nil
-	}
-	if m.menu.IsToggle(action) {
-		cmd := m.runAction(action)
-		m.menu.SetChecked(m.menuToggles())
-		return cmd
-	}
-	m.menu = nil
-	m.menuBar.Close()
-	return m.runAction(action)
-}
-
-func (m *Model) menuToggles() map[string]bool {
-	toggles := map[string]bool{"toggleHidden": m.cfg.Settings.ShowHiddenFiles}
-	if e := m.activeEditor(); e != nil {
-		toggles["toggleLineEnding"] = e.Buf.UsesCRLF()
-	}
-	if e := m.activeEditor(); e != nil && preview.Supports(e.Path) {
-		toggles["togglePreview"] = m.preview(e) != nil
-	}
-	return toggles
-}
-
-func (m *Model) runAction(action string) tea.Cmd {
-	if run, ok := explorerActions[action]; ok {
-		return run(m, m.explorerTarget)
-	}
-	if command, ok := commands[action]; ok {
-		return command(m, m.activeEditor(), "")
-	}
-	return m.runEditorAction(action)
-}
-
-func (m *Model) runEditorAction(action string) tea.Cmd {
-	if e := m.activeEditor(); e != nil {
-		e.Run(action)
-	}
-	return nil
-}
-
-func (m *Model) ask(title, initial string, apply func(value string) tea.Cmd) {
-	m.prompt, m.applyPrompt = prompt.New(title, initial), apply
-}
-
-func (m *Model) promptKey(msg tea.KeyMsg) tea.Cmd {
-	value, submitted := m.prompt.Update(msg)
-	if !m.prompt.Done() {
-		return nil
-	}
-	apply := m.applyPrompt
-	m.prompt, m.applyPrompt = nil, nil
-	if !submitted {
-		return nil
-	}
-	return apply(value)
-}
-
-func (m *Model) askNewFile(target string) tea.Cmd {
-	m.ask("New file", "", func(name string) tea.Cmd { return m.createFile(files.FolderOf(target), name) })
-	return nil
-}
-
-func (m *Model) askNewFolder(target string) tea.Cmd {
-	m.ask("New folder", "", func(name string) tea.Cmd { return m.createFolder(files.FolderOf(target), name) })
-	return nil
-}
-
-func (m *Model) askRename(target string) tea.Cmd {
-	m.ask("Rename", filepath.Base(target), func(name string) tea.Cmd { return m.rename(target, name) })
-	return nil
-}
-
-func (m *Model) askDelete(target string) tea.Cmd {
-	x, y := m.sidebarWidth()/2, treeTop+m.tree.CursorRow()
-	m.openMenu(m.cfg.Menus.ConfirmDelete, nil, target, x, y)
-	return nil
-}
-
-func (m *Model) createFile(dir, name string) tea.Cmd {
-	path, err := files.CreateFile(dir, name)
-	if err != nil {
-		m.status = err.Error()
-		return nil
-	}
-	m.tree.Reveal(path)
-	return tea.Batch(m.Open(path), m.refreshGit())
-}
-
-func (m *Model) createFolder(dir, name string) tea.Cmd {
-	path, err := files.CreateFolder(dir, name)
-	if err != nil {
-		m.status = err.Error()
-		return nil
-	}
-	m.tree.Reveal(path)
-	return nil
-}
-
-func (m *Model) rename(target, name string) tea.Cmd {
-	renamed, err := files.Rename(target, name)
-	if err != nil {
-		m.status = err.Error()
-		return nil
+func (m *Model) followMove(moved explorer.Moved) tea.Cmd {
+	if moved.Replaced {
+		m.closeTabsWithin(moved.To)
 	}
 
-	return m.followMove(target, renamed)
-}
+	m.retargetTabs(moved.From, moved.To)
 
-func (m *Model) followMove(from, to string) tea.Cmd {
-	m.retargetTabs(from, to)
-	m.tree.Select(to)
 	return m.refreshGit()
-}
-
-func (m *Model) dragTreeItem(msg tea.MouseMsg) tea.Cmd {
-	m.trackDragOver(msg)
-
-	if msg.Action != tea.MouseActionRelease {
-		return nil
-	}
-
-	return m.finishDrag(msg)
-}
-
-func (m *Model) trackDragOver(msg tea.MouseMsg) {
-	if m.regionAt(msg.X, msg.Y) != regionTree {
-		m.tree.DragAway()
-		m.tree.Hover = filetree.NoRow
-
-		return
-	}
-
-	m.tree.DragOver(msg.Y - treeTop)
-	m.tree.Hover = m.tree.NodeAt(msg.Y - treeTop)
-}
-
-func (m *Model) finishDrag(msg tea.MouseMsg) tea.Cmd {
-	if m.tree.StillOnOrigin() {
-		m.tree.StopDrag()
-
-		return m.clickTreeRow(msg.Y - treeTop)
-	}
-
-	if move, dropped := m.tree.Drop(); dropped {
-		return m.moveItem(move, false)
-	}
-
-	return nil
-}
-
-func (m *Model) replacePendingMove(string) tea.Cmd {
-	move := m.pendingMove
-	m.pendingMove = filetree.Move{}
-
-	return m.moveItem(move, true)
-}
-
-func (m *Model) moveItem(move filetree.Move, replace bool) tea.Cmd {
-	moved, err := files.MoveInto(move.From, move.Into, replace)
-
-	switch {
-	case errors.Is(err, files.ErrExists):
-		m.askReplace(move)
-
-		return nil
-	case err != nil:
-		m.status = err.Error()
-
-		return nil
-	}
-
-	if replace {
-		m.closeTabsWithin(moved)
-	}
-
-	return m.followMove(move.From, moved)
 }
 
 func (m *Model) closeTabsWithin(path string) {
@@ -260,13 +82,6 @@ func (m *Model) closeTabsWithin(path string) {
 	m.setFocus(m.focus)
 }
 
-func (m *Model) askReplace(move filetree.Move) {
-	m.pendingMove = move
-	question := fmt.Sprintf(replaceItemQuestion, filepath.Base(move.From), filepath.Base(move.Into))
-	m.confirm = confirm.New(question, replaceDetail, m.cfg.Menus.ConfirmReplace)
-	m.confirm.Place(m.w, m.h)
-}
-
 func (m *Model) retargetTabs(from, to string) {
 	for _, e := range m.tabs.Editors {
 		if moved, ok := files.Moved(e.Path, from, to); ok {
@@ -274,44 +89,6 @@ func (m *Model) retargetTabs(from, to string) {
 			e.Path = moved
 		}
 	}
-}
-
-func (m *Model) moveToTrash(target string) tea.Cmd {
-	if err := files.MoveToTrash(target, m.trashDir); err != nil {
-		m.status = err.Error()
-		return nil
-	}
-	m.tree.Refresh()
-	m.status = ""
-	return m.refreshGit()
-}
-
-const (
-	copiedFullPath     = "Copied full path"
-	copiedCode         = "Copied code"
-	copiedRelativePath = "Copied relative path"
-	copiedBranch       = "Copied branch name"
-)
-
-func (m *Model) copyText(label, text string, x, y int) tea.Cmd {
-	if err := m.clip.WriteAll(text); err != nil {
-		m.status = "copy failed: " + err.Error()
-		return nil
-	}
-	return m.toast.Show(label, x, y)
-}
-
-func (m *Model) copyFromTree(label, text, target string) tea.Cmd {
-	row := max(0, slices.IndexFunc(m.tree.Nodes, func(n filetree.Node) bool { return n.Path == target }))
-	return m.copyText(label, text, sidebarPadding, treeTop+row-m.tree.FirstVisible)
-}
-
-func (m *Model) copyFromFooter(label, text, action string) tea.Cmd {
-	span, shown := m.statusBar.SpanOf(action)
-	if !shown {
-		return m.copyText(label, text, barPadding, m.h-1)
-	}
-	return m.copyText(label, text, span.Start+1, m.h-1)
 }
 
 func (m *Model) toggleHiddenFiles() {

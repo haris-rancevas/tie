@@ -7,6 +7,7 @@ import (
 
 	"tie/internal/core/git"
 	"tie/internal/feature/editor"
+	"tie/internal/feature/explorer"
 )
 
 type (
@@ -18,10 +19,12 @@ type (
 		behind   int
 		err      error
 	}
+
 	gitLinesMsg struct {
 		path  string
 		lines map[int]git.LineChange
 	}
+
 	diffMsg struct {
 		path, text string
 		err        error
@@ -29,10 +32,12 @@ type (
 )
 
 func (m *Model) refreshGitStatus() tea.Cmd {
-	root := m.tree.Root
+	root := m.root
+
 	return func() tea.Msg {
 		statuses, err := git.Statuses(root)
 		ahead, behind := git.AheadBehind(root)
+
 		return gitStatusMsg{statuses, git.Ignored(root), git.Branch(root), ahead, behind, err}
 	}
 }
@@ -41,9 +46,12 @@ func refreshGitLines(e *editor.Model) tea.Cmd {
 	if e == nil || e.Buf.ReadOnly {
 		return nil
 	}
+
 	path := e.Path
+
 	return func() tea.Msg {
 		lines, _ := git.LineChanges(path)
+
 		return gitLinesMsg{path, lines}
 	}
 }
@@ -55,12 +63,14 @@ func (m *Model) refreshGit() tea.Cmd {
 func (m *Model) gotGitStatus(msg gitStatusMsg) {
 	m.gitBranch = msg.branch
 	m.gitAhead, m.gitBehind, m.gitChanged = msg.ahead, msg.behind, len(msg.statuses)
+
 	if !maps.Equal(msg.ignored, m.lastIgnored) {
 		m.lastIgnored = msg.ignored
-		m.tree.SetIgnored(msg.ignored)
+		m.tree.Update(explorer.Ignored(msg.ignored))
 	}
+
 	if msg.err == nil {
-		m.tree.SetGitStatuses(msg.statuses)
+		m.tree.Update(explorer.GitStatuses(msg.statuses))
 	}
 }
 
@@ -74,8 +84,10 @@ func (m *Model) gotGitLines(msg gitLinesMsg) {
 
 func (m *Model) showDiff(e *editor.Model) tea.Cmd {
 	path := e.Path
+
 	return func() tea.Msg {
 		text, err := git.Diff(path)
+
 		return diffMsg{path, text, err}
 	}
 }
@@ -83,8 +95,10 @@ func (m *Model) showDiff(e *editor.Model) tea.Cmd {
 func (m *Model) gotDiff(msg diffMsg) {
 	if msg.err != nil {
 		m.status = msg.err.Error()
+
 		return
 	}
+
 	m.openReadOnly(msg.path+".diff", msg.text)
 }
 
