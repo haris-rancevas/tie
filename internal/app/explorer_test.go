@@ -46,7 +46,7 @@ func exists(path string) bool {
 
 func TestRightClickRenameFile(t *testing.T) {
 	m, dir, _ := setup(t)
-	m.Update(click(3, treeY(0)))
+	clickTree(m, 0)
 	rightClick(m, 3, treeY(0))
 	chooseMenuItem(t, m, m.cfg.Menus.ExplorerItem, "Rename")
 	answerPrompt(t, m, "c.txt")

@@ -1,6 +1,7 @@
 package files
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -82,5 +83,94 @@ func TestFolderOfAFileIsWhereItLives(t *testing.T) {
 	os.WriteFile(file, nil, 0o644)
 	if FolderOf(file) != dir || FolderOf(dir) != dir {
 		t.Fatalf("FolderOf(file) = %q, FolderOf(dir) = %q, want %q", FolderOf(file), FolderOf(dir), dir)
+	}
+}
+
+func TestMoveIntoRefusesANameClashUntilAskedToReplace(t *testing.T) {
+	dir := t.TempDir()
+	source, folder := filepath.Join(dir, "notes.txt"), filepath.Join(dir, "docs")
+	os.WriteFile(source, []byte("moved"), 0o644)
+	os.MkdirAll(filepath.Join(folder, "notes.txt"), 0o755)
+
+	if _, err := MoveInto(source, folder, false); !errors.Is(err, ErrExists) {
+		t.Fatalf("a clash must be reported, got %v", err)
+	}
+
+	moved, err := MoveInto(source, folder, true)
+
+	if data, _ := os.ReadFile(moved); err != nil || string(data) != "moved" {
+		t.Fatalf("replace should put the moved file over the old folder: %s %v", moved, err)
+	}
+}
+
+func TestMoveIntoNeverReplacesAFolderHoldingTheSource(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "a", "b", "a")
+	os.MkdirAll(source, 0o755)
+
+	if _, err := MoveInto(source, dir, true); err == nil {
+		t.Fatal("replacing a folder that holds the source would delete it")
+	}
+
+	if _, err := os.Stat(source); err != nil {
+		t.Fatal("source lost")
+	}
+}
+
+func TestStaysWhenDroppedIntoItsOwnFolderOrInsideItself(t *testing.T) {
+	dir := t.TempDir()
+	folder := filepath.Join(dir, "docs")
+
+	for _, into := range []string{dir, folder, filepath.Join(folder, "drafts")} {
+		if !Stays(folder, into) {
+			t.Errorf("docs dropped into %s should stay", into)
+		}
+	}
+
+	if Stays(folder, filepath.Join(dir, "src")) {
+		t.Error("docs dropped into src should move")
+	}
+}
+
+func TestMoveIntoKeepsTheOldItemWhenTheMoveFails(t *testing.T) {
+	dir := t.TempDir()
+	locked, folder := filepath.Join(dir, "locked"), filepath.Join(dir, "docs")
+	source := filepath.Join(locked, "notes.txt")
+	os.MkdirAll(locked, 0o755)
+	os.MkdirAll(folder, 0o755)
+	os.WriteFile(source, []byte("moved"), 0o644)
+	os.WriteFile(filepath.Join(folder, "notes.txt"), []byte("old"), 0o644)
+	os.Chmod(locked, 0o555)
+	defer os.Chmod(locked, 0o755)
+
+	moved, err := MoveInto(source, folder, true)
+
+	if data, _ := os.ReadFile(filepath.Join(folder, "notes.txt")); err == nil || moved != "" || string(data) != "old" {
+		t.Fatalf("a failed move must keep the old item, got %q %v %q", moved, err, data)
+	}
+
+	if entries, _ := os.ReadDir(folder); len(entries) != 1 {
+		t.Fatalf("no temporary leftovers expected: %v", entries)
+	}
+}
+
+func TestMoveIntoNeverDeletesThroughASymlinkToTheSource(t *testing.T) {
+	dir := t.TempDir()
+	source, keep := filepath.Join(dir, "a"), filepath.Join(dir, "a", "a", "keep")
+	os.MkdirAll(filepath.Dir(keep), 0o755)
+	os.WriteFile(keep, []byte("x"), 0o644)
+	link := filepath.Join(dir, "link")
+	os.Symlink(source, link)
+
+	if _, err := MoveInto(source, link, true); err == nil {
+		t.Fatal("moving a folder into itself through a link must fail")
+	}
+
+	if _, err := os.Stat(keep); err != nil {
+		t.Fatal("keep was deleted")
+	}
+
+	if !Stays(source, link) {
+		t.Fatal("a link to the source's own folder is the same as dropping into itself")
 	}
 }

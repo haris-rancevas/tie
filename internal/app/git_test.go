@@ -37,6 +37,7 @@ func repoWithModifiedFile(t *testing.T) (dir, path string) {
 func TestGitStatusAndLineMarkersAppear(t *testing.T) {
 	dir, path := repoWithModifiedFile(t)
 	m := New(dir, &fakeClip{}, config.Default())
+	t.Cleanup(m.Close)
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	m.OpenOnStart(path)
 	drive(t, m, m.Init(), func(tea.Msg) bool {
@@ -47,6 +48,7 @@ func TestGitStatusAndLineMarkersAppear(t *testing.T) {
 func TestShowDiffOpensReadOnlyDiffTab(t *testing.T) {
 	dir, path := repoWithModifiedFile(t)
 	m := New(dir, &fakeClip{}, config.Default())
+	t.Cleanup(m.Close)
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	m.Open(path)
 	_, cmd := m.Update(key(tea.KeyCtrlG))
@@ -69,6 +71,7 @@ func TestShowDiffOpensReadOnlyDiffTab(t *testing.T) {
 func TestStatusBarShowsGitBranch(t *testing.T) {
 	dir, path := repoWithModifiedFile(t)
 	m := New(dir, &fakeClip{}, config.Default())
+	t.Cleanup(m.Close)
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 	m.OpenOnStart(path)
 	drive(t, m, m.Init(), func(msg tea.Msg) bool { _, ok := msg.(gitStatusMsg); return ok })

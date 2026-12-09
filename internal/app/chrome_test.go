@@ -218,6 +218,7 @@ func TestLongFolderNameIsCutToFitTheSidebar(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), strings.Repeat("a-very-long-project-name-", 4))
 	os.MkdirAll(dir, 0o755)
 	m := New(dir, &fakeClip{}, config.Default())
+	t.Cleanup(m.Close)
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	header, _, _ := strings.Cut(screenLines(m)[bodyTop], "│")
 	if !strings.Contains(header, "…") {

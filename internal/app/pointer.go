@@ -7,10 +7,19 @@ const (
 	pointerHand    = "pointer"
 	pointerText    = "text"
 	pointerResize  = "ew-resize"
+	pointerDrag    = "grabbing"
+	pointerNoDrop  = "no-drop"
 )
 
 // iTerm2 knows pointers only by their X11 cursor-font names.
-var x11Pointers = map[string]string{pointerDefault: "left_ptr", pointerHand: "hand2", pointerText: "xterm", pointerResize: "sb_h_double_arrow"}
+var x11Pointers = map[string]string{
+	pointerDefault: "left_ptr",
+	pointerHand:    "hand2",
+	pointerText:    "xterm",
+	pointerResize:  "sb_h_double_arrow",
+	pointerDrag:    "fleur",
+	pointerNoDrop:  "crossed_circle",
+}
 
 func (m *Model) UseX11PointerNames() { m.pointerNames = x11Pointers }
 
@@ -33,6 +42,8 @@ func (m *Model) pointerAt(x, y int) string {
 
 func (m *Model) modalPointer(x, y int) (string, bool) {
 	switch {
+	case m.tree.DragMoved():
+		return dropPointer(m.tree.CanDrop()), true
 	case m.palette != nil:
 		return pointerDefault, true
 	case m.menu != nil:
@@ -77,4 +88,12 @@ func pointerIf(clickable bool) string {
 		return pointerHand
 	}
 	return pointerDefault
+}
+
+func dropPointer(canDrop bool) string {
+	if canDrop {
+		return pointerDrag
+	}
+
+	return pointerNoDrop
 }

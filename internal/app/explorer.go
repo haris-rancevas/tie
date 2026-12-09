@@ -1,6 +1,8 @@
 package app
 
 import (
+	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"tie/internal/preview"
@@ -8,11 +10,17 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"tie/config"
+	"tie/internal/confirm"
 	"tie/internal/files"
 	"tie/internal/filetree"
 	"tie/internal/menu"
 	"tie/internal/palette"
 	"tie/internal/prompt"
+)
+
+const (
+	replaceItemQuestion = "Replace %s in %s?"
+	replaceDetail       = "The one already there is deleted."
 )
 
 type explorerAction func(m *Model, target string) tea.Cmd
@@ -23,6 +31,7 @@ var explorerActions = map[string]explorerAction{
 	"rename":        (*Model).askRename,
 	"delete":        (*Model).askDelete,
 	"confirmDelete": (*Model).moveToTrash,
+	"replaceOnMove": (*Model).replacePendingMove,
 	"copyPath":      func(m *Model, target string) tea.Cmd { return m.copyFromTree(copiedFullPath, target, target) },
 	"copyRelativePath": func(m *Model, target string) tea.Cmd {
 		return m.copyFromTree(copiedRelativePath, m.rel(target), target)
@@ -166,9 +175,96 @@ func (m *Model) rename(target, name string) tea.Cmd {
 		m.status = err.Error()
 		return nil
 	}
-	m.retargetTabs(target, renamed)
-	m.tree.Reveal(renamed)
+
+	return m.followMove(target, renamed)
+}
+
+func (m *Model) followMove(from, to string) tea.Cmd {
+	m.retargetTabs(from, to)
+	m.tree.Select(to)
 	return m.refreshGit()
+}
+
+func (m *Model) dragTreeItem(msg tea.MouseMsg) tea.Cmd {
+	m.trackDragOver(msg)
+
+	if msg.Action != tea.MouseActionRelease {
+		return nil
+	}
+
+	return m.finishDrag(msg)
+}
+
+func (m *Model) trackDragOver(msg tea.MouseMsg) {
+	if m.regionAt(msg.X, msg.Y) != regionTree {
+		m.tree.DragAway()
+		m.tree.Hover = filetree.NoRow
+
+		return
+	}
+
+	m.tree.DragOver(msg.Y - treeTop)
+	m.tree.Hover = m.tree.NodeAt(msg.Y - treeTop)
+}
+
+func (m *Model) finishDrag(msg tea.MouseMsg) tea.Cmd {
+	if m.tree.StillOnOrigin() {
+		m.tree.StopDrag()
+
+		return m.clickTreeRow(msg.Y - treeTop)
+	}
+
+	if move, dropped := m.tree.Drop(); dropped {
+		return m.moveItem(move, false)
+	}
+
+	return nil
+}
+
+func (m *Model) replacePendingMove(string) tea.Cmd {
+	move := m.pendingMove
+	m.pendingMove = filetree.Move{}
+
+	return m.moveItem(move, true)
+}
+
+func (m *Model) moveItem(move filetree.Move, replace bool) tea.Cmd {
+	moved, err := files.MoveInto(move.From, move.Into, replace)
+
+	switch {
+	case errors.Is(err, files.ErrExists):
+		m.askReplace(move)
+
+		return nil
+	case err != nil:
+		m.status = err.Error()
+
+		return nil
+	}
+
+	if replace {
+		m.closeTabsWithin(moved)
+	}
+
+	return m.followMove(move.From, moved)
+}
+
+func (m *Model) closeTabsWithin(path string) {
+	for i := len(m.tabs.Editors) - 1; i >= 0; i-- {
+		if _, inside := files.Moved(m.tabs.Editors[i].Path, path, path); inside {
+			m.forget(m.tabs.Editors[i])
+			m.tabs.Remove(i)
+		}
+	}
+
+	m.setFocus(m.focus)
+}
+
+func (m *Model) askReplace(move filetree.Move) {
+	m.pendingMove = move
+	question := fmt.Sprintf(replaceItemQuestion, filepath.Base(move.From), filepath.Base(move.Into))
+	m.confirm = confirm.New(question, replaceDetail, m.cfg.Menus.ConfirmReplace)
+	m.confirm.Place(m.w, m.h)
 }
 
 func (m *Model) retargetTabs(from, to string) {

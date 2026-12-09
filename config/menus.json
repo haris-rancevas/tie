@@ -226,6 +226,16 @@
       "action": ""
     }
   ],
+  "confirmReplace": [
+    {
+      "label": "Replace",
+      "action": "replaceOnMove"
+    },
+    {
+      "label": "Cancel",
+      "action": ""
+    }
+  ],
   "confirmDelete": [
     {
       "label": "Move to Trash",

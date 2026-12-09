@@ -14,7 +14,7 @@ var (
 	SelBg, MatchBg, CursorRow, HoverBg     lipgloss.Color
 	ErrorFg, WarnFg                        lipgloss.Color
 	Gutter, GutterActive                   lipgloss.Style
-	TreeSel, TreeHover                     lipgloss.Style
+	TreeSel, TreeHover, TreeDrop           lipgloss.Style
 	TabBar, Tab, TabActive, TabHover       lipgloss.Style
 	Status, StatusMuted, Prompt            lipgloss.Style
 )
@@ -40,6 +40,7 @@ func Apply(t config.Theme) {
 		HoverBg = Border
 	}
 	TreeHover = lipgloss.NewStyle().Background(HoverBg)
+	TreeDrop = lipgloss.NewStyle().Background(HoverBg).Foreground(bright)
 	TabBar = lipgloss.NewStyle().Background(PanelBg)
 	Tab = lipgloss.NewStyle().Foreground(Muted)
 	TabActive = lipgloss.NewStyle().Foreground(bright).Bold(true)
