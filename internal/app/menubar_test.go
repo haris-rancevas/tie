@@ -7,7 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"tie/internal/icons"
+	"tie/internal/ui/icons"
 )
 
 func clickMenuTitle(t *testing.T, m *Model, title string) {

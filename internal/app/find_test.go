@@ -11,7 +11,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"tie/internal/icons"
+	"tie/internal/ui/icons"
 )
 
 // findKeyBudget is three frames; the first letter on a preview also gathers its text once.

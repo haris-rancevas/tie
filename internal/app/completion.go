@@ -8,12 +8,12 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"tie/internal/buffer"
-	"tie/internal/completion"
-	"tie/internal/editor"
-	"tie/internal/langserver"
-	"tie/internal/lsp"
-	"tie/internal/snippet"
+	"tie/internal/core/buffer"
+	"tie/internal/core/lsp"
+	"tie/internal/core/snippet"
+	"tie/internal/feature/completion"
+	"tie/internal/feature/editor"
+	"tie/internal/feature/langserver"
 	"tie/internal/ui"
 )
 

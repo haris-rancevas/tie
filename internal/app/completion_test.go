@@ -11,11 +11,11 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"tie/config"
-	"tie/internal/buffer"
-	"tie/internal/completion"
-	"tie/internal/editor"
-	"tie/internal/langserver"
-	"tie/internal/lsp"
+	"tie/internal/core/buffer"
+	"tie/internal/core/lsp"
+	"tie/internal/feature/completion"
+	"tie/internal/feature/editor"
+	"tie/internal/feature/langserver"
 )
 
 func suggest(m *Model, labels ...string) {

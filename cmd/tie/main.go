@@ -14,9 +14,9 @@ import (
 
 	"tie/config"
 	"tie/internal/app"
-	"tie/internal/icons"
-	"tie/internal/media"
-	"tie/internal/pointer"
+	"tie/internal/ui/icons"
+	"tie/internal/ui/media"
+	"tie/internal/ui/pointer"
 )
 
 var version = "dev"

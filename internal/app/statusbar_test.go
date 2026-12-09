@@ -3,14 +3,14 @@ package app
 import (
 	"strings"
 	"testing"
-	"tie/internal/icons"
+	"tie/internal/ui/icons"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
 
-	"tie/internal/editor"
+	"tie/internal/feature/editor"
 )
 
 func statusLine(m *Model) string {

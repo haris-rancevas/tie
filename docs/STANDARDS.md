@@ -14,11 +14,14 @@ Test what a user sees: drive the model with key and mouse messages and check the
 
 ## Vertical slice architecture
 
-Code is organised by feature, not by layer. Each feature is a slice under `internal/` (explorer, tabs, palette, preview, settings, langserver, git, …) that owns its own view, input handling and commands.
+Code is organised by feature, not by layer, on the Elm Architecture. The folder map is in [CONTRIBUTING.md](../CONTRIBUTING.md#architecture).
 
-- A new feature gets its own package; a change to a feature stays inside its slice.
+- A new feature gets its own package under `internal/feature/`; a change to a feature stays inside its slice.
+- A feature exports only `New`, its `Model` (`Update`, `View`, `SetSize`) and the message types it sends or accepts.
+- Features talk only through messages that `internal/app` routes. A feature never imports another feature, except `feature/editor`.
 - `internal/app` is a thin shell: layout, focus, routing and the update loop. Feature logic never goes there.
-- Slices share only small building blocks: `internal/ui`, `internal/theme`, `config`.
+- `internal/core` holds code with no UI and imports only `core` and `config`. `internal/ui` holds UI pieces shared by two or more features.
+- A package used by one feature only lives inside it, e.g. `feature/preview/markdown`.
 
 ## Scope
 
@@ -37,7 +40,9 @@ Code is organised by feature, not by layer. Each feature is a slice under `inter
 ## Code style
 
 - Names should explain the code. Small functions with one job.
+- A code file holds at most 150 lines (tests excepted). A bigger file does more than one job: split it by job.
 - No comments, except one line for a "why" the code can't show.
+- A blank line before every `return` (unless it is the only statement in its block), and before and after each `if`, `for`, `switch` and `select` block. No blank line right after `{` or right before `}`.
 - Run `gofmt`. `go vet ./...` must be clean.
 
 ## Interface rules

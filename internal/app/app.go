@@ -12,31 +12,30 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"tie/config"
-	"tie/internal/buffer"
-	"tie/internal/completion"
-	"tie/internal/confirm"
-	"tie/internal/editor"
-	"tie/internal/files"
-	"tie/internal/filetree"
-	"tie/internal/findbar"
-	"tie/internal/git"
-	"tie/internal/icons"
-	"tie/internal/langserver"
-	"tie/internal/lsp"
-	"tie/internal/media"
-	"tie/internal/menu"
-	"tie/internal/palette"
-	"tie/internal/preview"
-	"tie/internal/prompt"
-	"tie/internal/search"
-	"tie/internal/settings"
-	"tie/internal/snippet"
-	"tie/internal/statusbar"
-	"tie/internal/tabs"
-	"tie/internal/theme"
-	"tie/internal/toast"
-	"tie/internal/update"
-	"tie/internal/watch"
+	"tie/internal/core/buffer"
+	"tie/internal/core/git"
+	"tie/internal/core/lsp"
+	"tie/internal/core/search"
+	"tie/internal/core/snippet"
+	"tie/internal/core/update"
+	"tie/internal/core/watch"
+	"tie/internal/feature/completion"
+	"tie/internal/feature/editor"
+	"tie/internal/feature/explorer"
+	"tie/internal/feature/findbar"
+	"tie/internal/feature/langserver"
+	"tie/internal/feature/palette"
+	"tie/internal/feature/preview"
+	"tie/internal/feature/settings"
+	"tie/internal/feature/statusbar"
+	"tie/internal/feature/tabs"
+	"tie/internal/ui/confirm"
+	"tie/internal/ui/icons"
+	"tie/internal/ui/media"
+	"tie/internal/ui/menu"
+	"tie/internal/ui/prompt"
+	"tie/internal/ui/theme"
+	"tie/internal/ui/toast"
 )
 
 type focus int
@@ -53,7 +52,9 @@ type Clipboard interface {
 }
 
 type Model struct {
-	tree                 *filetree.Model
+	tree                 *explorer.Model
+	root                 string
+	revealed             string
 	tabs                 *tabs.Bar
 	focus                focus
 	findBar              findbar.Bar
@@ -77,7 +78,6 @@ type Model struct {
 	plainGlyphs          func(string) string
 	recent               []string
 	toast                toast.Toast
-	treeClicks           ui.DoubleClick
 	launch               func(target string) error
 	viewers              map[*editor.Model]*media.Viewer
 	tabClicks            ui.DoubleClick
@@ -91,12 +91,10 @@ type Model struct {
 	prompt               *prompt.Model
 	applyPrompt          func(value string) tea.Cmd
 	explorerTarget       string
-	trashDir             string
 	lsp                  *langserver.Session
 	watcher              *watch.Watcher
 	gitDirs              []string
 	pendingInstall       lsp.Server
-	pendingMove          filetree.Move
 	version              string
 	pendingUpdate        *update.AvailableMsg
 	chosenUpdate         *update.AvailableMsg
@@ -110,16 +108,15 @@ type Model struct {
 	signature            *langserver.Hint
 }
 
-// UsePlainGlyphs draws every Nerd Font icon as a plain symbol, for terminals that lack them.
 func (m *Model) UsePlainGlyphs() { m.plainGlyphs = icons.PlainGlyphs(m.cfg.PlainGlyphs) }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles()}
-	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
+	m := &Model{tree: explorer.New(root, cfg), root: root, clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles()}
 	theme.Apply(cfg.Theme)
 	icons.Configure(cfg.Icons)
 	media.SetQuality(cfg.Settings.MediaQuality)
 	m.watcher.Watch(append(m.tree.OpenDirs(), m.gitDirs...))
+
 	return m
 }
 
@@ -152,11 +149,13 @@ func (m *Model) setFocus(f focus) {
 	if f != focusTree && m.activeEditor() == nil {
 		f = focusTree
 	}
+
 	m.focus = f
 }
 
 func (m *Model) resize() {
 	m.tree.SetSize(m.sidebarWidth()-sidebarPadding, m.bodyHeight()-sidebarHeaderHeight)
+
 	for _, t := range m.tabs.Editors {
 		t.SetSize(m.w-m.editorX(), m.bodyHeight())
 	}
@@ -166,23 +165,32 @@ func (m *Model) Open(path string) tea.Cmd { return m.open(path, false) }
 
 func (m *Model) open(path string, preview bool) tea.Cmd {
 	m.settings = nil
+
 	if i, open := m.tabs.Find(path); open {
 		m.tabs.Active = i
+
 		if !preview {
 			m.tabs.Pin(i)
 		}
+
 		m.setFocus(focusEditor)
 		m.rememberRecent(path)
+
 		return nil
 	}
+
 	loaded, err := m.load(path, preview)
+
 	if err != nil {
 		m.status = err.Error()
+
 		return nil
 	}
+
 	m.rememberRecent(path)
 	m.status = ""
 	e := m.activeEditor()
+
 	return tea.Batch(m.lsp.Opened(e), refreshGitLines(e), loaded)
 }
 
@@ -190,23 +198,31 @@ func (m *Model) load(path string, preview bool) (tea.Cmd, error) {
 	if media.IsMedia(path) {
 		return m.openMedia(path, preview), nil
 	}
+
 	if !editor.IsTextFormat(path, m.cfg.Languages.PlainText) {
 		m.openViewer(path, media.Unsupported(path), preview)
+
 		return nil, nil
 	}
+
 	data, err := m.readOpenable(path)
+
 	if err != nil {
 		return nil, err
 	}
+
 	if isBinary(data) {
 		m.openViewer(path, media.Unsupported(path), preview)
+
 		return nil, nil
 	}
+
 	e := editor.New(path, string(data), m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
 	m.addTab(e, preview)
 	m.previews.Opened(e)
 	m.resize()
 	m.setFocus(focusEditor)
+
 	return nil, nil
 }
 
@@ -216,6 +232,7 @@ func (m *Model) readOpenable(path string) ([]byte, error) {
 	if err := m.checkSize(path); err != nil {
 		return nil, err
 	}
+
 	return os.ReadFile(path)
 }
 
@@ -225,17 +242,21 @@ func isBinary(data []byte) bool {
 
 func (m *Model) checkSize(path string) error {
 	info, err := os.Stat(path)
+
 	if err == nil && info.Size() > m.cfg.Settings.MaxFileBytes {
 		err = fmt.Errorf("%s is too large to open", filepath.Base(path))
 	}
+
 	return err
 }
 
 func (m *Model) addTab(e *editor.Model, preview bool) {
 	if !preview {
 		m.tabs.Add(e)
+
 		return
 	}
+
 	if replaced := m.tabs.AddPreview(e); replaced != nil {
 		m.forget(replaced)
 	}
@@ -250,22 +271,28 @@ func (m *Model) pinEditedPreview() {
 func (m *Model) save(e *editor.Model) tea.Cmd {
 	if e.Buf.ReadOnly {
 		m.status = "read-only view, nothing to save"
+
 		return nil
 	}
+
 	if m.cfg.Settings.FormatOnSave {
 		if cmd := m.lsp.FormatForSave(e, m.cfg.Settings.TabWidth); cmd != nil {
 			return cmd
 		}
 	}
+
 	return m.write(e)
 }
 
 func (m *Model) write(e *editor.Model) tea.Cmd {
 	if err := os.WriteFile(e.Path, []byte(e.Buf.String()), 0o644); err != nil {
 		m.status = "save failed: " + err.Error()
+
 		return nil
 	}
+
 	e.Buf.Dirty, m.status = false, ""
+
 	return m.refreshGit()
 }
 
@@ -273,7 +300,9 @@ func (m *Model) guard(dirty bool, action, pending, msg string) bool {
 	if !dirty || pending == action {
 		return true
 	}
+
 	m.awaitingConfirmation, m.status = action, msg
+
 	return false
 }
 
@@ -281,6 +310,7 @@ func (m *Model) closeTab(i int, pending string) {
 	if !m.guard(m.tabs.Editors[i].Buf.Dirty, "close:"+m.tabs.Editors[i].Path, pending, "unsaved changes — close again to discard") {
 		return
 	}
+
 	m.forget(m.tabs.Editors[i])
 	m.tabs.Remove(i)
 	m.setFocus(m.focus)
@@ -290,16 +320,20 @@ const quitQuestion = "Quit without saving?"
 
 func (m *Model) quit() tea.Cmd {
 	var unsaved []string
+
 	for _, e := range m.tabs.Editors {
 		if e.Buf.Dirty {
 			unsaved = append(unsaved, m.rel(e.Path))
 		}
 	}
+
 	if len(unsaved) == 0 {
 		return tea.Quit
 	}
+
 	m.confirm = confirm.New(quitQuestion, strings.Join(unsaved, ", "), m.cfg.Menus.ConfirmQuit)
 	m.confirm.Place(m.w, m.h)
+
 	return nil
 }
 
@@ -309,9 +343,11 @@ func (m *Model) saveAndQuit() tea.Cmd {
 			m.write(e)
 		}
 	}
+
 	if m.anyDirty() {
 		return nil
 	}
+
 	return tea.Quit
 }
 
@@ -321,13 +357,15 @@ func (m *Model) anyDirty() bool {
 			return true
 		}
 	}
+
 	return false
 }
 
 func (m *Model) rel(p string) string {
-	if r, err := filepath.Rel(m.tree.Root, p); err == nil {
+	if r, err := filepath.Rel(m.root, p); err == nil {
 		return r
 	}
+
 	return p
 }
 
@@ -348,6 +386,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.followActiveTab()
 	m.watcher.Watch(append(m.tree.OpenDirs(), m.gitDirs...))
 	m.offerUpdate()
+
 	return m, tea.Batch(cmd, m.highlightActive())
 }
 
@@ -355,6 +394,7 @@ func (m *Model) highlightActive() tea.Cmd {
 	if e := m.activeEditor(); e != nil {
 		return e.Highlight()
 	}
+
 	return nil
 }
 
@@ -363,6 +403,7 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
 		m.resize()
+
 		if m.confirm != nil {
 			m.confirm.Place(m.w, m.h)
 		}
@@ -371,6 +412,7 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case tea.MouseMsg:
 		return m.mouse(msg)
 	}
+
 	return m.updateBackground(msg)
 }
 
@@ -378,20 +420,24 @@ func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 	if m.toast.Update(msg) {
 		return nil
 	}
+
 	if editor.Highlighted(msg) {
 		return nil
 	}
+
 	if cmd, handled := m.updateMedia(msg); handled {
 		return cmd
 	}
+
 	switch msg := msg.(type) {
 	case gitStatusMsg:
 		m.gotGitStatus(msg)
 	case gitLinesMsg:
 		m.gotGitLines(msg)
 	case watch.ChangedMsg:
-		m.tree.Refresh()
+		m.tree.Update(explorer.Refresh{})
 		m.reloadChangedFiles()
+
 		return tea.Batch(m.refreshGit(), m.watcher.Wait())
 	case tea.FocusMsg:
 		return m.refreshGit()
@@ -404,6 +450,7 @@ func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 	default:
 		return m.updateLSP(msg)
 	}
+
 	return nil
 }
 
@@ -413,6 +460,7 @@ func (m *Model) reloadChangedFiles() {
 		if e.Buf.Dirty || m.viewers[e] != nil {
 			continue
 		}
+
 		if onDisk, err := os.ReadFile(e.Path); err == nil && string(onDisk) != e.Buf.String() {
 			e.Buf.Reload(string(onDisk))
 		}
@@ -421,18 +469,22 @@ func (m *Model) reloadChangedFiles() {
 
 func (m *Model) followActiveTab() {
 	e := m.activeEditor()
-	if e == nil || e.Path == m.tree.Active {
+
+	if e == nil || e.Path == m.revealed {
 		return
 	}
-	m.tree.Active = e.Path
+
+	m.revealed = e.Path
 	m.tabs.FollowActive()
-	m.tree.Reveal(e.Path)
+	m.tree.Update(explorer.Reveal{Path: e.Path})
 }
 
 func menuTitles(cfg *config.Config) []string {
 	titles := make([]string, len(cfg.Menus.MenuBar))
+
 	for i, menu := range cfg.Menus.MenuBar {
 		titles[i] = menu.Title
 	}
+
 	return titles
 }

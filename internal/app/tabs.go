@@ -6,7 +6,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"tie/internal/tabs"
+	"tie/internal/feature/tabs"
 )
 
 func (m *Model) tabBar() string {
