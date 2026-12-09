@@ -32,6 +32,10 @@ type Model struct {
 	FirstVisible int
 	Hover        int
 	Active       string
+	dragged      string
+	imageRow     int
+	dropInto     string
+	leftOrigin   bool
 	expanded     map[string]bool
 	keymap       map[string]string
 	gitStatuses  map[string]git.FileStatus
@@ -109,7 +113,7 @@ func (m *Model) follow() {
 }
 
 func (m *Model) Scroll(d int) {
-	m.FirstVisible = max(0, min(m.FirstVisible+d, len(m.Nodes)-m.visibleRows()))
+	m.FirstVisible = max(0, min(m.FirstVisible+d, len(m.listed())-m.visibleRows()))
 }
 
 func (m *Model) Activate(i int) (open string) {
@@ -161,10 +165,16 @@ func (m *Model) Reveal(path string) {
 	for dir := filepath.Dir(path); strings.HasPrefix(dir, m.Root) && dir != m.Root; dir = filepath.Dir(dir) {
 		m.expanded[dir] = true
 	}
+	m.Select(path)
+}
+
+func (m *Model) Select(path string) {
 	m.Refresh()
+
 	if i := slices.IndexFunc(m.Nodes, func(n Node) bool { return n.Path == path }); i >= 0 {
 		m.Cursor = i
 	}
+
 	m.follow()
 }
 
@@ -204,26 +214,51 @@ func (m *Model) parent(i int) int {
 }
 
 func (m *Model) NodeAt(y int) int {
+	rows := m.listed()
 	i := m.FirstVisible + y
-	if y < 0 || i >= len(m.Nodes) {
-		return -1
+
+	if y < 0 || i >= len(rows) {
+		return NoRow
 	}
-	return i
+
+	return rows[i]
+}
+
+func (m *Model) listed() []int {
+	var rows []int
+
+	for i, n := range m.Nodes {
+		if !m.hiddenByDrag(n.Path) {
+			rows = append(rows, i)
+		}
+	}
+
+	return rows
 }
 
 const noChevron = "  "
 
 func (m *Model) View(focused bool) string {
 	var lines []string
-	for i := m.FirstVisible; i < len(m.Nodes) && len(lines) < m.h; i++ {
+
+	for _, i := range m.listed()[min(m.FirstVisible, len(m.listed())):] {
+		if len(lines) == m.h {
+			break
+		}
+
 		lines = append(lines, m.row(i, focused))
 	}
-	return strings.Join(lines, "\n")
+
+	return strings.Join(m.withDragImage(lines), "\n")
 }
 
 func (m *Model) row(i int, focused bool) string {
-	n := m.Nodes[i]
 	style, bg := m.rowStyle(i, focused)
+
+	return m.render(m.Nodes[i], style, bg)
+}
+
+func (m *Model) render(n Node, style lipgloss.Style, bg lipgloss.TerminalColor) string {
 	gitName, gitBadge := m.gitStyle(n, m.dimmed(n, style))
 	badges := m.badges(n, style, gitName.Render(gitBadge))
 	prefix := strings.Repeat("  ", n.Depth) + " " + m.chevron(n)
@@ -313,12 +348,14 @@ func (m *Model) chevron(n Node) string {
 
 func (m *Model) rowStyle(i int, focused bool) (lipgloss.Style, lipgloss.TerminalColor) {
 	switch {
+	case m.DragMoved():
+		return m.dragRowStyle(i)
 	case i == m.Cursor && focused, m.Nodes[i].Path == m.Active:
 		return theme.TreeSel, theme.SelBg
 	case i == m.Cursor || i == m.Hover:
 		return theme.TreeHover, theme.HoverBg
 	default:
-		return lipgloss.NewStyle(), lipgloss.NoColor{}
+		return plainRow()
 	}
 }
 

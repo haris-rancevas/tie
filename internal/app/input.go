@@ -12,6 +12,7 @@ import (
 
 	"tie/internal/buffer"
 	"tie/internal/editor"
+	"tie/internal/filetree"
 	"tie/internal/lsp"
 )
 
@@ -312,7 +313,7 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		return cmd
 	}
 	pending := m.takePendingConfirmation(msg)
-	m.tree.Hover, m.menuBar.Hover, m.gapHover, m.paletteButtonHover = -1, -1, false, false
+	m.tree.Hover, m.menuBar.Hover, m.gapHover, m.paletteButtonHover = filetree.NoRow, -1, false, false
 	m.tabs.ClearHover()
 	m.statusBar.ClearHover()
 	where := m.regionAt(msg.X, msg.Y)
@@ -335,6 +336,10 @@ func (m *Model) modalMouse(msg tea.MouseMsg) (tea.Cmd, bool) {
 		return m.paletteInput(msg), true
 	case m.settings != nil:
 		return m.settingsModalMouse(msg), true
+	case m.stopAbandonedDrag(msg):
+		return nil, false
+	case m.tree.Dragging() && !ui.IsClick(msg) && !ui.IsWheel(msg):
+		return m.dragTreeItem(msg), true
 	case m.continueDrag(msg):
 		return nil, true
 	default:
@@ -342,11 +347,22 @@ func (m *Model) modalMouse(msg tea.MouseMsg) (tea.Cmd, bool) {
 	}
 }
 
+func (m *Model) stopAbandonedDrag(msg tea.MouseMsg) bool {
+	if !m.tree.Dragging() || !ui.IsPointerMove(msg) {
+		return false
+	}
+
+	m.tree.StopDrag()
+
+	return true
+}
+
 func (m *Model) continueDrag(msg tea.MouseMsg) bool {
 	e := m.activeEditor()
 	switch {
 	case ui.IsClick(msg):
 		m.tabs.StopDrag()
+		m.tree.StopDrag()
 		return false
 	case m.tabs.Dragging():
 		m.dragTab(msg)
@@ -404,12 +420,19 @@ func (m *Model) treeMouse(msg tea.MouseMsg) tea.Cmd {
 		m.openExplorerMenu(msg)
 	case ui.IsLeftClick(msg):
 		m.setFocus(focusTree)
-		node := m.tree.NodeAt(row)
-		double := m.treeClicks.Register(node, time.Now(), m.cfg.Settings.MultiClick())
-		if path := m.tree.Activate(node); path != "" {
-			return m.open(path, !double)
-		}
+		m.tree.StartDrag(m.tree.NodeAt(row))
 	}
+	return nil
+}
+
+func (m *Model) clickTreeRow(row int) tea.Cmd {
+	node := m.tree.NodeAt(row)
+	double := m.treeClicks.Register(node, time.Now(), m.cfg.Settings.MultiClick())
+
+	if path := m.tree.Activate(node); path != "" {
+		return m.open(path, !double)
+	}
+
 	return nil
 }
 

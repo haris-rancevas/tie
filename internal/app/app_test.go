@@ -64,9 +64,14 @@ func TestOpenEditSaveQuitGuard(t *testing.T) {
 	}
 }
 
+func clickTree(m *Model, row int) {
+	m.Update(click(3, treeY(row)))
+	m.Update(mouseAt(3, treeY(row), tea.MouseActionRelease, tea.MouseButtonNone))
+}
+
 func keepFromTree(m *Model, row int) {
-	m.Update(click(3, treeY(row)))
-	m.Update(click(3, treeY(row)))
+	clickTree(m, row)
+	clickTree(m, row)
 }
 
 func TestMouseTreeAndTabs(t *testing.T) {
@@ -593,8 +598,8 @@ func TestSettingsSurviveSmallNarrowTerminals(t *testing.T) {
 
 func TestSingleClicksInTheTreeShareOnePreviewTab(t *testing.T) {
 	m, _, _ := setup(t)
-	m.Update(click(3, treeY(0)))
-	m.Update(click(3, treeY(1)))
+	clickTree(m, 0)
+	clickTree(m, 1)
 	if len(m.tabs.Editors) != 1 || !m.tabs.IsPreview(0) || filepath.Base(m.activeEditor().Path) != "b.txt" {
 		t.Fatalf("tabs %s, preview %v", tabNames(m), m.tabs.IsPreview(0))
 	}
@@ -606,11 +611,11 @@ func TestSingleClicksInTheTreeShareOnePreviewTab(t *testing.T) {
 
 func TestDoubleClickingAPreviewTabKeepsIt(t *testing.T) {
 	m, _, _ := setup(t)
-	m.Update(click(3, treeY(0)))
+	clickTree(m, 0)
 	m.View()
 	m.Update(click(tabCenter(m, 0), tabBarY))
 	m.Update(click(tabCenter(m, 0), tabBarY))
-	m.Update(click(3, treeY(1)))
+	clickTree(m, 1)
 	if len(m.tabs.Editors) != 2 {
 		t.Fatalf("double-clicking the tab should keep it: %s", tabNames(m))
 	}
@@ -618,10 +623,10 @@ func TestDoubleClickingAPreviewTabKeepsIt(t *testing.T) {
 
 func TestTypingKeepsThePreviewTab(t *testing.T) {
 	m, _, _ := setup(t)
-	m.Update(click(3, treeY(0)))
+	clickTree(m, 0)
 	m.Update(click(textCell(m, 0, 0)))
 	m.Update(key(tea.KeyRunes, 'x'))
-	m.Update(click(3, treeY(1)))
+	clickTree(m, 1)
 	if len(m.tabs.Editors) != 2 || m.tabs.IsPreview(0) {
 		t.Fatalf("an edited preview should become a normal tab: %s", tabNames(m))
 	}

@@ -96,6 +96,7 @@ type Model struct {
 	watcher              *watch.Watcher
 	gitDirs              []string
 	pendingInstall       lsp.Server
+	pendingMove          filetree.Move
 	version              string
 	pendingUpdate        *update.AvailableMsg
 	chosenUpdate         *update.AvailableMsg
