@@ -41,6 +41,13 @@ func (p *Panel) record(key string) bool {
 		return false
 	}
 	old := p.rows()[p.selected].binding
+
+	if p.bindingLocked(binding{key: key, context: old.context}) {
+		p.message = key + lockedKeyMessage
+
+		return false
+	}
+
 	bound := p.contextMap(old.context)
 	if replaced := bound[key]; replaced != "" && replaced != old.action {
 		p.message = key + " was bound to " + replaced

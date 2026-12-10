@@ -311,6 +311,8 @@ func (p *Panel) bindingValue(b binding) string {
 	switch {
 	case p.recording && b == p.rows()[p.selected].binding:
 		return "…"
+	case p.bindingLocked(b):
+		return withInitLuaLabel(ui.KeyLabel(b.key))
 	case isClickBinding(b):
 		return "‹ " + b.key + " ›"
 	default:

@@ -35,6 +35,7 @@ type Panel struct {
 	original   config.Settings
 	values     map[string]any
 	keymap     config.Keymap
+	locked     config.InitLua
 	choiceSets map[string][]any
 	selected   int
 	current    int
@@ -55,7 +56,7 @@ type Panel struct {
 }
 
 func New(cfg *config.Config, choiceSets map[string][]string) *Panel {
-	p := &Panel{schema: cfg.Schema, original: cfg.Settings, changelog: cfg.Changelog, keymap: copyKeymap(cfg.Keymap), choiceSets: map[string][]any{}}
+	p := &Panel{schema: cfg.Schema, original: cfg.Settings, changelog: cfg.Changelog, keymap: copyKeymap(cfg.Keymap), locked: cfg.Init, choiceSets: map[string][]any{}}
 	data, _ := json.Marshal(cfg.Settings)
 	json.Unmarshal(data, &p.values)
 	for name, set := range choiceSets {
@@ -243,12 +244,15 @@ const (
 	roleClickBinding
 	roleToggle
 	roleChoice
+	roleLocked
 )
 
 func (p *Panel) role(r row) role {
 	switch {
 	case r.kind == rowGroup:
 		return roleGroup
+	case p.isLocked(r):
+		return roleLocked
 	case r.kind == rowBinding && isClickBinding(r.binding):
 		return roleClickBinding
 	case r.kind == rowBinding:
@@ -321,6 +325,10 @@ func (p *Panel) isToggle(item config.SettingItem) bool {
 }
 
 func (p *Panel) valueLabel(item config.SettingItem) string {
+	if p.locked.Settings[item.Key] {
+		return p.lockedValueLabel(item)
+	}
+
 	if on, isToggle := p.values[item.Key].(bool); isToggle {
 		return toggleLabel(on)
 	}
@@ -332,6 +340,10 @@ func toggleLabel(on bool) string { return "‹ " + onOff[on] + " ›" }
 func dropdownLabel(choice string) string { return choice + " " + icons.UI().Dropdown }
 
 func (p *Panel) widestValue(item config.SettingItem) int {
+	if p.locked.Settings[item.Key] {
+		return lipgloss.Width(p.valueLabel(item))
+	}
+
 	if p.isToggle(item) {
 		return max(lipgloss.Width(toggleLabel(true)), lipgloss.Width(toggleLabel(false)))
 	}
@@ -360,43 +372,7 @@ func (p *Panel) labelOf(item config.SettingItem, i int) string {
 	return strings.TrimSpace(formatValue(choices[i]) + " " + item.Unit)
 }
 
-type Option struct {
-	Label  string
-	Key    string
-	Value  any
-	Toggle bool
-	On     bool
-}
-
-const optionSeparator = ": "
-
-func (p *Panel) Options() []Option {
-	var options []Option
-	for _, category := range p.schema.Categories {
-		for _, item := range category.Items {
-			options = append(options, p.optionsFor(item)...)
-		}
-	}
-	return options
-}
-
-func (p *Panel) optionsFor(item config.SettingItem) []Option {
-	if on, isToggle := p.values[item.Key].(bool); isToggle {
-		return []Option{{Label: item.Label, Key: item.Key, Value: !on, Toggle: true, On: on}}
-	}
-	var options []Option
-	for i, choice := range p.choices(item) {
-		options = append(options, Option{Label: item.Label + optionSeparator + p.labelOf(item, i), Key: item.Key, Value: choice})
-	}
-	return options
-}
-
 var onOff = map[bool]string{true: "on", false: "off"}
-
-func (p *Panel) With(key string, value any) config.Settings {
-	p.values[key] = value
-	return p.Settings()
-}
 
 func formatValue(v any) string {
 	if f, ok := v.(float64); ok {
