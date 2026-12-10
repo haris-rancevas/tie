@@ -909,16 +909,6 @@ func TestCtrlSlashTogglesALineCommentForTheFileType(t *testing.T) {
 	}
 }
 
-func TestWithoutNerdFontsTheScreenHasNoGlyphTheTerminalCannotDraw(t *testing.T) {
-	m, _, _ := setup(t)
-	m.UsePlainGlyphs()
-	m.Update(key(tea.KeyEnter))
-
-	if i := strings.IndexFunc(m.View(), func(r rune) bool { return r >= 0xe000 && r <= 0xf8ff || r >= 0xf0000 && r <= 0xfffff }); i >= 0 {
-		t.Fatalf("nerd glyph left in the screen at byte %d", i)
-	}
-}
-
 func TestUserIconsApply(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "icons.json"), []byte(`{"byExtension": {".txt": {"glyph": "T", "color": "#fff"}}}`), 0o644)

@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -21,8 +20,7 @@ import (
 
 var version = "dev"
 
-// cores caps Go's threads: tie draws on one and decodes media on another, so more only sleep.
-const cores = 2
+const drawAndDecodeThreads = 2
 
 type systemClipboard struct{}
 
@@ -37,11 +35,18 @@ func main() {
 }
 
 func run() error {
-	runtime.GOMAXPROCS(cores)
-	m, err := start(argOrCurrentDir(), config.UserDir())
+	runtime.GOMAXPROCS(drawAndDecodeThreads)
+
+	if isInstallFont(os.Args) {
+		return installPinnedFonts()
+	}
+
+	m, err := start(argOrCurrentDir(), config.UserDir(), icons.HasNerdFont(os.Getenv, profileFonts))
+
 	if err != nil {
 		return err
 	}
+
 	defer m.Close()
 	m.SetVersion(version)
 	throttle := pointer.NewThrottle()
@@ -49,26 +54,35 @@ func run() error {
 	throttle.Attach(program.Send)
 	_, err = program.Run()
 	fmt.Print(ansi.SetPointerShape(""))
+
 	return err
 }
 
-func start(target, configDir string) (*app.Model, error) {
+func start(target, configDir string, hasNerdFont bool) (*app.Model, error) {
+	if !hasNerdFont {
+		return nil, errNoNerdFont
+	}
+
 	root, file, err := resolveTarget(target)
+
 	if err != nil {
 		return nil, err
 	}
+
 	cfg, err := config.Load(configDir)
+
 	if err != nil {
 		return nil, err
 	}
+
 	m := app.New(root, systemClipboard{}, cfg)
-	if !icons.HasNerdFont(os.Getenv, profileFonts) {
-		m.UsePlainGlyphs()
-	}
+
 	if os.Getenv("TERM_PROGRAM") == "iTerm.app" {
 		m.UseX11PointerNames()
 	}
+
 	m.OpenOnStart(file)
+
 	return m, nil
 }
 
@@ -76,50 +90,52 @@ func argOrCurrentDir() string {
 	if len(os.Args) > 1 {
 		return os.Args[1]
 	}
+
 	return "."
 }
 
 func resolveTarget(arg string) (root, file string, err error) {
 	abs, err := filepath.Abs(arg)
+
 	if err != nil {
 		return "", "", err
 	}
+
 	info, err := os.Stat(abs)
+
 	if err != nil {
 		return "", "", err
 	}
+
 	path := onDiskCasing(abs)
+
 	if info.IsDir() {
 		return path, "", nil
 	}
+
 	return filepath.Dir(path), path, nil
 }
 
 func onDiskCasing(path string) string {
 	parent := filepath.Dir(path)
+
 	if parent == path {
 		return path
 	}
+
 	parent = onDiskCasing(parent)
+
 	return filepath.Join(parent, entryNamed(parent, filepath.Base(path)))
 }
 
 func entryNamed(dir, name string) string {
 	entries, _ := os.ReadDir(dir)
+
 	for _, e := range entries {
 		if strings.EqualFold(e.Name(), name) {
 			return e.Name()
 		}
 	}
-	return name
-}
 
-func profileFonts(program string) string {
-	if program == "iTerm.app" {
-		out, _ := exec.Command("defaults", "read", "com.googlecode.iterm2", "New Bookmarks").Output()
-		return string(out)
-	}
-	home, _ := os.UserHomeDir()
-	out, _ := exec.Command("plutil", "-convert", "xml1", "-o", "-", filepath.Join(home, "Library", "Preferences", "com.apple.Terminal.plist")).Output()
-	return icons.ArchivedText(string(out))
+	return name
 }

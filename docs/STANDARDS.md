@@ -33,7 +33,7 @@ Code is organised by feature, not by layer, on the Elm Architecture. The folder 
 
 ## No magic values
 
-- Icon glyphs go in `config/icons.json`, with a plain stand-in in `config/icons-plain.json`.
+- Icon glyphs go in `config/icons.json`.
 - Sizes, gaps and other numbers become named constants.
 - New settings go in `config/settings.json` and `config/settings_schema.json`, so they appear in the settings panel.
 

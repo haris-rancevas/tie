@@ -30,10 +30,6 @@ func (m *Model) View() string {
 	screen = m.withSettings(ui.Overlay(screen, m.resizeHandle(), m.handleX(), m.handleTop()))
 	screen = m.withToast(m.withOverlay(screen))
 
-	if m.plainGlyphs != nil {
-		screen = m.plainGlyphs(screen)
-	}
-
 	return theme.PaintBackground(m.fitRows(screen) + ansi.SetPointerShape(m.pointerName()))
 }
 

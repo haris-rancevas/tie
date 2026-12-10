@@ -226,8 +226,6 @@ type Config struct {
 	Schema    SettingsSchema
 	Snippets  map[string]map[string]Snippet
 	Changelog []string
-
-	PlainGlyphs map[string]string
 }
 
 func (c *Config) files() map[string]any {
@@ -240,7 +238,6 @@ func (c *Config) files() map[string]any {
 		"settings_schema.json": &c.Schema,
 		"theme.json":           &c.Theme,
 		"snippets.json":        &c.Snippets,
-		"icons-plain.json":     &c.PlainGlyphs,
 	}
 }
 
