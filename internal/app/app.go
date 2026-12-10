@@ -75,7 +75,6 @@ type Model struct {
 	settingsBackHover    bool
 	pointer              string
 	pointerNames         map[string]string
-	plainGlyphs          func(string) string
 	recent               []string
 	toast                toast.Toast
 	launch               func(target string) error
@@ -107,8 +106,6 @@ type Model struct {
 	completionDocsHidden bool
 	signature            *langserver.Hint
 }
-
-func (m *Model) UsePlainGlyphs() { m.plainGlyphs = icons.PlainGlyphs(m.cfg.PlainGlyphs) }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
 	m := &Model{tree: explorer.New(root, cfg), root: root, clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles()}

@@ -99,12 +99,13 @@ This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bi
 
 ### Icons
 
-File icons come from [Nerd Fonts](https://www.nerdfonts.com/). Terminals that cannot draw them get plain symbols instead. Restart **tie** after changing a font.
+File icons come from [Nerd Fonts](https://www.nerdfonts.com/). If your terminal has no Nerd Font, **tie** says so and does not open. Run `tie install-font` to install the fonts, then pick one in your terminal and run **tie** again.
 
 | Terminal | What to do |
 | --- | --- |
-| Ghostty, cmux | Nothing, they ship the icons. |
-| iTerm2 | Run `brew install --cask font-symbols-only-nerd-font`, then in **Settings → Profiles → Text** tick **Use a different font for non-ASCII text** and pick **Symbols Nerd Font Mono**. Your text font stays as it is. |
+| Ghostty, cmux, kitty, WezTerm | Nothing, they ship the icons. |
+| iTerm2 | In **Settings → Profiles → Text** tick **Use a different font for non-ASCII text** and pick **Symbols Nerd Font Mono**. Your text font stays as it is. |
+| Terminal.app | In **Settings → Profiles → Text → Font** pick **JetBrainsMono Nerd Font Mono**. |
 
 ### Optional extras
 
