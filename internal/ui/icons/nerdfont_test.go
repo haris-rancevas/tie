@@ -97,3 +97,36 @@ func TestTerminalFontNamesAreReadFromItsArchivedProfiles(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestTerminalInNamesTheTerminalTieRunsIn(t *testing.T) {
+	cases := []struct {
+		name string
+		vars map[string]string
+		want Terminal
+	}{
+		{"iTerm2 by ITERM_SESSION_ID", realITerm, ITerm2},
+		{"iTerm2 by LC_TERMINAL", map[string]string{"TERM_PROGRAM": iTerm, "LC_TERMINAL": "iTerm2", "TERM": "xterm"}, ITerm2},
+		{"Terminal.app", realAppleTerminal, AppleTerminal},
+		{"TERM_PROGRAM iTerm.app inherited without markers", map[string]string{"TERM_PROGRAM": iTerm, "TERM": "xterm-256color"}, Unknown},
+		{"TERM_PROGRAM Apple_Terminal inherited without markers", map[string]string{"TERM_PROGRAM": appleTerminal, "TERM": "xterm-256color"}, Unknown},
+		{"Ghostty", map[string]string{"TERM_PROGRAM": "ghostty"}, ShipsIcons},
+		{"Ghostty by its resources dir", map[string]string{"GHOSTTY_RESOURCES_DIR": "/Applications/Ghostty.app"}, ShipsIcons},
+		{"kitty", map[string]string{"KITTY_WINDOW_ID": "1"}, ShipsIcons},
+		{"WezTerm", map[string]string{"TERM_PROGRAM": "WezTerm"}, ShipsIcons},
+		{"Terminal.app markers inherited by kitty", with(realAppleTerminal, "KITTY_WINDOW_ID", "1"), Unknown},
+		{"Ghostty env inherited by Alacritty", map[string]string{"TERM_PROGRAM": "ghostty", "GHOSTTY_RESOURCES_DIR": "/x", "ALACRITTY_WINDOW_ID": "1", "TERM": "alacritty"}, Unknown},
+		{"Ghostty env inherited by VS Code", map[string]string{"TERM_PROGRAM": "vscode", "GHOSTTY_RESOURCES_DIR": "/x", "VSCODE_INJECTION": "1"}, Unknown},
+		{"kitty env inherited by a JetBrains terminal", map[string]string{"KITTY_WINDOW_ID": "1", "TERMINAL_EMULATOR": "JetBrains-JediTerm"}, Unknown},
+		{"WezTerm with its pane", map[string]string{"TERM_PROGRAM": "WezTerm", "WEZTERM_PANE": "0"}, ShipsIcons},
+		{"vscode", map[string]string{"TERM_PROGRAM": "vscode"}, Unknown},
+		{"empty env", map[string]string{}, Unknown},
+	}
+
+	for _, c := range cases {
+		got := TerminalIn(env(c.vars))
+
+		if got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}

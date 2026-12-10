@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"tie/internal/core/fontinstall"
@@ -36,28 +37,61 @@ func TestTerminalWithoutNerdFontStopsBeforeTheAppOpens(t *testing.T) {
 	}
 }
 
-func TestInstallFontInstallsThenPrintsTheTerminalSteps(t *testing.T) {
+const (
+	iTermSteps         = "Fonts installed. In iTerm2: Settings → Profiles → Text: tick \"Use a different font for non-ASCII text\", pick \"Symbols Nerd Font Mono\". Then run tie again.\n"
+	appleTerminalSteps = "Fonts installed. In Terminal.app: Settings → Profiles → Text → Font: pick \"JetBrainsMono Nerd Font Mono\". Then run tie again.\n"
+	unknownSteps       = "Fonts installed. tie doesn't recognise this terminal, so it can't tell you which setting to change. Set a Nerd Font for its text (or its symbols), then run tie again.\n"
+	shipsIconsNote     = "This terminal already draws tie's icons; nothing to install.\n"
+)
+
+func fontServer(t *testing.T, requests *atomic.Int32) (string, []fontinstall.Font) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
 		w.Write([]byte(fontBytes))
 	}))
 	t.Cleanup(server.Close)
 	digest := sha256.Sum256([]byte(fontBytes))
-	fonts := []fontinstall.Font{{Path: fontPath, SHA256: hex.EncodeToString(digest[:])}}
-	dir := t.TempDir()
-	var out strings.Builder
 
-	if err := installFont(&out, server.URL+"/", dir, fonts, refreshedCache); err != nil {
-		t.Fatal(err)
-	}
+	return server.URL + "/", []fontinstall.Font{{Path: fontPath, SHA256: hex.EncodeToString(digest[:])}}
+}
 
-	if _, err := os.Stat(filepath.Join(dir, filepath.Base(fontPath))); err != nil {
-		t.Fatal(err)
-	}
+func TestInstallFontInstallsThenPrintsOnlyTheStepsForThisTerminal(t *testing.T) {
+	cases := map[icons.Terminal]string{icons.ITerm2: iTermSteps, icons.AppleTerminal: appleTerminalSteps, icons.Unknown: unknownSteps}
 
-	for _, step := range []string{"iTerm2", "Use a different font for non-ASCII text", "Symbols Nerd Font Mono", "Terminal.app", "JetBrainsMono Nerd Font Mono", "run tie again"} {
-		if !strings.Contains(out.String(), step) {
-			t.Errorf("steps miss %q:\n%s", step, out.String())
+	for terminal, want := range cases {
+		var requests atomic.Int32
+		source, fonts := fontServer(t, &requests)
+		dir := t.TempDir()
+		var out strings.Builder
+
+		if err := installFont(&out, terminal, source, dir, fonts, refreshedCache); err != nil {
+			t.Fatal(err)
 		}
+
+		if _, err := os.Stat(filepath.Join(dir, filepath.Base(fontPath))); err != nil {
+			t.Errorf("%q: font not installed: %v", terminal, err)
+		}
+
+		if out.String() != want {
+			t.Errorf("%q: got %q", terminal, out.String())
+		}
+	}
+}
+
+func TestInstallFontInATerminalThatShipsIconsInstallsNothing(t *testing.T) {
+	var requests atomic.Int32
+	source, fonts := fontServer(t, &requests)
+	dir := t.TempDir()
+	refreshed := false
+	var out strings.Builder
+	err := installFont(&out, icons.ShipsIcons, source, dir, fonts, func() error { refreshed = true; return nil })
+
+	if err != nil || out.String() != shipsIconsNote {
+		t.Fatalf("err %v, printed %q", err, out.String())
+	}
+
+	if list, _ := os.ReadDir(dir); requests.Load() != 0 || len(list) != 0 || refreshed {
+		t.Fatalf("requests %d, files %d, refreshed %v", requests.Load(), len(list), refreshed)
 	}
 }
 
@@ -67,7 +101,7 @@ func TestInstallFontFailureShowsNoSteps(t *testing.T) {
 	fonts := []fontinstall.Font{{Path: fontPath, SHA256: fontPath}}
 	var out strings.Builder
 
-	if err := installFont(&out, server.URL+"/", t.TempDir(), fonts, refreshedCache); err == nil || out.Len() != 0 {
+	if err := installFont(&out, icons.ITerm2, server.URL+"/", t.TempDir(), fonts, refreshedCache); err == nil || out.Len() != 0 {
 		t.Fatalf("err %v, printed %q", err, out.String())
 	}
 }
@@ -142,20 +176,30 @@ func TestInstallFontRunsOnlyAsTheSoleArgument(t *testing.T) {
 }
 
 func TestFontCacheFailureStillPrintsTheSteps(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte(fontBytes))
-	}))
-	t.Cleanup(server.Close)
-	digest := sha256.Sum256([]byte(fontBytes))
-	fonts := []fontinstall.Font{{Path: fontPath, SHA256: hex.EncodeToString(digest[:])}}
+	var requests atomic.Int32
+	source, fonts := fontServer(t, &requests)
 	var out strings.Builder
-	err := installFont(&out, server.URL+"/", t.TempDir(), fonts, failingCache)
+	err := installFont(&out, icons.ITerm2, source, t.TempDir(), fonts, failingCache)
 
 	if !errors.Is(err, errFontCache) || !strings.Contains(err.Error(), "refresh font cache: ") {
 		t.Fatalf("got %v", err)
 	}
 
-	if !strings.Contains(out.String(), "run tie again") {
-		t.Fatalf("no steps printed: %q", out.String())
+	if out.String() != iTermSteps {
+		t.Fatalf("got %q", out.String())
+	}
+}
+
+func TestInstallFontInATerminalWithoutStepsPrintsTheUnknownText(t *testing.T) {
+	var requests atomic.Int32
+	source, fonts := fontServer(t, &requests)
+	var out strings.Builder
+
+	if err := installFont(&out, icons.Terminal("Hyper"), source, t.TempDir(), fonts, refreshedCache); err != nil {
+		t.Fatal(err)
+	}
+
+	if out.String() != unknownSteps {
+		t.Fatalf("got %q", out.String())
 	}
 }
