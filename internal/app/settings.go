@@ -110,7 +110,7 @@ func (m *Model) applyKeymap(k config.Keymap) {
 		return
 	}
 
-	if err := config.SaveKeymap(m.cfg.Dir, k); err != nil {
+	if err := config.SaveKeymap(m.cfg.Dir, m.cfg.Init.KeymapToSave(k)); err != nil {
 		m.status = "keybindings not saved: " + err.Error()
 	}
 }
@@ -120,7 +120,7 @@ func (m *Model) saveSettings(s config.Settings) {
 		return
 	}
 
-	if err := config.SaveSettings(m.cfg.Dir, s); err != nil {
+	if err := config.SaveSettings(m.cfg.Dir, m.cfg.Init.SettingsToSave(s)); err != nil {
 		m.status = "settings not saved: " + err.Error()
 	}
 }

@@ -21,6 +21,7 @@ require (
 	github.com/srwiley/rasterx v0.0.0-20261128054241-78f2104be592
 	github.com/yuin/goldmark v1.7.8
 	github.com/yuin/goldmark-emoji v1.0.5
+	github.com/yuin/gopher-lua v1.1.2
 	golang.org/x/image v0.48.0
 	golang.org/x/net v0.33.0
 )

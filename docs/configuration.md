@@ -14,3 +14,28 @@ Settings live in `~/.config/tie/` (or `$XDG_CONFIG_HOME/tie/`). The settings mod
 | `theme.json` | editor colors; set only the ones you want to change |
 
 The defaults are in [`config/`](../config).
+
+## init.lua
+
+`~/.config/tie/init.lua` is optional. tie loads the JSON files first, then runs `init.lua` on top of them, so a value set in `init.lua` wins.
+
+```lua
+tie.opt.tabWidth = 2
+tie.opt.wordWrap = true
+tie.opt.statusBar = { left = { "file", "diagnostics" } }
+
+tie.keymap.set("editor", "ctrl+l", "lineEnd")
+tie.keymap.set("global", "<C-s>", "save")
+
+require("keys")
+```
+
+- `tie.opt.<name>` takes the same names and values as `settings.json`. A nested value like `statusBar` only changes the fields you give it.
+- Reading `tie.opt.<name>` gives the current value. Lists are set whole: `tie.opt.statusBar.left` can be read with `#`, `[i]` and `ipairs`, but changing it in place (an item, `table.insert`, `table.remove`) is an error. Copy it into a new table and set `tie.opt.statusBar = {left = copy}` instead.
+- `tie.keymap.set(scope, key, action)` binds a key. The scope is `global`, `editor` or `tree`, and the action is one from the default [`keymap.json`](../config/keymap.json) for that scope or from [`menus.json`](../config/menus.json).
+- Keys are written the tie way (`ctrl+s`, `alt+x`, `shift+tab`) or the Neovim way (`<C-s>`, `<M-x>`, `<S-Tab>`, `<CR>`, `<Esc>`, `<Tab>`, `<BS>`, `<Space>`, `<Up>`, `<Down>`, `<Left>`, `<Right>`, `<Home>`, `<End>`, `<PageUp>`, `<PageDown>`). `<leader>` and other keys aren't supported.
+- `require("keys")` loads `~/.config/tie/lua/keys.lua`. Lua's `io`, `os`, `dofile` and `loadfile` aren't available.
+
+If `init.lua` has a mistake, tie starts with only the JSON settings, applies nothing from `init.lua`, and shows the error in the status bar, e.g. `init.lua:3: … (init.lua not applied)`.
+
+In the settings modal, a setting or keybinding set in `init.lua` shows its value with an `init.lua` label and can't be changed there. Edit it in `init.lua` instead. Changes you make to other settings in the modal are still saved to the JSON files, and the values from `init.lua` are never written into them.

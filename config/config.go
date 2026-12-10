@@ -16,7 +16,10 @@ import (
 //go:embed *.json samples/* snippets/*
 var defaults embed.FS
 
-const changelogFile = "changelog.json"
+const (
+	changelogFile = "changelog.json"
+	keymapFile    = "keymap.json"
+)
 
 type Settings struct {
 	TabWidth        int    `json:"tabWidth"`
@@ -226,6 +229,7 @@ type Config struct {
 	Schema    SettingsSchema
 	Snippets  map[string]map[string]Snippet
 	Changelog []string
+	Init      InitLua
 
 	PlainGlyphs map[string]string
 }
@@ -235,7 +239,7 @@ func (c *Config) files() map[string]any {
 		"settings.json":        &c.Settings,
 		"icons.json":           &c.Icons,
 		"languages.json":       &c.Languages,
-		"keymap.json":          &c.Keymap,
+		keymapFile:             &c.Keymap,
 		"menus.json":           &c.Menus,
 		"settings_schema.json": &c.Schema,
 		"theme.json":           &c.Theme,
@@ -258,6 +262,8 @@ func Load(userDir string) (*Config, error) {
 	if err := loadDefault(changelogFile, &c.Changelog); err != nil {
 		return nil, err
 	}
+
+	c.applyInitLua(userDir)
 
 	return c, c.addBundledSnippets()
 }
@@ -311,21 +317,6 @@ func decode(source string, data []byte, target any) error {
 		return fmt.Errorf("%s: %w", source, err)
 	}
 	return nil
-}
-
-func SaveSettings(userDir string, s Settings) error { return save(userDir, "settings.json", s) }
-
-func SaveKeymap(userDir string, k Keymap) error { return save(userDir, "keymap.json", k) }
-
-func save(userDir, name string, v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(userDir, 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(filepath.Join(userDir, name), append(data, '\n'), 0o644)
 }
 
 func UserDir() string {

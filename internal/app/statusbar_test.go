@@ -1,6 +1,8 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"tie/internal/ui/icons"
@@ -10,6 +12,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
 
+	"tie/config"
 	"tie/internal/feature/editor"
 )
 
@@ -118,4 +121,69 @@ func toastAt(m *Model, text string) (row, col int) {
 		}
 	}
 	return -1, -1
+}
+
+func TestInitLuaErrorShowsInTheStatusBarAtStart(t *testing.T) {
+	configDir := t.TempDir()
+	os.WriteFile(filepath.Join(configDir, "init.lua"), []byte("tie.opt.tabWidth = 2\nlocal x = nil + 1\n"), 0o644)
+	cfg, err := config.Load(configDir)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	m := New(t.TempDir(), &fakeClip{}, cfg)
+	t.Cleanup(m.Close)
+	m.Update(tea.WindowSizeMsg{Width: 200, Height: 20})
+
+	line := statusLine(m)
+
+	for _, want := range []string{"init.lua:2:", "(init.lua not applied)"} {
+		if !strings.Contains(line, want) {
+			t.Errorf("status bar %q lacks %q", line, want)
+		}
+	}
+}
+
+func TestInitLuaErrorStaysWhenAFileOpensAtStart(t *testing.T) {
+	configDir, root := t.TempDir(), t.TempDir()
+	os.WriteFile(filepath.Join(configDir, "init.lua"), []byte("tie.opt.tabWidth = 2\nlocal x = nil + 1\n"), 0o644)
+	os.WriteFile(filepath.Join(root, "a.txt"), []byte("hello\n"), 0o644)
+	cfg, err := config.Load(configDir)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	m := New(root, &fakeClip{}, cfg)
+	t.Cleanup(m.Close)
+	m.OpenOnStart(filepath.Join(root, "a.txt"))
+	m.Update(tea.WindowSizeMsg{Width: 200, Height: 20})
+
+	if line := statusLine(m); !strings.Contains(line, "init.lua:2:") {
+		t.Errorf("status bar %q lacks the init.lua error", line)
+	}
+}
+
+func TestPanelEditsKeepInitLuaValuesOutOfTheSavedJSON(t *testing.T) {
+	configDir := t.TempDir()
+	os.WriteFile(filepath.Join(configDir, "init.lua"), []byte("tie.opt.tabWidth = 2\ntie.keymap.set(\"editor\", \"ctrl+l\", \"lineEnd\")\n"), 0o644)
+	cfg, err := config.Load(configDir)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	m := New(t.TempDir(), &fakeClip{}, cfg)
+	t.Cleanup(m.Close)
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 34})
+	m.Update(key(tea.KeyCtrlO))
+	m.Update(key(tea.KeyDown))
+	m.Update(key(tea.KeyRight))
+	settingsJSON, _ := os.ReadFile(filepath.Join(configDir, "settings.json"))
+	keymapJSON, _ := os.ReadFile(filepath.Join(configDir, "keymap.json"))
+
+	if !strings.Contains(string(settingsJSON), `"tabWidth": 4`) || strings.Contains(string(keymapJSON), "ctrl+l") {
+		t.Fatalf("settings.json:\n%s\nkeymap.json has ctrl+l: %v", settingsJSON, strings.Contains(string(keymapJSON), "ctrl+l"))
+	}
 }

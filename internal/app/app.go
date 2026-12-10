@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -111,7 +112,7 @@ type Model struct {
 func (m *Model) UsePlainGlyphs() { m.plainGlyphs = icons.PlainGlyphs(m.cfg.PlainGlyphs) }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: explorer.New(root, cfg), root: root, clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles()}
+	m := &Model{tree: explorer.New(root, cfg), root: root, clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles(), status: cfg.Init.Message()}
 	theme.Apply(cfg.Theme)
 	icons.Configure(cfg.Icons)
 	media.SetQuality(cfg.Settings.MediaQuality)
@@ -372,6 +373,7 @@ func (m *Model) rel(p string) string {
 func (m *Model) OpenOnStart(path string) {
 	if path != "" {
 		m.startup = m.Open(path)
+		m.status = cmp.Or(m.status, m.cfg.Init.Message())
 	}
 }
 

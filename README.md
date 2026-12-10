@@ -140,6 +140,17 @@ Shortcuts match desktop IDEs, with <kbd>ctrl</kbd> instead of <kbd>cmd</kbd>. Se
 
 Settings live in `~/.config/tie/`. The settings modal writes them for you; see [docs/configuration.md](docs/configuration.md) to edit them by hand.
 
+For settings you'd rather keep in code, put an `init.lua` in the same folder. tie loads the JSON files first, then runs `init.lua`, so its values win:
+
+```lua
+tie.opt.tabWidth = 2
+tie.keymap.set("editor", "ctrl+l", "lineEnd")
+tie.keymap.set("global", "<C-s>", "save")
+require("keys") -- loads ~/.config/tie/lua/keys.lua
+```
+
+Keys can be written the tie way (`ctrl+s`) or the Neovim way (`<C-s>`). In the settings modal, anything set in `init.lua` is marked `init.lua` and can't be changed there. If `init.lua` has a mistake, tie starts without it and shows the error in the status bar. See [docs/configuration.md](docs/configuration.md#initlua) for the details.
+
 ## Media files
 
 Images, GIFs and SVG open in their own tab in Ghostty and cmux. In other terminals the tab shows the file's type and size instead. Images inside rendered Markdown also show in iTerm2. Videos aren't played in any terminal. Media files over 1 MB don't open, to keep tie quick. Other files open as text when tie knows their format; anything else says its format isn't supported.
