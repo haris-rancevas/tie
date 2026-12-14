@@ -23,6 +23,7 @@ func (s *Set) For(e *editor.Model) *Pane {
 	if e == nil {
 		return nil
 	}
+
 	return s.panes[e]
 }
 
@@ -36,6 +37,7 @@ func (s *Set) Forget(e *editor.Model) {
 	if pane := s.panes[e]; pane != nil {
 		releaseImages(pane.doc.Images, e.Path)
 	}
+
 	delete(s.panes, e)
 }
 
@@ -51,16 +53,21 @@ func (s *Set) Toggle(e *editor.Model) {
 
 func (s *Set) Switch(e *editor.Model, right int) string {
 	s.switchSpan = ui.Span{}
+
 	if e == nil || !Supports(e.Path) {
 		return ""
 	}
+
 	off, on := lipgloss.NewStyle().Foreground(theme.Muted), lipgloss.NewStyle().Foreground(theme.Accent).Bold(true)
 	rendered, code := off, on
+
 	if s.For(e) != nil {
 		rendered, code = on, off
 	}
+
 	switcher := rendered.Render(button(icons.UI().Preview)) + buttonGap + code.Render(button(icons.UI().Code))
 	s.switchSpan = ui.Span{Start: right - lipgloss.Width(switcher), End: right}
+
 	return switcher
 }
 
@@ -72,9 +79,11 @@ func (s *Set) SwitchMouse(msg tea.MouseMsg, e *editor.Model) bool {
 	if !s.OnSwitch(msg.X) {
 		return false
 	}
+
 	if ui.IsLeftClick(msg) {
 		s.show(e, msg.X < s.switchSpan.Start+lipgloss.Width(button(icons.UI().Preview)+buttonGap))
 	}
+
 	return true
 }
 

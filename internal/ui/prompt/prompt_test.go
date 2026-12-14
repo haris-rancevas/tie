@@ -18,6 +18,7 @@ func TestEnterSubmitsTypedValue(t *testing.T) {
 	p := New("New file", "")
 	typeText(p, "main.go")
 	value, submitted := p.Update(tea.KeyMsg{Type: tea.KeyEnter})
+
 	if !submitted || value != "main.go" || !p.Done() {
 		t.Fatalf("value %q submitted %v", value, submitted)
 	}
@@ -25,6 +26,7 @@ func TestEnterSubmitsTypedValue(t *testing.T) {
 
 func TestEscCancels(t *testing.T) {
 	p := New("Rename", "old.go")
+
 	if _, submitted := p.Update(tea.KeyMsg{Type: tea.KeyEsc}); submitted || !p.Done() {
 		t.Fatal("esc should cancel")
 	}
@@ -36,9 +38,11 @@ func TestInitialValueIsEditable(t *testing.T) {
 	p.Update(tea.KeyMsg{Type: tea.KeyBackspace})
 	typeText(p, "rs")
 	value, _ := p.Update(tea.KeyMsg{Type: tea.KeyEnter})
+
 	if value != "old.rs" {
 		t.Fatalf("value %q", value)
 	}
+
 	if view := ansi.Strip(p.View(40)); !strings.Contains(view, "Rename") {
 		t.Fatalf("view %q", view)
 	}

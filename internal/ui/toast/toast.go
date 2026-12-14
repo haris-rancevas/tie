@@ -23,14 +23,17 @@ func (t *Toast) Show(text string, x, y int) tea.Cmd {
 	t.id++
 	t.text, t.x, t.y = text, x, y
 	id := t.id
+
 	return tea.Tick(Lifetime, func(time.Time) tea.Msg { return expiredMsg{id} })
 }
 
 func (t *Toast) Update(msg tea.Msg) bool {
 	expired, ok := msg.(expiredMsg)
+
 	if ok && expired.id == t.id {
 		t.text = ""
 	}
+
 	return ok
 }
 

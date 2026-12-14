@@ -45,25 +45,30 @@ func (d *Dialog) Key(msg tea.KeyMsg) (action string, done bool) {
 	if len(d.choices) == 0 {
 		return "", false
 	}
+
 	switch msg.String() {
 	case yesKey, "enter":
 		return d.choices[0].Action, true
 	case noKey, "esc":
 		return "", true
 	}
+
 	return "", false
 }
 
 func (d *Dialog) Mouse(msg tea.MouseMsg) (action string, done bool) {
 	d.hover = d.buttonAt(msg.X, msg.Y)
+
 	if !ui.IsLeftClick(msg) || d.hover < 0 {
 		return "", false
 	}
+
 	return d.choices[d.hover].Action, true
 }
 
 func (d *Dialog) text() []string {
 	muted := lipgloss.NewStyle().Foreground(theme.Muted)
+
 	return []string{wrap(d.question), muted.Render(wrap(d.detail))}
 }
 
@@ -77,44 +82,55 @@ func (d *Dialog) buttonAt(x, y int) int {
 	if y != d.buttonsRow() {
 		return -1
 	}
+
 	for i, span := range d.buttonSpans() {
 		if span.Contains(x) {
 			return i
 		}
 	}
+
 	return -1
 }
 
 func (d *Dialog) buttonSpans() []ui.Span {
 	spans := make([]ui.Span, len(d.choices))
 	x := d.x + contentLeft
+
 	for i, choice := range d.choices {
 		spans[i] = ui.Span{Start: x, End: x + lipgloss.Width(d.buttonStyle(i).Render(choice.Label))}
 		x = spans[i].End + len(buttonGap)
 	}
+
 	return spans
 }
 
 func (d *Dialog) View() string {
 	buttons := make([]string, len(d.choices))
+
 	for i, choice := range d.choices {
 		buttons[i] = d.buttonStyle(i).Render(choice.Label)
 	}
+
 	body := strings.Join(d.text(), "\n")
+
 	if len(buttons) > 0 {
 		body += strings.Repeat("\n", buttonsGapRows+1) + strings.Join(buttons, buttonGap)
 	}
+
 	return theme.Modal().Padding(1, 2).Render(body)
 }
 
 func (d *Dialog) buttonStyle(i int) lipgloss.Style {
 	style := lipgloss.NewStyle().Foreground(theme.Muted)
+
 	if i == 0 {
 		style = lipgloss.NewStyle().Foreground(theme.Accent).Bold(true)
 	}
+
 	if i == d.hover {
 		style = style.Background(theme.SelBg)
 	}
+
 	return style.Padding(0, 1)
 }
 

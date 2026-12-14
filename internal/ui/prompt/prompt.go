@@ -19,6 +19,7 @@ func New(title, initial string) *Model {
 	input.SetValue(initial)
 	input.CursorEnd()
 	input.Focus()
+
 	return &Model{title: title, input: input}
 }
 
@@ -29,13 +30,17 @@ func (p *Model) Update(msg tea.Msg) (value string, submitted bool) {
 		switch key.Type {
 		case tea.KeyEnter:
 			p.done = true
+
 			return p.input.Value(), true
 		case tea.KeyEsc:
 			p.done = true
+
 			return "", false
 		}
 	}
+
 	p.input, _ = p.input.Update(msg)
+
 	return "", false
 }
 

@@ -53,22 +53,29 @@ func completions(raw json.RawMessage) []CompletionItem {
 	var list struct {
 		Items []json.RawMessage `json:"items"`
 	}
+
 	if json.Unmarshal(raw, &list) != nil {
 		json.Unmarshal(raw, &list.Items)
 	}
+
 	type keyed struct {
 		item CompletionItem
 		key  string
 	}
+
 	all := make([]keyed, len(list.Items))
+
 	for i, rawItem := range list.Items {
 		all[i].item, all[i].key = completion(rawItem)
 	}
+
 	slices.SortStableFunc(all, func(a, b keyed) int { return cmp.Compare(a.key, b.key) })
 	items := make([]CompletionItem, len(all))
+
 	for i, k := range all {
 		items[i] = k.item
 	}
+
 	return items
 }
 
@@ -76,29 +83,37 @@ func completion(raw json.RawMessage) (CompletionItem, string) {
 	var c completionItem
 	json.Unmarshal(raw, &c)
 	item := CompletionItem{Label: c.Label, Kind: completionKinds[c.Kind], Detail: c.Detail, Documentation: string(c.Documentation), Insert: c.insert(), Snippet: c.InsertTextFormat == snippetFormat}
+
 	if c.Data != nil {
 		item.unresolved = raw
 	}
+
 	if edit := c.TextEdit; edit != nil {
 		if r := cmp.Or(edit.Range, edit.Insert); r != nil {
 			item.From = &r.Start
 		}
 	}
+
 	return item, cmp.Or(c.SortText, c.Label)
 }
 
 func (c *Client) Completion(path string, pos Position) ([]CompletionItem, error) {
 	raw, err := c.call("textDocument/completion", map[string]any{"textDocument": doc(path), "position": pos})
+
 	return completions(raw), err
 }
 
 func (c *Client) ResolveCompletion(item CompletionItem) (CompletionItem, error) {
 	raw, err := c.call("completionItem/resolve", item.unresolved)
+
 	if err != nil || len(raw) == 0 || string(raw) == "null" {
 		item.unresolved = nil
+
 		return item, err
 	}
+
 	resolved, _ := completion(raw)
 	resolved.unresolved = nil
+
 	return resolved, nil
 }

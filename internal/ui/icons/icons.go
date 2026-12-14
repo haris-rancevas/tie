@@ -17,8 +17,6 @@ type Icon struct {
 
 var table config.Icons
 
-func init() { Configure(config.Builtin().Icons) }
-
 func Configure(icons config.Icons) { table = icons }
 
 func For(path string, isDir, open bool) Icon {
@@ -32,12 +30,15 @@ func lookup(name string, isDir, open bool) config.Icon {
 	case isDir:
 		return table.Folder
 	}
+
 	if icon, ok := table.ByName[name]; ok {
 		return icon
 	}
+
 	if icon, ok := table.ByExtension[filepath.Ext(name)]; ok {
 		return icon
 	}
+
 	return table.File
 }
 
@@ -51,7 +52,6 @@ const (
 	LeadingWidth = glyphWidth + leadingGap
 )
 
-// SectionLabel is a muted glyph and title, as section headers show them.
 func SectionLabel(glyph, title string) string {
 	return Leading(glyph, lipgloss.NoColor{}) + lipgloss.NewStyle().Foreground(theme.Muted).Render(title)
 }
@@ -60,7 +60,9 @@ func Leading(glyph string, bg lipgloss.TerminalColor) string {
 	return lipgloss.NewStyle().Foreground(theme.Muted).Background(bg).Width(LeadingWidth).Render(glyph)
 }
 
-func fromConfig(i config.Icon) Icon { return Icon{i.Glyph, lipgloss.Color(i.Color)} }
+func fromConfig(i config.Icon) Icon {
+	return Icon{i.Glyph, lipgloss.Color(i.Color)}
+}
 
 func (i Icon) Render(bg lipgloss.TerminalColor) string {
 	return lipgloss.NewStyle().Foreground(i.Color).Background(bg).Render(i.Glyph)

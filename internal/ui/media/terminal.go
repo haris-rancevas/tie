@@ -5,8 +5,6 @@ import (
 	"sync"
 )
 
-// Terminal is tie's output: Bubble Tea draws its frames through it, and images are sent
-// through it between frames, so the two never interleave.
 type Terminal struct {
 	*os.File
 	mu sync.Mutex
@@ -19,6 +17,7 @@ func Screen() *Terminal { return screen }
 func (t *Terminal) Write(p []byte) (int, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+
 	return t.File.Write(p)
 }
 

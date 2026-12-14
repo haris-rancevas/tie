@@ -2,7 +2,6 @@ package main
 
 import "fmt"
 
-// Greeter says hello a number of times.
 type Greeter struct {
 	Name  string
 	Times int

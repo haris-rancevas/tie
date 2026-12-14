@@ -9,6 +9,7 @@ func IsWheel(msg tea.MouseMsg) bool {
 	case tea.MouseButtonWheelUp, tea.MouseButtonWheelDown, tea.MouseButtonWheelLeft, tea.MouseButtonWheelRight:
 		return true
 	}
+
 	return false
 }
 
@@ -31,6 +32,7 @@ func WheelStep(msg tea.MouseMsg) int {
 	case tea.MouseButtonWheelDown:
 		return 1
 	}
+
 	return 0
 }
 

@@ -10,17 +10,20 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"tie/config"
+	"tie/internal/core/diag"
 	"tie/internal/feature/editor"
 	"tie/internal/ui/icons"
 )
 
 const barWidth = 40
 
-func barWithTabs(count int) *Bar {
-	b := New()
+func barWithTabs(count int) *Model {
+	b := New(config.Default(), func() string { return "" })
+
 	for i := range count {
 		b.Add(editor.New(fmt.Sprintf("file%02d.go", i), "", config.Default().ResolvedSettings(), nil))
 	}
+
 	return b
 }
 
@@ -30,31 +33,37 @@ func wheel(button tea.MouseButton) tea.MouseMsg {
 
 func TestActiveTabIsKeptInView(t *testing.T) {
 	b := barWithTabs(10)
-	if view := ansi.Strip(b.View(barWidth)); !strings.Contains(view, "file09.go") {
+
+	if view := ansi.Strip(b.render(barWidth)); !strings.Contains(view, "file09.go") {
 		t.Fatalf("the newest, active tab should be visible: %q", view)
 	}
 }
 
 func TestWheelScrollsByColumnsNotWholeTabs(t *testing.T) {
 	b := barWithTabs(10)
-	before := ansi.Strip(b.View(barWidth))
-	b.Mouse(wheel(tea.MouseButtonWheelUp), 0)
-	after := ansi.Strip(b.View(barWidth))
+	before := ansi.Strip(b.render(barWidth))
+	b.mouse(wheel(tea.MouseButtonWheelUp), 0)
+	after := ansi.Strip(b.render(barWidth))
+
 	if shift := strings.Index(after, "file09.go") - strings.Index(before, "file09.go"); shift != scrollColumns {
 		t.Fatalf("one wheel step should shift %d columns, shifted %d:\n%q\n%q", scrollColumns, shift, before, after)
 	}
-	b.Mouse(wheel(tea.MouseButtonWheelRight), 0)
-	if ansi.Strip(b.View(barWidth)) != before {
+
+	b.mouse(wheel(tea.MouseButtonWheelRight), 0)
+
+	if ansi.Strip(b.render(barWidth)) != before {
 		t.Fatal("horizontal wheel should scroll back")
 	}
 }
 
 func TestScrollStopsAtTheEdges(t *testing.T) {
 	b := barWithTabs(10)
+
 	for range 200 {
-		b.Mouse(wheel(tea.MouseButtonWheelUp), 0)
+		b.mouse(wheel(tea.MouseButtonWheelUp), 0)
 	}
-	if view := ansi.Strip(b.View(barWidth)); !strings.Contains(view, "file00.go") || len([]rune(view)) != barWidth {
+
+	if view := ansi.Strip(b.render(barWidth)); !strings.Contains(view, "file00.go") || len([]rune(view)) != barWidth {
 		t.Fatalf("scrolling far left should stop at the first tab: %q", view)
 	}
 }
@@ -66,18 +75,23 @@ func newEditor(name string) *editor.Model {
 func TestPreviewTabIsReplacedUntilPinned(t *testing.T) {
 	b := barWithTabs(1)
 	first := newEditor("a.go")
-	if replaced := b.AddPreview(first); replaced != nil || !b.IsPreview(b.Active) {
+
+	if replaced := b.AddPreview(first); replaced != nil || !b.IsPreview(b.active) {
 		t.Fatal("the first preview opens a new tab")
 	}
-	if !strings.Contains(b.Label(b.Active), icons.UI().PreviewTab) || strings.Contains(b.Label(0), icons.UI().PreviewTab) {
+
+	if !strings.Contains(b.label(b.active), icons.UI().PreviewTab) || strings.Contains(b.label(0), icons.UI().PreviewTab) {
 		t.Fatal("only the preview tab shows the preview icon")
 	}
-	if replaced := b.AddPreview(newEditor("b.go")); replaced != first || len(b.Editors) != 2 {
-		t.Fatalf("the next preview replaces it, %d tabs", len(b.Editors))
+
+	if replaced := b.AddPreview(newEditor("b.go")); replaced != first || len(b.editors) != 2 {
+		t.Fatalf("the next preview replaces it, %d tabs", len(b.editors))
 	}
-	b.Pin(b.Active)
+
+	b.pin(b.active)
 	b.AddPreview(newEditor("c.go"))
-	if len(b.Editors) != 3 {
+
+	if len(b.editors) != 3 {
 		t.Fatal("after pinning, a new preview gets its own tab")
 	}
 }
@@ -86,10 +100,13 @@ func TestPreviewIndexFollowsClosedTabs(t *testing.T) {
 	b := barWithTabs(2)
 	b.AddPreview(newEditor("p.go"))
 	b.Remove(0)
-	if !b.IsPreview(1) || filepath.Base(b.Editors[1].Path) != "p.go" {
+
+	if !b.IsPreview(1) || filepath.Base(b.editors[1].Path) != "p.go" {
 		t.Fatal("closing a tab before the preview keeps the preview marked")
 	}
+
 	b.Remove(1)
+
 	if b.IsPreview(0) {
 		t.Fatal("closing the preview clears it")
 	}
@@ -97,25 +114,53 @@ func TestPreviewIndexFollowsClosedTabs(t *testing.T) {
 
 func TestTabShowsErrorAndWarningCountsApart(t *testing.T) {
 	b := barWithTabs(1)
-	e := b.Editors[0]
-	e.Diags = []editor.Diag{{Severity: editor.SevWarning}, {Severity: editor.SevWarning}}
-	if label := ansi.Strip(b.Label(0)); !strings.Contains(label, "file00.go "+icons.Label(icons.UI().Warnings, "2")) {
+	e := b.editors[0]
+	warnings := []diag.Diag{{Severity: diag.SevWarning}, {Severity: diag.SevWarning}}
+	e.SetDiagnostics(warnings)
+
+	if label := ansi.Strip(b.label(0)); !strings.Contains(label, "file00.go "+icons.Label(icons.UI().Warnings, "2")) {
 		t.Fatalf("warnings: %q", label)
 	}
-	e.Diags = append(e.Diags, editor.Diag{Severity: editor.SevError})
-	if label := ansi.Strip(b.Label(0)); !strings.Contains(label, icons.Label(icons.UI().Errors, "1")+" "+icons.Label(icons.UI().Warnings, "2")) {
+
+	e.SetDiagnostics(append(warnings, diag.Diag{Severity: diag.SevError}))
+
+	if label := ansi.Strip(b.label(0)); !strings.Contains(label, icons.Label(icons.UI().Errors, "1")+" "+icons.Label(icons.UI().Warnings, "2")) {
 		t.Fatalf("errors and warnings each show their own count: %q", label)
 	}
 }
 
 func TestProblemBadgeKeepsClearOfTheNameMarkAndClose(t *testing.T) {
 	b := barWithTabs(1)
-	e := b.Editors[0]
+	e := b.editors[0]
 	e.Buf.Insert("x")
-	e.Diags = []editor.Diag{{Severity: editor.SevError}}
-	label := ansi.Strip(b.Label(0))
-	want := "file00.go" + editor.UnsavedMark(true) + " " + icons.Label(icons.UI().Errors, "1") + "  " + icons.UI().TabClose
+	e.SetDiagnostics([]diag.Diag{{Severity: diag.SevError}})
+	label := ansi.Strip(b.label(0))
+	want := "file00.go" + "*" + " " + icons.Label(icons.UI().Errors, "1") + "  " + icons.UI().TabClose
+
 	if !strings.Contains(label, want) {
 		t.Fatalf("label %q, want %q", label, want)
+	}
+}
+
+func TestOpeningAnotherPreviewPreservesEdits(t *testing.T) {
+	b := barWithTabs(0)
+	e := newEditor("first.txt")
+	b.AddPreview(e)
+	e.Buf.Insert("unsaved")
+	b.AddPreview(newEditor("next.txt"))
+	view := ansi.Strip(b.render(80))
+
+	if !strings.Contains(view, "first.txt*") || !strings.Contains(view, "next.txt") {
+		t.Fatalf("edited preview lost when opening another file: %q", view)
+	}
+}
+
+func TestDocumentSnapshotSurvivesClosingATab(t *testing.T) {
+	b := barWithTabs(2)
+	before := b.Documents()
+	b.Remove(0)
+
+	if filepath.Base(before[0].Path) != "file00.go" || before[1] == nil {
+		t.Fatal("closing a tab changed an earlier list of documents")
 	}
 }

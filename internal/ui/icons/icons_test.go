@@ -27,6 +27,7 @@ func TestIconsComeFromConfig(t *testing.T) {
 		{"src", true, false, "D"},
 		{"src", true, true, "O"},
 	}
+
 	for _, c := range cases {
 		if got := For(c.path, c.dir, c.open).Glyph; got != c.want {
 			t.Errorf("%s: got %q want %q", c.path, got, c.want)

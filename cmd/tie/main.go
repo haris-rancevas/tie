@@ -21,7 +21,6 @@ import (
 
 var version = "dev"
 
-// cores caps Go's threads: tie draws on one and decodes media on another, so more only sleep.
 const cores = 2
 
 type systemClipboard struct{}
@@ -39,9 +38,11 @@ func main() {
 func run() error {
 	runtime.GOMAXPROCS(cores)
 	m, err := start(argOrCurrentDir(), config.UserDir())
+
 	if err != nil {
 		return err
 	}
+
 	defer m.Close()
 	m.SetVersion(version)
 	throttle := pointer.NewThrottle()
@@ -49,26 +50,35 @@ func run() error {
 	throttle.Attach(program.Send)
 	_, err = program.Run()
 	fmt.Print(ansi.SetPointerShape(""))
+
 	return err
 }
 
-func start(target, configDir string) (*app.Model, error) {
+func start(target, configDir string) (app.Model, error) {
 	root, file, err := resolveTarget(target)
+
 	if err != nil {
 		return nil, err
 	}
+
 	cfg, err := config.Load(configDir)
+
 	if err != nil {
 		return nil, err
 	}
+
 	m := app.New(root, systemClipboard{}, cfg)
+
 	if !icons.HasNerdFont(os.Getenv, profileFonts) {
 		m.UsePlainGlyphs()
 	}
+
 	if os.Getenv("TERM_PROGRAM") == "iTerm.app" {
 		m.UseX11PointerNames()
 	}
+
 	m.OpenOnStart(file)
+
 	return m, nil
 }
 
@@ -76,41 +86,53 @@ func argOrCurrentDir() string {
 	if len(os.Args) > 1 {
 		return os.Args[1]
 	}
+
 	return "."
 }
 
 func resolveTarget(arg string) (root, file string, err error) {
 	abs, err := filepath.Abs(arg)
+
 	if err != nil {
 		return "", "", err
 	}
+
 	info, err := os.Stat(abs)
+
 	if err != nil {
 		return "", "", err
 	}
+
 	path := onDiskCasing(abs)
+
 	if info.IsDir() {
 		return path, "", nil
 	}
+
 	return filepath.Dir(path), path, nil
 }
 
 func onDiskCasing(path string) string {
 	parent := filepath.Dir(path)
+
 	if parent == path {
 		return path
 	}
+
 	parent = onDiskCasing(parent)
+
 	return filepath.Join(parent, entryNamed(parent, filepath.Base(path)))
 }
 
 func entryNamed(dir, name string) string {
 	entries, _ := os.ReadDir(dir)
+
 	for _, e := range entries {
 		if strings.EqualFold(e.Name(), name) {
 			return e.Name()
 		}
 	}
+
 	return name
 }
 

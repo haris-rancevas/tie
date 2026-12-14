@@ -21,8 +21,6 @@ var (
 
 var Generation int
 
-func init() { Apply(config.Builtin().Theme) }
-
 func Apply(t config.Theme) {
 	Generation++
 	Bg, PanelBg, Border = lipgloss.Color(t.Background), lipgloss.Color(t.PanelBackground), lipgloss.Color(t.Border)
@@ -36,9 +34,11 @@ func Apply(t config.Theme) {
 	GutterActive = lipgloss.NewStyle().Foreground(Fg)
 	TreeSel = lipgloss.NewStyle().Background(SelBg).Foreground(bright)
 	HoverBg = CursorRow
+
 	if t.CursorLine == "" {
 		HoverBg = Border
 	}
+
 	TreeHover = lipgloss.NewStyle().Background(HoverBg)
 	TreeDrop = lipgloss.NewStyle().Background(HoverBg).Foreground(bright)
 	TabBar = lipgloss.NewStyle().Background(PanelBg)
@@ -58,15 +58,17 @@ var (
 
 func GitStatus(name string) (lipgloss.Style, string) {
 	marker := git[name]
+
 	return lipgloss.NewStyle().Foreground(lipgloss.Color(marker.Color)), marker.Badge
 }
 
-// GitLineNumber colours a changed line's number like the footer shows that change.
 func GitLineNumber(change string, number lipgloss.Style) lipgloss.Style {
 	marker, ok := git[change]
+
 	if !ok {
 		return number
 	}
+
 	return number.Background(lipgloss.Color(marker.Color)).Foreground(onGitChange)
 }
 
@@ -76,11 +78,15 @@ func PaintBackground(screen string) string {
 	if Bg == "" {
 		return screen
 	}
+
 	sequence := lipgloss.ColorProfile().Color(string(Bg)).Sequence(true)
+
 	if sequence == "" {
 		return screen
 	}
+
 	background := "\x1b[" + sequence + "m"
+
 	return background + strings.ReplaceAll(screen, reset, reset+background) + reset
 }
 
@@ -88,6 +94,7 @@ func orAccent(color string) lipgloss.Color {
 	if color == "" {
 		return Accent
 	}
+
 	return lipgloss.Color(color)
 }
 

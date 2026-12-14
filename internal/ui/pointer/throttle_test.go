@@ -19,9 +19,11 @@ func TestPointerMovesWithinAFrameAreHandledOnceAtTheLatestPosition(t *testing.T)
 	if got := throttle.Filter(nil, pointerAt(1, 1)); got != pointerAt(1, 1) {
 		t.Fatalf("first move should pass straight through, got %v", got)
 	}
+
 	if got := throttle.Filter(nil, pointerAt(2, 1)); got != nil {
 		t.Fatalf("a second move in the same frame should wait, got %v", got)
 	}
+
 	if got := throttle.Filter(nil, pointerAt(3, 1)); got != nil {
 		t.Fatalf("a third move in the same frame should wait, got %v", got)
 	}
@@ -42,10 +44,13 @@ func TestClicksAndKeysAreNeverHeld(t *testing.T) {
 	throttle.Filter(nil, pointerAt(1, 1))
 
 	click := tea.MouseMsg{X: 2, Y: 1, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft}
+
 	if got := throttle.Filter(nil, click); got != click {
 		t.Fatalf("click held, got %v", got)
 	}
+
 	keyPress := tea.KeyMsg{Type: tea.KeyEnter}
+
 	if got, ok := throttle.Filter(nil, keyPress).(tea.KeyMsg); !ok || got.String() != keyPress.String() {
 		t.Fatalf("key held, got %v", got)
 	}
@@ -53,6 +58,7 @@ func TestClicksAndKeysAreNeverHeld(t *testing.T) {
 
 func TestMouseReportsSplitIntoKeysAreDropped(t *testing.T) {
 	throttle := NewThrottle()
+
 	for _, fragment := range []tea.KeyMsg{
 		{Type: tea.KeyRunes, Alt: true, Runes: []rune("[<65;57;30M")},
 		{Type: tea.KeyRunes, Alt: true, Runes: []rune("[<66;57;30m")},
@@ -63,6 +69,7 @@ func TestMouseReportsSplitIntoKeysAreDropped(t *testing.T) {
 			t.Errorf("%q reached the model", string(fragment.Runes))
 		}
 	}
+
 	for _, typed := range []tea.KeyMsg{
 		{Type: tea.KeyRunes, Runes: []rune("haris")},
 		{Type: tea.KeyRunes, Runes: []rune("2024")},

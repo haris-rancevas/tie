@@ -1,11 +1,7 @@
 package preview
 
 import (
-	"net/url"
-	"path/filepath"
-	"strings"
-
-	"tie/internal/feature/preview/markdown"
+	"tie/internal/feature/preview/internal/markdown"
 )
 
 func hotspotAt(spots []markdown.Hotspot, row, col int) (markdown.Hotspot, bool) {
@@ -14,19 +10,6 @@ func hotspotAt(spots []markdown.Hotspot, row, col int) (markdown.Hotspot, bool) 
 			return s, true
 		}
 	}
+
 	return markdown.Hotspot{}, false
-}
-
-func IsExternal(target string) bool {
-	parsed, err := url.Parse(target)
-	return err == nil && parsed.Scheme != "" && parsed.Scheme != "file"
-}
-
-func ResolvePath(target, from string) string {
-	target, _, _ = strings.Cut(target, "#")
-	target = strings.TrimPrefix(target, "file://")
-	if filepath.IsAbs(target) {
-		return target
-	}
-	return filepath.Join(filepath.Dir(from), target)
 }
