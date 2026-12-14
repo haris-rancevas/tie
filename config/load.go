@@ -11,23 +11,21 @@ import (
 )
 
 type Config struct {
-	Dir         string
-	Settings    Settings
-	Theme       Theme
-	Icons       Icons
-	Languages   Languages
-	Keymap      Keymap
-	Menus       Menus
-	Schema      SettingsSchema
-	Snippets    map[string]map[string]Snippet
-	Changelog   []string
-	PlainGlyphs map[string]string
+	Dir       string
+	Settings  Settings
+	Theme     Theme
+	Icons     Icons
+	Languages Languages
+	Keymap    Keymap
+	Menus     Menus
+	Schema    SettingsSchema
+	Snippets  map[string]map[string]Snippet
+	Changelog []string
 }
 
 func (c *Config) files() map[string]any {
 	return map[string]any{
 		"settings.json":        &c.Settings,
-		"icons-plain.json":     &c.PlainGlyphs,
 		"icons.json":           &c.Icons,
 		"languages.json":       &c.Languages,
 		"keymap.json":          &c.Keymap,

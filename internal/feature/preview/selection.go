@@ -97,11 +97,16 @@ func readable(line string) string {
 		return line
 	}
 
+	inImage := false
 	return strings.Map(func(r rune) rune {
-		if r == kitty.Placeholder || unicode.Is(unicode.Mn, r) {
+		if r == kitty.Placeholder {
+			inImage = true
+			return ' '
+		}
+		if inImage && unicode.Is(unicode.Mn, r) {
 			return -1
 		}
-
+		inImage = false
 		return r
 	}, line)
 }
@@ -114,7 +119,7 @@ func (p *Pane) highlight(row int, line string) string {
 		return line
 	}
 
-	marked := lipgloss.NewStyle().Background(theme.SelBg).Render(ansi.Strip(ansi.Cut(line, start, end)))
+	marked := lipgloss.NewStyle().Background(theme.SelBg).Render(readable(ansi.Strip(ansi.Cut(line, start, end))))
 
 	return ansi.Cut(line, 0, start) + marked + ansi.Cut(line, end, width)
 }

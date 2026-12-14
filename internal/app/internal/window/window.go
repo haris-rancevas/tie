@@ -9,7 +9,6 @@ import (
 	"tie/internal/feature/settings"
 	"tie/internal/ui"
 	"tie/internal/ui/confirm"
-	"tie/internal/ui/icons"
 	"tie/internal/ui/media"
 	"tie/internal/ui/menu"
 	"tie/internal/ui/prompt"
@@ -37,7 +36,6 @@ type Window struct {
 
 	Pointer      string
 	pointerNames map[string]string
-	plainGlyphs  func(string) string
 	Toast        toast.Toast
 	Cfg          *config.Config
 	Settings     *settings.Model
@@ -49,8 +47,6 @@ type Window struct {
 	Version string
 	Confirm *confirm.Dialog
 }
-
-func (m *Window) UsePlainGlyphs() { m.plainGlyphs = icons.PlainGlyphs(m.Cfg.PlainGlyphs) }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Window {
 	ui.Configure(cfg)

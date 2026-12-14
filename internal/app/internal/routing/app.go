@@ -12,6 +12,7 @@ import (
 	"tie/internal/core/update"
 	"tie/internal/core/watch"
 	"tie/internal/feature/editor/highlighting"
+	"tie/internal/ui/media"
 )
 
 type Model struct {
@@ -31,6 +32,7 @@ func New(root string, clip window.Clipboard, cfg *config.Config) *Model {
 }
 
 func (m *Model) Init() tea.Cmd {
+	media.InitIcons(m.Cfg.Icons)
 	return tea.Batch(m.Session.Start(), m.CheckForUpdate())
 }
 

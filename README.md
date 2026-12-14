@@ -85,7 +85,7 @@
 mkdir -p ~/.local/bin && curl -fsSL "https://github.com/haris-rancevas/tie/releases/latest/download/tie_Darwin_$(uname -m).tar.gz" | tar -xz -C ~/.local/bin tie
 ```
 
-This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. File icons work out of the box in Ghostty and cmux; iTerm2 needs a [font](#icons) first.
+This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. The [icons](#icons) are bundled with tie.
 
 ### From source
 
@@ -99,12 +99,9 @@ This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bi
 
 ### Icons
 
-File icons come from [Nerd Fonts](https://www.nerdfonts.com/). Terminals that cannot draw them get plain symbols instead. Restart **tie** after changing a font.
+No icon font is required. **tie** draws bundled SVG icons using Kitty graphics in Ghostty, cmux, recent Kitty and iTerm2 3.6 or later. Each icon occupies one text cell.
 
-| Terminal | What to do |
-| --- | --- |
-| Ghostty, cmux | Nothing, they ship the icons. |
-| iTerm2 | Run `brew install --cask font-symbols-only-nerd-font`, then in **Settings → Profiles → Text** tick **Use a different font for non-ASCII text** and pick **Symbols Nerd Font Mono**. Your text font stays as it is. |
+Other terminals, including Apple Terminal and sessions inside tmux or screen, use ASCII marks with the same spacing. If your terminal shows empty boxes, run `TIE_ICONS=ascii tie` to force those marks.
 
 ### Optional extras
 
@@ -152,7 +149,7 @@ Images, GIFs and SVG open in their own tab in Ghostty and cmux. In other termina
 
 ## Credits
 
-**tie** is built on [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) for the interface, [Glamour](https://github.com/charmbracelet/glamour) for Markdown, [Chroma](https://github.com/alecthomas/chroma) for syntax highlighting, [Nerd Fonts](https://www.nerdfonts.com/) for icons, [fsnotify](https://github.com/fsnotify/fsnotify) for live file updates, [sahilm/fuzzy](https://github.com/sahilm/fuzzy) for palette search and suggestions, [oksvg](https://github.com/srwiley/oksvg) for SVG and [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) for snippets.
+**tie** is built on [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) for the interface, [Glamour](https://github.com/charmbracelet/glamour) for Markdown, [Chroma](https://github.com/alecthomas/chroma) for syntax highlighting, [Lucide](https://lucide.dev/) and [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) for icons, [fsnotify](https://github.com/fsnotify/fsnotify) for live file updates, [sahilm/fuzzy](https://github.com/sahilm/fuzzy) for palette search and suggestions, [oksvg](https://github.com/srwiley/oksvg) for SVG and [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) for snippets.
 
 ---
 
@@ -166,7 +163,6 @@ Images, GIFs and SVG open in their own tab in Ghostty and cmux. In other termina
 <p align="center">
   <a href="https://github.com/haris-rancevas/tie/issues/new">Report a bug</a> ·
   <a href="https://github.com/haris-rancevas/tie/issues/new">Request a feature</a> ·
-  <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="https://github.com/haris-rancevas/tie/releases">Releases</a>
 </p>
 

@@ -316,9 +316,8 @@ func TestCtrlSlashTogglesALineCommentForTheFileType(t *testing.T) {
 	}
 }
 
-func TestWithoutNerdFontsTheScreenHasNoGlyphTheTerminalCannotDraw(t *testing.T) {
+func TestDefaultScreenNeedsNoPrivateFontGlyphs(t *testing.T) {
 	m, _, _ := testkit.Setup(t)
-	m.UsePlainGlyphs()
 	m.Update(testkit.Key(tea.KeyEnter))
 
 	if i := strings.IndexFunc(m.View(), func(r rune) bool { return r >= 0xe000 && r <= 0xf8ff || r >= 0xf0000 && r <= 0xfffff }); i >= 0 {

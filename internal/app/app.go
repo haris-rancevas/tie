@@ -13,7 +13,6 @@ type Clipboard = window.Clipboard
 type Model interface {
 	tea.Model
 	SetVersion(string)
-	UsePlainGlyphs()
 	UseX11PointerNames()
 	OpenOnStart(string)
 	Close()

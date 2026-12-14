@@ -17,8 +17,6 @@ type Icon struct {
 
 var table config.Icons
 
-func Configure(icons config.Icons) { table = icons }
-
 func For(path string, isDir, open bool) Icon {
 	return fromConfig(lookup(strings.ToLower(filepath.Base(path)), isDir, open))
 }
@@ -57,11 +55,11 @@ func SectionLabel(glyph, title string) string {
 }
 
 func Leading(glyph string, bg lipgloss.TerminalColor) string {
-	return lipgloss.NewStyle().Foreground(theme.Muted).Background(bg).Width(LeadingWidth).Render(glyph)
+	return lipgloss.NewStyle().Foreground(theme.Muted).Background(bg).Width(LeadingWidth).Render(resolve(glyph, theme.Fg))
 }
 
 func fromConfig(i config.Icon) Icon {
-	return Icon{i.Glyph, lipgloss.Color(i.Color)}
+	return Icon{resolve(i.Glyph, lipgloss.Color(i.Color)), lipgloss.Color(i.Color)}
 }
 
 func (i Icon) Render(bg lipgloss.TerminalColor) string {

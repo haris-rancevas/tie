@@ -70,11 +70,14 @@ func TabCenter(t *testing.T, m *routing.Model, i int) int {
 func FirstCloseX(t *testing.T, m *routing.Model) int {
 	t.Helper()
 	row := ansi.Strip(m.Docs.Tabs.View())
-	at := strings.IndexAny(row, icons.UI().TabClose+icons.UI().Close)
+	at := strings.Index(row, " "+icons.UI().TabClose+" ")
+	if hover := strings.Index(row, " "+icons.UI().Close+" "); hover >= 0 && (at < 0 || hover < at) {
+		at = hover
+	}
 
 	if at < 0 {
 		t.Fatalf("no close mark in %q", row)
 	}
 
-	return m.EditorX() + ansi.StringWidth(row[:at])
+	return m.EditorX() + ansi.StringWidth(row[:at]) + 1
 }

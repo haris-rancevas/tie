@@ -79,11 +79,12 @@ func placeholderLines(id uint32, cols, rows int) []string {
 	return lines
 }
 
-const imageIDMask = 0xffffff
+// Reserve the last 256 truecolor IDs for UI icons.
+const IconBase = 0xffff00
 
 func ImageID(key string) uint32 {
 	hash := fnv.New32a()
 	hash.Write([]byte(key))
 
-	return max(1, hash.Sum32()&imageIDMask)
+	return max(1, hash.Sum32()%IconBase)
 }

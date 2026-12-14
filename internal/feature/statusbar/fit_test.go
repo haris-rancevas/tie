@@ -56,8 +56,8 @@ func TestFooterAlwaysFitsAndGivesWayInDropOrder(t *testing.T) {
 		width         int
 		shown, hidden []string
 	}{
-		{140, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "gopls installe…", "feature/footer-that-fits-any-width ↑ 2 ● 4", " Go ", "gopls ●"}, nil},
-		{120, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "feature/footer-that-fits-any-width ↑ 2 ● 4", "gopls ●"}, []string{"gopls installed", " Go "}},
+		{140, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "gopls installe…", "feature/footer-that-fits-any-width ^ 2 * 4", " Go ", "gopls ●"}, nil},
+		{120, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "feature/footer-that-fits-any-width ^ 2 * 4", "gopls ●"}, []string{"gopls installed", " Go "}},
 		{80, []string{"internal/statusbar/segments.go", icons.UI().Errors + " 1", "feature/footer", "…"}, []string{"Ln 93", "gopls ●"}},
 		{60, []string{"internal/statusbar/segments.go", icons.UI().Errors + " 1", "feature"}, nil},
 		{40, []string{"segments.go", icons.UI().Errors + " 1"}, []string{"feature"}},

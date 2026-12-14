@@ -14,13 +14,17 @@ func SVG(path string, side int) ([]Frame, error) {
 		return nil, err
 	}
 
+	return []Frame{{Image: Rasterize(icon, side)}}, nil
+}
+
+func Rasterize(icon *oksvg.SvgIcon, side int) image.Image {
 	w, h := svgSize(icon.ViewBox.W, icon.ViewBox.H, side)
 	icon.SetTarget(0, 0, float64(w), float64(h))
 	canvas := image.NewRGBA(image.Rect(0, 0, w, h))
 	scanner := rasterx.NewScannerGV(w, h, canvas, canvas.Bounds())
 	icon.Draw(rasterx.NewDasher(w, h, scanner), fullOpacity)
 
-	return []Frame{{Image: canvas}}, nil
+	return canvas
 }
 
 func svgSize(w, h float64, side int) (int, int) {

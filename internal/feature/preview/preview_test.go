@@ -208,3 +208,10 @@ func TestFindSelectsEachMatchInTheRenderedTextAndScrollsToIt(t *testing.T) {
 		t.Fatal("text that is not there is not found")
 	}
 }
+
+func TestPreviewIconPreservesTextColumnsAndAccents(t *testing.T) {
+	const line = "\U0010eeee\u0305\u0305 Cafe\u0301"
+	if got := readable(line); got != "  Cafe\u0301" {
+		t.Fatalf("text after icon %q", got)
+	}
+}

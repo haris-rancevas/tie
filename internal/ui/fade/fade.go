@@ -5,6 +5,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/charmbracelet/x/ansi/kitty"
 	"github.com/lucasb-eyer/go-colorful"
 
 	"tie/internal/ui/theme"
@@ -40,7 +41,13 @@ func fadedCells(s string, from, to int, stepAt func(cell int) int) string {
 	var out strings.Builder
 
 	for cell := from; cell < to; cell++ {
-		char := ansi.Strip(ansi.Cut(s, cell, cell+1))
+		part := ansi.Cut(s, cell, cell+1)
+		// The foreground encodes the image ID. Recoloring it loses the image.
+		if strings.ContainsRune(part, kitty.Placeholder) {
+			out.WriteString(part)
+			continue
+		}
+		char := ansi.Strip(part)
 		color, ok := Color(stepAt(cell), Width)
 
 		if !ok {
@@ -95,7 +102,7 @@ func Rows(view string, top, bottom bool, keep int) string {
 }
 
 func fadeRow(lines []string, row, step int, fade bool) {
-	if color, ok := Color(step, fadeRows); ok && fade {
+	if color, ok := Color(step, fadeRows); ok && fade && !strings.ContainsRune(lines[row], kitty.Placeholder) {
 		lines[row] = lipgloss.NewStyle().Foreground(color).Render(ansi.Strip(lines[row]))
 	}
 }

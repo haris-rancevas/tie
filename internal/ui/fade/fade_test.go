@@ -40,3 +40,11 @@ func TestRowsFadeOnlyOnTheHiddenSide(t *testing.T) {
 		t.Fatal("views too short to fade stay as they are")
 	}
 }
+
+func TestFadingKeepsKittyImageIDs(t *testing.T) {
+	const cell = "\x1b[38;2;255;255;42m\U0010eeee\u0305\u0305\x1b[39m"
+	line := cell + "filename"
+	if !strings.Contains(Edges(line, 9, true, false), cell) || !strings.Contains(Rows(line+"\nnext", true, false, NoRow), cell) {
+		t.Fatal("fading removed the image ID")
+	}
+}

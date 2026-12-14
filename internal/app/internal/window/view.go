@@ -25,10 +25,6 @@ func (m *Window) View() string {
 	screen = m.withSettings(overlay.Draw(screen, p.Gap.View(), m.HandleX(), m.handleTop()))
 	screen = m.Toast.Place(m.withOverlay(screen), m.W)
 
-	if m.plainGlyphs != nil {
-		screen = m.plainGlyphs(screen)
-	}
-
 	return theme.PaintBackground(m.fitRows(screen) + ansi.SetPointerShape(m.PointerName()))
 }
 
