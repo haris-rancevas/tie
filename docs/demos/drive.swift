@@ -7,7 +7,6 @@ let windowTitle = " "
 let ghostty = "/Applications/Ghostty.app"
 let bundleID = "com.mitchellh.ghostty"
 let typingDelay: useconds_t = 75_000
-// The screen capture repeats a black frame until something on screen changes, so its black start is cut.
 let blackDetect = "blackdetect=d=0.1:pix_th=0.05:pic_th=0.98"
 let glideSteps = 24
 let glideStepDelay: useconds_t = 16_000
@@ -70,7 +69,6 @@ func launch(repo: String) -> (pid: pid_t, frame: CGRect) {
     fail("the demo window did not open; grant Screen Recording to your terminal if it is missing")
 }
 
-// A plain window behind the demo keeps the desktop and other apps out of the margin around it.
 func showBackdrop(around window: CGRect, for pid: pid_t) -> NSWindow {
     NSApplication.shared.setActivationPolicy(.accessory)
     let screenHeight = NSScreen.screens.first!.frame.height
@@ -99,9 +97,6 @@ struct Demo {
         CGPoint(x: grid.minX + (column - 0.5) * grid.width / columns, y: grid.minY + (row - 0.5) * grid.height / rows)
     }
 
-    // Ghostty can draw its grid a few points off the window frame, so find it from the cells Ghostty reports.
-    // Every demo window opens at the same place, so its grid lands within a point of the last one even though the
-    // window frame measures a few points apart; one calibration serves every demo on this screen layout.
     mutating func calibrate() {
         let cache = "/tmp/tie-demo-grid", key = NSStringFromRect(NSScreen.screens.first?.frame ?? .zero)
         let saved = (try? String(contentsOfFile: cache, encoding: .utf8))?.components(separatedBy: "\n") ?? []
@@ -207,7 +202,6 @@ struct Demo {
         if !flags.isEmpty { releaseModifiers() }
     }
 
-    // A click with a modifier leaves it held for the next demo's typing unless it is let go.
     func releaseModifiers() {
         let release = CGEvent(source: nil)!
         release.type = .flagsChanged
