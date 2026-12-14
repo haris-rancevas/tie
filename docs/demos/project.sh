@@ -1,6 +1,4 @@
 #!/bin/bash
-# Builds the foobar example project the demos record, with a commit to diff
-# against, one changed file and one new one.
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 rm -rf /tmp/demo
 mkdir -p /tmp/demo

@@ -4,6 +4,7 @@ import "unicode"
 
 func ActionLabel(action string) string {
 	var out []rune
+
 	for i, r := range action {
 		switch {
 		case i == 0:
@@ -11,8 +12,10 @@ func ActionLabel(action string) string {
 		case unicode.IsUpper(r):
 			out, r = append(out, ' '), unicode.ToLower(r)
 		}
+
 		out = append(out, r)
 	}
+
 	return string(out)
 }
 
@@ -22,5 +25,6 @@ func KeyLabel(key string) string {
 	if name, renamed := keyNames[key]; renamed {
 		return name
 	}
+
 	return key
 }

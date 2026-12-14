@@ -1,224 +1,281 @@
 {
   "folder": {
-    "glyph": "\uf07b",
+    "glyph": "@folder:+",
     "color": "#dcb67a"
   },
   "folderOpen": {
-    "glyph": "\uf07c",
+    "glyph": "@folder-open:-",
     "color": "#dcb67a"
   },
   "file": {
-    "glyph": "\uf15b",
+    "glyph": "@file:#",
     "color": "#8a8f98"
   },
   "byName": {
     "go.mod": {
-      "glyph": "\ue627",
+      "glyph": "@go-mod:G",
       "color": "#00add8"
     },
     "go.sum": {
-      "glyph": "\ue627",
+      "glyph": "@go-mod:G",
       "color": "#00add8"
     },
     "makefile": {
-      "glyph": "\ue615",
+      "glyph": "@makefile:M",
       "color": "#6d8086"
     },
     "dockerfile": {
-      "glyph": "\uf308",
+      "glyph": "@docker:D",
       "color": "#2496ed"
     },
     ".gitignore": {
-      "glyph": "\ue702",
+      "glyph": "@git:g",
       "color": "#f14e32"
     },
     "license": {
-      "glyph": "\uf02d",
+      "glyph": "@license:L",
       "color": "#cbcb41"
     }
   },
   "byExtension": {
     ".go": {
-      "glyph": "\ue627",
+      "glyph": "@go:G",
       "color": "#00add8"
     },
     ".js": {
-      "glyph": "\ue74e",
+      "glyph": "@javascript:J",
       "color": "#f1e05a"
     },
     ".mjs": {
-      "glyph": "\ue74e",
+      "glyph": "@javascript:J",
       "color": "#f1e05a"
     },
     ".jsx": {
-      "glyph": "\ue7ba",
+      "glyph": "@react:R",
       "color": "#61dafb"
     },
     ".ts": {
-      "glyph": "\ue628",
+      "glyph": "@typescript:T",
       "color": "#3178c6"
     },
     ".tsx": {
-      "glyph": "\ue7ba",
+      "glyph": "@react_ts:R",
       "color": "#3178c6"
     },
     ".py": {
-      "glyph": "\ue73c",
+      "glyph": "@python:P",
       "color": "#ffd43b"
     },
     ".rs": {
-      "glyph": "\ue7a8",
+      "glyph": "@rust:R",
       "color": "#dea584"
     },
     ".c": {
-      "glyph": "\ue61e",
+      "glyph": "@c:C",
       "color": "#599eff"
     },
     ".h": {
-      "glyph": "\ue61e",
+      "glyph": "@c:H",
       "color": "#a074c4"
     },
     ".cpp": {
-      "glyph": "\ue61d",
+      "glyph": "@cpp:C",
       "color": "#f34b7d"
     },
     ".java": {
-      "glyph": "\ue738",
+      "glyph": "@java:J",
       "color": "#cc3e44"
     },
     ".rb": {
-      "glyph": "\ue739",
+      "glyph": "@ruby:R",
       "color": "#cc342d"
     },
     ".php": {
-      "glyph": "\ue73d",
+      "glyph": "@php:P",
       "color": "#a074c4"
     },
     ".lua": {
-      "glyph": "\ue620",
+      "glyph": "@lua:L",
       "color": "#51a0cf"
     },
     ".sh": {
-      "glyph": "\uf489",
+      "glyph": "@console:$",
       "color": "#89e051"
     },
     ".zsh": {
-      "glyph": "\uf489",
+      "glyph": "@console:$",
       "color": "#89e051"
     },
     ".html": {
-      "glyph": "\ue736",
+      "glyph": "@html:H",
       "color": "#e44d26"
     },
     ".css": {
-      "glyph": "\ue749",
+      "glyph": "@css:C",
       "color": "#42a5f5"
     },
     ".scss": {
-      "glyph": "\ue749",
+      "glyph": "@sass:S",
       "color": "#f55385"
     },
     ".json": {
-      "glyph": "\ue60b",
+      "glyph": "@json:{",
       "color": "#cbcb41"
     },
     ".yaml": {
-      "glyph": "\ue615",
+      "glyph": "@yaml:Y",
       "color": "#cb171e"
     },
     ".yml": {
-      "glyph": "\ue615",
+      "glyph": "@yaml:Y",
       "color": "#cb171e"
     },
     ".toml": {
-      "glyph": "\ue615",
+      "glyph": "@toml:T",
       "color": "#9c4221"
     },
     ".md": {
-      "glyph": "\uf48a",
+      "glyph": "@markdown:M",
       "color": "#519aba"
     },
     ".txt": {
-      "glyph": "\uf15c",
+      "glyph": "@file-text:t",
       "color": "#8a8f98"
     },
     ".sql": {
-      "glyph": "\uf1c0",
+      "glyph": "@database:D",
       "color": "#dad8d8"
     },
     ".lock": {
-      "glyph": "\uf023",
+      "glyph": "@lock:#",
       "color": "#8a8f98"
     },
     ".png": {
-      "glyph": "\uf1c5",
+      "glyph": "@image:*",
       "color": "#a074c4"
     },
     ".jpg": {
-      "glyph": "\uf1c5",
+      "glyph": "@image:*",
       "color": "#a074c4"
     },
     ".svg": {
-      "glyph": "\uf1c5",
+      "glyph": "@image:*",
       "color": "#ffb13b"
     }
   },
   "ui": {
-    "files": "\uf115",
-    "settings": "\uf013",
-    "close": "\uf00d",
-    "palette": "\uf002",
-    "clock": "\uf017",
-    "errors": "\uf057",
-    "warnings": "\uf071",
-    "branch": "\ue0a0",
-    "resize": "\u2502",
-    "grip": "\u2503",
-    "running": "\u25cf",
-    "tabClose": "\u00d7",
-    "findPrevious": "\uf077",
-    "findNext": "\uf078",
-    "check": "\uf14a",
-    "unchecked": "\uf096",
-    "preview": "\uf06e",
-    "code": "\uf121",
-    "back": "\uf060",
-    "dropdown": "\uf0d7",
-    "rule": "\u2500",
-    "bullet": "\u2022",
-    "copy": "\uf0c5",
-    "restart": "\uf01e",
-    "loading": "\uf252",
-    "alerts": { "note": "\uf05a", "tip": "\uf0eb", "important": "\uf06a", "warning": "\uf071", "caution": "\uf05e" },
-    "previewTab": "\uf06e",
-    "jump": "\uf06e",
-    "separator": "\u203a",
-    "problem": "\u25cf",
-    "symbol": "\udb80\ude95",
-    "ahead": "\u2191",
-    "behind": "\u2193",
-    "changed": "\u25cf",
-    "collapsed": "\uf460",
-    "expanded": "\uf47c",
+    "files": "@folder-open:D",
+    "settings": "@settings:*",
+    "close": "@x:X",
+    "palette": "@search:/",
+    "clock": "@clock:@",
+    "errors": "@circle-x:!",
+    "warnings": "@triangle-alert:W",
+    "branch": "@git-branch:#",
+    "resize": "│",
+    "grip": "┃",
+    "running": "*",
+    "tabClose": "@x:x",
+    "findPrevious": "@chevron-up:^",
+    "findNext": "@chevron-down:v",
+    "check": "@square-check:x",
+    "unchecked": "@square:o",
+    "preview": "@eye:p",
+    "code": "@code:<",
+    "back": "@arrow-left:<",
+    "dropdown": "@chevron-down:v",
+    "rule": "─",
+    "bullet": "*",
+    "copy": "@copy:c",
+    "restart": "@rotate-cw:r",
+    "loading": "@hourglass:~",
+    "alerts": {
+      "note": "@info:i",
+      "tip": "@lightbulb:?",
+      "important": "@circle-alert:!",
+      "warning": "@triangle-alert:!",
+      "caution": "@ban:x"
+    },
+    "previewTab": "@eye:~",
+    "jump": "@external-link:>",
+    "separator": ">",
+    "problem": "!",
+    "symbol": "@square-function:f",
+    "ahead": "@arrow-up:^",
+    "behind": "@arrow-down:v",
+    "changed": "@circle-dot:*",
+    "collapsed": "@chevron-right:>",
+    "expanded": "@chevron-down:v",
     "gutterRule": "│",
     "kinds": {
-      "method": { "glyph": "\udb80\ude95", "color": "#b48ead" },
-      "function": { "glyph": "\udb80\ude95", "color": "#b48ead" },
-      "constructor": { "glyph": "\uf013", "color": "#b48ead" },
-      "field": { "glyph": "\udb81\udf22", "color": "#88c0d0" },
-      "property": { "glyph": "\udb81\udf22", "color": "#88c0d0" },
-      "enum member": { "glyph": "\uf15d", "color": "#88c0d0" },
-      "variable": { "glyph": "\udb80\udc2b", "color": "#81a1c1" },
-      "constant": { "glyph": "\udb80\udfff", "color": "#d08770" },
-      "class": { "glyph": "\udb82\udc31", "color": "#ebcb8b" },
-      "struct": { "glyph": "\udb81\ude45", "color": "#ebcb8b" },
-      "interface": { "glyph": "\uf0e8", "color": "#ebcb8b" },
-      "enum": { "glyph": "\uf15d", "color": "#ebcb8b" },
-      "type parameter": { "glyph": "\udb82\udc31", "color": "#ebcb8b" },
-      "module": { "glyph": "\uf487", "color": "#d08770" },
-      "keyword": { "glyph": "\udb80\udf0b", "color": "#bf616a" },
-      "snippet": { "glyph": "\uf0c4", "color": "#a3be8c" },
-      "text": { "glyph": "\udb80\ude7f", "color": "#7f8490" }
+      "method": {
+        "glyph": "@square-function:m",
+        "color": "#b48ead"
+      },
+      "function": {
+        "glyph": "@square-function:f",
+        "color": "#b48ead"
+      },
+      "constructor": {
+        "glyph": "@settings:c",
+        "color": "#b48ead"
+      },
+      "field": {
+        "glyph": "@box:F",
+        "color": "#88c0d0"
+      },
+      "property": {
+        "glyph": "@box:p",
+        "color": "#88c0d0"
+      },
+      "enum member": {
+        "glyph": "@list-ordered:e",
+        "color": "#88c0d0"
+      },
+      "variable": {
+        "glyph": "@variable:v",
+        "color": "#81a1c1"
+      },
+      "constant": {
+        "glyph": "@hash:C",
+        "color": "#d08770"
+      },
+      "class": {
+        "glyph": "@braces:C",
+        "color": "#ebcb8b"
+      },
+      "struct": {
+        "glyph": "@box:S",
+        "color": "#ebcb8b"
+      },
+      "interface": {
+        "glyph": "@network:I",
+        "color": "#ebcb8b"
+      },
+      "enum": {
+        "glyph": "@list-ordered:E",
+        "color": "#ebcb8b"
+      },
+      "type parameter": {
+        "glyph": "@braces:T",
+        "color": "#ebcb8b"
+      },
+      "module": {
+        "glyph": "@package:M",
+        "color": "#d08770"
+      },
+      "keyword": {
+        "glyph": "@key-round:k",
+        "color": "#bf616a"
+      },
+      "snippet": {
+        "glyph": "@scissors:s",
+        "color": "#a3be8c"
+      },
+      "text": {
+        "glyph": "@letter-text:t",
+        "color": "#7f8490"
+      }
     }
   }
 }

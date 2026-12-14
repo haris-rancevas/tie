@@ -1,0 +1,136 @@
+package media
+
+import (
+	"image"
+	"os"
+	"sync/atomic"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+
+	"tie/internal/ui/icons"
+	"tie/internal/ui/media/internal/decode"
+	"tie/internal/ui/media/internal/graphics"
+	"tie/internal/ui/theme"
+)
+
+const (
+	notShownHere = "This file can't be shown in this terminal."
+	tooBig       = "This file is too big to open in "
+	unsupported  = "This file's format isn't supported in "
+	notPlayable  = "Video files can't be played in "
+	loading      = "Loading"
+	appName      = "tie"
+)
+
+const (
+	viewerKey     = "viewer:"
+	animationKey  = "animation:"
+	infoRows      = 2
+	infoSeparator = "  ·  "
+	bytesPerKB    = 1024
+)
+
+type (
+	tickMsg struct {
+		viewer     *Viewer
+		generation int
+	}
+
+	loadedMsg struct {
+		viewer *Viewer
+		frames []Frame
+		anim   *decode.Animation
+		err    error
+	}
+
+	sentMsg struct {
+		viewer *Viewer
+		ids    []uint32
+	}
+)
+
+type rendered struct {
+	frame      int
+	cols, rows int
+	lines      []string
+}
+
+type Viewer struct {
+	path       string
+	frames     []Frame
+	current    int
+	playing    bool
+	err        error
+	renderer   Renderer
+	id         uint32
+	cache      rendered
+	anim       *decode.Animation
+	drawn      map[int][]string
+	hidden     bool
+	generation int
+	bounds     image.Rectangle
+	sent       []uint32
+	sequence   [][]string
+	notice     string
+	sending    bool
+	closed     atomic.Bool
+}
+
+type idForgetter interface{ ForgetID(uint32) }
+
+func Open(path string, renderer Renderer) (*Viewer, tea.Cmd) {
+	v := &Viewer{path: path, renderer: renderer, id: graphics.ImageID(viewerKey + path), playing: true, cache: rendered{frame: -1}}
+
+	switch {
+	case KindOf(path) == Video:
+		v.notice = videoNotice()
+	case !showsMediaFiles(renderer):
+		v.notice, v.bounds = muted().Render(notShownHere), headerBounds(path)
+	case tooBigToOpen(path):
+		v.notice, v.bounds = namedNotice(tooBig), headerBounds(path)
+	default:
+		return v, v.load()
+	}
+
+	return v, nil
+}
+
+func muted() lipgloss.Style { return lipgloss.NewStyle().Foreground(theme.Muted) }
+
+func Unsupported(path string) *Viewer {
+	return &Viewer{path: path, id: graphics.ImageID(viewerKey + path), cache: rendered{frame: -1}, notice: namedNotice(unsupported)}
+}
+
+const maxMediaBytes = 1 << 20
+
+func tooBigToOpen(path string) bool {
+	info, err := os.Stat(path)
+
+	return err == nil && info.Size() > maxMediaBytes
+}
+
+func videoNotice() string { return namedNotice(notPlayable) }
+
+func loadingNotice() string { return icons.UI().Loading + " " + loading }
+
+func namedNotice(text string) string {
+	return muted().Render(text) + muted().Bold(true).Render(appName) + muted().Render(".")
+}
+
+func headerBounds(path string) image.Rectangle {
+	file, err := os.Open(path)
+
+	if err != nil {
+		return image.Rectangle{}
+	}
+
+	defer file.Close()
+	config, _, err := image.DecodeConfig(file)
+
+	if err != nil {
+		return image.Rectangle{}
+	}
+
+	return image.Rect(0, 0, config.Width, config.Height)
+}
