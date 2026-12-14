@@ -89,20 +89,6 @@ func (p *Model) mouse(msg tea.MouseMsg) bool {
 	return false
 }
 
-func (p *Model) ClickableAt(x, y int) bool {
-	if p.dropdown != nil {
-		return p.dropdown.menu.HasItemAt(x, y)
-	}
-
-	for _, a := range p.areas {
-		if a.y == y && x >= a.x0 && x < a.x1 {
-			return true
-		}
-	}
-
-	return false
-}
-
 func (p *Model) SectionCount() int { return len(p.schema.Categories) }
 
 func (p *Model) clickAt(x, y int) bool {

@@ -119,7 +119,7 @@ func TestHoveringAButtonHighlightsItAndMarksItClickable(t *testing.T) {
 	resting := d.View()
 	x, y := locate(t, d, "Not now")
 
-	if !d.HasButtonAt(x, y) || d.HasButtonAt(x, y-1) {
+	if d.buttonAt(x, y) < 0 || d.buttonAt(x, y-1) >= 0 {
 		t.Fatal("only buttons are clickable")
 	}
 

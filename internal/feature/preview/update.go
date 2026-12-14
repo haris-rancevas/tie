@@ -79,12 +79,6 @@ func (s *Slot) View() string {
 	return fade.Rows(view, p.HiddenAbove(), p.HiddenBelow(s.Area.H), fade.NoRow)
 }
 
-func (s *Slot) Pointer(x, y int) string {
-	p, _ := s.shown()
-
-	return ui.HandIf(p.LinkAt(x-s.Area.X, y-s.Area.Y) != "")
-}
-
 type Switcher struct {
 	ui.Placed
 	set     *Set
@@ -106,5 +100,3 @@ func (s *Switcher) Update(msg tea.Msg) ui.Reply {
 }
 
 func (s *Switcher) View() string { return s.set.Switch(s.current(), s.Area.X+s.Area.W) }
-
-func (s *Switcher) Pointer(int, int) string { return ui.PointerHand }

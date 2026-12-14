@@ -24,5 +24,3 @@ func (s *Slot) Update(msg tea.Msg) ui.Reply {
 }
 
 func (s *Slot) View() string { return s.current().View(s.Area.W, s.Area.H) }
-
-func (s *Slot) Pointer(int, int) string { return ui.PointerDefault }

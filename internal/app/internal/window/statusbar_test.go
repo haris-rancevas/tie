@@ -101,8 +101,8 @@ func TestClickingTheFilePathCopiesItAndHoverUnderlinesIt(t *testing.T) {
 	x := ansi.StringWidth(line[:at])
 	m.Update(testkit.MouseAt(x, m.H-1, tea.MouseActionMotion, tea.MouseButtonNone))
 
-	if footer := strings.Split(m.View(), "\n")[m.H-1]; !strings.Contains(footer, "\x1b[4") && !strings.Contains(footer, "\x1b[1;4") || !strings.Contains(footer, icons.UI().Copy) {
-		t.Fatalf("hovering the path should underline it and show the copy icon: %q", footer)
+	if footer := strings.Split(m.View(), "\n")[m.H-1]; !strings.Contains(footer, "\x1b[4") && !strings.Contains(footer, "\x1b[1;4") {
+		t.Fatalf("hovering the path should underline it: %q", footer)
 	}
 
 	m.Update(testkit.MouseAt(x, m.H-1, tea.MouseActionPress, tea.MouseButtonLeft))
@@ -113,7 +113,7 @@ func TestClickingTheFilePathCopiesItAndHoverUnderlinesIt(t *testing.T) {
 
 	toast, col := testkit.ToastAt(m, "Copied relative path")
 
-	if toast != m.H-1-2 || col < x-6 || col > x {
+	if toast != m.H-1-2 || col < x-6 || col >= x+ansi.StringWidth("a.txt") {
 		t.Fatalf("toast should sit right above the path (row %d, col ~%d), found row %d col %d:\n%s", m.H-3, x, toast, col, ansi.Strip(m.View()))
 	}
 }

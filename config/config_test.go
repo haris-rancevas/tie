@@ -15,7 +15,7 @@ func TestDefaultsLoad(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if c.Settings.TabWidth != 4 || c.Theme.Accent == "" || c.Icons.ByExtension[".go"].Glyph == "" {
+	if c.Settings.TabWidth != 4 || c.Theme.Accent == "" || c.Icons.UI.Palette == "" {
 		t.Fatalf("defaults not loaded: %+v", c.Settings)
 	}
 
@@ -42,8 +42,8 @@ func TestUserFilesOverrideOnlyWhatTheyMention(t *testing.T) {
 		t.Fatalf("settings merge: %+v", c.Settings)
 	}
 
-	if c.Icons.ByExtension[".zz"].Glyph != "Z" || c.Icons.ByExtension[".go"].Glyph == "" {
-		t.Fatal("icon maps should merge")
+	if c.Icons.ByExtension[".zz"].Glyph != "Z" || c.Icons.UI.Palette == "" {
+		t.Fatal("custom file icons should preserve interface defaults")
 	}
 }
 

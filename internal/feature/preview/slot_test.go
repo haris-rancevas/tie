@@ -96,15 +96,6 @@ func TestDownScrollsThePreview(t *testing.T) {
 	}
 }
 
-func TestPreviewPointsAHandOnlyAtLinks(t *testing.T) {
-	slot, pane := slotShowing(t, "see [other](other.md)\n")
-	x, y := find(t, pane, "other")
-
-	if slot.Pointer(slotArea.X+x, slotArea.Y+y) != ui.PointerHand || slot.Pointer(slotArea.X, slotArea.Y) != ui.PointerDefault {
-		t.Fatal("a link should show a hand, plain text the default pointer")
-	}
-}
-
 func TestClickingTheCodeButtonSwitchesToTheSource(t *testing.T) {
 	_, e := paneFor(t, "doc.md", "# hi\n", slotWidth)
 	set := NewSet()

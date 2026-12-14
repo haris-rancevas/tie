@@ -4,7 +4,6 @@ import (
 	"tie/config"
 	"tie/internal/feature/settings/internal/modal"
 	"tie/internal/feature/settings/internal/panel"
-	"tie/internal/ui"
 )
 
 type Model struct {
@@ -30,8 +29,6 @@ func New(cfg *config.Config, version string) *Model {
 func (m *Model) SetSize(width, height, header int) {
 	m.window.W, m.window.H, m.window.HeaderHeight = width, height, header
 }
-
-func (m *Model) Pointer(x, y int) string { return ui.HandIf(m.window.ClickableAt(m.panel, x, y)) }
 
 func (m *Model) Recording() bool { return m.panel.Recording() }
 

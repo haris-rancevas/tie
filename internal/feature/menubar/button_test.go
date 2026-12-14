@@ -8,8 +8,10 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 
+	"tie/config"
 	"tie/internal/ui"
 	"tie/internal/ui/icons"
+	"tie/internal/ui/theme"
 )
 
 const (
@@ -100,15 +102,11 @@ func TestPointerLeavingTheBarClearsTheHoveredButton(t *testing.T) {
 	}
 }
 
-func TestTheRowFillsTheBarsAreaAndTitlesShowAHand(t *testing.T) {
+func TestTheRowFillsTheBarsArea(t *testing.T) {
 	b := barWithButton()
 
 	if got := lipgloss.Width(b.View()); got != areaWidth {
 		t.Fatalf("row %d wide, want the area's %d", got, areaWidth)
-	}
-
-	if b.Pointer(editX(&b), 0) != ui.PointerHand || b.Pointer(0, 0) != ui.PointerDefault {
-		t.Fatal("titles and the button show a hand, the padding does not")
 	}
 }
 
@@ -120,4 +118,56 @@ func TestClickingTheSameTitleTwiceClosesIt(t *testing.T) {
 	if got := answer(&b, click); got != nil {
 		t.Fatalf("second click reopened the menu with %v", got)
 	}
+}
+
+func TestBothColumnsOfPaletteGraphicOpenIt(t *testing.T) {
+	cfg := config.Default().Icons
+	defer icons.Configure(cfg)
+	cfg.UI.Palette = "[]"
+	icons.Configure(cfg)
+	b := barWithButton()
+	if got := lipgloss.Width(b.View()); got != areaWidth {
+		t.Fatalf("bar width %d, want %d", got, areaWidth)
+	}
+	for _, x := range []int{buttonAt - 1, buttonAt} {
+		if answer(&b, pointerOn(x, tea.MouseActionPress)) != (OpenPalette{}) {
+			t.Fatalf("palette column %d is not clickable", x)
+		}
+	}
+	for _, x := range []int{buttonAt - 2, buttonAt + 1} {
+		if answer(&b, pointerOn(x, tea.MouseActionPress)) != nil {
+			t.Fatalf("palette extends into padding at %d", x)
+		}
+	}
+}
+
+func TestTextPaletteButtonIncludesItsPadding(t *testing.T) {
+	b := barWithButton()
+	for x := buttonAt - 2; x <= buttonAt; x++ {
+		if answer(&b, pointerOn(x, tea.MouseActionPress)) != (OpenPalette{}) {
+			t.Fatalf("palette button did not open at column %d", x)
+		}
+	}
+	if answer(&b, pointerOn(buttonAt-3, tea.MouseActionPress)) != nil {
+		t.Fatal("padding before the button captured the pointer")
+	}
+}
+
+func TestPaletteUsesMenuTitleStyles(t *testing.T) {
+	defer lipgloss.SetColorProfile(lipgloss.ColorProfile())
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	b := barWithButton()
+	check := func(style lipgloss.Style) {
+		t.Helper()
+		if !strings.Contains(b.View(), style.Render(" "+icons.UI().Palette+" ")) {
+			t.Errorf("palette does not match the menu style in %q", b.View())
+		}
+	}
+	check(theme.Tab)
+	b.Update(pointerOn(buttonAt, tea.MouseActionMotion))
+	check(theme.TabHover)
+	b.Update(pointerOn(buttonAt, tea.MouseActionPress))
+	check(theme.TreeSel)
+	b.Update(Closed{})
+	check(theme.Tab)
 }

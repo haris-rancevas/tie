@@ -74,11 +74,10 @@ func (w Geometry) Draw(screen string, panel *panel.Model) string {
 }
 
 func (w Geometry) header() string {
+	color := theme.Muted
 	if w.backHover {
-		accent := lipgloss.NewStyle().Foreground(theme.Accent)
-
-		return accent.Width(icons.LeadingWidth).Render(icons.UI().Back) + accent.Render(title)
+		color = theme.Accent
 	}
-
-	return icons.SectionLabel(icons.UI().Back, title)
+	style := lipgloss.NewStyle().Foreground(color)
+	return icons.BackButton(style) + " " + style.Render(title)
 }

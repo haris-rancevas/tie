@@ -2,6 +2,7 @@ package routing
 
 import (
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 
 	"tie/config"
 	"tie/internal/app/internal/documents"
@@ -32,6 +33,7 @@ func New(root string, clip window.Clipboard, cfg *config.Config) *Model {
 }
 
 func (m *Model) Init() tea.Cmd {
+	media.Screen().WriteString(ansi.SetPointerShape("default"))
 	media.InitIcons(m.Cfg.Icons)
 	return tea.Batch(m.Session.Start(), m.CheckForUpdate())
 }

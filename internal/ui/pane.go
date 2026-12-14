@@ -28,7 +28,6 @@ type Pane interface {
 	Captures(msg tea.MouseMsg) bool
 	Update(msg tea.Msg) Reply
 	View() string
-	Pointer(x, y int) string
 }
 
 type Placed struct{ Area Area }

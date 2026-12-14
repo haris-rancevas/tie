@@ -112,7 +112,7 @@ func tooBigToOpen(path string) bool {
 
 func videoNotice() string { return namedNotice(notPlayable) }
 
-func loadingNotice() string { return icons.UI().Loading + " " + loading }
+func loadingNotice() string { return icons.Label(icons.UI().Loading, loading) }
 
 func namedNotice(text string) string {
 	return muted().Render(text) + muted().Bold(true).Render(appName) + muted().Render(".")

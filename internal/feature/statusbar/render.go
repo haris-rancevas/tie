@@ -44,13 +44,7 @@ func (s segment) body(x, hover int, hovered bool) string {
 			style = style.Foreground(p.Color)
 		}
 
-		text := p.Text
-
-		if hovered && p.HoverText != "" {
-			text = p.HoverText
-		}
-
-		out.WriteString(style.Render(text))
+		out.WriteString(style.Render(p.Text))
 		x += width
 	}
 

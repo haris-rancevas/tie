@@ -4,10 +4,8 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/charmbracelet/x/ansi"
 
 	"tie/internal/feature/statusbar"
-	"tie/internal/ui"
 	"tie/internal/ui/overlay"
 	"tie/internal/ui/theme"
 )
@@ -25,7 +23,7 @@ func (m *Window) View() string {
 	screen = m.withSettings(overlay.Draw(screen, p.Gap.View(), m.HandleX(), m.handleTop()))
 	screen = m.Toast.Place(m.withOverlay(screen), m.W)
 
-	return theme.PaintBackground(m.fitRows(screen) + ansi.SetPointerShape(m.PointerName()))
+	return theme.PaintBackground(m.fitRows(screen))
 }
 
 func (m *Window) mainView() string {
@@ -68,26 +66,4 @@ func (m *Window) fitRows(screen string) string {
 
 func (m *Window) MenuBarView() string {
 	return m.Panes.Menu.View() + strings.Repeat(" ", PaneGap) + m.Docs.Tabs.View()
-}
-
-func (m *Window) UseX11PointerNames() { m.pointerNames = ui.X11PointerNames() }
-
-func (m *Window) PointerName() string {
-	if name, ok := m.pointerNames[m.Pointer]; ok {
-		return name
-	}
-
-	return m.Pointer
-}
-
-func (m *Window) PointerAt(x, y int) string {
-	if shape, modal := m.overlayPointer(x, y); modal {
-		return shape
-	}
-
-	if pane := ui.PaneAt(m.ByPriority(), x, y); pane != nil {
-		return pane.Pointer(x, y)
-	}
-
-	return ui.PointerDefault
 }

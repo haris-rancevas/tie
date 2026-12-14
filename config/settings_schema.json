@@ -1,9 +1,9 @@
 {
   "categories": [
-    { "name": "Appearance", "preview": true, "icon": "@paintbrush:A", "items": [
+    { "name": "Appearance", "preview": true, "items": [
       { "key": "syntaxTheme", "label": "Syntax theme", "description": "Color scheme used to highlight code; auto uses the editor's own scheme.", "choicesFrom": "syntaxThemes" }
     ]},
-    { "name": "Editor", "icon": "@code:E", "items": [
+    { "name": "Editor", "items": [
       { "key": "tabWidth", "label": "Tab width", "description": "How many columns a tab character takes up.", "choices": [2, 4, 8] },
       { "key": "wordWrap", "label": "Wrap long lines", "description": "On: long lines wrap to fit the editor. Off: each line stays on one row and scrolls sideways." },
       { "key": "formatOnSave", "label": "Format on save", "description": "Let the file's language server tidy the code each time you save." },
@@ -13,7 +13,6 @@
     ]},
     {
       "name": "Suggestions",
-      "icon": "@lightbulb:S",
       "items": [
         {
           "key": "suggestions",
@@ -46,18 +45,18 @@
         }
       ]
     },
-    { "name": "Files", "icon": "@folder:F", "items": [
+    { "name": "Files", "items": [
       { "key": "showHiddenFiles", "label": "Show hidden files", "description": "List files and folders whose names start with a dot in the explorer." },
       { "key": "showIgnoredFiles", "label": "Show ignored files", "description": "List files and folders matched by .gitignore in the explorer." },
       { "key": "mediaQuality", "label": "Media quality", "description": "How sharp images are kept; sharper takes longer to load.", "choices": [480, 960, 1920], "labels": ["Fast", "Balanced", "Sharp"] },
       { "key": "maxFileBytes", "label": "Largest file to open", "description": "Files bigger than this are refused to keep the editor responsive.", "choices": [1048576, 4194304, 16777216], "labels": ["1 MB", "4 MB", "16 MB"] }
     ]},
-    { "name": "Layout", "icon": "@columns-2:L", "items": [
+    { "name": "Layout", "items": [
       { "key": "sidebarWidth", "label": "Explorer width", "description": "Width of the file explorer; Narrowest keeps it just wide enough for the menus.", "choices": [0, 45, 50, 60, 70], "labels": ["Narrowest", "45", "50", "60", "70"] }
     ]},
-    { "name": "Updates", "icon": "@download:U", "changelog": true, "items": [
+    { "name": "Updates", "changelog": true, "items": [
       { "key": "checkForUpdates", "label": "Check for updates", "description": "Each time tie starts, ask GitHub whether a newer version is out and offer to install it." }
     ]},
-    { "name": "Keybindings", "icon": "@keyboard:K", "keybindings": true }
+    { "name": "Keybindings", "keybindings": true }
   ]
 }

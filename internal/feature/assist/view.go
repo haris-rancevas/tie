@@ -56,7 +56,7 @@ func (m *Model) GhostText(e *editor.Model) string {
 
 func (m *Model) placeCompletion(screen string) string {
 	x, y := m.activeEditor().CursorScreen()
-	labelsUnderTypedWord := m.area.X + x - ansi.StringWidth(m.typedPrefix()) - completion.LabelInset
+	labelsUnderTypedWord := m.area.X + x - ansi.StringWidth(m.typedPrefix()) - completion.LabelInset()
 	list := m.completion.View()
 	docs := m.completionDocs(list, labelsUnderTypedWord)
 

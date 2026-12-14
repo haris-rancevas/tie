@@ -67,10 +67,6 @@ func start(target, configDir string) (app.Model, error) {
 
 	m := app.New(root, systemClipboard{}, cfg)
 
-	if os.Getenv("TERM_PROGRAM") == "iTerm.app" {
-		m.UseX11PointerNames()
-	}
-
 	m.OpenOnStart(file)
 
 	return m, nil

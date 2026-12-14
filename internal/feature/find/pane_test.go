@@ -42,14 +42,6 @@ func TestTheFindBarOwnsTheFooterOnlyWhileFocused(t *testing.T) {
 	}
 }
 
-func TestFindBarPointsAHandOnlyAtItsArrows(t *testing.T) {
-	p := focusedPane()
-
-	if p.Pointer(nextArrowX(p), 0) != ui.PointerHand || p.Pointer(p.Area.X, 0) != ui.PointerDefault {
-		t.Fatal("the arrows should show a hand, the query the default pointer")
-	}
-}
-
 func TestTypingAndSteppingUseTheSameQuery(t *testing.T) {
 	p := focusedPane()
 	p.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("café")})

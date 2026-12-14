@@ -51,7 +51,7 @@
 <tr>
 <td width="50%" valign="top">
 <h3>Explorer and tabs</h3>
-<p>File icons, git status, problem counts, live updates and right-click actions; tabs drag to reorder and open as previews.</p>
+<p>Expandable folders, git status, problem counts, live updates and right-click actions; tabs drag to reorder and open as previews.</p>
 <img src="docs/media/explorer.gif" alt="Clicking folders open, opening bar.go, then creating notes.md from the right-click menu">
 </td>
 <td width="50%" valign="top">
@@ -99,9 +99,9 @@ This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bi
 
 ### Icons
 
-No icon font is required. **tie** draws bundled SVG icons using Kitty graphics in Ghostty, cmux, recent Kitty and iTerm2 3.6 or later. Each icon occupies one text cell.
+**tie** bundles four default icons from [Lucide](https://lucide.dev/). Back uses `arrow-left`, the Command Palette uses `search`, warnings use `triangle-alert` and errors use `circle-x`.
 
-Other terminals, including Apple Terminal and sessions inside tmux or screen, use ASCII marks with the same spacing. If your terminal shows empty boxes, run `TIE_ICONS=ascii tie` to force those marks.
+Ghostty, cmux, recent Kitty and iTerm2 3.6 or later display each SVG across two columns. Other terminals show `←`, `⌘`, `⚠` and `⊗` in the same theme colors. No icon font is required.
 
 ### Optional extras
 

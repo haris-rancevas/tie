@@ -1,281 +1,33 @@
 {
-  "folder": {
-    "glyph": "@folder:+",
-    "color": "#dcb67a"
-  },
-  "folderOpen": {
-    "glyph": "@folder-open:-",
-    "color": "#dcb67a"
-  },
-  "file": {
-    "glyph": "@file:#",
-    "color": "#8a8f98"
-  },
-  "byName": {
-    "go.mod": {
-      "glyph": "@go-mod:G",
-      "color": "#00add8"
-    },
-    "go.sum": {
-      "glyph": "@go-mod:G",
-      "color": "#00add8"
-    },
-    "makefile": {
-      "glyph": "@makefile:M",
-      "color": "#6d8086"
-    },
-    "dockerfile": {
-      "glyph": "@docker:D",
-      "color": "#2496ed"
-    },
-    ".gitignore": {
-      "glyph": "@git:g",
-      "color": "#f14e32"
-    },
-    "license": {
-      "glyph": "@license:L",
-      "color": "#cbcb41"
-    }
-  },
-  "byExtension": {
-    ".go": {
-      "glyph": "@go:G",
-      "color": "#00add8"
-    },
-    ".js": {
-      "glyph": "@javascript:J",
-      "color": "#f1e05a"
-    },
-    ".mjs": {
-      "glyph": "@javascript:J",
-      "color": "#f1e05a"
-    },
-    ".jsx": {
-      "glyph": "@react:R",
-      "color": "#61dafb"
-    },
-    ".ts": {
-      "glyph": "@typescript:T",
-      "color": "#3178c6"
-    },
-    ".tsx": {
-      "glyph": "@react_ts:R",
-      "color": "#3178c6"
-    },
-    ".py": {
-      "glyph": "@python:P",
-      "color": "#ffd43b"
-    },
-    ".rs": {
-      "glyph": "@rust:R",
-      "color": "#dea584"
-    },
-    ".c": {
-      "glyph": "@c:C",
-      "color": "#599eff"
-    },
-    ".h": {
-      "glyph": "@c:H",
-      "color": "#a074c4"
-    },
-    ".cpp": {
-      "glyph": "@cpp:C",
-      "color": "#f34b7d"
-    },
-    ".java": {
-      "glyph": "@java:J",
-      "color": "#cc3e44"
-    },
-    ".rb": {
-      "glyph": "@ruby:R",
-      "color": "#cc342d"
-    },
-    ".php": {
-      "glyph": "@php:P",
-      "color": "#a074c4"
-    },
-    ".lua": {
-      "glyph": "@lua:L",
-      "color": "#51a0cf"
-    },
-    ".sh": {
-      "glyph": "@console:$",
-      "color": "#89e051"
-    },
-    ".zsh": {
-      "glyph": "@console:$",
-      "color": "#89e051"
-    },
-    ".html": {
-      "glyph": "@html:H",
-      "color": "#e44d26"
-    },
-    ".css": {
-      "glyph": "@css:C",
-      "color": "#42a5f5"
-    },
-    ".scss": {
-      "glyph": "@sass:S",
-      "color": "#f55385"
-    },
-    ".json": {
-      "glyph": "@json:{",
-      "color": "#cbcb41"
-    },
-    ".yaml": {
-      "glyph": "@yaml:Y",
-      "color": "#cb171e"
-    },
-    ".yml": {
-      "glyph": "@yaml:Y",
-      "color": "#cb171e"
-    },
-    ".toml": {
-      "glyph": "@toml:T",
-      "color": "#9c4221"
-    },
-    ".md": {
-      "glyph": "@markdown:M",
-      "color": "#519aba"
-    },
-    ".txt": {
-      "glyph": "@file-text:t",
-      "color": "#8a8f98"
-    },
-    ".sql": {
-      "glyph": "@database:D",
-      "color": "#dad8d8"
-    },
-    ".lock": {
-      "glyph": "@lock:#",
-      "color": "#8a8f98"
-    },
-    ".png": {
-      "glyph": "@image:*",
-      "color": "#a074c4"
-    },
-    ".jpg": {
-      "glyph": "@image:*",
-      "color": "#a074c4"
-    },
-    ".svg": {
-      "glyph": "@image:*",
-      "color": "#ffb13b"
-    }
-  },
   "ui": {
-    "files": "@folder-open:D",
-    "settings": "@settings:*",
-    "close": "@x:X",
-    "palette": "@search:/",
-    "clock": "@clock:@",
-    "errors": "@circle-x:!",
-    "warnings": "@triangle-alert:W",
-    "branch": "@git-branch:#",
+    "settings": "settings",
+    "close": "×",
+    "palette": "@search:⌘",
+    "errors": "@circle-x:⊗",
+    "warnings": "@triangle-alert:⚠",
     "resize": "│",
     "grip": "┃",
     "running": "*",
-    "tabClose": "@x:x",
-    "findPrevious": "@chevron-up:^",
-    "findNext": "@chevron-down:v",
-    "check": "@square-check:x",
-    "unchecked": "@square:o",
-    "preview": "@eye:p",
-    "code": "@code:<",
-    "back": "@arrow-left:<",
-    "dropdown": "@chevron-down:v",
+    "tabClose": "×",
+    "findPrevious": "↑",
+    "findNext": "↓",
+    "check": "✓",
+    "unchecked": "·",
+    "preview": "Preview",
+    "code": "Code",
+    "back": "@arrow-left:←",
+    "dropdown": "▾",
     "rule": "─",
     "bullet": "*",
-    "copy": "@copy:c",
-    "restart": "@rotate-cw:r",
-    "loading": "@hourglass:~",
-    "alerts": {
-      "note": "@info:i",
-      "tip": "@lightbulb:?",
-      "important": "@circle-alert:!",
-      "warning": "@triangle-alert:!",
-      "caution": "@ban:x"
-    },
-    "previewTab": "@eye:~",
-    "jump": "@external-link:>",
-    "separator": ">",
+    "copy": "Copy",
+    "previewTab": "[preview]",
+    "separator": "│",
     "problem": "!",
-    "symbol": "@square-function:f",
-    "ahead": "@arrow-up:^",
-    "behind": "@arrow-down:v",
-    "changed": "@circle-dot:*",
-    "collapsed": "@chevron-right:>",
-    "expanded": "@chevron-down:v",
-    "gutterRule": "│",
-    "kinds": {
-      "method": {
-        "glyph": "@square-function:m",
-        "color": "#b48ead"
-      },
-      "function": {
-        "glyph": "@square-function:f",
-        "color": "#b48ead"
-      },
-      "constructor": {
-        "glyph": "@settings:c",
-        "color": "#b48ead"
-      },
-      "field": {
-        "glyph": "@box:F",
-        "color": "#88c0d0"
-      },
-      "property": {
-        "glyph": "@box:p",
-        "color": "#88c0d0"
-      },
-      "enum member": {
-        "glyph": "@list-ordered:e",
-        "color": "#88c0d0"
-      },
-      "variable": {
-        "glyph": "@variable:v",
-        "color": "#81a1c1"
-      },
-      "constant": {
-        "glyph": "@hash:C",
-        "color": "#d08770"
-      },
-      "class": {
-        "glyph": "@braces:C",
-        "color": "#ebcb8b"
-      },
-      "struct": {
-        "glyph": "@box:S",
-        "color": "#ebcb8b"
-      },
-      "interface": {
-        "glyph": "@network:I",
-        "color": "#ebcb8b"
-      },
-      "enum": {
-        "glyph": "@list-ordered:E",
-        "color": "#ebcb8b"
-      },
-      "type parameter": {
-        "glyph": "@braces:T",
-        "color": "#ebcb8b"
-      },
-      "module": {
-        "glyph": "@package:M",
-        "color": "#d08770"
-      },
-      "keyword": {
-        "glyph": "@key-round:k",
-        "color": "#bf616a"
-      },
-      "snippet": {
-        "glyph": "@scissors:s",
-        "color": "#a3be8c"
-      },
-      "text": {
-        "glyph": "@letter-text:t",
-        "color": "#7f8490"
-      }
-    }
+    "ahead": "↑",
+    "behind": "↓",
+    "changed": "±",
+    "collapsed": "▸",
+    "expanded": "▾",
+    "gutterRule": "│"
   }
 }

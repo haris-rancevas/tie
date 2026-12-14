@@ -9,15 +9,16 @@ const (
 	Padding      = 1
 	TitlePadding = 2
 	none         = -1
+	paletteIndex = -2
 )
 
 type Model struct {
 	ui.Placed
-	titles []string
-	hover  int
-	open   int
-	areas  []ui.Span
-	button button
+	titles  []string
+	hover   int
+	open    int
+	areas   []ui.Span
+	palette ui.Span
 }
 
 func New(titles []string) Model { return Model{titles: titles, hover: none, open: none} }

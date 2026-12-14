@@ -1,28 +1,6 @@
 package window
 
-import (
-	"tie/internal/ui"
-	"tie/internal/ui/overlay"
-)
-
-func (m *Window) overlayPointer(x, y int) (string, bool) {
-	if pointer, carrying := m.Tree.DragPointer(); carrying {
-		return pointer, true
-	}
-
-	switch {
-	case m.Palette != nil:
-		return ui.PointerDefault, true
-	case m.Menu != nil:
-		return ui.HandIf(m.Menu.HasItemAt(x, y)), true
-	case m.Settings != nil:
-		return m.Settings.Pointer(x, y), true
-	case m.Confirm != nil:
-		return ui.HandIf(m.Confirm.HasButtonAt(x, y)), true
-	}
-
-	return "", false
-}
+import "tie/internal/ui/overlay"
 
 func (m *Window) withOverlay(screen string) string {
 	switch {

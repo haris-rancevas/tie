@@ -8,6 +8,7 @@ import (
 	"tie/internal/app/internal/window"
 	"tie/internal/core/buffer"
 	"tie/internal/feature/explorer"
+	"tie/internal/feature/menubar"
 	"tie/internal/feature/palette"
 	"tie/internal/feature/settings"
 )
@@ -60,6 +61,7 @@ func (m *Model) paletteInput(msg tea.Msg) tea.Cmd {
 	}
 
 	m.Palette = nil
+	m.MenuBar.Update(menubar.Closed{})
 
 	return m.runPaletteEntry(chosen)
 }

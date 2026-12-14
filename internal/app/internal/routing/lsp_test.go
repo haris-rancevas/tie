@@ -220,7 +220,7 @@ func TestARunningServerIsRestartedFromAPopupAndSaysWhenItIsBack(t *testing.T) {
 	m := runningGopls(t)
 	testkit.ClickText(t, m, "LSP")
 
-	if !strings.Contains(testkit.ScreenText(m), icons.UI().Restart+" Restart gopls") {
+	if !strings.Contains(testkit.ScreenText(m), "Restart gopls") {
 		t.Fatalf("clicking LSP should offer a restart:\n%s", testkit.ScreenText(m))
 	}
 

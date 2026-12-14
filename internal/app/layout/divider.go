@@ -80,5 +80,3 @@ func (p *Divider) View() string {
 
 	return strings.Join(rows, "\n")
 }
-
-func (p *Divider) Pointer(int, int) string { return ui.PointerResize }

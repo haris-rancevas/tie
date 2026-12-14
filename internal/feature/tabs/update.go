@@ -58,5 +58,3 @@ func (p *Model) pointerInput(msg tea.MouseMsg) tea.Msg {
 
 	return nil
 }
-
-func (p *Model) Pointer(int, int) string { return ui.HandIf(p.hovered() >= 0) }

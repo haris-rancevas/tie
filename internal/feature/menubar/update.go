@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	buttonGap   = 4
-	buttonWidth = 1
+	buttonGap   = 2
+	buttonWidth = 3
 )
 
 type (
@@ -18,25 +18,14 @@ type (
 	OpenPalette struct{}
 )
 
-type button struct {
-	x     int
-	hover bool
-}
-
-func (b *Model) Pointer(x, _ int) string {
-	_, onTitle := b.titleAt(x)
-
-	return ui.HandIf(onTitle || b.button.at(x))
-}
-
 func (b *Model) Update(msg tea.Msg) ui.Reply {
 	switch msg := msg.(type) {
 	case Closed:
-		b.open = none
+		b.open, b.hover = none, none
 	case Switch:
 		return ui.Send(b.toggle(msg.X))
 	case ui.Away:
-		b.leave()
+		b.hover = none
 	case tea.MouseMsg:
 		return ui.Send(b.mouse(msg))
 	}
@@ -44,44 +33,24 @@ func (b *Model) Update(msg tea.Msg) ui.Reply {
 	return ui.Reply{}
 }
 
-func (b *Model) leave() { b.hover, b.button.hover = none, false }
-
 func (b *Model) mouse(msg tea.MouseMsg) tea.Msg {
-	b.leave()
-
-	if b.button.at(msg.X) {
-		b.button.hover = true
-
-		return clickedOn(msg, OpenPalette{})
-	}
-
-	i, onTitle := b.titleAt(msg.X)
-	b.hover = i
-
-	if !onTitle {
-		return nil
-	}
-
 	if ui.IsLeftClick(msg) {
 		return b.toggle(msg.X)
 	}
-
-	return nil
-}
-
-func clickedOn(msg tea.MouseMsg, opened tea.Msg) tea.Msg {
-	if ui.IsLeftClick(msg) {
-		return opened
+	b.hover, _ = b.titleAt(msg.X)
+	if b.palette.Contains(msg.X) {
+		b.hover = paletteIndex
 	}
-
 	return nil
 }
-
-func (b button) at(x int) bool { return x == b.x }
 
 func (b *Model) toggle(x int) tea.Msg {
 	previous := b.open
-	b.open = none
+	b.open, b.hover = none, none
+	if b.palette.Contains(x) {
+		b.open = paletteIndex
+		return OpenPalette{}
+	}
 	i, hit := b.titleAt(x)
 
 	if !hit || previous == i {

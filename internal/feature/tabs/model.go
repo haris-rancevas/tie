@@ -108,8 +108,6 @@ func (b *Model) Next() { b.active = (b.active + 1) % len(b.editors) }
 
 func (b *Model) FollowActive() { b.follow = true }
 
-func (b *Model) hovered() int { return b.hover }
-
 func (b *Model) clearHover() { b.hover = none }
 
 func (b *Model) dragging() bool { return b.dragged != none }
