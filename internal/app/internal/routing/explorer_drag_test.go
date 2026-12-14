@@ -16,7 +16,6 @@ import (
 	"tie/internal/app/internal/testkit"
 	"tie/internal/app/internal/window"
 	"tie/internal/feature/explorer"
-	"tie/internal/ui"
 )
 
 const (
@@ -37,13 +36,6 @@ const (
 	replaceQuestion  = "Replace"
 	missingTreeRow   = -1
 	sidebarCellLimit = 1
-)
-
-const (
-	grabbingPointer    = "grabbing"
-	noDropPointer      = "no-drop"
-	grabbingX11Pointer = "fleur"
-	noDropX11Pointer   = "crossed_circle"
 )
 
 func dragTo(m *routing.Model, x, y int) {
@@ -219,14 +211,6 @@ func saveActiveTab(m *routing.Model) {
 	m.Update(testkit.Key(tea.KeyCtrlS))
 }
 
-func assertPointer(t *testing.T, m *routing.Model, want string) {
-	t.Helper()
-
-	if !strings.HasSuffix(m.View(), ansi.SetPointerShape(want)) {
-		t.Fatalf("the pointer should be %q", want)
-	}
-}
-
 func outsideExplorer(m *routing.Model) (int, int) {
 	return m.EditorX() + editorColumnGap, testkit.EditorY(0)
 }
@@ -278,68 +262,19 @@ func TestNameClashCancelledLeavesBothItems(t *testing.T) {
 	}
 }
 
-func TestDragShowsTheGrabbingPointerOverAValidFolderUntilRelease(t *testing.T) {
+func TestDragLeavesTerminalPointerAlone(t *testing.T) {
 	m, _ := dragProject(t)
 	clickRow(t, m, docsFolder)
 	pressRow(t, m, notesFile)
 	y := mustTreeRow(t, m, docsFolder)
 	dragTo(m, dragColumn+dragJitter, y)
-	assertPointer(t, m, grabbingPointer)
-	releaseAt(m, dragColumn+dragJitter, y)
-	assertPointer(t, m, ui.PointerHand)
-}
-
-func TestDragOverItsOwnFolderShowsTheNoDropPointer(t *testing.T) {
-	m, _ := dragProject(t)
-	clickRow(t, m, docsFolder)
-	pressRow(t, m, draftsFolder)
-	dragTo(m, dragColumn+dragJitter, mustTreeRow(t, m, docsFolder))
-	assertPointer(t, m, noDropPointer)
-}
-
-func TestDragBackOntoItselfShowsTheNoDropPointer(t *testing.T) {
-	m, _ := dragProject(t)
-	srcY := mustTreeRow(t, m, srcFolder)
-	pressRow(t, m, srcFolder)
-	dragTo(m, dragColumn+dragJitter, mustTreeRow(t, m, readmeFile))
-	dragTo(m, dragColumn+dragJitter, srcY)
-	assertPointer(t, m, noDropPointer)
-}
-
-func TestDragOverItsOwnSubfolderShowsTheNoDropPointer(t *testing.T) {
-	m, _ := dragProject(t)
-	clickRow(t, m, docsFolder)
-	clickRow(t, m, draftsFolder)
-	pressRow(t, m, docsFolder)
-	dragTo(m, dragColumn+dragJitter, mustTreeRow(t, m, draftsFolder))
-	assertPointer(t, m, noDropPointer)
-}
-
-func TestDragOutsideTheExplorerShowsTheNoDropPointerUntilRelease(t *testing.T) {
-	m, _ := dragProject(t)
-	pressRow(t, m, notesFile)
-	x, y := outsideExplorer(m)
-	dragTo(m, x, y)
-	assertPointer(t, m, noDropPointer)
-	releaseAt(m, x, y)
-	released := m.View()
-	m.Update(testkit.MouseAt(x, y, tea.MouseActionMotion, tea.MouseButtonNone))
-
-	if !strings.HasSuffix(released, ansi.SetPointerShape(m.PointerName())) {
-		t.Fatal("after release the pointer should follow the usual rules")
+	if strings.Contains(m.View(), "\x1b]22;") {
+		t.Fatal("unexpected mouse cursor command")
 	}
-}
-
-func TestITermIsAskedForDragPointersByTheX11NamesItKnows(t *testing.T) {
-	m, _ := dragProject(t)
-	m.UseX11PointerNames()
-	clickRow(t, m, docsFolder)
-	pressRow(t, m, notesFile)
-	dragTo(m, dragColumn+dragJitter, mustTreeRow(t, m, docsFolder))
-	assertPointer(t, m, grabbingX11Pointer)
-	x, y := outsideExplorer(m)
-	dragTo(m, x, y)
-	assertPointer(t, m, noDropX11Pointer)
+	releaseAt(m, dragColumn+dragJitter, y)
+	if strings.Contains(m.View(), "\x1b]22;") {
+		t.Fatal("unexpected mouse cursor command")
+	}
 }
 
 func tabsOn(m *routing.Model, path string) int {

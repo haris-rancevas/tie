@@ -100,8 +100,6 @@ func (m *Model) clickAt(msg, local tea.MouseMsg, pos buffer.Pos, onText bool) ui
 	return ui.Send(HoverOff{})
 }
 
-func (p *Pane) Pointer(int, int) string { return ui.PointerText }
-
 func (m *Model) target() input.Target { return input.Target{Buf: m.Buf, Height: m.screen.Height()} }
 
 func (m *Model) Run(action string) {

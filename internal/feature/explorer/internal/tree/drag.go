@@ -34,8 +34,6 @@ func (m *tree) dragMoved() bool { return m.dragging() && m.leftOrigin }
 
 func (m *tree) stillOnOrigin() bool { return m.dragging() && !m.leftOrigin }
 
-func (m *tree) canDrop() bool { return m.dropInto != noDropFolder }
-
 func (m *tree) dragOver(y int) {
 	m.leftOrigin = m.leftOrigin || m.nodeAt(y) != m.indexOf(m.dragged)
 	i := m.nodeAt(y)

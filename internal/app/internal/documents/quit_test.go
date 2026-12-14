@@ -11,7 +11,6 @@ import (
 
 	"tie/internal/app/internal/routing"
 	"tie/internal/app/internal/testkit"
-	"tie/internal/ui"
 )
 
 func dirtyQuitDialog(t *testing.T) (*routing.Model, string) {
@@ -78,10 +77,6 @@ func TestQuitWithoutSavingLeavesTheFileAsItWas(t *testing.T) {
 	for y, line := range testkit.ScreenLines(m) {
 		if x := strings.Index(line, "Discard"); x >= 0 {
 			m.Update(testkit.MouseAt(ansi.StringWidth(line[:x])+1, y, tea.MouseActionMotion, tea.MouseButtonNone))
-
-			if m.Pointer != ui.PointerHand {
-				t.Fatal("a dialog button should show the hand pointer")
-			}
 
 			_, cmd := m.Update(testkit.MouseAt(ansi.StringWidth(line[:x])+1, y, tea.MouseActionPress, tea.MouseButtonLeft))
 

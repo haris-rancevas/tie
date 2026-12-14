@@ -10,7 +10,6 @@ import (
 
 	"tie/internal/app/internal/routing"
 	"tie/internal/app/internal/testkit"
-	"tie/internal/ui"
 	"tie/internal/ui/icons"
 )
 
@@ -61,8 +60,8 @@ func TestHeaderOffersCodeAndPreviewOnlyForMarkdown(t *testing.T) {
 	x := strings.Index(header, icons.UI().Code)
 	previewAt := strings.Index(header, icons.UI().Preview)
 
-	if x < 0 || previewAt < 0 || previewAt > x || strings.Contains(header, "Code") {
-		t.Fatalf("header should show preview then code as icons: %q", header)
+	if x < 0 || previewAt < 0 || previewAt > x {
+		t.Fatalf("header should show Preview then Code: %q", header)
 	}
 
 	m.Update(testkit.Click(len([]rune(header[:x]))+1, 0))
@@ -122,10 +121,6 @@ func TestClickingAWebLinkOpensTheBrowser(t *testing.T) {
 	m.Session.Launch = func(target string) error { opened = target; return nil }
 	x, y := testkit.LinkCell(t, m, "the site")
 	m.Update(testkit.MouseAt(x, y, tea.MouseActionMotion, tea.MouseButtonNone))
-
-	if m.Pointer != ui.PointerHand {
-		t.Fatalf("pointer over a link %q", m.Pointer)
-	}
 
 	m.Update(testkit.Click(x, y))
 

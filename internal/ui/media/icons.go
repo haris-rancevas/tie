@@ -30,7 +30,8 @@ func InitIcons(cfg config.Icons) {
 
 // Unicode placements require more than support for inline images.
 func imageIcons(getenv func(string) string) bool {
-	if getenv("TIE_ICONS") == "ascii" || strings.HasPrefix(getenv("TERM"), "tmux") {
+	mode := getenv("TIE_ICONS")
+	if mode == "text" || mode == "ascii" || strings.HasPrefix(getenv("TERM"), "tmux") {
 		return false
 	}
 
@@ -49,11 +50,14 @@ func imageIcons(getenv func(string) string) bool {
 }
 
 func iconDrawer(k *graphics.Kitty) icons.Draw {
-	type key struct{ name, color string }
+	type key struct {
+		name, color string
+		cols        int
+	}
 	cells := make(map[key]string)
 
-	return func(name, color string) string {
-		id := key{name, color}
+	return func(name, color string, cols int) string {
+		id := key{name, color, cols}
 
 		if cell, ok := cells[id]; ok {
 			return cell
@@ -84,7 +88,7 @@ func iconDrawer(k *graphics.Kitty) icons.Draw {
 		}
 
 		img := decode.Rasterize(icon, side)
-		cell := k.Lines(img, 1, 1, graphics.IconBase+uint32(len(cells)))[0]
+		cell := k.Lines(img, cols, 1, graphics.IconBase+uint32(len(cells)))[0]
 		cells[id] = cell
 
 		return cell

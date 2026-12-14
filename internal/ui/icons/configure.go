@@ -10,29 +10,34 @@ import (
 	"tie/internal/ui/theme"
 )
 
-type Draw func(name, color string) string
+type Draw func(name, color string, cols int) string
 
 var draw Draw
+var resolvedUI config.UIIcons
 
 func Configure(cfg config.Icons) { ConfigureWith(cfg, nil) }
 
 func ConfigureWith(cfg config.Icons, render Draw) {
 	table, draw = cfg, render
-	u := &table.UI
+	resolvedUI = cfg.UI
+	u := &resolvedUI
 	for _, field := range []*string{
-		&u.Files, &u.Palette, &u.Resize, &u.Grip, &u.Running, &u.GutterRule,
+		&u.Files, &u.Resize, &u.Grip, &u.Running, &u.GutterRule,
 		&u.Bullet, &u.Separator, &u.Rule, &u.Problem, &u.Clock, &u.Branch, &u.TabClose,
 		&u.FindPrevious, &u.FindNext, &u.Check, &u.Unchecked, &u.Preview, &u.Code,
-		&u.Back, &u.Dropdown, &u.Copy, &u.Restart, &u.Loading, &u.PreviewTab, &u.Jump,
+		&u.Dropdown, &u.Copy, &u.Restart, &u.Loading, &u.PreviewTab, &u.Jump,
 		&u.Symbol, &u.Ahead, &u.Behind, &u.Changed, &u.Collapsed, &u.Expanded,
 	} {
 		*field = resolve(*field, theme.Fg)
 	}
+	// A square icon needs about two terminal columns to fill one row.
+	u.Back = resolveWidth(u.Back, theme.Muted, 2)
+	u.Palette = resolveWidth(u.Palette, theme.Muted, 2)
+	u.Errors = resolveWidth(u.Errors, theme.ErrorFg, 2)
+	u.Warnings = resolveWidth(u.Warnings, theme.WarnFg, 2)
 	dark, _ := theme.Status.GetForeground().(lipgloss.Color)
 	u.Settings = resolve(u.Settings, dark)
 	u.Close = resolve(u.Close, theme.ErrorFg)
-	u.Errors = resolve(u.Errors, theme.ErrorFg)
-	u.Warnings = resolve(u.Warnings, theme.WarnFg)
 	u.Alerts = maps.Clone(u.Alerts)
 	for kind, glyph := range u.Alerts {
 		u.Alerts[kind] = resolve(glyph, theme.Fg)
@@ -46,12 +51,16 @@ func ConfigureWith(cfg config.Icons, render Draw) {
 
 // Only configured icon slots interpret @asset:fallback. Document text is never rewritten.
 func resolve(glyph string, color lipgloss.Color) string {
+	return resolveWidth(glyph, color, 1)
+}
+
+func resolveWidth(glyph string, color lipgloss.Color, cols int) string {
 	name, fallback, ok := strings.Cut(glyph, ":")
 	if !ok || !strings.HasPrefix(name, "@") {
 		return glyph
 	}
 	if draw != nil {
-		if cell := draw(name[1:], string(color)); cell != "" {
+		if cell := draw(name[1:], string(color), cols); cell != "" {
 			return cell
 		}
 	}

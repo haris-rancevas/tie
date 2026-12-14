@@ -530,6 +530,24 @@ func TestGutterShowsEachProblemLineWithADotAndItsCount(t *testing.T) {
 	}
 }
 
+func TestWideErrorCountKeepsCodeAligned(t *testing.T) {
+	cfg := config.Default()
+	defer icons.Configure(cfg.Icons)
+	cfg.Icons.UI.Errors = "XX"
+	icons.Configure(cfg.Icons)
+	m := New("x.go", "first\nsecond", cfg.ResolvedSettings(), nil)
+	m.SetSize(40, 2)
+	var problems []diag.Diag
+	for range 10 {
+		problems = append(problems, diag.Diag{Row: 0, Severity: diag.SevError})
+	}
+	m.SetDiagnostics(problems)
+	lines := strings.Split(ansi.Strip(m.View(false)), "\n")
+	if !strings.Contains(lines[0], "XX 9+") || strings.Index(lines[0], "first") != strings.Index(lines[1], "second") {
+		t.Fatalf("overflow count shifted the code: %q", lines)
+	}
+}
+
 func TestCursorOnATabIsOneCellWide(t *testing.T) {
 	m := newEd("\tx")
 	line := strings.Split(m.View(true), "\n")[0]

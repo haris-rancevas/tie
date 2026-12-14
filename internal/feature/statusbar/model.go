@@ -21,5 +21,3 @@ func New(cfg *config.Config) *Model {
 
 	return m
 }
-
-func (p *Model) Pointer(x, _ int) string { return ui.HandIf(p.bar.ActionAt(x-p.Area.X) != "") }

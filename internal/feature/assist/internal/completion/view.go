@@ -12,7 +12,18 @@ import (
 	"tie/internal/ui/theme"
 )
 
-const LabelInset = 4
+func showKinds() bool {
+	u := icons.UI()
+	return len(u.Kinds) != 0 || u.Symbol != ""
+}
+
+func LabelInset() int {
+	const borderAndPadding = 2
+	if showKinds() {
+		return borderAndPadding + 2
+	}
+	return borderAndPadding
+}
 
 const (
 	minDocsWidth = 24
@@ -44,6 +55,7 @@ func (m *Model) View() string {
 
 	thumb := scrollThumb(len(m.shown), m.top)
 	rows := make([]string, len(visible))
+	withKinds := showKinds()
 
 	for i, e := range visible {
 		row := lipgloss.NewStyle()
@@ -52,9 +64,13 @@ func (m *Model) View() string {
 			row = row.Background(theme.SelBg)
 		}
 
-		icon := kindIcon(e.Kind)
+		prefix := ""
+		if withKinds {
+			icon := kindIcon(e.Kind)
+			prefix = row.Foreground(icon.Color).Width(2).Render(icon.Glyph)
+		}
 		cells := []string{
-			row.Foreground(icon.Color).Render(icon.Glyph) + row.Render(iconGap),
+			prefix,
 			row.Width(labelWidth).Render(highlight(ansi.Truncate(e.Label, maxLabel, labelOverrun), e.matched, row)),
 			row.Render(columnGap),
 			row.Foreground(theme.Muted).Width(detailWidth).Render(ansi.Truncate(detailOf(e.CompletionItem), maxDetail, labelOverrun)),

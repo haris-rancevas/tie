@@ -24,8 +24,6 @@ func (p *recordingPane) Update(msg tea.Msg) Reply {
 
 func (p *recordingPane) View() string { return "" }
 
-func (p *recordingPane) Pointer(int, int) string { return "" }
-
 type delivery struct {
 	from  Pane
 	reply Reply

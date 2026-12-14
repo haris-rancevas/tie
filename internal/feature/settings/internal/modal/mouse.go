@@ -6,13 +6,12 @@ import (
 
 	"tie/internal/feature/settings/internal/panel"
 	"tie/internal/ui"
-	"tie/internal/ui/icons"
 )
 
 func (w Geometry) onBack(x, y int) bool {
 	in := w.inner()
 
-	return y == in.Y && x >= in.X && x < in.X+icons.LeadingWidth+lipgloss.Width(title)
+	return y == in.Y && x >= in.X && x < in.X+lipgloss.Width(w.header())
 }
 
 func (w Geometry) sectionAt(panel *panel.Model, x, y int) (int, bool) {
@@ -20,13 +19,6 @@ func (w Geometry) sectionAt(panel *panel.Model, x, y int) (int, bool) {
 	row := y - sections.Y
 
 	return row, sections.Contains(x, y) && row < panel.SectionCount()
-}
-
-func (w Geometry) ClickableAt(panel *panel.Model, x, y int) bool {
-	page := w.page()
-	_, onSection := w.sectionAt(panel, x, y)
-
-	return onSection || w.onBack(x, y) || panel.ClickableAt(x-page.X, y-page.Y)
 }
 
 func (w *Geometry) Mouse(panel *panel.Model, msg tea.MouseMsg) (changed, closed bool) {

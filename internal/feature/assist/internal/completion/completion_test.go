@@ -148,17 +148,16 @@ func TestLettersInOrderMatchLooselyAfterPrefixMatches(t *testing.T) {
 	}
 }
 
-func TestEachRowHasItsKindIconFirstAndItsDetailDimmedLast(t *testing.T) {
+func TestRowsStartWithLabelAndEndWithDetailOrKind(t *testing.T) {
 	m := New([]lsp.CompletionItem{{Label: "at", Kind: "method", Detail: "(index: number): T"}, {Label: "avg", Kind: "unknown kind"}}, "a")
 	rows := strings.Split(ansi.Strip(m.View()), "\n")
-	method := icons.UI().Kinds["method"].Glyph
 
-	if row := strings.TrimLeft(rows[1], "│ "); !strings.HasPrefix(row, method+" at") || !strings.Contains(row, "(index: number): T") {
+	if row := strings.TrimLeft(rows[1], "│ "); !strings.HasPrefix(row, "at") || !strings.Contains(row, "(index: number): T") {
 		t.Fatalf("row %q", rows[1])
 	}
 
-	if row := strings.TrimLeft(rows[2], "│ "); !strings.HasPrefix(row, icons.UI().Symbol+" avg") || !strings.Contains(row, "unknown kind") {
-		t.Fatalf("no detail shows the kind, an unknown kind the plain symbol: %q", rows[2])
+	if row := strings.TrimLeft(rows[2], "│ "); !strings.HasPrefix(row, "avg") || !strings.Contains(row, "unknown kind") {
+		t.Fatalf("no detail shows the kind: %q", rows[2])
 	}
 }
 

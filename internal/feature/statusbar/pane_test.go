@@ -37,7 +37,7 @@ func TestClickingAFooterActionAsksToRunIt(t *testing.T) {
 	}
 }
 
-func TestBranchHoverAndPointerFollowTheVisibleName(t *testing.T) {
+func TestBranchHoverKeepsTheLabelInPlace(t *testing.T) {
 	cfg := config.Default()
 	cfg.Settings.StatusBar = config.StatusBar{Left: []string{"gitBranch"}}
 	p := New(cfg)
@@ -54,13 +54,13 @@ func TestBranchHoverAndPointerFollowTheVisibleName(t *testing.T) {
 	move := tea.MouseMsg{X: x, Action: tea.MouseActionMotion}
 	p.Update(move)
 
-	if p.Pointer(x, 0) != ui.PointerHand || !strings.Contains(p.View(), icons.UI().Copy) {
-		t.Fatal("pointing at the branch should show the hand and copy mark")
+	if ansi.Strip(p.View()) != row {
+		t.Fatal("pointing at the branch should not move the label")
 	}
 
 	p.Update(ui.Away(move))
 
-	if p.Pointer(footerLeft+footerWidth-1, 0) != ui.PointerDefault || strings.Contains(p.View(), icons.UI().Copy) {
+	if strings.Contains(p.View(), icons.UI().Copy) {
 		t.Fatal("leaving the branch should clear the hover")
 	}
 }

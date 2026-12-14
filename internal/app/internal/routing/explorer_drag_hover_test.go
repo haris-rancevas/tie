@@ -13,6 +13,7 @@ const (
 )
 
 func TestDragShowsNoHoverOnATabOrItsCloseMark(t *testing.T) {
+	testkit.UseTrueColor(t)
 	m, _ := dragProject(t)
 	clickRow(t, m, readmeFile)
 	plain := m.Docs.Tabs.View()

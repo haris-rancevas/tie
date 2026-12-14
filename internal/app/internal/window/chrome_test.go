@@ -15,7 +15,6 @@ import (
 	"tie/internal/app/internal/routing"
 	"tie/internal/app/internal/testkit"
 	"tie/internal/app/internal/window"
-	"tie/internal/ui"
 	"tie/internal/ui/icons"
 )
 
@@ -186,29 +185,31 @@ func TestResizeHandleRunsFromTheMenuRowWithAGrip(t *testing.T) {
 	}
 }
 
-func TestPointerShapeFollowsWhatIsUnderTheMouse(t *testing.T) {
+func TestMouseMotionLeavesTerminalPointerAlone(t *testing.T) {
 	m := testkit.OpenA(t)
 	textX, textY := testkit.TextCell(m, 0, 0)
 	cases := []struct {
 		x, y int
-		want string
 	}{
-		{window.SidebarPadding + 1, testkit.TreeY(0), ui.PointerHand},
-		{m.HandleX(), testkit.EditorY(2), ui.PointerResize},
-		{textX, textY, ui.PointerText},
+		{window.SidebarPadding + 1, testkit.TreeY(0)},
+		{m.HandleX(), testkit.EditorY(2)},
+		{textX, textY},
 	}
 
 	for _, c := range cases {
 		m.Update(testkit.MouseAt(c.x, c.y, tea.MouseActionMotion, tea.MouseButtonNone))
 
-		if m.Pointer != c.want {
-			t.Errorf("at %d,%d pointer %q, want %q", c.x, c.y, m.Pointer, c.want)
+		if strings.Contains(m.View(), "\x1b]22;") {
+			t.Errorf("unexpected mouse cursor command at %d,%d", c.x, c.y)
 		}
 	}
 }
 
 func TestPaletteButtonInTheMenuRowOpensThePalette(t *testing.T) {
+	defer lipgloss.SetColorProfile(lipgloss.ColorProfile())
+	lipgloss.SetColorProfile(termenv.TrueColor)
 	m := testkit.OpenA(t)
+	resting := m.MenuBarView()
 	top := testkit.ScreenLines(m)[0]
 
 	if !strings.Contains(top, "Go") || strings.Index(top, icons.UI().Palette) < strings.Index(top, "Go") {
@@ -221,6 +222,13 @@ func TestPaletteButtonInTheMenuRowOpensThePalette(t *testing.T) {
 	if m.Palette == nil {
 		t.Fatal("clicking the button should open the palette")
 	}
+	if m.MenuBarView() == resting {
+		t.Fatal("clicked palette button should be highlighted")
+	}
+	m.Update(testkit.Key(tea.KeyEsc))
+	if m.Palette != nil || m.MenuBarView() != resting {
+		t.Fatal("dismissing the palette should restore the menu row")
+	}
 }
 
 func TestSidebarCannotShrinkPastThePaletteButton(t *testing.T) {
@@ -231,7 +239,7 @@ func TestSidebarCannotShrinkPastThePaletteButton(t *testing.T) {
 	top := testkit.ScreenLines(m)[0]
 	_, after, found := strings.Cut(top, "Go")
 
-	if !found || !strings.HasPrefix(after, "      "+icons.UI().Palette) {
+	if !found || !strings.HasPrefix(after, "     "+icons.UI().Palette) {
 		t.Fatalf("expected space between the last title and the palette, got %q", top)
 	}
 }
@@ -244,7 +252,7 @@ func TestPaletteButtonFollowsTheSidebarEdge(t *testing.T) {
 		m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 		top, header := []rune(testkit.ScreenLines(m)[0]), []rune(testkit.ScreenLines(m)[window.BodyTop])
 
-		if string(top[width-1-window.SidebarEdgeMargin]) != icons.UI().Palette || strings.TrimSpace(string(header[width-1-window.SidebarEdgeMargin:width])) != "" {
+		if string(top[width-3-window.SidebarEdgeMargin:width-window.SidebarEdgeMargin]) != " "+icons.UI().Palette+" " || strings.TrimSpace(string(header[width-1-window.SidebarEdgeMargin:width])) != "" {
 			t.Fatalf("width %d: the palette button sits at the sidebar edge, with nothing below it:\n%s\n%s", width, string(top), string(header))
 		}
 	}
@@ -260,15 +268,5 @@ func TestLongFolderNameIsCutToFitTheSidebar(t *testing.T) {
 
 	if !strings.Contains(header, "…") {
 		t.Fatalf("header %q", header)
-	}
-}
-
-func TestITermIsAskedForPointersByTheX11NamesItKnows(t *testing.T) {
-	m, _, _ := testkit.Setup(t)
-	m.UseX11PointerNames()
-	m.Update(tea.MouseMsg{X: window.SidebarPadding + 1, Y: testkit.TreeY(0), Action: tea.MouseActionMotion})
-
-	if !strings.HasSuffix(m.View(), ansi.SetPointerShape("hand2")) {
-		t.Fatal("a clickable row asks iTerm2 for hand2")
 	}
 }

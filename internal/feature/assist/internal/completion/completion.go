@@ -16,7 +16,6 @@ const (
 	maxLabel     = 40
 	maxDetail    = 30
 	columnGap    = "  "
-	iconGap      = " "
 	labelOverrun = "…"
 )
 

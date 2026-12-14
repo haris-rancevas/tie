@@ -23,12 +23,11 @@ type segment struct {
 }
 
 type part struct {
-	Text      string
-	Color     lipgloss.TerminalColor
-	HoverText string
-	Link      bool
-	Bold      bool
-	Action    string
+	Text   string
+	Color  lipgloss.TerminalColor
+	Link   bool
+	Bold   bool
+	Action string
 }
 
 type source func() segment

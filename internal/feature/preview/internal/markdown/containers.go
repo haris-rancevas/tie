@@ -52,7 +52,7 @@ func (d *document) quote(n *ast.Blockquote, width int) []line {
 	if kind, ok := d.takeAlertTitle(n); ok {
 		color := lipgloss.NewStyle().Foreground(lipgloss.Color(alertColors[kind]))
 		bar := color.Render(alertBar) + " "
-		title := line{text: bar + color.Bold(true).Render(icons.UI().Alerts[kind]+" "+strings.ToUpper(kind[:1])+kind[1:])}
+		title := line{text: bar + color.Bold(true).Render(icons.Label(icons.UI().Alerts[kind], strings.ToUpper(kind[:1])+kind[1:]))}
 
 		return append([]line{title}, prefix(d.blocks(n, width-lipgloss.Width(bar), false), bar, bar)...)
 	}

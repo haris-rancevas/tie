@@ -33,8 +33,6 @@ func (m *Model) Update(msg tea.Msg) ui.Reply {
 	return ui.Send(Result{Action: action, Query: m.query})
 }
 
-func (m *Model) Pointer(x, _ int) string { return ui.HandIf(m.arrowAt(x-m.Area.X) != None) }
-
 func (b *Model) key(msg tea.KeyMsg) Action {
 	switch msg.Type {
 	case tea.KeyEsc:

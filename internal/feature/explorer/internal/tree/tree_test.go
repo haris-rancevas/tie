@@ -323,3 +323,20 @@ func TestCountsOnTheSelectedRowKeepTheSelectionBehindThem(t *testing.T) {
 		t.Fatalf("selected row %q", row)
 	}
 }
+
+func TestOnlyFoldersHaveDisclosureMarks(t *testing.T) {
+	m := newTree(fixture(t), false, config.Default().Keymap.Tree)
+	m.setSize(30, 10)
+	check := func(i int, want string) {
+		t.Helper()
+		row := ansi.Strip(m.row(i, false))
+		if strings.TrimRight(row, " ") != want || lipgloss.Width(row) != 30 {
+			t.Fatalf("row %q, want %q padded to 30 cells", row, want)
+		}
+	}
+	check(0, " ▸ src")
+	check(1, "   a.md")
+	m.key("enter")
+	check(0, " ▾ src")
+	check(2, "     main.go")
+}

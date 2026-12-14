@@ -141,15 +141,6 @@ func TestPointerLeavingTheSidebarClearsItsHoveredRow(t *testing.T) {
 	}
 }
 
-func TestSidebarPointsAHandOnlyAtTreeRowsBelowTheHeader(t *testing.T) {
-	s := sidebarOn(t, dirWithFiles(t, "a.txt"), unfocused)
-	x := sidebarInset + 1
-
-	if s.Pointer(x, firstTreeRow) != ui.PointerHand || s.Pointer(x, sidebarTop) != ui.PointerDefault {
-		t.Fatal("the first tree row should show a hand, the header the default pointer")
-	}
-}
-
 func TestALongRootNameIsCutToOneHeaderLine(t *testing.T) {
 	root := filepath.Join(t.TempDir(), longFolderName)
 	os.Mkdir(root, 0o755)

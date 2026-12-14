@@ -59,7 +59,7 @@ func TestOnlyNonZeroProblemCountsShowInTheirColor(t *testing.T) {
 	}
 }
 
-func TestHoveringPathOrBranchSwapsItsIconForCopy(t *testing.T) {
+func TestHoveringPathOrBranchKeepsNamesInPlace(t *testing.T) {
 	e := editor.New("x.go", "a\n", config.Default().ResolvedSettings(), nil)
 
 	for name, item := range map[string]segment{"file": file(e, "x.go"), "branch": branch("main", 0, 0, 0)} {
@@ -74,8 +74,8 @@ func TestHoveringPathOrBranchSwapsItsIconForCopy(t *testing.T) {
 		bar.Hover(padding + 2)
 		line := bar.View(width, layout, sources)
 
-		if !strings.Contains(line, icons.UI().Copy) || bar.ActionAt(padding+2) == "" {
-			t.Fatalf("%s: hover should show copy and be clickable: %q", name, line)
+		if strings.TrimSpace(ansi.Strip(line)) != item.Text || bar.ActionAt(padding+2) != item.Action {
+			t.Fatalf("%s: hover should preserve the clickable name: %q", name, line)
 		}
 	}
 }
@@ -122,7 +122,7 @@ func TestHoverUnderlinesOnlyTheName(t *testing.T) {
 		t.Fatal("the name should be underlined")
 	}
 
-	for _, text := range []string{icons.UI().Ahead, icons.UI().Copy} {
+	for _, text := range []string{icons.UI().Ahead, icons.UI().Changed} {
 		if underlined(body, strings.Index(body, text)) {
 			t.Errorf("%q should not be underlined", text)
 		}

@@ -82,18 +82,15 @@ func TestClickingOutsideTheTabsDropsADrag(t *testing.T) {
 	}
 }
 
-func TestPointerShowsAHandOnlyWhileOverATab(t *testing.T) {
+func TestLeavingTheTabsClearsHover(t *testing.T) {
 	p := paneWithTabs(2)
 	p.Update(motionOn(tabX(t, p, "file01.go")))
-
-	if p.Pointer(tabX(t, p, "file01.go"), 0) != ui.PointerHand {
-		t.Fatal("a hovered tab should show a hand")
+	if p.hover != 1 {
+		t.Fatal("moving over the second tab should highlight it")
 	}
-
 	p.Update(ui.Away(motionOn(0)))
-
-	if p.Pointer(0, 0) != ui.PointerDefault {
-		t.Fatal("leaving the tabs should clear the hover and the hand")
+	if p.hover != none {
+		t.Fatal("leaving the tabs should clear the highlight")
 	}
 }
 

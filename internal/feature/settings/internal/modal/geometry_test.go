@@ -69,8 +69,4 @@ func TestPointingFindsTheBackButtonAndSections(t *testing.T) {
 	if _, on := w.sectionAt(p, sections.X, sections.Y+p.SectionCount()); on {
 		t.Fatal("the space below the last section is not a section")
 	}
-
-	if !w.ClickableAt(p, in.X, in.Y) || w.ClickableAt(p, 0, 0) {
-		t.Fatal("the back button is clickable and the screen's corner is not")
-	}
 }

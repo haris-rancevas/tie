@@ -18,10 +18,10 @@ type Icon struct {
 var table config.Icons
 
 func For(path string, isDir, open bool) Icon {
-	return fromConfig(lookup(strings.ToLower(filepath.Base(path)), isDir, open))
+	return fromConfig(lookup(path, isDir, open))
 }
 
-func lookup(name string, isDir, open bool) config.Icon {
+func lookup(path string, isDir, open bool) config.Icon {
 	switch {
 	case isDir && open:
 		return table.FolderOpen
@@ -29,6 +29,10 @@ func lookup(name string, isDir, open bool) config.Icon {
 		return table.Folder
 	}
 
+	if len(table.ByName) == 0 && len(table.ByExtension) == 0 {
+		return table.File
+	}
+	name := strings.ToLower(filepath.Base(path))
 	if icon, ok := table.ByName[name]; ok {
 		return icon
 	}
@@ -40,14 +44,14 @@ func lookup(name string, isDir, open bool) config.Icon {
 	return table.File
 }
 
-func UI() config.UIIcons { return table.UI }
+func UI() config.UIIcons { return resolvedUI }
 
 func Label(glyph, text string) string { return strings.TrimSpace(glyph + " " + text) }
 
 const (
 	glyphWidth   = 1
 	leadingGap   = 2
-	LeadingWidth = glyphWidth + leadingGap
+	leadingWidth = glyphWidth + leadingGap
 )
 
 func SectionLabel(glyph, title string) string {
@@ -55,13 +59,33 @@ func SectionLabel(glyph, title string) string {
 }
 
 func Leading(glyph string, bg lipgloss.TerminalColor) string {
-	return lipgloss.NewStyle().Foreground(theme.Muted).Background(bg).Width(LeadingWidth).Render(resolve(glyph, theme.Fg))
+	if glyph == "" {
+		return ""
+	}
+	return lipgloss.NewStyle().Foreground(theme.Muted).Background(bg).Width(leadingWidth).Render(resolve(glyph, theme.Fg))
 }
 
 func fromConfig(i config.Icon) Icon {
 	return Icon{resolve(i.Glyph, lipgloss.Color(i.Color)), lipgloss.Color(i.Color)}
 }
 
-func (i Icon) Render(bg lipgloss.TerminalColor) string {
-	return lipgloss.NewStyle().Foreground(i.Color).Background(bg).Render(i.Glyph)
+func (i Icon) Prefix(bg lipgloss.TerminalColor) string {
+	if i.Glyph == "" {
+		return ""
+	}
+	return lipgloss.NewStyle().Foreground(i.Color).Background(bg).Render(i.Glyph + " ")
+}
+
+func BackButton(style lipgloss.Style) string { return navigationButton(table.UI.Back, style) }
+
+func PaletteButton(style lipgloss.Style) string { return navigationButton(table.UI.Palette, style) }
+
+func navigationButton(spec string, style lipgloss.Style) string {
+	// Kitty encodes the image ID in the foreground. Tint the SVG itself.
+	color, _ := style.GetForeground().(lipgloss.Color)
+	glyph := resolveWidth(spec, color, 2)
+	if lipgloss.Width(glyph) == 1 {
+		glyph = " " + glyph + " "
+	}
+	return style.Render(glyph)
 }

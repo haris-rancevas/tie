@@ -79,7 +79,12 @@ func gitColor(status string) lipgloss.TerminalColor {
 }
 
 func copyable(glyph string, name []part, action string, after ...part) segment {
-	parts := append(append([]part{{Text: glyph + " ", HoverText: icons.UI().Copy + " "}}, name...), after...)
+	var parts []part
+	if glyph != "" {
+		parts = append(parts, part{Text: glyph + " "})
+	}
+	parts = append(parts, name...)
+	parts = append(parts, after...)
 	var text strings.Builder
 
 	for _, p := range parts {

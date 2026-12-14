@@ -41,7 +41,7 @@ func (m *Renderer) gutter(vr viewport.Row) string {
 
 	number = theme.GitLineNumber(m.gitLines[vr.Line].String(), number)
 
-	return " " + m.marker(vr.Line) + " " + number.Render(fmt.Sprintf("%*d", m.LineDigits(), vr.Line+1)) + m.rule()
+	return m.marker(vr.Line) + " " + number.Render(fmt.Sprintf("%*d", m.LineDigits(), vr.Line+1)) + m.rule()
 }
 
 func (m *Renderer) ProblemCount() diag.ProblemCount {

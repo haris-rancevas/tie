@@ -19,7 +19,6 @@ const (
 	noChevron  = "  "
 	indentUnit = "  "
 	cellGap    = " "
-	iconCells  = 2
 	minNameGap = 1
 	ellipsis   = "…"
 )
@@ -48,12 +47,12 @@ func (m *tree) render(n listing.Node, style lipgloss.Style, bg lipgloss.Terminal
 	gitName, gitBadge := m.gitStyle(n, m.dimmed(n, style))
 	badges := m.badges(n, style, gitName.Render(gitBadge))
 	prefix := strings.Repeat(indentUnit, n.Depth) + cellGap + m.chevron(n)
-	icon := icons.For(n.Path, n.Dir, m.expanded[n.Path])
-	nameWidth := m.w - lipgloss.Width(prefix) - iconCells - len(cellGap) - lipgloss.Width(badges) - len(cellGap)
+	icon := icons.For(n.Path, n.Dir, m.expanded[n.Path]).Prefix(bg)
+	nameWidth := m.w - lipgloss.Width(prefix) - lipgloss.Width(icon) - minNameGap - lipgloss.Width(badges) - len(cellGap)
 	name := truncate(filepath.Base(n.Path), nameWidth)
 	gap := strings.Repeat(cellGap, max(minNameGap, nameWidth-lipgloss.Width(name)+len(cellGap)))
 
-	return style.Render(prefix) + icon.Render(bg) + m.problemColor(n, gitName).Render(cellGap+name) + style.Render(gap) + badges + style.Render(cellGap)
+	return style.Render(prefix) + icon + m.problemColor(n, gitName).Render(name) + style.Render(gap) + badges + style.Render(cellGap)
 }
 
 func (m *tree) dimmed(n listing.Node, style lipgloss.Style) lipgloss.Style {

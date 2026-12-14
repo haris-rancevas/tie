@@ -56,8 +56,8 @@ func TestFooterAlwaysFitsAndGivesWayInDropOrder(t *testing.T) {
 		width         int
 		shown, hidden []string
 	}{
-		{140, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "gopls installe…", "feature/footer-that-fits-any-width ^ 2 * 4", " Go ", "gopls ●"}, nil},
-		{120, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "feature/footer-that-fits-any-width ^ 2 * 4", "gopls ●"}, []string{"gopls installed", " Go "}},
+		{140, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "gopls installed an…", "feature/footer-that-fits-any-width ↑ 2 ± 4", " Go ", "gopls ●"}, nil},
+		{116, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "feature/footer-that-fits-any-width ↑ 2 ± 4", "gopls ●"}, []string{"gopls installed", " Go "}},
 		{80, []string{"internal/statusbar/segments.go", icons.UI().Errors + " 1", "feature/footer", "…"}, []string{"Ln 93", "gopls ●"}},
 		{60, []string{"internal/statusbar/segments.go", icons.UI().Errors + " 1", "feature"}, nil},
 		{40, []string{"segments.go", icons.UI().Errors + " 1"}, []string{"feature"}},
@@ -110,10 +110,9 @@ func TestPathShortensButTheFileNameStays(t *testing.T) {
 		}
 	}
 
-	glyph := icons.For("d.go", false, false).Glyph
-	want := []string{glyph + " a/b/c/d.go", glyph + " a/…/d.go", glyph + " d.go"}
+	want := []string{"a/b/c/d.go", "a/…/d.go", "d.go"}
 
-	if !slices.Equal(forms[:3], want) || !strings.HasPrefix(forms[len(forms)-1], glyph) {
+	if len(forms) < len(want) || !slices.Equal(forms[:len(want)], want) || !strings.HasPrefix(forms[len(forms)-1], "d") {
 		t.Fatalf("forms %q, want %q then cut only at the screen edge", forms, want)
 	}
 }

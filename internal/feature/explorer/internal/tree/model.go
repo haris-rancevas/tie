@@ -29,12 +29,6 @@ func (m *Model) View(focused bool) string { return m.tree.view(focused) }
 
 func (m *Model) OpenDirs() []string { return m.tree.openDirs() }
 
-func (m *Model) HasRowAt(y int) bool { return m.tree.nodeAt(y) >= 0 }
-
-func (m *Model) Carrying() (carrying, droppable bool) {
-	return m.tree.dragMoved(), m.tree.canDrop()
-}
-
 func (m *Model) Captures(msg tea.MouseMsg) bool {
 	return m.tree.dragging() && !ui.IsClick(msg) && !ui.IsWheel(msg) && !ui.IsPointerMove(msg)
 }

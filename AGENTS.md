@@ -11,6 +11,8 @@ tie is a mouse-friendly terminal IDE for macOS. Use the Go version in [go.mod](g
 
 Use the local skills `investigate`, `self-review` and `verify` when available. The loop above also works in a fresh checkout without local skills.
 
+For UI changes, follow [ui-review](.agents/skills/ui-review/SKILL.md) before pushing. Run checks in isolated Docker containers on a remote host or, with explicit permission, locally and show before-and-after screenshots in chat on every visual test run. Keep the push pending if the comparison is incomplete.
+
 ## Boundaries
 
 - Keep personal settings, installed binaries and real documents intact. Use temporary files and an isolated project for destructive scenarios.

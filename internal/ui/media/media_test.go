@@ -20,7 +20,6 @@ import (
 	"github.com/charmbracelet/x/ansi/kitty"
 	"github.com/muesli/termenv"
 
-	"tie/internal/ui/icons"
 	"tie/internal/ui/media/internal/cells"
 	"tie/internal/ui/media/internal/decode"
 	"tie/internal/ui/media/internal/graphics"
@@ -516,7 +515,7 @@ func TestSendingAGIFMakesLittleGarbagePerFrame(t *testing.T) {
 }
 
 func showsLoading(v *Viewer) bool {
-	return strings.Contains(ansi.Strip(v.View(40, 12)), icons.UI().Loading+" Loading")
+	return strings.Contains(ansi.Strip(v.View(40, 12)), "Loading")
 }
 
 func TestMediaSaysItIsLoadingUntilItIsReady(t *testing.T) {

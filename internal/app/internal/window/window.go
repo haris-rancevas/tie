@@ -34,14 +34,12 @@ type Window struct {
 	W, H    int
 	MenuBar menubar.Model
 
-	Pointer      string
-	pointerNames map[string]string
-	Toast        toast.Toast
-	Cfg          *config.Config
-	Settings     *settings.Model
-	Menu         *menu.Model
-	Palette      *palette.Model
-	MediaFiles   bool
+	Toast      toast.Toast
+	Cfg        *config.Config
+	Settings   *settings.Model
+	Menu       *menu.Model
+	Palette    *palette.Model
+	MediaFiles bool
 
 	Prompt  *prompt.Model
 	Version string

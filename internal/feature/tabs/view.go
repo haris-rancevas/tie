@@ -56,13 +56,13 @@ func (b *Model) label(i int) string {
 	e := b.editors[i]
 	path, dirty, _ := e.FileState()
 	style := b.style(i)
-	name := style.Render(" "+filepath.Base(path)+ui.UnsavedMark(dirty)) + problems(e, style)
+	name := style.Render(filepath.Base(path)+ui.UnsavedMark(dirty)) + problems(e, style)
 
 	if b.IsPreview(i) {
 		name += lipgloss.NewStyle().Foreground(theme.Muted).Render(" "+icons.UI().PreviewTab) + previewGap
 	}
 
-	return " " + icons.For(path, false, false).Render(style.GetBackground()) + name + " " + b.closeMark(i) + labelPadding
+	return " " + icons.For(path, false, false).Prefix(style.GetBackground()) + name + " " + b.closeMark(i) + labelPadding
 }
 
 func (b *Model) style(i int) lipgloss.Style {

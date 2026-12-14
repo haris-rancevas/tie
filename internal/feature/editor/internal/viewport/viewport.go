@@ -29,11 +29,12 @@ func (m *Viewport) ApplySettings(s config.Settings) {
 
 func (m *Viewport) SetSize(w, h int) { m.w, m.h = w, h }
 
-const MarkerWidth = 4
+// Includes leading padding, which a two-column icon and " 9+" use in full.
+const MarkerWidth = 5
 
 func (m *Viewport) LineDigits() int { return len(fmt.Sprint(len(m.Buf.Lines))) }
 
-func (m *Viewport) GutterWidth() int { return m.LineDigits() + MarkerWidth + 5 }
+func (m *Viewport) GutterWidth() int { return m.LineDigits() + MarkerWidth + 4 }
 
 func (m *Viewport) TextWidth() int { return max(1, m.w-m.GutterWidth()) }
 
