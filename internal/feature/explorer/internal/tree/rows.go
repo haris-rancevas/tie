@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"tie/internal/core/diag"
 	"tie/internal/core/git"
@@ -21,6 +22,7 @@ const (
 	cellGap    = " "
 	minNameGap = 1
 	ellipsis   = "…"
+	pillEnds   = 2
 )
 
 func (m *tree) view(focused bool) string {
@@ -37,26 +39,48 @@ func (m *tree) view(focused bool) string {
 	return strings.Join(m.withDragImage(lines), "\n")
 }
 
+// row draws a highlighted row as a rounded pill, like Pierre Trees.
 func (m *tree) row(i int, focused bool) string {
 	style, bg := m.rowStyle(i, focused)
+	line := m.render(m.nodes[i], style, bg)
+	fill, filled := bg.(lipgloss.Color)
 
-	return m.render(m.nodes[i], style, bg)
+	if !filled || m.w < pillEnds {
+		return line
+	}
+
+	return icons.Rounded("left", fill) + ansi.Cut(line, 1, m.w-1) + icons.Rounded("right", fill)
 }
 
 func (m *tree) render(n listing.Node, style lipgloss.Style, bg lipgloss.TerminalColor) string {
 	gitName, gitBadge := m.gitStyle(n, m.dimmed(n, style))
 	badges := m.badges(n, style, gitName.Render(gitBadge))
-	prefix := strings.Repeat(indentUnit, n.Depth) + cellGap + m.chevron(n)
-	icon := icons.For(n.Path, n.Dir, m.expanded[n.Path]).Prefix(bg)
+	prefix := m.indent(n.Depth, style, bg) + style.Render(cellGap) + m.slot(n, bg) + style.Render(cellGap)
+	icon := ""
+	if n.Dir {
+		icon = m.icon(n).Prefix(bg)
+	}
 	nameWidth := m.w - lipgloss.Width(prefix) - lipgloss.Width(icon) - minNameGap - lipgloss.Width(badges) - len(cellGap)
 	name := truncate(filepath.Base(n.Path), nameWidth)
 	gap := strings.Repeat(cellGap, max(minNameGap, nameWidth-lipgloss.Width(name)+len(cellGap)))
 
-	return style.Render(prefix) + icon + m.problemColor(n, gitName).Render(name) + style.Render(gap) + badges + style.Render(cellGap)
+	return prefix + icon + m.problemColor(n, gitName).Render(name) + style.Render(gap) + badges + style.Render(cellGap)
+}
+
+func (m *tree) icon(n listing.Node) icons.Icon {
+	if m.isDimmed(n) {
+		return icons.Faded(n.Path, n.Dir, m.expanded[n.Path])
+	}
+
+	return icons.For(n.Path, n.Dir, m.expanded[n.Path])
+}
+
+func (m *tree) isDimmed(n listing.Node) bool {
+	return strings.HasPrefix(filepath.Base(n.Path), hiddenPrefix) || m.ignored[n.Path]
 }
 
 func (m *tree) dimmed(n listing.Node, style lipgloss.Style) lipgloss.Style {
-	if strings.HasPrefix(filepath.Base(n.Path), hiddenPrefix) || m.ignored[n.Path] {
+	if m.isDimmed(n) {
 		return style.Foreground(theme.Muted).Italic(true)
 	}
 
@@ -103,15 +127,33 @@ func (m *tree) badges(n listing.Node, row lipgloss.Style, gitBadge string) strin
 	return strings.Join(parts, row.Render(cellGap))
 }
 
-func (m *tree) chevron(n listing.Node) string {
-	switch {
-	case !n.Dir:
-		return noChevron
-	case m.expanded[n.Path]:
-		return icons.UI().Expanded + cellGap
-	default:
-		return icons.UI().Collapsed + cellGap
+// indent shows a guide under each folder the row sits in while the pointer is over the tree.
+// A highlighted row can be filled with the guide's own colour, so there the guide is mixed from the fill.
+func (m *tree) indent(depth int, style lipgloss.Style, bg lipgloss.TerminalColor) string {
+	if !m.pointed {
+		return style.Render(strings.Repeat(indentUnit, depth))
 	}
+
+	color := theme.Border
+
+	if fill, filled := bg.(lipgloss.Color); filled {
+		color = theme.Over(fill)
+	}
+
+	guide := style.Foreground(color).Render(icons.UI().IndentGuide)
+
+	return strings.Repeat(style.Render(cellGap)+guide, depth)
+}
+
+// slot holds a folder's chevron or a file's icon, so both line up.
+func (m *tree) slot(n listing.Node, bg lipgloss.TerminalColor) string {
+	glyph := m.icon(n).Glyph
+
+	if n.Dir {
+		glyph = icons.Disclosure(m.expanded[n.Path], m.isDimmed(n))
+	}
+
+	return lipgloss.NewStyle().Background(bg).Width(lipgloss.Width(noChevron)).Render(glyph)
 }
 
 func (m *tree) rowStyle(i int, focused bool) (lipgloss.Style, lipgloss.TerminalColor) {
@@ -119,9 +161,9 @@ func (m *tree) rowStyle(i int, focused bool) (lipgloss.Style, lipgloss.TerminalC
 	case m.dragMoved():
 		return m.dragRowStyle(i)
 	case i == m.cursor && focused, m.nodes[i].Path == m.active:
-		return theme.TreeSel, theme.SelBg
+		return theme.TreeSel, theme.TreeSelected
 	case i == m.cursor || i == m.hover:
-		return theme.TreeHover, theme.HoverBg
+		return theme.TreeHover, theme.TreeHoverFill
 	default:
 		return plainRow()
 	}

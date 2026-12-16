@@ -35,7 +35,7 @@ func (b *Model) mouse(msg tea.MouseMsg, x int) (click, int) {
 	}
 
 	switch {
-	case msg.Button == tea.MouseButtonMiddle, x >= b.spans[i].End-closeAreaWidth:
+	case msg.Button == tea.MouseButtonMiddle, b.onCloseButton(i, x):
 		return closeRequested, i
 	case msg.Button == tea.MouseButtonLeft:
 		b.active, b.dragged, b.follow = i, i, true
@@ -44,6 +44,12 @@ func (b *Model) mouse(msg tea.MouseMsg, x int) (click, int) {
 	}
 
 	return noClick, none
+}
+
+func (b *Model) onCloseButton(i, x int) bool {
+	offset := x - b.spans[i].Start
+
+	return offset >= closeAreaStart && offset < closeAreaEnd
 }
 
 func (b *Model) drag(msg tea.MouseMsg, x int) {
@@ -84,4 +90,10 @@ func wheelStep(msg tea.MouseMsg) (int, bool) {
 func (b *Model) scroll(step int) {
 	b.follow = false
 	b.offset += step * scrollColumns
+}
+
+func (b *Model) ClickableAt(x, _ int) bool {
+	_, onTab := b.at(x - b.Area.X)
+
+	return onTab
 }

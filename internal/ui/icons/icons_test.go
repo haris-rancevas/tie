@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"tie/config"
+	"tie/internal/ui/theme"
 )
 
 func TestIconsComeFromConfig(t *testing.T) {
@@ -32,5 +33,17 @@ func TestIconsComeFromConfig(t *testing.T) {
 		if got := For(c.path, c.dir, c.open).Glyph; got != c.want {
 			t.Errorf("%s: got %q want %q", c.path, got, c.want)
 		}
+	}
+}
+
+func TestAFadedIconIsHalfwayToTheSurface(t *testing.T) {
+	Configure(config.Icons{File: config.Icon{Glyph: "F", Color: "#ffffff"}})
+	defer Configure(config.Default().Icons)
+	surface := theme.Surface
+	theme.Surface = "#000000"
+	defer func() { theme.Surface = surface }()
+
+	if got := Faded("notes.txt", false, false).Color; got != "#808080" {
+		t.Fatalf("faded colour %q, want #808080", got)
 	}
 }

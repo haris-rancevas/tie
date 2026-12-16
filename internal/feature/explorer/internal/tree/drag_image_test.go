@@ -17,7 +17,7 @@ const (
 )
 
 func selectedBackground() string {
-	return strings.TrimSuffix(strings.TrimPrefix(termenv.TrueColor.Color(string(theme.SelBg)).Sequence(true), "\x1b["), "m")
+	return strings.TrimSuffix(strings.TrimPrefix(termenv.TrueColor.Color(string(theme.TreeSelected)).Sequence(true), "\x1b["), "m")
 }
 
 func rowText(m *tree.Model, y int) string {

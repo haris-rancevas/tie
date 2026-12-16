@@ -21,8 +21,12 @@ type Document interface {
 type Context struct {
 	Editor                                Document
 	RelativePath, Message, Branch, Server string
-	Ahead, Behind, Changed                int
-	Color                                 lipgloss.TerminalColor
+	// Media describes the image or video in the active tab.
+	Media string
+	// Link is where the link under the pointer in a preview goes.
+	Link, LinkIcon         string
+	Ahead, Behind, Changed int
+	Color                  lipgloss.TerminalColor
 }
 
 func (m *Model) sourcesForLayout() map[string]source {
@@ -33,9 +37,10 @@ func (m *Model) sourcesForLayout() map[string]source {
 		"palette":     palette,
 		"clock":       func() segment { return clock(time.Now()) },
 		"message":     func() segment { return message(m.context.Message) },
+		"media":       func() segment { return message(m.context.Media) },
 		"gitBranch":   func() segment { return branch(m.context.Branch, m.context.Ahead, m.context.Behind, m.context.Changed) },
 		"lsp":         func() segment { return server(m.context.Server, m.context.Color) },
-		"file":        forEditor(active, func(e Document) segment { return file(e, m.context.RelativePath) }),
+		"file":        forEditor(active, func(e Document) segment { return file(e, m.context.RelativePath, m.context.LinkIcon, m.context.Link) }),
 		"cursor":      forEditor(active, cursor),
 		"symbol":      forEditor(active, symbol),
 		"diagnostics": forEditor(active, diagnostics),

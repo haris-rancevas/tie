@@ -2,6 +2,7 @@ package window
 
 import (
 	"tie/internal/app/layout"
+	"tie/internal/feature/breadcrumbs"
 	"tie/internal/feature/editor"
 	"tie/internal/feature/find"
 	"tie/internal/feature/preview"
@@ -22,6 +23,7 @@ type paneSet struct {
 	Menu ui.Pane
 
 	Switcher *preview.Switcher
+	Crumbs   *breadcrumbs.Model
 	Gap      *layout.Divider
 
 	editor  *editor.Pane
@@ -35,6 +37,7 @@ func newPaneSet(m *Window) paneSet {
 	return paneSet{
 		Menu:     &m.MenuBar,
 		Switcher: preview.NewSwitcher(m.Docs.Previews, m.Docs.Current),
+		Crumbs:   breadcrumbs.New(m.Root, m.currentPath, func() bool { return m.Menu != nil && m.Menu == m.CrumbMenu }),
 		Gap:      layout.NewDivider(),
 
 		editor:  editor.NewPane(m.Cfg.Languages, m.Docs.Current, func() bool { return m.Focus != FocusTree }),
@@ -43,6 +46,14 @@ func newPaneSet(m *Window) paneSet {
 		Find:    find.New(m.findPosition, func() bool { return m.Focus == FocusFind }),
 		Status:  statusbar.New(m.Cfg),
 	}
+}
+
+func (m *Window) currentPath() string {
+	if e := m.Docs.Current(); e != nil {
+		return e.Path
+	}
+
+	return ""
 }
 
 func (m *Window) mainPanes() []ui.Pane {
@@ -65,7 +76,7 @@ func (m *Window) MainPane() ui.Pane {
 func (m *Window) ByPriority() []ui.Pane {
 	p := m.Panes
 
-	return []ui.Pane{p.Find, p.Status, p.Gap, p.Menu, p.Switcher, m.Docs.Tabs, m.Tree, m.MainPane()}
+	return []ui.Pane{p.Find, p.Status, p.Gap, p.Menu, p.Switcher, m.Docs.Tabs, p.Crumbs, m.Tree, m.MainPane()}
 }
 
 func (m *Window) FocusedPane() ui.Pane {
@@ -96,7 +107,7 @@ func (m *Window) findStep(query string, back bool) {
 	e := m.Docs.Current()
 
 	if p := m.Docs.Previews.For(e); p != nil {
-		p.Find(query, back, e, m.W-m.EditorX(), m.bodyHeight())
+		p.Find(query, back, e, m.W-m.EditorX(), m.mainHeight())
 
 		return
 	}

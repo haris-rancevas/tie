@@ -12,14 +12,14 @@ import (
 )
 
 func (p *Pane) render(e *editor.Model, width int) {
-	wanted := rendering{e.Buf.Version, width, theme.Generation, e.SyntaxTheme(), imageStamp(p.doc.Images, e.Path)}
+	wanted := rendering{e.Buf.Version, width, theme.Generation, e.SyntaxTheme(), imageStamp(p.doc.Images, e.Path), p.copied}
 
 	if p.rendered && p.drawn == wanted {
 		return
 	}
 
 	if markdownExtensions[strings.ToLower(filepath.Ext(e.Path))] {
-		p.doc = markdown.Render(e.Buf.String(), markdown.Options{Width: width, SyntaxTheme: e.SyntaxTheme(), Image: drawImage(e.Path)})
+		p.doc = markdown.Render(e.Buf.String(), markdown.Options{Width: width, SyntaxTheme: e.SyntaxTheme(), Image: drawImage(e.Path), LinkIcon: linkIcon(e.Path), Copied: p.copied})
 	} else {
 		p.doc = markdown.Doc{Lines: markdown.Code(prettyJSON(e.Buf.String()), "json", e.SyntaxTheme(), width)}
 	}
@@ -32,11 +32,24 @@ func (p *Pane) View(e *editor.Model, width, height int) string {
 	p.render(e, width)
 	p.scroll(0, height)
 	out := make([]string, height)
+	hovered, copyButton := p.hovered()
 
 	for y := range out {
-		if i := p.top + y; i < len(p.lines) {
-			out[y] = p.highlight(i, p.lines[i])
+		i := p.top + y
+
+		if i >= len(p.lines) {
+			continue
 		}
+
+		line := p.lines[i]
+
+		for _, spot := range hovered {
+			if spot.Row == i {
+				line = p.drawHover(line, spot, copyButton)
+			}
+		}
+
+		out[y] = p.highlight(i, line)
 	}
 
 	return lipgloss.NewStyle().Width(width).MaxWidth(width).Render(strings.Join(out, "\n"))

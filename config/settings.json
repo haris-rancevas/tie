@@ -18,6 +18,7 @@
   "statusBar": {
     "left": [
       "file",
+      "media",
       "diagnostics",
       "symbol",
       "message"
@@ -28,6 +29,7 @@
     ],
     "drop": [
       "message",
+      "media",
       "symbol",
       "lsp",
       "gitBranch",

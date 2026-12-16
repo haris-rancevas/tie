@@ -27,6 +27,7 @@ func mouse(x, y int, action tea.MouseAction, button tea.MouseButton) tea.MouseMs
 func TestKeyboardSkipsSeparatorsAndChooses(t *testing.T) {
 	m := New(items, nil, 10, 5)
 	m.Key(key(tea.KeyDown))
+	m.Key(key(tea.KeyDown))
 
 	if chosen, done := m.Key(key(tea.KeyEnter)); !done || chosen != "rename" {
 		t.Fatalf("chose %q done %v", chosen, done)
@@ -78,7 +79,7 @@ func TestViewListsLabelsOnly(t *testing.T) {
 
 func TestShortcutsAreRightAlignedAndDim(t *testing.T) {
 	view := ansi.Strip(New(items, map[string]string{"newFile": "ctrl+n"}, 0, 0).View())
-	row := strings.Split(view, "\n")[1]
+	row := strings.Split(view, "\n")[1+paddingRows]
 
 	if !strings.Contains(row, "New File") || !strings.HasSuffix(strings.TrimRight(row, "│ "), "ctrl+n") {
 		t.Fatalf("row %q", row)
@@ -95,11 +96,11 @@ func TestLongMenusScrollToKeepTheCursorVisible(t *testing.T) {
 	m := New(many, nil, 0, 0)
 	m.SetMaxRows(5)
 
-	if m.Height() != 7 {
+	if m.Height() != 5+FrameRows {
 		t.Fatalf("height %d", m.Height())
 	}
 
-	for range 10 {
+	for range 11 {
 		m.Key(key(tea.KeyDown))
 	}
 

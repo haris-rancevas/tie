@@ -6,10 +6,10 @@ import (
 	"tie/internal/ui"
 )
 
-func (m *Model) ItemPosition(i int) (x, y int) { return m.X + 1, m.Y + 1 + i - m.top }
+func (m *Model) ItemPosition(i int) (x, y int) { return m.X + 1, m.Y + FrameRows/2 + i - m.top }
 
 func (m *Model) itemAt(x, y int) (int, bool) {
-	row := y - m.Y - 1
+	row := y - m.Y - FrameRows/2
 	inside := x > m.X && x < m.X+m.Width()-1 && row >= 0 && row < m.visibleRows()
 
 	return row + m.top, inside
@@ -26,7 +26,13 @@ func (m *Model) move(step int) {
 	}
 }
 
-func (m *Model) chosen() (string, bool) { return m.items[m.cursor].Action, true }
+func (m *Model) chosen() (string, bool) {
+	if m.cursor < 0 {
+		return "", false
+	}
+
+	return m.items[m.cursor].Action, true
+}
 
 func (m *Model) Key(msg tea.KeyMsg) (action string, done bool) {
 	switch msg.Type {
@@ -67,4 +73,10 @@ func (m *Model) Mouse(msg tea.MouseMsg) (action string, done bool) {
 
 		return "", false
 	}
+}
+
+func (m *Model) HasItemAt(x, y int) bool {
+	i, inside := m.itemAt(x, y)
+
+	return inside && i < len(m.items) && !m.items[i].IsSeparator()
 }

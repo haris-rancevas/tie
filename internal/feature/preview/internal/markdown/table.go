@@ -33,7 +33,7 @@ func (d *document) table(n *east.Table, width int) []line {
 		contents = append(contents, cells)
 	}
 
-	widths := fitColumns(natural, width)
+	widths := stretch(fitColumns(natural, width), width)
 	rows := make([][]cell, len(contents))
 
 	for r, cells := range contents {
@@ -48,7 +48,7 @@ func (d *document) table(n *east.Table, width int) []line {
 		}
 	}
 
-	return grid(rows, widths, func(row int) bool { return row == 0 })
+	return grid(rows, widths, true)
 }
 
 func unwrappedWidth(atoms []atom) int {
@@ -85,6 +85,30 @@ func fitColumns(natural []int, width int) []int {
 			break
 		}
 	}
+
+	return widths
+}
+
+func stretch(widths []int, width int) []int {
+	room := width - (len(widths) + 1) - 2*cellPadding*len(widths)
+	used := 0
+
+	for _, w := range widths {
+		used += w
+	}
+
+	if used == 0 || used >= room {
+		return widths
+	}
+
+	extra, given := room-used, 0
+
+	for i, w := range widths {
+		widths[i] += extra * w / used
+		given += extra * w / used
+	}
+
+	widths[len(widths)-1] += extra - given
 
 	return widths
 }

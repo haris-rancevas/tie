@@ -31,3 +31,5 @@ func (p *Model) mouse(msg tea.MouseMsg) tea.Msg {
 
 	return nil
 }
+
+func (p *Model) ClickableAt(x, _ int) bool { return p.bar.ActionAt(x-p.Area.X) != "" }

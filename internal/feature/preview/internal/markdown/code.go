@@ -11,33 +11,55 @@ import (
 )
 
 const (
-	boxPadding  = 1
-	minBoxInner = 4
+	panelPadding  = 3
+	minPanelInner = 4
+	styleReset    = "\x1b[0m"
 )
 
 func (d *document) codeBox(code, language string, width int) []line {
-	inner := max(minBoxInner, width-2-2*boxPadding)
+	inner := max(minPanelInner, width-2*panelPadding)
 	var body []line
 
 	for _, l := range syntax.Highlight(code, language, d.opts.SyntaxTheme) {
 		body = append(body, line{text: l})
 	}
 
-	body = hardWrap(body, inner)
-	border := lipgloss.NewStyle().Foreground(theme.Border)
-	button := " " + icons.UI().Copy + " "
-	fill := inner + 2*boxPadding - lipgloss.Width(button)
-	top := line{
-		text:  border.Render("╭"+strings.Repeat("─", fill)) + lipgloss.NewStyle().Foreground(theme.Muted).Render(button) + border.Render("╮"),
-		spots: []spot{{from: 1 + fill, to: 1 + fill + lipgloss.Width(button), target: strings.TrimSuffix(code, "\n"), copy: true}},
+	label := lipgloss.NewStyle().Foreground(theme.Muted).Render(language)
+	icon := icons.UI().Copy
+
+	if d.opts.Copied != "" && d.opts.Copied == strings.TrimSuffix(code, "\n") {
+		icon = icons.UI().Copied
 	}
 
-	out := []line{top}
-	pad := strings.Repeat(" ", boxPadding)
-
-	for _, l := range body {
-		out = append(out, line{text: border.Render("│") + pad + l.text + strings.Repeat(" ", max(0, inner-l.width())) + pad + border.Render("│")})
+	button := lipgloss.NewStyle().Foreground(theme.Muted).Render(icon)
+	gap := max(1, inner-lipgloss.Width(label)-lipgloss.Width(button))
+	header := line{
+		text:  panelRow(label+strings.Repeat(" ", gap)+button, inner, "", ""),
+		spots: []spot{{from: panelPadding + lipgloss.Width(label) + gap, to: panelPadding + inner, target: strings.TrimSuffix(code, "\n"), copy: true}},
 	}
 
-	return append(out, line{text: border.Render("╰" + strings.Repeat("─", inner+2*boxPadding) + "╯")})
+	out := []line{{text: panelRow("", inner, "topLeft", "topRight")}, header, {text: panelRow("", inner, "", "")}}
+
+	for _, l := range hardWrap(body, inner) {
+		out = append(out, line{text: panelRow(l.text, inner, "", "")})
+	}
+
+	return append(out, line{text: panelRow("", inner, "bottomLeft", "bottomRight")})
+}
+
+func panelRow(text string, inner int, leftCorner, rightCorner string) string {
+	pad := strings.Repeat(" ", panelPadding-1)
+	row := pad + text + strings.Repeat(" ", max(0, inner-lipgloss.Width(text))) + pad
+	background := lipgloss.NewStyle().Background(theme.Border).Render(" ")
+	start, _, _ := strings.Cut(background, " ")
+
+	return panelEdge(leftCorner) + start + strings.ReplaceAll(row, styleReset, styleReset+start) + styleReset + panelEdge(rightCorner)
+}
+
+func panelEdge(corner string) string {
+	if corner == "" {
+		return lipgloss.NewStyle().Background(theme.Border).Render(" ")
+	}
+
+	return icons.Rounded(corner, theme.Border)
 }

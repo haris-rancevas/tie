@@ -37,8 +37,8 @@ func prettyJSON(text string) string {
 }
 
 type rendering struct {
-	version, width, generation int
-	syntaxTheme, images        string
+	version, width, generation  int
+	syntaxTheme, images, copied string
 }
 
 type Pane struct {
@@ -49,6 +49,8 @@ type Pane struct {
 	top      int
 	drawn    rendering
 	rendered bool
+	pointer  pointer
+	copied   string
 }
 
 func (p *Pane) Key(msg tea.KeyMsg, e *editor.Model, width, height int) {

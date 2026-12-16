@@ -7,17 +7,22 @@ import (
 	"tie/internal/feature/editor"
 	"tie/internal/ui"
 	"tie/internal/ui/icons"
-	"tie/internal/ui/theme"
 )
 
-const buttonGap = " "
+const (
+	buttonGap    = " "
+	switchMargin = 2
+)
 
 type Set struct {
-	panes      map[*editor.Model]*Pane
-	switchSpan ui.Span
+	panes       map[*editor.Model]*Pane
+	switchSpan  ui.Span
+	switchHover int
 }
 
-func NewSet() *Set { return &Set{panes: map[*editor.Model]*Pane{}} }
+const noHover = -1
+
+func NewSet() *Set { return &Set{panes: map[*editor.Model]*Pane{}, switchHover: noHover} }
 
 func (s *Set) For(e *editor.Model) *Pane {
 	if e == nil {
@@ -25,12 +30,6 @@ func (s *Set) For(e *editor.Model) *Pane {
 	}
 
 	return s.panes[e]
-}
-
-func (s *Set) Opened(e *editor.Model) {
-	if Supports(e.Path) {
-		s.panes[e] = &Pane{}
-	}
 }
 
 func (s *Set) Forget(e *editor.Model) {
@@ -58,20 +57,30 @@ func (s *Set) Switch(e *editor.Model, right int) string {
 		return ""
 	}
 
-	off, on := lipgloss.NewStyle().Foreground(theme.Muted), lipgloss.NewStyle().Foreground(theme.Accent).Bold(true)
-	rendered, code := off, on
-
-	if s.For(e) != nil {
-		rendered, code = on, off
-	}
-
-	switcher := rendered.Render(button(icons.UI().Preview)) + buttonGap + code.Render(button(icons.UI().Code))
+	previewing := s.For(e) != nil
+	switcher := icons.ViewSwitch(false, s.switchState(false, previewing)) + buttonGap + icons.ViewSwitch(true, s.switchState(true, previewing))
 	s.switchSpan = ui.Span{Start: right - lipgloss.Width(switcher), End: right}
 
 	return switcher
 }
 
-func button(glyph string) string { return " " + glyph + " " }
+func (s *Set) onPreviewButton(x int) bool {
+	return x >= s.switchSpan.Start+lipgloss.Width(icons.ViewSwitch(false, icons.ButtonIdle)+buttonGap)
+}
+
+func (s *Set) switchState(preview, previewing bool) icons.ButtonState {
+	switch {
+	case preview == previewing:
+		return icons.ButtonActive
+	case s.OnSwitch(s.switchHover) && s.onPreviewButton(s.switchHover) == preview:
+		return icons.ButtonHovered
+	}
+
+	return icons.ButtonIdle
+}
+
+// LeaveSwitch forgets the hovered button once the pointer moves off the switch.
+func (s *Set) LeaveSwitch() { s.switchHover = noHover }
 
 func (s *Set) OnSwitch(x int) bool { return s.switchSpan.Width() > 0 && s.switchSpan.Contains(x) }
 
@@ -81,7 +90,13 @@ func (s *Set) SwitchMouse(msg tea.MouseMsg, e *editor.Model) bool {
 	}
 
 	if ui.IsLeftClick(msg) {
-		s.show(e, msg.X < s.switchSpan.Start+lipgloss.Width(button(icons.UI().Preview)+buttonGap))
+		s.show(e, s.onPreviewButton(msg.X))
+	}
+
+	s.switchHover = noHover
+
+	if !ui.IsClick(msg) {
+		s.switchHover = msg.X
 	}
 
 	return true

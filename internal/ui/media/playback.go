@@ -12,6 +12,10 @@ import (
 	"tie/internal/ui/media/internal/graphics"
 )
 
+// animationStorage keeps an animation's frames well inside the terminal's image memory, about 320 MB in Kitty and Ghostty.
+// Going over it makes the terminal throw out the oldest images, which are the interface icons.
+const animationStorage = 192 << 20
+
 func (v *Viewer) load() tea.Cmd {
 	path := v.path
 
@@ -23,6 +27,10 @@ func (v *Viewer) load() tea.Cmd {
 		}
 
 		anim, frames, err := decode.OpenGIF(path, Quality())
+
+		if err == nil {
+			anim.FitWithin(animationStorage, len(frames))
+		}
 
 		return loadedMsg{viewer: v, frames: frames, anim: anim, err: err}
 	}

@@ -8,7 +8,6 @@ import (
 )
 
 const (
-	CopiedCode         = "Copied code"
 	CopiedRelativePath = "Copied relative path"
 	CopiedBranch       = "Copied branch name"
 	copyFailed         = "copy failed: "
@@ -52,13 +51,21 @@ func (m *Session) Copy(ed *editor.Model, cut bool) {
 }
 
 func (m *Session) CopyText(label, text string, x, y int) tea.Cmd {
-	if err := m.win.Clip.WriteAll(text); err != nil {
-		m.win.Status = copyFailed + err.Error()
-
+	if !m.CopyQuietly(text) {
 		return nil
 	}
 
 	return m.win.Toast.Show(label, x, y)
+}
+
+func (m *Session) CopyQuietly(text string) bool {
+	if err := m.win.Clip.WriteAll(text); err != nil {
+		m.win.Status = copyFailed + err.Error()
+
+		return false
+	}
+
+	return true
 }
 
 func (m *Session) CopyFromFooter(label, text, action string) tea.Cmd {

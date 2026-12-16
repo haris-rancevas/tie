@@ -93,3 +93,5 @@ func openFile(path string, preview bool) tea.Msg {
 func (m *Model) Root() string { return m.tree.root }
 
 func (m *Model) Action(key string) string { return m.cfg.Keymap.Tree[key] }
+
+func (m *Model) HasRowAt(y int) bool { return m.tree.nodeAt(y) != noRow }

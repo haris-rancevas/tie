@@ -72,3 +72,5 @@ func (b *Model) arrowAt(x int) Action {
 
 	return None
 }
+
+func (b *Model) ClickableAt(x, _ int) bool { return b.arrowAt(x-b.Area.X) != None }

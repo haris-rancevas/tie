@@ -37,12 +37,12 @@ func TestClickingALinkInThePreviewFocusesAndFollowsIt(t *testing.T) {
 func TestTheSwitcherOwnsOnlyItsButtons(t *testing.T) {
 	_, e := paneFor(t, "doc.md", "# hi\n", slotWidth)
 	set := NewSet()
-	set.Opened(e)
+	set.Toggle(e)
 	switcher := NewSwitcher(set, func() *editor.Model { return e })
 	switcher.SetArea(ui.Area{W: slotWidth, H: 1})
 	switcher.View()
 
-	if !switcher.Owns(slotWidth-1, 0) || switcher.Owns(0, 0) {
+	if !switcher.Owns(slotWidth-1-switchMargin, 0) || switcher.Owns(slotWidth-1, 0) || switcher.Owns(0, 0) {
 		t.Fatal("the switcher should own its buttons at the right end and nothing else")
 	}
 }
@@ -81,7 +81,7 @@ func TestClickingACopyButtonAsksToCopyItsCode(t *testing.T) {
 	at := tea.MouseMsg{X: slotArea.X + x, Y: slotArea.Y + y, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft}
 	reply := slot.Update(at)
 
-	if len(reply.Msgs) != 1 || reply.Msgs[0] != (CopyCode{Code: codeBlock, X: at.X, Y: at.Y}) {
+	if len(reply.Msgs) != 1 || reply.Msgs[0] != (CopyCode{Code: codeBlock}) {
 		t.Fatalf("reply %+v, want %q copied at the click", reply.Msgs, codeBlock)
 	}
 }
@@ -99,11 +99,11 @@ func TestDownScrollsThePreview(t *testing.T) {
 func TestClickingTheCodeButtonSwitchesToTheSource(t *testing.T) {
 	_, e := paneFor(t, "doc.md", "# hi\n", slotWidth)
 	set := NewSet()
-	set.Opened(e)
+	set.Toggle(e)
 	switcher := NewSwitcher(set, func() *editor.Model { return e })
 	switcher.SetArea(ui.Area{W: slotWidth, H: 1})
 	switcher.View()
-	switcher.Update(tea.MouseMsg{X: slotWidth - 2, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
+	switcher.Update(tea.MouseMsg{X: set.switchSpan.Start + 1, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
 
 	if set.For(e) != nil {
 		t.Fatal("clicking the code button should show the source")

@@ -45,7 +45,7 @@ func TestWheelScrollsByColumnsNotWholeTabs(t *testing.T) {
 	b.mouse(wheel(tea.MouseButtonWheelUp), 0)
 	after := ansi.Strip(b.render(barWidth))
 
-	if shift := strings.Index(after, "file09.go") - strings.Index(before, "file09.go"); shift != scrollColumns {
+	if shift := strings.Index(after, "file08.go") - strings.Index(before, "file08.go"); shift != scrollColumns {
 		t.Fatalf("one wheel step should shift %d columns, shifted %d:\n%q\n%q", scrollColumns, shift, before, after)
 	}
 
@@ -78,10 +78,6 @@ func TestPreviewTabIsReplacedUntilPinned(t *testing.T) {
 
 	if replaced := b.AddPreview(first); replaced != nil || !b.IsPreview(b.active) {
 		t.Fatal("the first preview opens a new tab")
-	}
-
-	if !strings.Contains(b.label(b.active), icons.UI().PreviewTab) || strings.Contains(b.label(0), icons.UI().PreviewTab) {
-		t.Fatal("only the preview tab shows the preview icon")
 	}
 
 	if replaced := b.AddPreview(newEditor("b.go")); replaced != first || len(b.editors) != 2 {
@@ -129,15 +125,15 @@ func TestTabShowsErrorAndWarningCountsApart(t *testing.T) {
 	}
 }
 
-func TestProblemBadgeKeepsClearOfTheNameMarkAndClose(t *testing.T) {
+func TestProblemBadgeKeepsClearOfTheNameMark(t *testing.T) {
 	b := barWithTabs(1)
 	e := b.editors[0]
 	e.Buf.Insert("x")
 	e.SetDiagnostics([]diag.Diag{{Severity: diag.SevError}})
 	label := ansi.Strip(b.label(0))
-	want := "file00.go" + "*" + " " + icons.Label(icons.UI().Errors, "1") + "  " + icons.UI().TabClose
+	want := "file00.go" + "*" + " " + icons.Label(icons.UI().Errors, "1") + badgeGap + " "
 
-	if !strings.Contains(label, want) {
+	if !strings.HasSuffix(label, want) {
 		t.Fatalf("label %q, want %q", label, want)
 	}
 }
@@ -162,5 +158,38 @@ func TestDocumentSnapshotSurvivesClosingATab(t *testing.T) {
 
 	if filepath.Base(before[0].Path) != "file00.go" || before[1] == nil {
 		t.Fatal("closing a tab changed an earlier list of documents")
+	}
+}
+
+func TestHoveringATabTurnsItsIconIntoACloseButton(t *testing.T) {
+	b := barWithTabs(2)
+	b.render(barWidth)
+	closeX := b.spans[0].Start + closeAreaStart
+
+	if strings.Contains(ansi.Strip(b.label(0)), icons.UI().TabClose) {
+		t.Fatal("a tab shows its close button only while hovered")
+	}
+
+	b.mouse(tea.MouseMsg{Action: tea.MouseActionMotion}, closeX)
+
+	if !strings.HasPrefix(ansi.Strip(b.label(0)), " "+icons.UI().TabClose) {
+		t.Fatalf("the hovered tab should show the close button where its icon was: %q", ansi.Strip(b.label(0)))
+	}
+
+	if click, i := b.mouse(tea.MouseMsg{Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}, closeX); click != closeRequested || i != 0 {
+		t.Fatalf("clicking the close button gave %v on tab %d", click, i)
+	}
+
+	if click, _ := b.mouse(tea.MouseMsg{Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}, b.spans[0].Start+closeAreaEnd+1); click != selected {
+		t.Fatal("clicking the name selects the tab")
+	}
+}
+
+func TestALongNameIsShownInFull(t *testing.T) {
+	b := New(config.Default(), func() string { return "" })
+	b.Add(newEditor("a_rather_long_file_name.go"))
+
+	if view := ansi.Strip(b.render(barWidth)); !strings.Contains(view, "a_rather_long_file_name.go") {
+		t.Fatalf("the whole name should show: %q", view)
 	}
 }

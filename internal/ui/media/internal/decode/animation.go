@@ -38,6 +38,34 @@ func OpenGIF(path string, side int) (*Animation, []Frame, error) {
 	return &Animation{parts: parts, side: side}, frames, nil
 }
 
+// FirstGIFFrame draws the first frame on the whole canvas, as the later frames are.
+func FirstGIFFrame(path string, side int) ([]Frame, error) {
+	anim, frames, err := OpenGIF(path, side)
+
+	if err != nil || len(frames) == 0 {
+		return nil, err
+	}
+
+	frames[0].Image = anim.Frame(0)
+
+	return frames[:1], nil
+}
+
+// FitWithin shrinks the frames until all of them, as RGBA pixels, take no more than the given bytes.
+func (a *Animation) FitWithin(bytes, frames int) {
+	const bytesPerPixel, step = 4, 0.9
+
+	for a.side > 1 {
+		size := shrunkSize(a.Bounds(), a.side)
+
+		if frames*size.Dx()*size.Dy()*bytesPerPixel <= bytes {
+			return
+		}
+
+		a.side = int(float64(a.side) * step)
+	}
+}
+
 func (a *Animation) Bounds() image.Rectangle {
 	return image.Rect(0, 0, a.parts.width, a.parts.height)
 }

@@ -59,8 +59,21 @@ func (k *Kitty) place(id uint32, cols, rows int, was placed) {
 	k.send(fmt.Sprintf("a=p,U=1,i=%d,c=%d,r=%d", id, cols, rows), nil)
 }
 
+// Replace sends a new picture for an image, even when the same buffer was sent before.
+func (k *Kitty) Replace(img image.Image, cols, rows int, id uint32) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.send(fmt.Sprintf("a=T,U=1,f=100,i=%d,c=%d,r=%d", id, cols, rows), encodePNG(img))
+	k.sent[id] = placed{cols: cols, rows: rows}
+}
+
+// Marker starts every placeholder row of the image.
+func Marker(id uint32) string {
+	return fmt.Sprintf("\x1b[38;2;%d;%d;%dm", id>>16&0xff, id>>8&0xff, id&0xff)
+}
+
 func placeholderLines(id uint32, cols, rows int) []string {
-	color := fmt.Sprintf("\x1b[38;2;%d;%d;%dm", id>>16&0xff, id>>8&0xff, id&0xff)
+	color := Marker(id)
 	lines := make([]string, rows)
 
 	for row := range lines {

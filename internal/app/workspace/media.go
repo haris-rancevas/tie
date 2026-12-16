@@ -8,7 +8,7 @@ import (
 )
 
 func (w *Workspace) openMedia(path string, preview bool) tea.Cmd {
-	viewer, cmd := media.Open(path, media.DefaultRenderer())
+	viewer, cmd := media.Open(path, media.DefaultRenderer(), w.cfg.Settings.MaxFileBytes)
 	w.openViewer(path, viewer, preview)
 
 	return cmd

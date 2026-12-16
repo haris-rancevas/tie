@@ -6,10 +6,7 @@ import (
 	"tie/internal/ui"
 )
 
-const (
-	buttonGap   = 2
-	buttonWidth = 3
-)
+const buttonGap = 2
 
 type (
 	OpenMenu    struct{ Index, X int }

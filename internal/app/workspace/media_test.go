@@ -46,8 +46,8 @@ func TestImagesOpenInAViewerInsteadOfBeingRefused(t *testing.T) {
 
 	testkit.Deliver(m, opened)
 
-	if screen := testkit.ScreenText(m); !strings.Contains(screen, "PNG") || !strings.Contains(screen, "120 × 60") {
-		t.Fatalf("viewer facts missing:\n%s", screen)
+	if footer := testkit.StatusLine(m); !strings.Contains(footer, "PNG") || !strings.Contains(footer, "120 × 60") {
+		t.Fatalf("the footer should describe the image: %q", footer)
 	}
 
 	m.Update(testkit.Key(tea.KeyCtrlW))

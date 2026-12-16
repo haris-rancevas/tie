@@ -38,12 +38,14 @@ type Window struct {
 	Cfg        *config.Config
 	Settings   *settings.Model
 	Menu       *menu.Model
+	CrumbMenu  *menu.Model
 	Palette    *palette.Model
 	MediaFiles bool
 
 	Prompt  *prompt.Model
 	Version string
 	Confirm *confirm.Dialog
+	pointer string
 }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Window {

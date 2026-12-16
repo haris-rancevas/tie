@@ -10,7 +10,6 @@ import (
 
 	"tie/internal/app/internal/routing"
 	"tie/internal/app/internal/testkit"
-	"tie/internal/ui/icons"
 )
 
 func TestSingleClicksInTheTreeShareOnePreviewTab(t *testing.T) {
@@ -20,12 +19,6 @@ func TestSingleClicksInTheTreeShareOnePreviewTab(t *testing.T) {
 
 	if len(m.Docs.Tabs.Documents()) != 1 || !m.Docs.Tabs.IsPreview(0) || filepath.Base(m.Docs.Current().Path) != "b.txt" {
 		t.Fatalf("tabs %s, preview %v", tabNames(m), m.Docs.Tabs.IsPreview(0))
-	}
-
-	m.View()
-
-	if !strings.Contains(testkit.ScreenLines(m)[0], icons.UI().PreviewTab) {
-		t.Fatal("the preview tab shows its icon")
 	}
 }
 
@@ -88,12 +81,12 @@ func TestMiddleClickClosesTab(t *testing.T) {
 	}
 }
 
-func TestUnsavedTabShowsStarAndKeepsCloseButton(t *testing.T) {
+func TestUnsavedTabShowsStar(t *testing.T) {
 	m := testkit.OpenA(t)
 	m.Update(testkit.Key(tea.KeyRunes, 'x'))
 	label := ansi.Strip(m.Docs.Tabs.View())
 
-	if !strings.Contains(label, "a.txt*") || !strings.Contains(label, icons.UI().TabClose) {
+	if !strings.Contains(label, "a.txt*") {
 		t.Fatalf("label %q", label)
 	}
 

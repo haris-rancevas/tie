@@ -96,7 +96,7 @@ func (m *tree) dragRowStyle(i int) (lipgloss.Style, lipgloss.TerminalColor) {
 	style, bg := plainRow()
 
 	if m.inDropBand(m.nodes[i].Path) {
-		style, bg = theme.TreeDrop, theme.HoverBg
+		style, bg = theme.TreeDrop, theme.TreeHoverFill
 	}
 
 	return style, bg
@@ -112,7 +112,7 @@ func (m *tree) withDragImage(lines []string) []string {
 
 	n := m.nodes[i]
 	n.Depth = m.landingDepth(n)
-	image := m.render(n, theme.TreeSel, theme.SelBg)
+	image := m.render(n, theme.TreeSel, theme.TreeSelected)
 
 	lines = slices.Insert(lines, at, image)
 

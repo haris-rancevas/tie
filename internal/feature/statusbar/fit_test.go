@@ -25,7 +25,7 @@ func crowdedSources() map[string]source {
 	e.SetDiagnostics([]diag.Diag{{Row: 0, Start: 0, End: 1, Severity: diag.SevError}})
 
 	return map[string]source{
-		"file":        func() segment { return file(e, "internal/statusbar/segments.go") },
+		"file":        func() segment { return file(e, "internal/statusbar/segments.go", "", "") },
 		"cursor":      func() segment { return plain("Ln 93, Col 37") },
 		"diagnostics": func() segment { return diagnostics(e) },
 		"message":     func() segment { return message("gopls installed and started for this workspace") },
@@ -56,8 +56,8 @@ func TestFooterAlwaysFitsAndGivesWayInDropOrder(t *testing.T) {
 		width         int
 		shown, hidden []string
 	}{
-		{140, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "gopls installed an…", "feature/footer-that-fits-any-width ↑ 2 ± 4", " Go ", "gopls ●"}, nil},
-		{116, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "feature/footer-that-fits-any-width ↑ 2 ± 4", "gopls ●"}, []string{"gopls installed", " Go "}},
+		{140, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "gopls installed an", "feature/footer-that-fits-any-width ↑ 2 ~ 4", " Go ", "gopls ●"}, nil},
+		{114, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "feature/footer-that-fits-any-width ↑ 2 ~ 4", "gopls ●"}, []string{"gopls installed", " Go "}},
 		{80, []string{"internal/statusbar/segments.go", icons.UI().Errors + " 1", "feature/footer", "…"}, []string{"Ln 93", "gopls ●"}},
 		{60, []string{"internal/statusbar/segments.go", icons.UI().Errors + " 1", "feature"}, nil},
 		{40, []string{"segments.go", icons.UI().Errors + " 1"}, []string{"feature"}},
@@ -97,7 +97,7 @@ func TestNoDividerDanglesAtTheEdges(t *testing.T) {
 
 func TestPathShortensButTheFileNameStays(t *testing.T) {
 	e := editor.New("/repo/a/b/c/d.go", "x\n", config.Default().ResolvedSettings(), nil)
-	sources := map[string]source{"file": func() segment { return file(e, "a/b/c/d.go") }}
+	sources := map[string]source{"file": func() segment { return file(e, "a/b/c/d.go", "", "") }}
 	layout := config.StatusBar{Left: []string{"file"}, Drop: []string{"file"}}
 	var forms []string
 
@@ -129,5 +129,23 @@ func TestSymbolNamesTheScopeAroundTheCursor(t *testing.T) {
 
 	if got := symbol(e).Text; got != icons.Label(icons.UI().Symbol, "spawnPingWorker") {
 		t.Fatalf("inside: %q", got)
+	}
+}
+
+func TestAHoveredLinkFollowsTheFileAndShortensFirst(t *testing.T) {
+	e := editor.New("/repo/docs/guide.md", "x\n", config.Default().ResolvedSettings(), nil)
+	link := "https://example.com/some/long/page"
+	sources := map[string]source{"file": func() segment { return file(e, "docs/guide.md", "↗", link) }}
+	layout := config.StatusBar{Left: []string{"file"}, Drop: []string{"file"}}
+	wide := strings.TrimSpace(ansi.Strip((&bar{}).View(80, layout, sources)))
+
+	if !strings.HasSuffix(wide, "docs/guide.md › ↗ "+link) {
+		t.Fatalf("wide bar %q, want the file then the link", wide)
+	}
+
+	narrow := strings.TrimSpace(ansi.Strip((&bar{}).View(40, layout, sources)))
+
+	if !strings.Contains(narrow, "docs/guide.md › ↗ https://") || !strings.HasSuffix(narrow, "…") {
+		t.Fatalf("narrow bar %q, want the link cut before the path", narrow)
 	}
 }

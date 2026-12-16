@@ -4,6 +4,7 @@ import (
 	"tie/internal/app/layout"
 	"tie/internal/feature/explorer"
 	"tie/internal/feature/menubar"
+	"tie/internal/feature/tabs"
 	"tie/internal/ui"
 )
 
@@ -21,7 +22,8 @@ const (
 	BodyTop             = MenuBarHeight + headerGap
 	sidebarHeaderHeight = explorer.HeaderHeight
 	TreeTop             = BodyTop + sidebarHeaderHeight
-	EditorTop           = BodyTop
+	EditorTop           = BodyTop + breadcrumbsHeight
+	breadcrumbsHeight   = sidebarHeaderHeight
 )
 
 func (m *Window) Resize() {
@@ -31,12 +33,15 @@ func (m *Window) Resize() {
 
 	p := m.Panes
 	top := ui.Area{X: m.TabsX(), W: m.W - m.TabsX(), H: MenuBarHeight}
-	main := ui.Area{X: m.EditorX(), Y: EditorTop, W: m.W - m.EditorX(), H: m.bodyHeight()}
+	main := ui.Area{X: m.EditorX(), Y: EditorTop, W: m.W - m.EditorX(), H: m.mainHeight()}
 	footer := ui.Area{Y: m.StatusBarY(), W: m.W, H: statusBarRows}
 	m.Docs.Assist.SetArea(main, MenuBarHeight, m.StatusBarY()-footerGap)
 	p.Menu.SetArea(ui.Area{W: m.SidebarWidth(), H: MenuBarHeight})
 	p.Gap.SetArea(ui.Area{X: m.SidebarWidth(), Y: m.handleTop(), W: PaneGap, H: m.HandleBottom() - m.handleTop()})
 	m.Tree.SetArea(ui.Area{Y: BodyTop, W: m.SidebarWidth(), H: m.bodyHeight()})
+
+	crumbsX := m.EditorX() + tabs.ContentOffset
+	p.Crumbs.SetArea(ui.Area{X: crumbsX, Y: BodyTop, W: max(0, m.W-crumbsX), H: 1})
 
 	for _, pane := range []ui.Pane{m.Docs.Tabs, p.Switcher} {
 		pane.SetArea(top)
@@ -70,6 +75,8 @@ func (m *Window) EditorX() int { return m.SidebarWidth() + PaneGap }
 func (m *Window) TabsX() int { return m.EditorX() }
 
 func (m *Window) bodyHeight() int { return max(0, m.H-BodyTop-footerGap-1) }
+
+func (m *Window) mainHeight() int { return max(0, m.bodyHeight()-breadcrumbsHeight) }
 
 func (m *Window) StatusBarY() int { return m.H - statusBarRows }
 

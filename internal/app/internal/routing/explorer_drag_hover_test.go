@@ -4,17 +4,22 @@ import (
 	"strings"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"tie/internal/app/internal/routing"
 	"tie/internal/app/internal/testkit"
 )
 
 const (
 	menuTitleX = 2
+	// The tab bar scrolls a lone tab's close button out of view at the usual test width.
+	wideEnoughForTheCloseButton = 120
 )
 
 func TestDragShowsNoHoverOnATabOrItsCloseMark(t *testing.T) {
 	testkit.UseTrueColor(t)
 	m, _ := dragProject(t)
+	m.Update(tea.WindowSizeMsg{Width: wideEnoughForTheCloseButton, Height: 20})
 	clickRow(t, m, readmeFile)
 	plain := m.Docs.Tabs.View()
 	pressRow(t, m, notesFile)

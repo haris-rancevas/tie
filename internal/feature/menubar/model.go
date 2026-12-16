@@ -32,3 +32,9 @@ func (b *Model) titleAt(x int) (int, bool) {
 
 	return none, false
 }
+
+func (b *Model) ClickableAt(x, _ int) bool {
+	_, onTitle := b.titleAt(x)
+
+	return onTitle || b.palette.Contains(x)
+}

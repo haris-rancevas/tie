@@ -41,3 +41,15 @@ func (w *Geometry) Mouse(panel *panel.Model, msg tea.MouseMsg) (changed, closed 
 
 	return false, false
 }
+
+func (w Geometry) ClickableAt(panel *panel.Model, x, y int) bool {
+	page := w.page()
+	_, _, _, dropdownOpen := panel.Dropdown()
+	_, onSection := w.sectionAt(panel, x, y)
+
+	if dropdownOpen || page.Contains(x, y) {
+		return panel.ClickableAt(x-page.X, y-page.Y)
+	}
+
+	return onSection || w.onBack(x, y)
+}

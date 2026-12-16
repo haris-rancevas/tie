@@ -9,20 +9,19 @@ import (
 	"tie/internal/ui/theme"
 )
 
-func grid(rows [][]cell, widths []int, ruleAfter func(row int) bool) []line {
+const columnGap = " "
+
+func grid(rows [][]cell, widths []int, closedRows bool) []line {
 	border := lipgloss.NewStyle().Foreground(theme.Border)
-	edge := func(left, middle, right string) line {
-		parts := make([]string, len(widths))
+	total := lipgloss.Width(strings.Repeat(columnGap, max(0, len(widths)-1)))
 
-		for i, w := range widths {
-			parts[i] = strings.Repeat("─", w+2*cellPadding)
-		}
-
-		return line{text: border.Render(left + strings.Join(parts, middle) + right)}
+	for _, w := range widths {
+		total += w + 2*cellPadding
 	}
 
-	bar, pad := border.Render("│"), strings.Repeat(" ", cellPadding)
-	out := []line{edge("╭", "┬", "╮")}
+	rule := line{text: border.Render(strings.Repeat(ruleGlyph, total))}
+	pad := strings.Repeat(" ", cellPadding)
+	var out []line
 
 	for r, row := range rows {
 		height := 0
@@ -33,7 +32,7 @@ func grid(rows [][]cell, widths []int, ruleAfter func(row int) bool) []line {
 
 		for y := range height {
 			var l line
-			text := bar
+			var text string
 
 			for i, w := range widths {
 				var part line
@@ -48,22 +47,29 @@ func grid(rows [][]cell, widths []int, ruleAfter func(row int) bool) []line {
 					align = row[i].align
 				}
 
+				if i > 0 {
+					text += columnGap
+				}
+
 				left, right := alignGap(align, w-part.width())
 				x := lipgloss.Width(text) + cellPadding + left
 				l.spots = append(l.spots, moved(part.spots, x)...)
-				text += pad + strings.Repeat(" ", left) + part.text + strings.Repeat(" ", right) + pad + bar
+				text += pad + strings.Repeat(" ", left) + part.text + strings.Repeat(" ", right) + pad
 			}
 
 			l.text = text
 			out = append(out, l)
 		}
 
-		if r < len(rows)-1 && ruleAfter(r) {
-			out = append(out, edge("├", "┼", "┤"))
+		switch {
+		case closedRows:
+			out = append(out, rule)
+		case r < len(rows)-1:
+			out = append(out, line{}, rule, line{})
 		}
 	}
 
-	return append(out, edge("╰", "┴", "╯"))
+	return out
 }
 
 func alignGap(align east.Alignment, gap int) (left, right int) {

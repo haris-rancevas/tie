@@ -19,14 +19,17 @@ func (m *Window) withOverlay(screen string) string {
 
 func (m *Window) placePalette(screen string) string {
 	width := min(paletteWidth, m.W-paletteMargin)
-	x, y := (m.W-width)/2, MenuBarHeight
-	m.Palette.SetBounds(x, y, width, min(paletteHeight, m.H-MenuBarHeight-footerGap-1))
+	x, y := (m.W-width)/2, max(MenuBarHeight, m.H/paletteDrop)
+	m.Palette.SetBounds(x, y, width, min(paletteHeight, m.H-y-footerGap-1))
 
 	return overlay.Draw(screen, m.Palette.View(), x, y)
 }
 
 const paletteMargin = 4
 
-const paletteWidth = 80
-
-const paletteHeight = 18
+// T3's palette is at most 576 by 420 px and sits a quarter of the way down.
+const (
+	paletteWidth  = 72
+	paletteHeight = 21
+	paletteDrop   = 4
+)

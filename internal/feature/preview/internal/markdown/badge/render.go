@@ -5,6 +5,9 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+
+	"tie/internal/ui/icons"
+	"tie/internal/ui/theme"
 )
 
 const badgeLabelColor = "#555555"
@@ -15,14 +18,30 @@ var shieldsColors = map[string]string{
 	"important": "#fe7d37", "critical": "#e05d44", "informational": "#007ec6", "inactive": "#9f9f9f",
 }
 
-func Render(src, alt string) string {
+const (
+	badgeTextColor = "#ffffff"
+	fadedShare     = 0.35
+)
+
+func Render(src, alt string) string { return render(src, alt, func(c string) string { return c }) }
+
+// Faded is the badge seen through the page, to show it can be clicked.
+func Faded(src, alt string, page lipgloss.Color) string {
+	return render(src, alt, func(c string) string { return mix(c, string(page), fadedShare) })
+}
+
+func render(src, alt string, tint func(string) string) string {
 	label, message, color := shieldsBadge(src)
 
 	if label == "" && message == "" {
-		return pill("", alt, badgeLabelColor)
+		return pill("", alt, badgeLabelColor, tint)
 	}
 
-	return pill(label, message, color)
+	return pill(label, message, color, tint)
+}
+
+func mix(color, over string, share float64) string {
+	return string(theme.Mix(lipgloss.Color(color), lipgloss.Color(over), share))
 }
 
 func shieldsBadge(src string) (label, message, color string) {
@@ -62,13 +81,17 @@ func splitShields(path string) []string {
 	return fields
 }
 
-func pill(label, message, color string) string {
-	text := lipgloss.NewStyle().Foreground(lipgloss.Color("#ffffff"))
+func pill(label, message, color string, tint func(string) string) string {
+	text := lipgloss.NewStyle().Foreground(lipgloss.Color(tint(badgeTextColor)))
+	main, labelColor := lipgloss.Color(tint(color)), lipgloss.Color(tint(badgeLabelColor))
+	right := icons.Rounded("badgeRight", main)
 
 	if label == "" {
-		return text.Background(lipgloss.Color(color)).Render(" " + message + " ")
+		return icons.Rounded("badgeLeft", main) + text.Background(main).Render(message) + right
 	}
 
-	return text.Background(lipgloss.Color(badgeLabelColor)).Render(" "+label+" ") +
-		text.Background(lipgloss.Color(color)).Render(" "+message+" ")
+	split := lipgloss.NewStyle().Background(main).Render(icons.Rounded("split", labelColor))
+
+	return icons.Rounded("badgeLeft", labelColor) + text.Background(labelColor).Render(label) +
+		split + text.Background(main).Render(message) + right
 }

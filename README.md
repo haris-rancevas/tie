@@ -77,7 +77,7 @@
 ## Install
 
 > [!WARNING]
-> **tie** currently supports the [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [iTerm2](https://iterm2.com) macOS terminals. Other terminals might not work as expected yet, but support will expand.
+> **tie** draws with Kitty graphics, so it runs only in [Ghostty](https://ghostty.org), [cmux](https://cmux.com), Rex and [Kitty](https://sw.kovidgoyal.net/kitty/). It won't launch in an unsupported terminal.
 
 ### Prebuilt binary
 
@@ -97,12 +97,6 @@ tmp=$(mktemp -d) && git clone --depth 1 https://github.com/haris-rancevas/tie.gi
 
 This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bin`, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
 
-### Icons
-
-**tie** bundles four default icons from [Lucide](https://lucide.dev/). Back uses `arrow-left`, the Command Palette uses `search`, warnings use `triangle-alert` and errors use `circle-x`.
-
-Ghostty, cmux, recent Kitty and iTerm2 3.6 or later display each SVG across two columns. Other terminals show `←`, `⌘`, `⚠` and `⊗` in the same theme colors. No icon font is required.
-
 ### Optional extras
 
 Autocomplete, errors and go to definition come from language servers. **tie** starts the right one when you open a file:
@@ -115,7 +109,7 @@ Autocomplete, errors and go to definition come from language servers. **tie** st
 - <img src="https://img.shields.io/badge/-555?logo=lua&logoColor=white" alt="Lua" align="absmiddle"> [lua-language-server](https://github.com/LuaLS/lua-language-server)
 - <img src="https://img.shields.io/badge/-555?logo=zig&logoColor=white" alt="Zig" align="absmiddle"> [zls](https://github.com/zigtools/zls)
 
-If one is missing, **tie** prompts you to install it.
+If one is missing, **tie** prompts you to install it. Any other language server works too: add it to `languages.json` as shown in [docs/configuration.md](docs/configuration.md#language-servers).
 
 ## Getting started
 
@@ -139,17 +133,18 @@ Settings live in `~/.config/tie/`. The settings modal writes them for you; see [
 
 ## Media files
 
-Images, GIFs and SVG open in their own tab in Ghostty and cmux. In other terminals the tab shows the file's type and size instead. Images inside rendered Markdown also show in iTerm2. Videos aren't played in any terminal. Media files over 1 MB don't open, to keep tie quick. Other files open as text when tie knows their format; anything else says its format isn't supported.
+Supported image formats:
 
-| | Images and SVG | GIFs | Images in Markdown |
-| --- | --- | --- | --- |
-| Ghostty | ✓ | ✓ | ✓ |
-| cmux | ✓ | ✓ | ✓ |
-| iTerm2 | | | ✓ |
+- PNG, JPEG, GIF, WebP, BMP, TIFF, SVG
+- HEIC, AVIF, JPEG XL, JPEG 2000, ICO, ICNS, PSD, TGA, OpenEXR, camera RAW (through macOS)
+
+## Icons
+
+**tie** uses [Pierre](https://pierre.computer) icons, drawn as images, so no icon font is needed. They are © 2026 The Pierre Computer Company; their licences ship in [internal/ui/media/assets](internal/ui/media/assets).
 
 ## Credits
 
-**tie** is built on [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) for the interface, [Glamour](https://github.com/charmbracelet/glamour) for Markdown, [Chroma](https://github.com/alecthomas/chroma) for syntax highlighting, [Lucide](https://lucide.dev/) and [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) for icons, [fsnotify](https://github.com/fsnotify/fsnotify) for live file updates, [sahilm/fuzzy](https://github.com/sahilm/fuzzy) for palette search and suggestions, [oksvg](https://github.com/srwiley/oksvg) for SVG and [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) for snippets.
+**tie** is built on [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) for the interface, [Glamour](https://github.com/charmbracelet/glamour) for Markdown, [Chroma](https://github.com/alecthomas/chroma) for syntax highlighting, [Pierre Trees](https://github.com/pierrecomputer/pierre/tree/main/packages/trees) (Apache 2.0), [Pierre VS Code Icons](https://github.com/pierrecomputer/vscode-icons) (MIT) and [Pierre Icons](https://github.com/pierrecomputer/icons) (Apache 2.0) for icons, [fsnotify](https://github.com/fsnotify/fsnotify) for live file updates, [sahilm/fuzzy](https://github.com/sahilm/fuzzy) for palette search and suggestions, [oksvg](https://github.com/srwiley/oksvg) and [scanFT](https://github.com/srwiley/scanFT) (FreeType licence) for SVG and [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) for snippets.
 
 ---
 

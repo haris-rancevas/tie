@@ -3,10 +3,11 @@ package routing
 import (
 	tea "github.com/charmbracelet/bubbletea"
 
-	"tie/internal/app/internal/documents"
 	"tie/internal/app/internal/window"
 	"tie/internal/app/layout"
+	"tie/internal/feature/breadcrumbs"
 	"tie/internal/feature/editor"
+	"tie/internal/feature/explorer"
 	"tie/internal/feature/find"
 	"tie/internal/feature/menubar"
 	"tie/internal/feature/preview"
@@ -21,6 +22,11 @@ func (m *Model) routeBars(msg tea.Msg) (tea.Cmd, bool) {
 		m.ResizeSidebar(msg)
 	case menubar.OpenMenu:
 		m.openMenuBar(msg.Index, msg.X)
+	case breadcrumbs.Browse:
+		m.browse(msg.Folder, msg.X, msg.Y)
+	case breadcrumbs.Reveal:
+		m.Tree.Update(explorer.Reveal{Path: msg.Folder})
+		m.SetFocus(window.FocusTree)
 	case menubar.OpenPalette:
 		return m.openPalette(""), true
 	case tabs.Picked:
@@ -49,7 +55,7 @@ func (m *Model) routeMain(msg tea.Msg) (tea.Cmd, bool) {
 	case editor.Typed:
 		return m.Docs.Assist.AfterTyping(e, msg.Key), true
 	case preview.CopyCode:
-		return m.Session.CopyText(documents.CopiedCode, msg.Code, msg.X, msg.Y), true
+		m.Session.CopyQuietly(msg.Code)
 	case preview.Follow:
 		return m.Session.Open(msg.Target), true
 	case preview.External:

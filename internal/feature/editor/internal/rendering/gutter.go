@@ -20,8 +20,10 @@ const (
 	markerOverflow = "9+"
 )
 
-func (m *Renderer) rule() string {
-	return " " + lipgloss.NewStyle().Foreground(theme.Border).Render(icons.UI().GutterRule) + " "
+func (m *Renderer) rule() string { return m.ruleFor("") }
+
+func (m *Renderer) ruleFor(change string) string {
+	return " " + lipgloss.NewStyle().Foreground(theme.GitRule(change)).Render(icons.UI().GutterRule) + " "
 }
 
 func (m *Renderer) emptyRow() string {
@@ -39,9 +41,7 @@ func (m *Renderer) gutter(vr viewport.Row) string {
 		number = theme.GutterActive
 	}
 
-	number = theme.GitLineNumber(m.gitLines[vr.Line].String(), number)
-
-	return m.marker(vr.Line) + " " + number.Render(fmt.Sprintf("%*d", m.LineDigits(), vr.Line+1)) + m.rule()
+	return m.marker(vr.Line) + " " + number.Render(fmt.Sprintf("%*d", m.LineDigits(), vr.Line+1)) + m.ruleFor(m.gitLines[vr.Line].String())
 }
 
 func (m *Renderer) ProblemCount() diag.ProblemCount {

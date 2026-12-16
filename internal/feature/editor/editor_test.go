@@ -160,6 +160,12 @@ func TestCursorVisibleOnCR(t *testing.T) {
 	}
 }
 
+func footerColour(status string) string {
+	style, _ := theme.GitStatus(status)
+
+	return "\x1b[" + lipgloss.ColorProfile().FromColor(style.GetForeground()).Sequence(false) + "m"
+}
+
 func footerBackground(status string) string {
 	style, _ := theme.GitStatus(status)
 
@@ -170,17 +176,17 @@ func lineNumberCell(m *Model, row int) string {
 	return strings.Split(m.View(false), "\n")[row]
 }
 
-func TestGitChangesColourTheLineNumberLikeTheFooter(t *testing.T) {
+func TestGitChangesColourTheGutterLineLikeTheFooter(t *testing.T) {
 	m := newEd("same\nnew\nedited\ngone below")
 	m.SetGitLines(map[int]git.LineChange{1: git.LineAdded, 2: git.LineModified, 3: git.LinesDeletedBelow})
 
 	for row, status := range map[int]string{1: "added", 2: "modified", 3: "deleted"} {
-		if !strings.Contains(lineNumberCell(m, row), footerBackground(status)) {
-			t.Errorf("line %d is not on the footer's %s colour: %q", row+1, status, lineNumberCell(m, row))
+		if cell := lineNumberCell(m, row); !strings.Contains(cell, footerColour(status)+icons.UI().GutterRule) || strings.Contains(cell, footerBackground(status)) {
+			t.Errorf("line %d should draw its gutter line, not its number, in the footer's %s colour: %q", row+1, status, cell)
 		}
 	}
 
-	if strings.Contains(lineNumberCell(m, 0), footerBackground("added")) || strings.Contains(ansi.Strip(m.View(false)), "▎") {
+	if strings.Contains(lineNumberCell(m, 0), footerColour("added")) || strings.Contains(ansi.Strip(m.View(false)), "▎") {
 		t.Fatalf("unchanged line coloured or change bars still drawn:\n%s", ansi.Strip(m.View(false)))
 	}
 }

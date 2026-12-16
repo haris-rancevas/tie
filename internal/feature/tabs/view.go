@@ -52,17 +52,33 @@ func (b *Model) keepInView(total int) {
 	b.offset = max(0, min(b.offset, total-b.width))
 }
 
+// fill is the pill behind the active tab, and a fainter one behind a hovered tab.
+func (b *Model) fill(i int) (lipgloss.Color, bool) {
+	switch i {
+	case b.active:
+		return theme.TabFill, true
+	case b.hover:
+		return theme.TabHoverFill, true
+	}
+
+	return "", false
+}
+
+// label draws the active tab as a rounded pill and a preview tab's name in italics.
 func (b *Model) label(i int) string {
 	e := b.editors[i]
 	path, dirty, _ := e.FileState()
-	style := b.style(i)
-	name := style.Render(filepath.Base(path)+ui.UnsavedMark(dirty)) + problems(e, style)
+	style := b.style(i).Italic(b.IsPreview(i))
+	left, right := " ", " "
 
-	if b.IsPreview(i) {
-		name += lipgloss.NewStyle().Foreground(theme.Muted).Render(" "+icons.UI().PreviewTab) + previewGap
+	if bg, filled := b.fill(i); filled {
+		style = style.Background(bg)
+		left, right = icons.Rounded("left", bg), icons.Rounded("right", bg)
 	}
 
-	return " " + icons.For(path, false, false).Prefix(style.GetBackground()) + name + " " + b.closeMark(i) + labelPadding
+	name := style.Render(filepath.Base(path)+ui.UnsavedMark(dirty)) + problems(e, style)
+
+	return left + b.iconOrClose(i, path, style) + style.Render(iconGap) + name + right
 }
 
 func (b *Model) style(i int) lipgloss.Style {
@@ -76,12 +92,15 @@ func (b *Model) style(i int) lipgloss.Style {
 	}
 }
 
-func (b *Model) closeMark(i int) string {
+// iconOrClose turns the file icon into a close button while the tab is hovered.
+func (b *Model) iconOrClose(i int, path string, style lipgloss.Style) string {
+	glyph := icons.For(path, false, false).Glyph
+
 	if i == b.hover {
-		return lipgloss.NewStyle().Foreground(theme.ErrorFg).Bold(true).Render(icons.UI().Close)
+		glyph = icons.UI().TabClose
 	}
 
-	return theme.Tab.Render(icons.UI().TabClose)
+	return style.Width(closeAreaEnd - closeAreaStart).Render(glyph)
 }
 
 func (p *Model) View() string {

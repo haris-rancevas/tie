@@ -101,7 +101,7 @@ func TestDoubleClickingAPreviewTabPinsIt(t *testing.T) {
 	p.Update(pressOn(x))
 	p.Update(pressOn(x))
 
-	if strings.Contains(p.View(), icons.UI().PreviewTab) {
+	if p.IsPreview(0) {
 		t.Fatal("a double-clicked preview tab should be pinned")
 	}
 }

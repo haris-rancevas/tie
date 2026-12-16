@@ -10,9 +10,7 @@ import (
 )
 
 func (v *Viewer) View(width, height int) string {
-	body := v.body(width, max(1, height-infoRows))
-
-	return lipgloss.Place(width, height-infoRows, lipgloss.Center, lipgloss.Center, body) + "\n\n" + v.info(width)
+	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, v.body(width, max(1, height)))
 }
 
 func (v *Viewer) body(width, height int) string {

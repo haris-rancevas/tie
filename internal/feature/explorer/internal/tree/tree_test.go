@@ -334,9 +334,37 @@ func TestOnlyFoldersHaveDisclosureMarks(t *testing.T) {
 			t.Fatalf("row %q, want %q padded to 30 cells", row, want)
 		}
 	}
-	check(0, " ▸ src")
-	check(1, "   a.md")
+	check(0, " ▸  src")
+	check(1, "    a.md")
 	m.key("enter")
-	check(0, " ▾ src")
-	check(2, "     main.go")
+	check(0, " ▾  src")
+	check(2, "      main.go")
+}
+
+func TestIndentGuidesShowOnlyWhileThePointerIsOverTheTree(t *testing.T) {
+	m := newTree(fixture(t), false, config.Default().Keymap.Tree)
+	m.setSize(30, 10)
+	m.key("enter")
+	nested := ansi.Strip(m.row(2, false))
+
+	if strings.Contains(nested, icons.UI().IndentGuide) {
+		t.Fatalf("no guides before the pointer arrives: %q", nested)
+	}
+
+	m.pointed = true
+
+	if row := ansi.Strip(m.row(2, false)); !strings.HasPrefix(row, " "+icons.UI().IndentGuide) || lipgloss.Width(row) != lipgloss.Width(nested) {
+		t.Fatalf("a guide should sit under the parent's chevron without moving the row: %q", row)
+	}
+}
+
+func TestAGuideStaysVisibleOnAHighlightedRow(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	m := newTree(fixture(t), false, config.Default().Keymap.Tree)
+	m.pointed = true
+	border := lipgloss.NewStyle().Foreground(theme.Border).Render(icons.UI().IndentGuide)
+
+	if guide := m.indent(1, theme.TreeHover, theme.Border); strings.Contains(guide, border) {
+		t.Fatalf("a guide drawn in the colour of its row's fill vanishes: %q", guide)
+	}
 }

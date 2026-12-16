@@ -34,7 +34,7 @@ func moved(spots []spot, by int) []spot {
 	out := make([]spot, len(spots))
 
 	for i, s := range spots {
-		out[i] = spot{from: s.from + by, to: s.to + by, target: s.target, copy: s.copy}
+		out[i] = spot{from: s.from + by, to: s.to + by, target: s.target, copy: s.copy, plain: s.plain}
 	}
 
 	return out

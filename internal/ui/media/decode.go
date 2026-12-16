@@ -13,6 +13,7 @@ var decoders = map[Kind]func(path string, side int) ([]Frame, error){
 	Still:     decode.Still,
 	Animation: decode.GIF,
 	Vector:    decode.SVG,
+	Converted: decode.Converted,
 }
 
 func Load(path string) ([]Frame, error) {
@@ -31,8 +32,9 @@ func Load(path string) ([]Frame, error) {
 
 var firstFrameDecoders = map[Kind]func(path string, side int) ([]Frame, error){
 	Still:     decode.Still,
-	Animation: decode.Still,
+	Animation: decode.FirstGIFFrame,
 	Vector:    decode.SVG,
+	Converted: decode.Converted,
 }
 
 func LoadFirst(path string) (image.Image, error) {

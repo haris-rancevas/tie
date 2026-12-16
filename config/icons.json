@@ -1,33 +1,1259 @@
 {
+  "file": {
+    "glyph": "@file-default:",
+    "color": "#adadb1"
+  },
+  "byName": {
+    ".babelrc": {
+      "glyph": "@file-babel:",
+      "color": "#ffd452"
+    },
+    ".babelrc.json": {
+      "glyph": "@file-babel:",
+      "color": "#ffd452"
+    },
+    ".bash_profile": {
+      "glyph": "@file-bash:",
+      "color": "#5ecc71"
+    },
+    ".bashrc": {
+      "glyph": "@file-bash:",
+      "color": "#5ecc71"
+    },
+    ".browserslistrc": {
+      "glyph": "@file-browserslist:",
+      "color": "#ffd452"
+    },
+    ".dockerignore": {
+      "glyph": "@file-docker:",
+      "color": "#69b1ff"
+    },
+    ".eslintignore": {
+      "glyph": "@file-eslint:",
+      "color": "#9d6afb"
+    },
+    ".eslintrc": {
+      "glyph": "@file-eslint:",
+      "color": "#9d6afb"
+    },
+    ".eslintrc.cjs": {
+      "glyph": "@file-eslint:",
+      "color": "#9d6afb"
+    },
+    ".eslintrc.js": {
+      "glyph": "@file-eslint:",
+      "color": "#9d6afb"
+    },
+    ".eslintrc.json": {
+      "glyph": "@file-eslint:",
+      "color": "#9d6afb"
+    },
+    ".eslintrc.yaml": {
+      "glyph": "@file-eslint:",
+      "color": "#9d6afb"
+    },
+    ".eslintrc.yml": {
+      "glyph": "@file-eslint:",
+      "color": "#9d6afb"
+    },
+    ".gitattributes": {
+      "glyph": "@file-git:",
+      "color": "#adadb1"
+    },
+    ".gitignore": {
+      "glyph": "@file-git:",
+      "color": "#adadb1"
+    },
+    ".gitkeep": {
+      "glyph": "@file-git:",
+      "color": "#adadb1"
+    },
+    ".gitmodules": {
+      "glyph": "@file-git:",
+      "color": "#adadb1"
+    },
+    ".mise.local.toml": {
+      "glyph": "@file-mise:",
+      "color": "#d568ea"
+    },
+    ".mise.toml": {
+      "glyph": "@file-mise:",
+      "color": "#d568ea"
+    },
+    ".npmignore": {
+      "glyph": "@file-npm:",
+      "color": "#ff6762"
+    },
+    ".npmrc": {
+      "glyph": "@file-npm:",
+      "color": "#ff6762"
+    },
+    ".oxfmtrc.json": {
+      "glyph": "@file-oxc:",
+      "color": "#adadb1"
+    },
+    ".oxfmtrc.jsonc": {
+      "glyph": "@file-oxc:",
+      "color": "#adadb1"
+    },
+    ".oxlintrc.json": {
+      "glyph": "@file-oxc:",
+      "color": "#adadb1"
+    },
+    ".oxlintrc.jsonc": {
+      "glyph": "@file-oxc:",
+      "color": "#adadb1"
+    },
+    ".postcssrc": {
+      "glyph": "@file-postcss:",
+      "color": "#ff6762"
+    },
+    ".postcssrc.json": {
+      "glyph": "@file-postcss:",
+      "color": "#ff6762"
+    },
+    ".postcssrc.yaml": {
+      "glyph": "@file-postcss:",
+      "color": "#ff6762"
+    },
+    ".postcssrc.yml": {
+      "glyph": "@file-postcss:",
+      "color": "#ff6762"
+    },
+    ".prettierignore": {
+      "glyph": "@file-prettier:",
+      "color": "#64d1db"
+    },
+    ".prettierrc": {
+      "glyph": "@file-prettier:",
+      "color": "#64d1db"
+    },
+    ".prettierrc.cjs": {
+      "glyph": "@file-prettier:",
+      "color": "#64d1db"
+    },
+    ".prettierrc.js": {
+      "glyph": "@file-prettier:",
+      "color": "#64d1db"
+    },
+    ".prettierrc.json": {
+      "glyph": "@file-prettier:",
+      "color": "#64d1db"
+    },
+    ".prettierrc.mjs": {
+      "glyph": "@file-prettier:",
+      "color": "#64d1db"
+    },
+    ".prettierrc.toml": {
+      "glyph": "@file-prettier:",
+      "color": "#64d1db"
+    },
+    ".prettierrc.yaml": {
+      "glyph": "@file-prettier:",
+      "color": "#64d1db"
+    },
+    ".prettierrc.yml": {
+      "glyph": "@file-prettier:",
+      "color": "#64d1db"
+    },
+    ".stylelintignore": {
+      "glyph": "@file-stylelint:",
+      "color": "#adadb1"
+    },
+    ".stylelintrc": {
+      "glyph": "@file-stylelint:",
+      "color": "#adadb1"
+    },
+    ".stylelintrc.cjs": {
+      "glyph": "@file-stylelint:",
+      "color": "#adadb1"
+    },
+    ".stylelintrc.js": {
+      "glyph": "@file-stylelint:",
+      "color": "#adadb1"
+    },
+    ".stylelintrc.json": {
+      "glyph": "@file-stylelint:",
+      "color": "#adadb1"
+    },
+    ".stylelintrc.mjs": {
+      "glyph": "@file-stylelint:",
+      "color": "#adadb1"
+    },
+    ".stylelintrc.yaml": {
+      "glyph": "@file-stylelint:",
+      "color": "#adadb1"
+    },
+    ".stylelintrc.yml": {
+      "glyph": "@file-stylelint:",
+      "color": "#adadb1"
+    },
+    ".terraform.lock.hcl": {
+      "glyph": "@file-terraform:",
+      "color": "#9d6afb"
+    },
+    ".vercelignore": {
+      "glyph": "@file-vercel:",
+      "color": "#adadb1"
+    },
+    ".zprofile": {
+      "glyph": "@file-bash:",
+      "color": "#5ecc71"
+    },
+    ".zshenv": {
+      "glyph": "@file-bash:",
+      "color": "#5ecc71"
+    },
+    ".zshrc": {
+      "glyph": "@file-bash:",
+      "color": "#5ecc71"
+    },
+    "agents.md": {
+      "glyph": "@file-agents:",
+      "color": "#adadb1"
+    },
+    "agents.override.md": {
+      "glyph": "@file-agents:",
+      "color": "#adadb1"
+    },
+    "babel.config.cjs": {
+      "glyph": "@file-babel:",
+      "color": "#ffd452"
+    },
+    "babel.config.js": {
+      "glyph": "@file-babel:",
+      "color": "#ffd452"
+    },
+    "babel.config.json": {
+      "glyph": "@file-babel:",
+      "color": "#ffd452"
+    },
+    "babel.config.mjs": {
+      "glyph": "@file-babel:",
+      "color": "#ffd452"
+    },
+    "biome.json": {
+      "glyph": "@file-biome:",
+      "color": "#69b1ff"
+    },
+    "biome.jsonc": {
+      "glyph": "@file-biome:",
+      "color": "#69b1ff"
+    },
+    "bootstrap.bundle.js": {
+      "glyph": "@file-bootstrap:",
+      "color": "#9d6afb"
+    },
+    "bootstrap.bundle.min.js": {
+      "glyph": "@file-bootstrap:",
+      "color": "#9d6afb"
+    },
+    "bootstrap.css": {
+      "glyph": "@file-bootstrap:",
+      "color": "#9d6afb"
+    },
+    "bootstrap.js": {
+      "glyph": "@file-bootstrap:",
+      "color": "#9d6afb"
+    },
+    "bootstrap.min.css": {
+      "glyph": "@file-bootstrap:",
+      "color": "#9d6afb"
+    },
+    "bootstrap.min.js": {
+      "glyph": "@file-bootstrap:",
+      "color": "#9d6afb"
+    },
+    "bun.lock": {
+      "glyph": "@file-bun:",
+      "color": "#79697b"
+    },
+    "bun.lockb": {
+      "glyph": "@file-bun:",
+      "color": "#79697b"
+    },
+    "bunfig.toml": {
+      "glyph": "@file-bun:",
+      "color": "#79697b"
+    },
+    "claude.md": {
+      "glyph": "@file-claude:",
+      "color": "#ffa359"
+    },
+    "compose.yaml": {
+      "glyph": "@file-docker:",
+      "color": "#69b1ff"
+    },
+    "compose.yml": {
+      "glyph": "@file-docker:",
+      "color": "#69b1ff"
+    },
+    "docker-compose.override.yml": {
+      "glyph": "@file-docker:",
+      "color": "#69b1ff"
+    },
+    "docker-compose.yaml": {
+      "glyph": "@file-docker:",
+      "color": "#69b1ff"
+    },
+    "docker-compose.yml": {
+      "glyph": "@file-docker:",
+      "color": "#69b1ff"
+    },
+    "dockerfile": {
+      "glyph": "@file-docker:",
+      "color": "#69b1ff"
+    },
+    "drizzle.config.js": {
+      "glyph": "@file-drizzle:",
+      "color": "#5ecc71"
+    },
+    "drizzle.config.ts": {
+      "glyph": "@file-drizzle:",
+      "color": "#5ecc71"
+    },
+    "eslint.config.cjs": {
+      "glyph": "@file-eslint:",
+      "color": "#9d6afb"
+    },
+    "eslint.config.js": {
+      "glyph": "@file-eslint:",
+      "color": "#9d6afb"
+    },
+    "eslint.config.mjs": {
+      "glyph": "@file-eslint:",
+      "color": "#9d6afb"
+    },
+    "eslint.config.mts": {
+      "glyph": "@file-eslint:",
+      "color": "#9d6afb"
+    },
+    "eslint.config.ts": {
+      "glyph": "@file-eslint:",
+      "color": "#9d6afb"
+    },
+    "gemfile": {
+      "glyph": "@file-ruby:",
+      "color": "#ff6762"
+    },
+    "mise.local.lock": {
+      "glyph": "@file-mise:",
+      "color": "#d568ea"
+    },
+    "mise.local.toml": {
+      "glyph": "@file-mise:",
+      "color": "#d568ea"
+    },
+    "mise.lock": {
+      "glyph": "@file-mise:",
+      "color": "#d568ea"
+    },
+    "mise.toml": {
+      "glyph": "@file-mise:",
+      "color": "#d568ea"
+    },
+    "mix.lock": {
+      "glyph": "@file-elixir:",
+      "color": "#d568ea"
+    },
+    "next.config.js": {
+      "glyph": "@file-nextjs:",
+      "color": "#adadb1"
+    },
+    "next.config.mjs": {
+      "glyph": "@file-nextjs:",
+      "color": "#adadb1"
+    },
+    "next.config.mts": {
+      "glyph": "@file-nextjs:",
+      "color": "#adadb1"
+    },
+    "next.config.ts": {
+      "glyph": "@file-nextjs:",
+      "color": "#adadb1"
+    },
+    "nuxt.config.js": {
+      "glyph": "@file-nuxt:",
+      "color": "#5ecc71"
+    },
+    "nuxt.config.mjs": {
+      "glyph": "@file-nuxt:",
+      "color": "#5ecc71"
+    },
+    "nuxt.config.mts": {
+      "glyph": "@file-nuxt:",
+      "color": "#5ecc71"
+    },
+    "nuxt.config.ts": {
+      "glyph": "@file-nuxt:",
+      "color": "#5ecc71"
+    },
+    "oxfmt.config.mts": {
+      "glyph": "@file-oxc:",
+      "color": "#adadb1"
+    },
+    "oxfmt.config.ts": {
+      "glyph": "@file-oxc:",
+      "color": "#adadb1"
+    },
+    "oxlint.config.mts": {
+      "glyph": "@file-oxc:",
+      "color": "#adadb1"
+    },
+    "oxlint.config.ts": {
+      "glyph": "@file-oxc:",
+      "color": "#adadb1"
+    },
+    "package-lock.json": {
+      "glyph": "@file-npm:",
+      "color": "#ff6762"
+    },
+    "package.json": {
+      "glyph": "@file-npm:",
+      "color": "#ff6762"
+    },
+    "pnpm-lock.yaml": {
+      "glyph": "@file-pnpm:",
+      "color": "#ffa359"
+    },
+    "pnpm-lock.yml": {
+      "glyph": "@file-pnpm:",
+      "color": "#ffa359"
+    },
+    "pnpm-workspace.yaml": {
+      "glyph": "@file-pnpm:",
+      "color": "#ffa359"
+    },
+    "pnpm-workspace.yml": {
+      "glyph": "@file-pnpm:",
+      "color": "#ffa359"
+    },
+    "pnpmfile.cjs": {
+      "glyph": "@file-pnpm:",
+      "color": "#ffa359"
+    },
+    "pnpmfile.js": {
+      "glyph": "@file-pnpm:",
+      "color": "#ffa359"
+    },
+    "postcss.config.cjs": {
+      "glyph": "@file-postcss:",
+      "color": "#ff6762"
+    },
+    "postcss.config.js": {
+      "glyph": "@file-postcss:",
+      "color": "#ff6762"
+    },
+    "postcss.config.mjs": {
+      "glyph": "@file-postcss:",
+      "color": "#ff6762"
+    },
+    "postcss.config.ts": {
+      "glyph": "@file-postcss:",
+      "color": "#ff6762"
+    },
+    "prettier.config.cjs": {
+      "glyph": "@file-prettier:",
+      "color": "#64d1db"
+    },
+    "prettier.config.js": {
+      "glyph": "@file-prettier:",
+      "color": "#64d1db"
+    },
+    "prettier.config.mjs": {
+      "glyph": "@file-prettier:",
+      "color": "#64d1db"
+    },
+    "prisma.config.cjs": {
+      "glyph": "@file-prisma:",
+      "color": "#68cdf2"
+    },
+    "prisma.config.cts": {
+      "glyph": "@file-prisma:",
+      "color": "#68cdf2"
+    },
+    "prisma.config.js": {
+      "glyph": "@file-prisma:",
+      "color": "#68cdf2"
+    },
+    "prisma.config.mjs": {
+      "glyph": "@file-prisma:",
+      "color": "#68cdf2"
+    },
+    "prisma.config.mts": {
+      "glyph": "@file-prisma:",
+      "color": "#68cdf2"
+    },
+    "prisma.config.ts": {
+      "glyph": "@file-prisma:",
+      "color": "#68cdf2"
+    },
+    "rakefile": {
+      "glyph": "@file-ruby:",
+      "color": "#ff6762"
+    },
+    "readme.md": {
+      "glyph": "@file-markdown:",
+      "color": "#5ecc71"
+    },
+    "rolldown.config.cjs": {
+      "glyph": "@file-rolldown:",
+      "color": "#adadb1"
+    },
+    "rolldown.config.cts": {
+      "glyph": "@file-rolldown:",
+      "color": "#adadb1"
+    },
+    "rolldown.config.js": {
+      "glyph": "@file-rolldown:",
+      "color": "#adadb1"
+    },
+    "rolldown.config.mjs": {
+      "glyph": "@file-rolldown:",
+      "color": "#adadb1"
+    },
+    "rolldown.config.mts": {
+      "glyph": "@file-rolldown:",
+      "color": "#adadb1"
+    },
+    "rolldown.config.ts": {
+      "glyph": "@file-rolldown:",
+      "color": "#adadb1"
+    },
+    "stylelint.config.cjs": {
+      "glyph": "@file-stylelint:",
+      "color": "#adadb1"
+    },
+    "stylelint.config.js": {
+      "glyph": "@file-stylelint:",
+      "color": "#adadb1"
+    },
+    "stylelint.config.mjs": {
+      "glyph": "@file-stylelint:",
+      "color": "#adadb1"
+    },
+    "svgo.config.cjs": {
+      "glyph": "@file-svgo:",
+      "color": "#5ecc71"
+    },
+    "svgo.config.js": {
+      "glyph": "@file-svgo:",
+      "color": "#5ecc71"
+    },
+    "svgo.config.mjs": {
+      "glyph": "@file-svgo:",
+      "color": "#5ecc71"
+    },
+    "svgo.config.ts": {
+      "glyph": "@file-svgo:",
+      "color": "#5ecc71"
+    },
+    "tailwind.config.cjs": {
+      "glyph": "@file-tailwind:",
+      "color": "#68cdf2"
+    },
+    "tailwind.config.js": {
+      "glyph": "@file-tailwind:",
+      "color": "#68cdf2"
+    },
+    "tailwind.config.mjs": {
+      "glyph": "@file-tailwind:",
+      "color": "#68cdf2"
+    },
+    "tailwind.config.ts": {
+      "glyph": "@file-tailwind:",
+      "color": "#68cdf2"
+    },
+    "vercel.json": {
+      "glyph": "@file-vercel:",
+      "color": "#adadb1"
+    },
+    "vercel.toml": {
+      "glyph": "@file-vercel:",
+      "color": "#adadb1"
+    },
+    "vercel.ts": {
+      "glyph": "@file-vercel:",
+      "color": "#adadb1"
+    },
+    "vite.config.js": {
+      "glyph": "@file-vite:",
+      "color": "#d568ea"
+    },
+    "vite.config.mjs": {
+      "glyph": "@file-vite:",
+      "color": "#d568ea"
+    },
+    "vite.config.mts": {
+      "glyph": "@file-vite:",
+      "color": "#d568ea"
+    },
+    "vite.config.ts": {
+      "glyph": "@file-vite:",
+      "color": "#d568ea"
+    },
+    "vitest.config.cjs": {
+      "glyph": "@file-vitest:",
+      "color": "#5ecc71"
+    },
+    "vitest.config.cts": {
+      "glyph": "@file-vitest:",
+      "color": "#5ecc71"
+    },
+    "vitest.config.js": {
+      "glyph": "@file-vitest:",
+      "color": "#5ecc71"
+    },
+    "vitest.config.mjs": {
+      "glyph": "@file-vitest:",
+      "color": "#5ecc71"
+    },
+    "vitest.config.mts": {
+      "glyph": "@file-vitest:",
+      "color": "#5ecc71"
+    },
+    "vitest.config.ts": {
+      "glyph": "@file-vitest:",
+      "color": "#5ecc71"
+    },
+    "vitest.workspace.js": {
+      "glyph": "@file-vitest:",
+      "color": "#5ecc71"
+    },
+    "vitest.workspace.mjs": {
+      "glyph": "@file-vitest:",
+      "color": "#5ecc71"
+    },
+    "vitest.workspace.mts": {
+      "glyph": "@file-vitest:",
+      "color": "#5ecc71"
+    },
+    "vitest.workspace.ts": {
+      "glyph": "@file-vitest:",
+      "color": "#5ecc71"
+    },
+    "webpack.config.babel.js": {
+      "glyph": "@file-webpack:",
+      "color": "#69b1ff"
+    },
+    "webpack.config.cjs": {
+      "glyph": "@file-webpack:",
+      "color": "#69b1ff"
+    },
+    "webpack.config.js": {
+      "glyph": "@file-webpack:",
+      "color": "#69b1ff"
+    },
+    "webpack.config.mjs": {
+      "glyph": "@file-webpack:",
+      "color": "#69b1ff"
+    },
+    "webpack.config.ts": {
+      "glyph": "@file-webpack:",
+      "color": "#69b1ff"
+    }
+  },
+  "byExtension": {
+    ".7z": {
+      "glyph": "@file-zip:",
+      "color": "#ffa359"
+    },
+    ".astro": {
+      "glyph": "@file-astro:",
+      "color": "#d568ea"
+    },
+    ".authors": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".avif": {
+      "glyph": "@file-image:",
+      "color": "#ff678d"
+    },
+    ".bash": {
+      "glyph": "@file-bash:",
+      "color": "#5ecc71"
+    },
+    ".bmp": {
+      "glyph": "@file-image:",
+      "color": "#ff678d"
+    },
+    ".bz2": {
+      "glyph": "@file-zip:",
+      "color": "#ffa359"
+    },
+    ".c": {
+      "glyph": "@file-c:",
+      "color": "#69b1ff"
+    },
+    ".cc": {
+      "glyph": "@file-cpp:",
+      "color": "#69b1ff"
+    },
+    ".cfg": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".changelog": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".cjs": {
+      "glyph": "@file-javascript:",
+      "color": "#ffd452"
+    },
+    ".code-workspace": {
+      "glyph": "@file-vscode:",
+      "color": "#69b1ff"
+    },
+    ".conf": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".contributors": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".cpp": {
+      "glyph": "@file-cpp:",
+      "color": "#69b1ff"
+    },
+    ".cs": {
+      "glyph": "@file-csharp:",
+      "color": "#d568ea"
+    },
+    ".csh": {
+      "glyph": "@file-bash:",
+      "color": "#5ecc71"
+    },
+    ".css": {
+      "glyph": "@file-css:",
+      "color": "#9d6afb"
+    },
+    ".csv": {
+      "glyph": "@file-table:",
+      "color": "#64d1db"
+    },
+    ".cts": {
+      "glyph": "@file-typescript:",
+      "color": "#69b1ff"
+    },
+    ".cxx": {
+      "glyph": "@file-cpp:",
+      "color": "#69b1ff"
+    },
+    ".db": {
+      "glyph": "@file-database:",
+      "color": "#d568ea"
+    },
+    ".editorconfig": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".env": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".env.development": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".env.local": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".env.production": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".eot": {
+      "glyph": "@file-font:",
+      "color": "#adadb1"
+    },
+    ".erb": {
+      "glyph": "@file-ruby:",
+      "color": "#ff6762"
+    },
+    ".ex": {
+      "glyph": "@file-elixir:",
+      "color": "#d568ea"
+    },
+    ".exs": {
+      "glyph": "@file-elixir:",
+      "color": "#d568ea"
+    },
+    ".fish": {
+      "glyph": "@file-bash:",
+      "color": "#5ecc71"
+    },
+    ".gemspec": {
+      "glyph": "@file-ruby:",
+      "color": "#ff6762"
+    },
+    ".gif": {
+      "glyph": "@file-image:",
+      "color": "#ff678d"
+    },
+    ".go": {
+      "glyph": "@file-go:",
+      "color": "#68cdf2"
+    },
+    ".gql": {
+      "glyph": "@file-graphql:",
+      "color": "#ff678d"
+    },
+    ".graphql": {
+      "glyph": "@file-graphql:",
+      "color": "#ff678d"
+    },
+    ".gz": {
+      "glyph": "@file-zip:",
+      "color": "#ffa359"
+    },
+    ".h": {
+      "glyph": "@file-c:",
+      "color": "#69b1ff"
+    },
+    ".hh": {
+      "glyph": "@file-cpp:",
+      "color": "#69b1ff"
+    },
+    ".hpp": {
+      "glyph": "@file-cpp:",
+      "color": "#69b1ff"
+    },
+    ".htm": {
+      "glyph": "@file-html:",
+      "color": "#ffa359"
+    },
+    ".html": {
+      "glyph": "@file-html:",
+      "color": "#ffa359"
+    },
+    ".hxx": {
+      "glyph": "@file-cpp:",
+      "color": "#69b1ff"
+    },
+    ".icns": {
+      "glyph": "@file-image:",
+      "color": "#ff678d"
+    },
+    ".ico": {
+      "glyph": "@file-image:",
+      "color": "#ff678d"
+    },
+    ".ini": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".inl": {
+      "glyph": "@file-cpp:",
+      "color": "#69b1ff"
+    },
+    ".jar": {
+      "glyph": "@file-zip:",
+      "color": "#ffa359"
+    },
+    ".jpeg": {
+      "glyph": "@file-image:",
+      "color": "#ff678d"
+    },
+    ".jpg": {
+      "glyph": "@file-image:",
+      "color": "#ff678d"
+    },
+    ".js": {
+      "glyph": "@file-javascript:",
+      "color": "#ffd452"
+    },
+    ".json": {
+      "glyph": "@file-json:",
+      "color": "#ffa359"
+    },
+    ".json5": {
+      "glyph": "@file-json:",
+      "color": "#ffa359"
+    },
+    ".jsonc": {
+      "glyph": "@file-json:",
+      "color": "#ffa359"
+    },
+    ".jsonl": {
+      "glyph": "@file-json:",
+      "color": "#ffa359"
+    },
+    ".jsx": {
+      "glyph": "@file-react:",
+      "color": "#68cdf2"
+    },
+    ".ksh": {
+      "glyph": "@file-bash:",
+      "color": "#5ecc71"
+    },
+    ".kt": {
+      "glyph": "@file-kotlin:",
+      "color": "#ff678d"
+    },
+    ".kts": {
+      "glyph": "@file-kotlin:",
+      "color": "#ff678d"
+    },
+    ".less": {
+      "glyph": "@file-css:",
+      "color": "#9d6afb"
+    },
+    ".license": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".log": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".m": {
+      "glyph": "@file-objc:",
+      "color": "#adadb1"
+    },
+    ".markdown": {
+      "glyph": "@file-markdown:",
+      "color": "#5ecc71"
+    },
+    ".mcp": {
+      "glyph": "@file-mcp:",
+      "color": "#64d1db"
+    },
+    ".md": {
+      "glyph": "@file-markdown:",
+      "color": "#5ecc71"
+    },
+    ".mdx": {
+      "glyph": "@file-markdown:",
+      "color": "#5ecc71"
+    },
+    ".mdx.tsx": {
+      "glyph": "@file-markdown:",
+      "color": "#5ecc71"
+    },
+    ".mjs": {
+      "glyph": "@file-javascript:",
+      "color": "#ffd452"
+    },
+    ".mm": {
+      "glyph": "@file-objc:",
+      "color": "#adadb1"
+    },
+    ".mts": {
+      "glyph": "@file-typescript:",
+      "color": "#69b1ff"
+    },
+    ".ods": {
+      "glyph": "@file-table:",
+      "color": "#64d1db"
+    },
+    ".otf": {
+      "glyph": "@file-font:",
+      "color": "#adadb1"
+    },
+    ".png": {
+      "glyph": "@file-image:",
+      "color": "#ff678d"
+    },
+    ".postcss": {
+      "glyph": "@file-css:",
+      "color": "#9d6afb"
+    },
+    ".prisma": {
+      "glyph": "@file-prisma:",
+      "color": "#68cdf2"
+    },
+    ".py": {
+      "glyph": "@file-python:",
+      "color": "#69b1ff"
+    },
+    ".pyi": {
+      "glyph": "@file-python:",
+      "color": "#69b1ff"
+    },
+    ".pyw": {
+      "glyph": "@file-python:",
+      "color": "#69b1ff"
+    },
+    ".pyx": {
+      "glyph": "@file-python:",
+      "color": "#69b1ff"
+    },
+    ".rake": {
+      "glyph": "@file-ruby:",
+      "color": "#ff6762"
+    },
+    ".rar": {
+      "glyph": "@file-zip:",
+      "color": "#ffa359"
+    },
+    ".rb": {
+      "glyph": "@file-ruby:",
+      "color": "#ff6762"
+    },
+    ".rs": {
+      "glyph": "@file-rust:",
+      "color": "#ffa359"
+    },
+    ".rst": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".rtf": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".sass": {
+      "glyph": "@file-sass:",
+      "color": "#ff678d"
+    },
+    ".scss": {
+      "glyph": "@file-sass:",
+      "color": "#ff678d"
+    },
+    ".sh": {
+      "glyph": "@file-bash:",
+      "color": "#5ecc71"
+    },
+    ".spec.js": {
+      "glyph": "@file-javascript-test:",
+      "color": "#ff6762"
+    },
+    ".spec.jsx": {
+      "glyph": "@file-javascript-test:",
+      "color": "#ff6762"
+    },
+    ".spec.ts": {
+      "glyph": "@file-typescript-test:",
+      "color": "#ff6762"
+    },
+    ".spec.tsx": {
+      "glyph": "@file-typescript-test:",
+      "color": "#ff6762"
+    },
+    ".sql": {
+      "glyph": "@file-database:",
+      "color": "#d568ea"
+    },
+    ".sqlite": {
+      "glyph": "@file-database:",
+      "color": "#d568ea"
+    },
+    ".sqlite3": {
+      "glyph": "@file-database:",
+      "color": "#d568ea"
+    },
+    ".styl": {
+      "glyph": "@file-css:",
+      "color": "#9d6afb"
+    },
+    ".svelte": {
+      "glyph": "@file-svelte:",
+      "color": "#ff6762"
+    },
+    ".svg": {
+      "glyph": "@file-svg:",
+      "color": "#ffa359"
+    },
+    ".swift": {
+      "glyph": "@file-swift:",
+      "color": "#ffa359"
+    },
+    ".tar": {
+      "glyph": "@file-zip:",
+      "color": "#ffa359"
+    },
+    ".test.js": {
+      "glyph": "@file-javascript-test:",
+      "color": "#ff6762"
+    },
+    ".test.jsx": {
+      "glyph": "@file-javascript-test:",
+      "color": "#ff6762"
+    },
+    ".test.ts": {
+      "glyph": "@file-typescript-test:",
+      "color": "#ff6762"
+    },
+    ".test.tsx": {
+      "glyph": "@file-typescript-test:",
+      "color": "#ff6762"
+    },
+    ".tf": {
+      "glyph": "@file-terraform:",
+      "color": "#9d6afb"
+    },
+    ".tfstate": {
+      "glyph": "@file-terraform:",
+      "color": "#9d6afb"
+    },
+    ".tfvars": {
+      "glyph": "@file-terraform:",
+      "color": "#9d6afb"
+    },
+    ".tgz": {
+      "glyph": "@file-zip:",
+      "color": "#ffa359"
+    },
+    ".tif": {
+      "glyph": "@file-image:",
+      "color": "#ff678d"
+    },
+    ".tiff": {
+      "glyph": "@file-image:",
+      "color": "#ff678d"
+    },
+    ".ts": {
+      "glyph": "@file-typescript:",
+      "color": "#69b1ff"
+    },
+    ".tsv": {
+      "glyph": "@file-table:",
+      "color": "#64d1db"
+    },
+    ".tsx": {
+      "glyph": "@file-react:",
+      "color": "#68cdf2"
+    },
+    ".ttf": {
+      "glyph": "@file-font:",
+      "color": "#adadb1"
+    },
+    ".txt": {
+      "glyph": "@file-text:",
+      "color": "#adadb1"
+    },
+    ".vue": {
+      "glyph": "@file-vue:",
+      "color": "#5ecc71"
+    },
+    ".war": {
+      "glyph": "@file-zip:",
+      "color": "#ffa359"
+    },
+    ".wasm": {
+      "glyph": "@file-wasm:",
+      "color": "#9d6afb"
+    },
+    ".wast": {
+      "glyph": "@file-wasm:",
+      "color": "#9d6afb"
+    },
+    ".wat": {
+      "glyph": "@file-wasm:",
+      "color": "#9d6afb"
+    },
+    ".webp": {
+      "glyph": "@file-image:",
+      "color": "#ff678d"
+    },
+    ".woff": {
+      "glyph": "@file-font:",
+      "color": "#adadb1"
+    },
+    ".woff2": {
+      "glyph": "@file-font:",
+      "color": "#adadb1"
+    },
+    ".xhtml": {
+      "glyph": "@file-html:",
+      "color": "#ffa359"
+    },
+    ".xls": {
+      "glyph": "@file-table:",
+      "color": "#64d1db"
+    },
+    ".xlsx": {
+      "glyph": "@file-table:",
+      "color": "#64d1db"
+    },
+    ".xz": {
+      "glyph": "@file-zip:",
+      "color": "#ffa359"
+    },
+    ".yaml": {
+      "glyph": "@file-yml:",
+      "color": "#ff6762"
+    },
+    ".yml": {
+      "glyph": "@file-yml:",
+      "color": "#ff6762"
+    },
+    ".zig": {
+      "glyph": "@file-zig:",
+      "color": "#ffa359"
+    },
+    ".zip": {
+      "glyph": "@file-zip:",
+      "color": "#ffa359"
+    },
+    ".zsh": {
+      "glyph": "@file-bash:",
+      "color": "#5ecc71"
+    }
+  },
   "ui": {
     "settings": "settings",
-    "close": "×",
-    "palette": "@search:⌘",
-    "errors": "@circle-x:⊗",
-    "warnings": "@triangle-alert:⚠",
-    "resize": "│",
-    "grip": "┃",
+    "close": "\u00d7",
+    "palette": "@command:\u2318",
+    "errors": "@ci-failed:\u2297",
+    "warnings": "@ci-warning:\u26a0",
+    "resize": "\u2502",
+    "grip": "\u2503",
     "running": "*",
-    "tabClose": "×",
-    "findPrevious": "↑",
-    "findNext": "↓",
-    "check": "✓",
-    "unchecked": "·",
-    "preview": "Preview",
-    "code": "Code",
-    "back": "@arrow-left:←",
-    "dropdown": "▾",
-    "rule": "─",
+    "tabClose": "@x:\u00d7",
+    "findPrevious": "\u2191",
+    "findNext": "\u2193",
+    "check": "\u2713",
+    "unchecked": "\u00b7",
+    "preview": "@eye:Preview",
+    "code": "@code:Code",
+    "back": "@arrow:\u2190",
+    "dropdown": "\u25be",
+    "rule": "\u2500",
     "bullet": "*",
-    "copy": "Copy",
-    "previewTab": "[preview]",
-    "separator": "│",
+    "copy": "@copy:Copy",
+    "copied": "@check:Copied",
+    "copyHover": "@copy-hover:Copy",
+    "breadcrumb": "\u203a",
+    "externalLink": "@arrow-up-right:\u2197",
+    "anchorLink": "@hash:#",
+    "githubLink": "@brand-github:",
+    "folderLink": "@folder:",
+    "fileLink": "@file:",
+    "rounded": {
+      "left": "@round-left:",
+      "right": "@round-right:",
+      "split": "@half-left:",
+      "badgeLeft": "@badge-left:",
+      "badgeRight": "@badge-right:",
+      "topLeft": "@corner-top-left:",
+      "topRight": "@corner-top-right:",
+      "bottomLeft": "@corner-bottom-left:",
+      "bottomRight": "@corner-bottom-right:"
+    },
+    "alerts": {
+      "note": "@info:",
+      "tip": "@bulb:",
+      "important": "@comment-issue:",
+      "warning": "@ci-warning:",
+      "caution": "@ci-failed-octagon:"
+    },
+    "separator": "\u2502",
     "problem": "!",
-    "ahead": "↑",
-    "behind": "↓",
-    "changed": "±",
-    "collapsed": "▸",
-    "expanded": "▾",
-    "gutterRule": "│"
+    "ahead": "\u2191",
+    "behind": "\u2193",
+    "changed": "~",
+    "collapsed": "@chevron-right:\u25b8",
+    "expanded": "@chevron-down:\u25be",
+    "gutterRule": "\u2502",
+    "indentGuide": "\u2595",
+    "branch": "@branch:",
+    "restart": "@refresh:",
+    "loading": "@in-progress:",
+    "previewTab": "[preview]"
   }
 }

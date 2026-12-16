@@ -6,6 +6,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"tie/internal/feature/statusbar"
+	"tie/internal/feature/tabs"
+	"tie/internal/ui/media"
 	"tie/internal/ui/overlay"
 	"tie/internal/ui/theme"
 )
@@ -21,19 +23,21 @@ func (m *Window) View() string {
 	body := lipgloss.JoinHorizontal(lipgloss.Top, m.Tree.View(), gap, m.mainView())
 	screen := lipgloss.JoinVertical(lipgloss.Left, m.MenuBarView(), "", body, "", m.FooterView())
 	screen = m.withSettings(overlay.Draw(screen, p.Gap.View(), m.HandleX(), m.handleTop()))
-	screen = m.Toast.Place(m.withOverlay(screen), m.W)
+	screen = m.fitRows(m.Toast.Place(m.withOverlay(screen), m.W))
 
-	return theme.PaintBackground(m.fitRows(screen))
+	return theme.PaintBackground(media.PlayVisible(screen))
 }
 
 func (m *Window) mainView() string {
-	width, height := m.W-m.EditorX(), m.bodyHeight()
+	width, height := m.W-m.EditorX(), m.mainHeight()
 
 	if e := m.Docs.Current(); e != nil {
 		e.ShowSuggestion(m.Docs.Assist.GhostText(e))
 	}
 
-	return lipgloss.NewStyle().Width(width).Height(height).MaxWidth(width).MaxHeight(height).Render(m.MainPane().View())
+	main := lipgloss.NewStyle().Width(width).Height(height).MaxWidth(width).MaxHeight(height).Render(m.MainPane().View())
+
+	return strings.Repeat(" ", tabs.ContentOffset) + m.Panes.Crumbs.View() + strings.Repeat("\n", breadcrumbsHeight) + main
 }
 
 func (m *Window) FooterView() string {
@@ -51,6 +55,14 @@ func (m *Window) FooterView() string {
 	if e != nil {
 		context.Editor = e
 		context.RelativePath = m.Docs.Rel(e.Path)
+
+		if viewer := m.Docs.Viewer(e); viewer != nil {
+			context.Media = viewer.Facts()
+		}
+
+		if preview := m.Docs.Previews.For(e); preview != nil {
+			context.LinkIcon, context.Link = preview.HoveredLink(e.Path)
+		}
 	}
 
 	m.Panes.Status.Update(context)

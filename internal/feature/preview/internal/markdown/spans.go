@@ -30,7 +30,7 @@ func (d *document) inline(n ast.Node, s style) []atom {
 		case *ast.CodeSpan:
 			code := s
 			code.code = true
-			out = append(out, words(d.plainText(c), code)...)
+			out = append(out, chip(words(d.plainText(c), code))...)
 		case *ast.Emphasis:
 			inner := s
 			inner.italic, inner.bold = s.italic || c.Level == 1, s.bold || c.Level > 1
@@ -42,6 +42,11 @@ func (d *document) inline(n ast.Node, s style) []atom {
 		case *ast.Link:
 			inner := s
 			inner.link = string(c.Destination)
+
+			if _, picture := c.FirstChild().(*ast.Image); !picture {
+				out = append(out, d.linkIcon(inner)...)
+			}
+
 			out = append(out, d.inline(c, inner)...)
 		case *ast.AutoLink:
 			inner, url := s, string(c.URL(d.source))
@@ -53,7 +58,7 @@ func (d *document) inline(n ast.Node, s style) []atom {
 			inner.link = url
 			out = append(out, words(string(c.Label(d.source)), inner)...)
 		case *ast.Image:
-			out = append(out, imageAtom(string(c.Destination), d.plainText(c), s))
+			out = append(out, d.imageAtom(string(c.Destination), d.plainText(c), s))
 		case *ast.RawHTML:
 			s, open, out = d.rawHTML(c, s, open, out)
 		case *east.TaskCheckBox:

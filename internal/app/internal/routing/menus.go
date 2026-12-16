@@ -8,6 +8,7 @@ import (
 
 	"tie/config"
 	"tie/internal/app/internal/window"
+	"tie/internal/feature/breadcrumbs"
 	"tie/internal/feature/explorer"
 	"tie/internal/feature/menubar"
 	"tie/internal/feature/preview"
@@ -45,10 +46,37 @@ func (m *Model) closeMenuIfDone(action string, done bool) tea.Cmd {
 		return cmd
 	}
 
+	if path, isFolder, ok := breadcrumbs.Chosen(action); ok && isFolder {
+		m.browse(path, m.Menu.X, m.Menu.Y)
+
+		return nil
+	} else if ok {
+		m.Menu = nil
+
+		return m.Session.OpenFile(path, true)
+	}
+
 	m.Menu = nil
 	m.MenuBar.Update(menubar.Closed{})
 
 	return m.RunAction(action)
+}
+
+func (m *Model) browse(folder string, x, y int) {
+	items := breadcrumbs.Contents(m.Root, folder, m.Session.SkipInPalette)
+
+	if len(items) == 0 {
+		return
+	}
+
+	m.openMenu(items, nil, explorer.Selected, x, y)
+	m.Menu.SetMaxRows(m.StatusBarY() - y - menu.FrameRows)
+	m.Menu.Y = y
+	m.CrumbMenu = m.Menu
+
+	if e := m.Docs.Current(); e != nil {
+		m.Menu.SetCursor(breadcrumbs.Index(items, e.Path))
+	}
 }
 
 func (m *Model) RunAction(action string) tea.Cmd {

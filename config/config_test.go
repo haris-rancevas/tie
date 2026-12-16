@@ -47,6 +47,27 @@ func TestUserFilesOverrideOnlyWhatTheyMention(t *testing.T) {
 	}
 }
 
+func TestAUserLanguagesFileAddsAnyServerAndKeepsTheBundledOnes(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "languages.json"), []byte(`{
+		"servers": {"elixir": ["elixir-ls"]},
+		"extensions": {".ex": {"server": "elixir", "languageId": "elixir"}}
+	}`), 0o644)
+	c, err := Load(dir)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if c.Languages.Servers["elixir"][0] != "elixir-ls" || c.Languages.Extensions[".ex"].Server != "elixir" {
+		t.Fatalf("the user's server was not added: %v", c.Languages.Servers)
+	}
+
+	if c.Languages.Servers["go"][0] != "gopls" || c.Languages.Extensions[".go"].Server != "go" {
+		t.Fatal("adding a server should keep the bundled ones")
+	}
+}
+
 func TestBrokenUserFileNamesTheFile(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "keymap.json"), []byte(`{oops`), 0o644)

@@ -9,12 +9,15 @@ import (
 )
 
 const (
-	closeAreaWidth = 4
-	none           = -1
-	labelPadding   = "  "
-	scrollColumns  = 4
-	previewGap     = " "
-	badgeGap       = " "
+	// The close button takes the icon's place, two columns after the pill's rounded end.
+	closeAreaStart, closeAreaEnd = ContentOffset, ContentOffset + 2
+	// ContentOffset is where a tab's icon starts: the pill's rounded end is its padding, as in a Pierre Trees row.
+	ContentOffset = 1
+	// iconGap sits between the icon and the name, like Pierre's 6px row gap.
+	iconGap       = " "
+	none          = -1
+	scrollColumns = 4
+	badgeGap      = " "
 )
 
 type click int

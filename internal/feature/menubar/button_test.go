@@ -11,7 +11,6 @@ import (
 	"tie/config"
 	"tie/internal/ui"
 	"tie/internal/ui/icons"
-	"tie/internal/ui/theme"
 )
 
 const (
@@ -129,12 +128,12 @@ func TestBothColumnsOfPaletteGraphicOpenIt(t *testing.T) {
 	if got := lipgloss.Width(b.View()); got != areaWidth {
 		t.Fatalf("bar width %d, want %d", got, areaWidth)
 	}
-	for _, x := range []int{buttonAt - 1, buttonAt} {
+	for x := buttonAt - 3; x <= buttonAt; x++ {
 		if answer(&b, pointerOn(x, tea.MouseActionPress)) != (OpenPalette{}) {
 			t.Fatalf("palette column %d is not clickable", x)
 		}
 	}
-	for _, x := range []int{buttonAt - 2, buttonAt + 1} {
+	for _, x := range []int{buttonAt - 4, buttonAt + 1} {
 		if answer(&b, pointerOn(x, tea.MouseActionPress)) != nil {
 			t.Fatalf("palette extends into padding at %d", x)
 		}
@@ -143,31 +142,32 @@ func TestBothColumnsOfPaletteGraphicOpenIt(t *testing.T) {
 
 func TestTextPaletteButtonIncludesItsPadding(t *testing.T) {
 	b := barWithButton()
-	for x := buttonAt - 2; x <= buttonAt; x++ {
+	for x := buttonAt - 4; x <= buttonAt; x++ {
 		if answer(&b, pointerOn(x, tea.MouseActionPress)) != (OpenPalette{}) {
 			t.Fatalf("palette button did not open at column %d", x)
 		}
 	}
-	if answer(&b, pointerOn(buttonAt-3, tea.MouseActionPress)) != nil {
+	if answer(&b, pointerOn(buttonAt-5, tea.MouseActionPress)) != nil {
 		t.Fatal("padding before the button captured the pointer")
 	}
 }
 
-func TestPaletteUsesMenuTitleStyles(t *testing.T) {
+func TestThePaletteButtonIsFilledWhileHoveredAndBrighterWhileOpen(t *testing.T) {
 	defer lipgloss.SetColorProfile(lipgloss.ColorProfile())
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	b := barWithButton()
-	check := func(style lipgloss.Style) {
+	check := func(state icons.ButtonState) {
 		t.Helper()
-		if !strings.Contains(b.View(), style.Render(" "+icons.UI().Palette+" ")) {
-			t.Errorf("palette does not match the menu style in %q", b.View())
+		if !strings.HasSuffix(b.View(), icons.PaletteButton(state)+strings.Repeat(" ", ui.EdgeMargin)) {
+			t.Errorf("palette button should be in state %d in %q", state, b.View())
 		}
 	}
-	check(theme.Tab)
+	check(icons.ButtonIdle)
 	b.Update(pointerOn(buttonAt, tea.MouseActionMotion))
-	check(theme.TabHover)
+	check(icons.ButtonHovered)
 	b.Update(pointerOn(buttonAt, tea.MouseActionPress))
-	check(theme.TreeSel)
+	b.Update(pointerOn(buttonAt-10, tea.MouseActionMotion))
+	check(icons.ButtonActive)
 	b.Update(Closed{})
-	check(theme.Tab)
+	check(icons.ButtonIdle)
 }

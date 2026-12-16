@@ -17,14 +17,26 @@ func (b *Model) titlesView() string {
 	bar.WriteString(strings.Repeat(" ", Padding))
 
 	for i, title := range b.titles {
-		pad := strings.Repeat(" ", TitlePadding)
-		label := b.style(i).Render(pad + title + pad)
+		label := b.title(i, title)
 		b.areas[i] = ui.Span{Start: x, End: x + lipgloss.Width(label)}
 		bar.WriteString(label)
 		x += lipgloss.Width(label)
 	}
 
 	return bar.String()
+}
+
+// title draws an open menu's title as a rounded pill, like the active tab.
+func (b *Model) title(i int, title string) string {
+	pad := strings.Repeat(" ", TitlePadding)
+
+	if i != b.open {
+		return b.style(i).Render(pad + title + pad)
+	}
+
+	inner := theme.TabActive.Background(theme.TabFill).Render(pad[1:] + title + pad[1:])
+
+	return icons.Rounded("left", theme.TabFill) + inner + icons.Rounded("right", theme.TabFill)
 }
 
 func (b *Model) titleWidth() int {
@@ -39,8 +51,6 @@ func (b *Model) titleWidth() int {
 
 func (b *Model) style(i int) lipgloss.Style {
 	switch i {
-	case b.open:
-		return theme.TreeSel
 	case b.hover:
 		return theme.TabHover
 	}
@@ -48,9 +58,20 @@ func (b *Model) style(i int) lipgloss.Style {
 	return theme.Tab
 }
 
+func (b *Model) paletteState() icons.ButtonState {
+	switch paletteIndex {
+	case b.open:
+		return icons.ButtonActive
+	case b.hover:
+		return icons.ButtonHovered
+	}
+
+	return icons.ButtonIdle
+}
+
 func (b *Model) View() string {
 	titles := b.titlesView()
-	palette := icons.PaletteButton(b.style(paletteIndex))
+	palette := icons.PaletteButton(b.paletteState())
 	titleWidth, paletteWidth := lipgloss.Width(titles), lipgloss.Width(palette)
 	start := max(titleWidth, b.Area.W-ui.EdgeMargin-paletteWidth)
 	b.palette = ui.Span{Start: start, End: start + paletteWidth}
@@ -59,4 +80,6 @@ func (b *Model) View() string {
 	return row + strings.Repeat(" ", max(0, b.Area.W-lipgloss.Width(row)))
 }
 
-func (b *Model) MinWidth() int { return b.titleWidth() + buttonGap + buttonWidth }
+func (b *Model) MinWidth() int {
+	return b.titleWidth() + buttonGap + lipgloss.Width(icons.PaletteButton(icons.ButtonIdle))
+}

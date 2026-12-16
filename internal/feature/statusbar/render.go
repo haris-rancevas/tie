@@ -15,8 +15,7 @@ func (s segment) button() bool {
 }
 
 func (s segment) render(x, hover int) string {
-	width := lipgloss.Width(s.Style.Render(" " + s.Text + " "))
-	hovered := s.button() && hover >= x && hover < x+width
+	hovered := s.button() && hover >= x && hover < x+s.reach()
 	rendered := s.Style.Render(" ") + s.body(x+padding, hover, hovered) + s.Style.Render(" ")
 
 	if hovered && s.HoverIcon != "" {
@@ -44,16 +43,31 @@ func (s segment) body(x, hover int, hovered bool) string {
 			style = style.Foreground(p.Color)
 		}
 
-		out.WriteString(style.Render(p.Text))
+		text := p.Text
+
+		if hovered && p.Hovered != "" && lipgloss.Width(p.Hovered) == width {
+			text = p.Hovered
+		}
+
+		out.WriteString(style.Render(text))
 		x += width
 	}
 
 	return out.String()
 }
 
-func (s segment) clickables(x, width int) []clickable {
+// reach is how much of the segment, padding included, answers the pointer.
+func (s segment) reach() int {
+	if s.Reach > 0 {
+		return padding + s.Reach
+	}
+
+	return lipgloss.Width(s.Style.Render(" " + s.Text + " "))
+}
+
+func (s segment) clickables(x int) []clickable {
 	if s.Action != "" {
-		return []clickable{{ui.Span{Start: x, End: x + width}, s.Action}}
+		return []clickable{{ui.Span{Start: x, End: x + s.reach()}, s.Action}}
 	}
 
 	var found []clickable
@@ -91,7 +105,7 @@ func render(names []string, segments map[string]segment, x, hover int) (string, 
 
 		rendered := item.render(x, hover)
 		width := lipgloss.Width(rendered)
-		clickables = append(clickables, item.clickables(x, width)...)
+		clickables = append(clickables, item.clickables(x)...)
 		out.WriteString(rendered)
 		x += width
 	}

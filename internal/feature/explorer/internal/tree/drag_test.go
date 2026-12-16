@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"tie/internal/feature/explorer/internal/tree"
+	"tie/internal/ui/icons"
 )
 
 const (
@@ -48,8 +49,9 @@ func dragProject(t *testing.T) (*tree.Model, string) {
 	return newExplorer(t, dir), dir
 }
 
+// sidebarCell leaves out the indent guides, which only show while the pointer is over the tree.
 func sidebarCell(line string) string {
-	runes := []rune(line)
+	runes := []rune(strings.ReplaceAll(line, icons.UI().IndentGuide, " "))
 
 	return string(runes[:min(len(runes), treeWidth-sidebarCellLimit)])
 }
@@ -421,6 +423,7 @@ func TestDragHidesTheSelectionOnOtherRowsUntilRelease(t *testing.T) {
 	readmeY := mustTreeRow(t, m, readmeFile)
 	plain := treeRowLook(m, readmeY)
 	clickRow(t, m, readmeFile)
+	moveAway(m)
 	selected := treeRowLook(m, readmeY)
 	pressRow(t, m, notesFile)
 	dragTo(m, dragColumn+dragJitter, treeY(emptyTreeRow))

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,11 +11,13 @@ import (
 	"github.com/atotto/clipboard"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 
 	"tie/config"
 	"tie/internal/app"
 	"tie/internal/ui/media"
 	"tie/internal/ui/pointer"
+	"tie/internal/ui/theme"
 )
 
 var version = "dev"
@@ -33,8 +36,15 @@ func main() {
 	}
 }
 
+var errUnsupportedTerminal = errors.New("this terminal is not supported. tie draws with Kitty graphics, so open it in Ghostty, cmux, Rex or Kitty")
+
 func run() error {
+	if !media.SupportedTerminal(os.Getenv) {
+		return errUnsupportedTerminal
+	}
+
 	runtime.GOMAXPROCS(cores)
+	theme.SetTerminalBackground(terminalBackground())
 	m, err := start(argOrCurrentDir(), config.UserDir())
 
 	if err != nil {
@@ -46,10 +56,22 @@ func run() error {
 	throttle := pointer.NewThrottle()
 	program := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseAllMotion(), tea.WithReportFocus(), tea.WithFilter(throttle.Filter), tea.WithOutput(media.Screen()))
 	throttle.Attach(program.Send)
+	media.OnFrame(func() { program.Send(media.FrameShown{}) })
 	_, err = program.Run()
 	fmt.Print(ansi.SetPointerShape(""))
 
 	return err
+}
+
+// terminalBackground asks the terminal for its background, so fills can be mixed over it.
+func terminalBackground() string {
+	color := termenv.NewOutput(os.Stdout).BackgroundColor()
+
+	if _, unknown := color.(termenv.NoColor); unknown {
+		return ""
+	}
+
+	return termenv.ConvertToRGB(color).Hex()
 }
 
 func start(target, configDir string) (app.Model, error) {

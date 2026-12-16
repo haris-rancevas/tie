@@ -13,12 +13,30 @@ import (
 	"tie/internal/ui/theme"
 )
 
-func file(e Document, relativePath string) segment {
+func file(e Document, relativePath, linkIcon, link string) segment {
 	filePath, dirty, readOnly := e.FileState()
 	folder, name := filepath.Split(relativePath)
 	path := []part{{Text: folder, Link: true}, {Text: name, Link: true, Bold: true, Color: theme.Fg}}
-	item := copyable(icons.For(filePath, false, false).Glyph, path, copyPathAction, part{Text: ui.UnsavedMark(dirty) + readOnlyMark(readOnly)})
-	item.Shrink = func(int) segment { return file(e, shorterPath(relativePath)) }
+	after := []part{{Text: ui.UnsavedMark(dirty) + readOnlyMark(readOnly)}}
+
+	if link != "" {
+		after = append(after, part{Text: " " + icons.UI().Breadcrumb + " "})
+
+		if linkIcon != "" {
+			after = append(after, part{Text: linkIcon + " "})
+		}
+
+		after = append(after, part{Text: link, Color: theme.Muted})
+	}
+
+	item := copyable(icons.For(filePath, false, false).Glyph, path, copyPathAction, after...)
+	item.Shrink = func(overflow int) segment {
+		if short, ok := squeeze(link, overflow); ok {
+			return file(e, relativePath, linkIcon, short)
+		}
+
+		return file(e, shorterPath(relativePath), "", "")
+	}
 
 	return item
 }

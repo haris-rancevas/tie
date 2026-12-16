@@ -39,3 +39,5 @@ func With(cfg *config.Config, key string, value any) config.Settings {
 }
 
 func (m *Model) Overlay(screen string) string { return m.window.Draw(screen, m.panel) }
+
+func (m *Model) ClickableAt(x, y int) bool { return m.window.ClickableAt(m.panel, x, y) }

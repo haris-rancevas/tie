@@ -38,6 +38,11 @@ type UIIcons struct {
 	Rule         string            `json:"rule"`
 	Bullet       string            `json:"bullet"`
 	Copy         string            `json:"copy"`
+	Copied       string            `json:"copied"`
+	CopyHover    string            `json:"copyHover"`
+	Breadcrumb   string            `json:"breadcrumb"`
+	ExternalLink string            `json:"externalLink"`
+	AnchorLink   string            `json:"anchorLink"`
 	Restart      string            `json:"restart"`
 	Loading      string            `json:"loading"`
 	Alerts       map[string]string `json:"alerts"`
@@ -53,4 +58,9 @@ type UIIcons struct {
 	Expanded     string            `json:"expanded"`
 	Kinds        map[string]Icon   `json:"kinds"`
 	GutterRule   string            `json:"gutterRule"`
+	IndentGuide  string            `json:"indentGuide"`
+	GitHubLink   string            `json:"githubLink"`
+	FolderLink   string            `json:"folderLink"`
+	FileLink     string            `json:"fileLink"`
+	Rounded      map[string]string `json:"rounded"`
 }

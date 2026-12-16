@@ -111,7 +111,7 @@ func TestSidebarDrawsTheCursorRowSelectedOnlyWhileFocused(t *testing.T) {
 	focused := false
 	s := sidebarOn(t, dirWithFiles(t, "a.txt"), func() bool { return focused })
 	cursorRow := HeaderHeight
-	selected := backgroundOf(theme.SelBg)
+	selected := backgroundOf(theme.TreeSelected)
 
 	if strings.Contains(sidebarRows(s)[cursorRow], selected) {
 		t.Fatal("an unfocused sidebar should not draw its cursor row selected")
@@ -127,7 +127,7 @@ func TestSidebarDrawsTheCursorRowSelectedOnlyWhileFocused(t *testing.T) {
 func TestPointerLeavingTheSidebarClearsItsHoveredRow(t *testing.T) {
 	s := sidebarOn(t, dirWithFiles(t, "a.txt", "b.txt"), unfocused)
 	secondRow := firstTreeRow + 1
-	hovered := backgroundOf(theme.HoverBg)
+	hovered := backgroundOf(theme.TreeHoverFill)
 	s.Update(motionAt(sidebarInset+1, secondRow))
 
 	if !strings.Contains(sidebarRows(s)[secondRow-sidebarTop], hovered) {

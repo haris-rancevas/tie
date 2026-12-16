@@ -12,35 +12,50 @@ import (
 )
 
 func (m *Model) View() string {
-	rows := make([]string, m.visibleRows())
+	blank := lipgloss.NewStyle().Background(theme.PanelBg).Render(strings.Repeat(" ", m.innerWidth()))
+	rows := make([]string, 0, m.visibleRows()+2*paddingRows)
 
-	for k := range rows {
-		rows[k] = m.row(m.top+k, m.items[m.top+k])
+	for range paddingRows {
+		rows = append(rows, blank)
 	}
 
-	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(theme.Border).
+	for k := range m.visibleRows() {
+		rows = append(rows, m.row(m.top+k, m.items[m.top+k]))
+	}
+
+	for range paddingRows {
+		rows = append(rows, blank)
+	}
+
+	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(theme.MenuBorder).
 		Background(theme.PanelBg).Render(strings.Join(rows, "\n"))
 }
 
+// row draws the item under the cursor as a rounded pill reaching the border, its text inset one column further.
 func (m *Model) row(i int, item config.MenuItem) string {
 	width := m.innerWidth()
+	panel := lipgloss.NewStyle().Background(theme.PanelBg)
+	inset := panel.Render(" ")
 
 	if item.IsSeparator() {
-		return theme.Gutter.Background(theme.PanelBg).Render(strings.Repeat("─", width))
+		return inset + lipgloss.NewStyle().Foreground(theme.MenuDivider).Background(theme.PanelBg).Render(strings.Repeat("─", width-2)) + inset
 	}
 
-	style := lipgloss.NewStyle().Background(theme.PanelBg).Foreground(theme.Fg)
+	style := panel.Foreground(theme.Fg)
+	left, right := inset, inset
 
 	if i == m.cursor {
-		style = style.Background(theme.SelBg)
+		style = style.Background(theme.MenuHighlight)
+		left, right = icons.Rounded("left", theme.MenuHighlight), icons.Rounded("right", theme.MenuHighlight)
 	}
 
 	muted := style.Foreground(theme.Muted)
 	shortcut := ui.KeyLabel(m.shortcuts[item.Action])
-	padding := strings.Repeat(" ", sidePadding)
 	gap := strings.Repeat(" ", max(1, width-2*sidePadding-m.checkColumn()-lipgloss.Width(item.Label)-lipgloss.Width(shortcut)))
 
-	return style.Render(padding) + muted.Render(m.check(item)) + style.Render(item.Label+gap) + muted.Render(shortcut) + style.Render(padding)
+	pad := style.Render(" ")
+
+	return left + pad + muted.Render(m.check(item)) + style.Render(item.Label+gap) + muted.Render(shortcut) + pad + right
 }
 
 func (m *Model) check(item config.MenuItem) string {

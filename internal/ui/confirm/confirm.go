@@ -133,3 +133,5 @@ func (d *Dialog) buttonStyle(i int) lipgloss.Style {
 
 	return style.Padding(0, 1)
 }
+
+func (d *Dialog) HasButtonAt(x, y int) bool { return d.buttonAt(x, y) >= 0 }

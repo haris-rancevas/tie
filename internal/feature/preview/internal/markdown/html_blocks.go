@@ -98,5 +98,5 @@ func (d *document) htmlTable(n *html.Node, width int) []line {
 		}
 	}
 
-	return grid(laidOut, widths, func(int) bool { return true })
+	return grid(laidOut, widths, false)
 }

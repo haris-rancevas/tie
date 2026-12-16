@@ -239,7 +239,7 @@ func TestSidebarCannotShrinkPastThePaletteButton(t *testing.T) {
 	top := testkit.ScreenLines(m)[0]
 	_, after, found := strings.Cut(top, "Go")
 
-	if !found || !strings.HasPrefix(after, "     "+icons.UI().Palette) {
+	if !found || !strings.HasPrefix(after, "      "+icons.UI().Palette) {
 		t.Fatalf("expected space between the last title and the palette, got %q", top)
 	}
 }
@@ -252,7 +252,7 @@ func TestPaletteButtonFollowsTheSidebarEdge(t *testing.T) {
 		m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 		top, header := []rune(testkit.ScreenLines(m)[0]), []rune(testkit.ScreenLines(m)[window.BodyTop])
 
-		if string(top[width-3-window.SidebarEdgeMargin:width-window.SidebarEdgeMargin]) != " "+icons.UI().Palette+" " || strings.TrimSpace(string(header[width-1-window.SidebarEdgeMargin:width])) != "" {
+		if string(top[width-5-window.SidebarEdgeMargin:width-window.SidebarEdgeMargin]) != "  "+icons.UI().Palette+"  " || strings.TrimSpace(string(header[width-1-window.SidebarEdgeMargin:width])) != "" {
 			t.Fatalf("width %d: the palette button sits at the sidebar edge, with nothing below it:\n%s\n%s", width, string(top), string(header))
 		}
 	}

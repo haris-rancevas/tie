@@ -12,11 +12,10 @@ import (
 )
 
 const (
-	ruleGlyph    = "─"
-	quoteBar     = "│ "
-	alertBar     = "▎"
-	markerGap    = 1
-	sectionLevel = 2
+	ruleGlyph = "─"
+	quoteBar  = "│ "
+	alertBar  = "▎"
+	markerGap = 1
 )
 
 var (
@@ -101,20 +100,5 @@ func rule(width int) line {
 }
 
 func (d *document) heading(n *ast.Heading, width int) []line {
-	s := style{bold: true, color: theme.Fg}
-
-	switch {
-	case n.Level == 1:
-		s.color = theme.Accent
-	case n.Level > 4:
-		s.color = theme.Muted
-	}
-
-	out := wrap(d.inline(n, s), width)
-
-	if n.Level <= sectionLevel {
-		out = append(out, rule(width))
-	}
-
-	return out
+	return wrap(d.inline(n, style{bold: true, color: theme.Fg}), width)
 }

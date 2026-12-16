@@ -33,6 +33,8 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 }
 
 func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
+	defer m.FollowPointer(msg.X, msg.Y)
+
 	if ui.IsClick(msg) {
 		m.Docs.Assist.Dismiss()
 		m.Docs.Assist.HideSignature()

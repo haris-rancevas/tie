@@ -43,18 +43,19 @@ func Apply(t config.Theme) {
 	TreeDrop = lipgloss.NewStyle().Background(HoverBg).Foreground(bright)
 	TabBar = lipgloss.NewStyle().Background(PanelBg)
 	Tab = lipgloss.NewStyle().Foreground(Muted)
-	TabActive = lipgloss.NewStyle().Foreground(bright).Bold(true)
+	TabActive = lipgloss.NewStyle().Foreground(bright)
 	TabHover = lipgloss.NewStyle().Foreground(Fg)
 	Status = lipgloss.NewStyle().Background(Accent).Foreground(dark)
 	StatusMuted = lipgloss.NewStyle().Background(statusBg).Foreground(Fg)
 	Prompt = lipgloss.NewStyle().Background(statusBg).Foreground(bright)
-	git, onGitChange = t.Git, dark
+	git = t.Git
+	applyFills()
+	TreeSel = lipgloss.NewStyle().Background(TreeSelected).Foreground(Fg)
+	TreeHover = lipgloss.NewStyle().Background(TreeHoverFill)
+	TreeDrop = TreeHover.Foreground(Fg)
 }
 
-var (
-	git         map[string]config.Marker
-	onGitChange lipgloss.Color
-)
+var git map[string]config.Marker
 
 func GitStatus(name string) (lipgloss.Style, string) {
 	marker := git[name]
@@ -62,14 +63,13 @@ func GitStatus(name string) (lipgloss.Style, string) {
 	return lipgloss.NewStyle().Foreground(lipgloss.Color(marker.Color)), marker.Badge
 }
 
-func GitLineNumber(change string, number lipgloss.Style) lipgloss.Style {
-	marker, ok := git[change]
-
-	if !ok {
-		return number
+// GitRule is the colour of the gutter line beside a changed line, the footer's colour for that change.
+func GitRule(change string) lipgloss.Color {
+	if marker, ok := git[change]; ok {
+		return lipgloss.Color(marker.Color)
 	}
 
-	return number.Background(lipgloss.Color(marker.Color)).Foreground(onGitChange)
+	return Border
 }
 
 const reset = "\x1b[0m"

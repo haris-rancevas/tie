@@ -19,15 +19,19 @@ type segment struct {
 	Style     lipgloss.Style
 	HoverIcon string
 	Parts     []part
-	Shrink    func(overflow int) segment
+	// Reach limits the pointer and clicks to the first columns of Text, when set.
+	Reach  int
+	Shrink func(overflow int) segment
 }
 
 type part struct {
-	Text   string
-	Color  lipgloss.TerminalColor
-	Link   bool
-	Bold   bool
-	Action string
+	Text string
+	// Hovered replaces Text while the pointer is on the segment, when both are as wide.
+	Hovered string
+	Color   lipgloss.TerminalColor
+	Link    bool
+	Bold    bool
+	Action  string
 }
 
 type source func() segment

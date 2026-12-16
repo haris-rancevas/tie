@@ -33,12 +33,16 @@ func New(root string, clip window.Clipboard, cfg *config.Config) *Model {
 }
 
 func (m *Model) Init() tea.Cmd {
-	media.Screen().WriteString(ansi.SetPointerShape("default"))
+	m.StartPointer()
 	media.InitIcons(m.Cfg.Icons)
 	return tea.Batch(m.Session.Start(), m.CheckForUpdate())
 }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if _, ok := msg.(media.FrameShown); ok {
+		return m, nil
+	}
+
 	cmd := tea.Batch(m.update(msg), m.Docs.ShowActiveViewer())
 	m.Docs.Tabs.PinEdited()
 	m.Docs.Assist.Sync(m.Docs.Tabs.Documents())
@@ -102,6 +106,9 @@ func (m *Model) updateProject(msg tea.Msg) tea.Cmd {
 	return nil
 }
 
-func (m *Model) Close() { m.Session.Close() }
+func (m *Model) Close() {
+	media.Screen().WriteString(ansi.SetPointerShape("default"))
+	m.Session.Close()
+}
 
 func (m *Model) OpenOnStart(path string) { m.Session.OpenOnStart(path) }

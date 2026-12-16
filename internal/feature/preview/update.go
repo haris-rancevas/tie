@@ -1,6 +1,8 @@
 package preview
 
 import (
+	"strings"
+
 	tea "github.com/charmbracelet/bubbletea"
 
 	"tie/internal/ui/fade"
@@ -12,10 +14,7 @@ import (
 )
 
 type (
-	CopyCode struct {
-		Code string
-		X, Y int
-	}
+	CopyCode struct{ Code string }
 
 	Follow   struct{ Target string }
 	External struct{ Target string }
@@ -41,6 +40,8 @@ func (s *Slot) Update(msg tea.Msg) ui.Reply {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
 		p.Key(msg, e, s.Area.W, s.Area.H)
+	case ui.Away:
+		p.Leave()
 	case tea.MouseMsg:
 		return s.mouse(p, e, msg)
 	}
@@ -52,8 +53,12 @@ func (s *Slot) mouse(p *Pane, e *editor.Model, msg tea.MouseMsg) ui.Reply {
 	local := msg
 	local.X, local.Y = msg.X-s.Area.X, msg.Y-s.Area.Y
 
+	p.Point(local.X, local.Y)
+
 	if code, ok := p.CodeAt(local.X, local.Y); ok && ui.IsLeftClick(msg) {
-		return ui.Send(CopyCode{Code: code, X: msg.X, Y: msg.Y})
+		p.copied = code
+
+		return ui.Send(CopyCode{Code: code})
 	}
 
 	target := p.Mouse(local, e, s.Area.W, s.Area.H)
@@ -92,11 +97,31 @@ func NewSwitcher(set *Set, current func() *editor.Model) *Switcher {
 func (s *Switcher) Owns(x, y int) bool { return s.Placed.Owns(x, y) && s.set.OnSwitch(x) }
 
 func (s *Switcher) Update(msg tea.Msg) ui.Reply {
-	if mouse, ok := msg.(tea.MouseMsg); ok {
-		s.set.SwitchMouse(mouse, s.current())
+	switch msg := msg.(type) {
+	case tea.MouseMsg:
+		s.set.SwitchMouse(msg, s.current())
+	case ui.Away:
+		s.set.LeaveSwitch()
 	}
 
 	return ui.Reply{}
 }
 
-func (s *Switcher) View() string { return s.set.Switch(s.current(), s.Area.X+s.Area.W) }
+func (s *Switcher) View() string {
+	view := s.set.Switch(s.current(), s.Area.X+s.Area.W-switchMargin)
+
+	if view == "" {
+		return ""
+	}
+
+	return view + strings.Repeat(" ", switchMargin)
+}
+
+func (s *Slot) ClickableAt(x, y int) bool {
+	p, _ := s.shown()
+	_, onCode := p.CodeAt(x-s.Area.X, y-s.Area.Y)
+
+	return onCode || p.LinkAt(x-s.Area.X, y-s.Area.Y) != ""
+}
+
+func (s *Switcher) ClickableAt(int, int) bool { return true }

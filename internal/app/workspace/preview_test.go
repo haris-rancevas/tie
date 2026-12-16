@@ -18,28 +18,32 @@ func openMarkdown(t *testing.T, text string) *routing.Model {
 	path := filepath.Join(dir, "README.md")
 	os.WriteFile(path, []byte(text), 0o644)
 	m.Session.Open(path)
+	m.Update(testkit.Key(tea.KeyCtrlE))
 	m.View()
 
 	return m
 }
 
-func TestMarkdownOpensRenderedAndTogglesToCode(t *testing.T) {
-	m := openMarkdown(t, "# Title\n\nSome **bold** words.\n")
+func TestMarkdownOpensAsCodeAndTogglesToRendered(t *testing.T) {
+	m, dir, _ := testkit.Setup(t)
+	path := filepath.Join(dir, "README.md")
+	os.WriteFile(path, []byte("# Title\n\nSome **bold** words.\n"), 0o644)
+	m.Session.Open(path)
+
+	if !strings.Contains(testkit.ScreenText(m), "# Title") {
+		t.Fatalf("markdown should open as code:\n%s", testkit.ScreenText(m))
+	}
+
+	m.Update(testkit.Key(tea.KeyCtrlE))
 
 	if strings.Contains(testkit.ScreenText(m), "# Title") || strings.Contains(testkit.ScreenText(m), "**bold**") || !strings.Contains(testkit.ScreenText(m), "Title") {
-		t.Fatalf("markdown should open rendered:\n%s", testkit.ScreenText(m))
+		t.Fatalf("toggling should show it rendered:\n%s", testkit.ScreenText(m))
 	}
 
 	m.Update(testkit.Key(tea.KeyCtrlE))
 
 	if !strings.Contains(testkit.ScreenText(m), "# Title") {
-		t.Fatal("toggling shows the code")
-	}
-
-	m.Update(testkit.Key(tea.KeyCtrlE))
-
-	if strings.Contains(testkit.ScreenText(m), "# Title") {
-		t.Fatal("toggling again returns to the preview")
+		t.Fatal("toggling again returns to the code")
 	}
 }
 
@@ -48,6 +52,7 @@ func TestJSONOpensPrettyPrinted(t *testing.T) {
 	path := filepath.Join(dir, "data.json")
 	os.WriteFile(path, []byte(`{"name":"tie","tags":["go"]}`), 0o644)
 	m.Session.Open(path)
+	m.Update(testkit.Key(tea.KeyCtrlE))
 
 	if text := testkit.ScreenText(m); strings.Contains(text, `{"name"`) || !strings.Contains(text, `"name": "tie"`) {
 		t.Fatalf("json should open as an indented preview:\n%s", text)
@@ -60,8 +65,8 @@ func TestHeaderOffersCodeAndPreviewOnlyForMarkdown(t *testing.T) {
 	x := strings.Index(header, icons.UI().Code)
 	previewAt := strings.Index(header, icons.UI().Preview)
 
-	if x < 0 || previewAt < 0 || previewAt > x {
-		t.Fatalf("header should show Preview then Code: %q", header)
+	if x < 0 || previewAt < 0 || previewAt < x {
+		t.Fatalf("header should show Code then Preview: %q", header)
 	}
 
 	m.Update(testkit.Click(len([]rune(header[:x]))+1, 0))
@@ -129,11 +134,11 @@ func TestClickingAWebLinkOpensTheBrowser(t *testing.T) {
 	}
 }
 
-func TestPreviewSwitchSitsOneColumnFromTheEdge(t *testing.T) {
+func TestPreviewSwitchSitsTwoColumnsFromTheEdge(t *testing.T) {
 	m := openMarkdown(t, "# Hi\n")
 
-	if top := testkit.ScreenLines(m)[0]; !strings.HasSuffix(top, icons.UI().Code+" ") {
-		t.Fatalf("code icon should end one column from the edge: %q", top[max(0, len(top)-20):])
+	if top := testkit.ScreenLines(m)[0]; !strings.HasSuffix(top, icons.UI().Preview+"    ") {
+		t.Fatalf("the preview button should end two columns from the edge: %q", top[max(0, len(top)-20):])
 	}
 }
 
@@ -142,13 +147,18 @@ func TestCopyButtonOnACodeBlockCopiesItsCode(t *testing.T) {
 	path := filepath.Join(dir, "notes.md")
 	os.WriteFile(path, []byte("Intro.\n\n```sh\nmake install\n```\n"), 0o644)
 	m.Session.Open(path)
+	m.Update(testkit.Key(tea.KeyCtrlE))
 
 	for y, line := range testkit.ScreenLines(m) {
-		if x := strings.Index(line, icons.UI().Copy); x >= 0 && strings.Contains(line, "╭") {
+		if x := strings.Index(line, icons.UI().Copy); x >= 0 && strings.Contains(line, " sh ") {
 			m.Update(testkit.MouseAt(len([]rune(line[:x])), y, tea.MouseActionPress, tea.MouseButtonLeft))
 
 			if strings.TrimSpace(clip.Text) != "make install" {
 				t.Fatalf("clipboard %q", clip.Text)
+			}
+
+			if screen := strings.Join(testkit.ScreenLines(m), "\n"); !strings.Contains(screen, icons.UI().Copied) || m.Toast.Visible() {
+				t.Fatalf("the button should show it copied, without a toast:\n%s", screen)
 			}
 
 			return

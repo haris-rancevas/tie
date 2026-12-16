@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -44,7 +45,7 @@ func writePNG(t *testing.T, w, h int) string {
 }
 
 func TestKindsComeFromTheExtension(t *testing.T) {
-	cases := map[string]Kind{"a.PNG": Still, "b.gif": Animation, "c.svg": Vector, "d.mp4": Video, "e.go": NotMedia}
+	cases := map[string]Kind{"a.PNG": Still, "b.gif": Animation, "c.svg": Vector, "p.HEIC": Converted, "d.mp4": Video, "e.go": NotMedia}
 
 	for path, want := range cases {
 		if KindOf(path) != want {
@@ -75,7 +76,7 @@ func TestAnimatedGIFsKeepEveryFrameAndItsDelay(t *testing.T) {
 
 func openGIF(t *testing.T, k *graphics.Kitty) (*Viewer, tea.Cmd) {
 	t.Helper()
-	v, load := Open(testgif.Small(t), k)
+	v, load := Open(testgif.Small(t), k, testMaxBytes)
 	sendRest, _ := v.Update(load())
 	next, _ := v.Update(sendRest())
 
@@ -93,7 +94,7 @@ func TestAnimationsAdvanceOnTheirTimerUntilPaused(t *testing.T) {
 		t.Fatalf("a tick shows the next frame, current %d", v.current)
 	}
 
-	other, _ := Open(testgif.Small(t), graphics.NewKitty(io.Discard, false))
+	other, _ := Open(testgif.Small(t), graphics.NewKitty(io.Discard, false), testMaxBytes)
 
 	if _, handled := v.Update(tickMsg{other, other.generation}); handled {
 		t.Fatal("ticks for another viewer are ignored")
@@ -116,8 +117,25 @@ func TestSVGsAreRasterized(t *testing.T) {
 	}
 }
 
+func TestFormatsGoCannotReadAreConvertedByMacOS(t *testing.T) {
+	if _, err := exec.LookPath("sips"); err != nil {
+		t.Skip("needs macOS sips")
+	}
+	heic := filepath.Join(t.TempDir(), "photo.heic")
+
+	if out, err := exec.Command("sips", "-s", "format", "heic", writePNG(t, 64, 32), "--out", heic).CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+
+	frames, err := Load(heic)
+
+	if err != nil || frames[0].Image.Bounds().Dx() != 64 {
+		t.Fatalf("heic decoded %v, %v", frames, err)
+	}
+}
+
 func TestViewerShowsTheImageAndItsFacts(t *testing.T) {
-	v, load := Open(writePNG(t, 64, 32), graphics.NewKitty(io.Discard, false))
+	v, load := Open(writePNG(t, 64, 32), graphics.NewKitty(io.Discard, false), testMaxBytes)
 
 	if len(v.frames) != 0 || load == nil {
 		t.Fatal("images load in the background")
@@ -129,7 +147,7 @@ func TestViewerShowsTheImageAndItsFacts(t *testing.T) {
 
 	view := v.View(40, 20)
 
-	if !strings.Contains(view, string(kitty.Placeholder)) || !strings.Contains(ansi.Strip(view), "PNG") || !strings.Contains(ansi.Strip(view), "64 × 32") {
+	if !strings.Contains(view, string(kitty.Placeholder)) || !strings.Contains(v.Facts(), "PNG") || !strings.Contains(v.Facts(), "64 × 32") {
 		t.Fatalf("view:\n%s", ansi.Strip(view))
 	}
 }
@@ -229,7 +247,7 @@ func TestAnimationFramesBuiltOnDemandMatchTheFullDecode(t *testing.T) {
 }
 
 func TestAClosedViewerStopsTicking(t *testing.T) {
-	v, load := Open(testgif.Small(t), graphics.NewKitty(io.Discard, false))
+	v, load := Open(testgif.Small(t), graphics.NewKitty(io.Discard, false), testMaxBytes)
 	v.Update(load())
 	v.Close()
 
@@ -380,7 +398,7 @@ func TestDetectionMatchesWhatEachSupportedTerminalCanDo(t *testing.T) {
 
 func TestMediaFilesShowANoticeWhereTheTerminalCannotDisplayThem(t *testing.T) {
 	for name, renderer := range map[string]Renderer{"iTerm2": iTermLike(), "other terminals": cells.Blocks{}} {
-		v, load := Open(writePNG(t, 64, 32), renderer)
+		v, load := Open(writePNG(t, 64, 32), renderer, testMaxBytes)
 
 		if load != nil {
 			t.Fatalf("%s: nothing is decoded for a file that cannot be shown", name)
@@ -392,8 +410,8 @@ func TestMediaFilesShowANoticeWhereTheTerminalCannotDisplayThem(t *testing.T) {
 			t.Fatalf("%s: the notice is missing:\n%s", name, view)
 		}
 
-		if !strings.Contains(view, "PNG") || !strings.Contains(view, "64 × 32") {
-			t.Fatalf("%s: the file's facts still show:\n%s", name, view)
+		if !strings.Contains(v.Facts(), "PNG") || !strings.Contains(v.Facts(), "64 × 32") {
+			t.Fatalf("%s: the footer facts are missing: %q", name, v.Facts())
 		}
 	}
 }
@@ -423,11 +441,11 @@ func TestVideosShowANoticeInEveryTerminal(t *testing.T) {
 	ghostty := graphics.NewKitty(io.Discard, true)
 
 	for name, renderer := range map[string]Renderer{"Ghostty": ghostty, "iTerm2": iTermLike(), "other terminals": cells.Blocks{}} {
-		v, load := Open(path, renderer)
+		v, load := Open(path, renderer, testMaxBytes)
 		raw := v.View(60, 20)
 		view := ansi.Strip(raw)
 
-		if load != nil || !strings.Contains(view, "Video files can't be played in tie.") || !strings.Contains(view, "MP4") {
+		if load != nil || !strings.Contains(view, "Video files can't be played in tie.") || !strings.Contains(v.Facts(), "MP4") {
 			t.Fatalf("%s: videos show the notice and their facts:\n%s", name, view)
 		}
 
@@ -437,21 +455,21 @@ func TestVideosShowANoticeInEveryTerminal(t *testing.T) {
 	}
 }
 
-func TestMediaFilesOverAMegabyteAreTooBigToOpen(t *testing.T) {
+func TestMediaFilesOverTheLimitAreTooBigToOpen(t *testing.T) {
 	big, small := filepath.Join(t.TempDir(), "big.png"), writePNG(t, 4, 4)
 
-	if err := os.WriteFile(big, make([]byte, maxMediaBytes+1), 0o644); err != nil {
+	if err := os.WriteFile(big, make([]byte, testMaxBytes+1), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	ghostty := graphics.NewKitty(io.Discard, true)
-	v, load := Open(big, ghostty)
+	v, load := Open(big, ghostty, testMaxBytes)
 
 	if view := ansi.Strip(v.View(60, 20)); load != nil || !strings.Contains(view, "This file is too big to open in tie.") {
-		t.Fatalf("a file over 1 MB should not load and should say why:\n%s", view)
+		t.Fatalf("a file over the limit should not load and should say why:\n%s", view)
 	}
 
-	if _, load := Open(small, ghostty); load == nil {
+	if _, load := Open(small, ghostty, testMaxBytes); load == nil {
 		t.Fatal("a small image should still load")
 	}
 }
@@ -463,16 +481,17 @@ func TestUnsupportedFilesSayTheirFormatIsNotSupported(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	view := ansi.Strip(Unsupported(path).View(60, 20))
+	v := Unsupported(path)
+	view := ansi.Strip(v.View(60, 20))
 
-	if !strings.Contains(view, "This file's format isn't supported in tie.") || !strings.Contains(view, "TEST") {
+	if !strings.Contains(view, "This file's format isn't supported in tie.") || !strings.Contains(v.Facts(), "TEST") {
 		t.Fatalf("an unsupported file should say so and show its type:\n%s", view)
 	}
 }
 
 func TestAGIFShowsOnlyOnceEveryFrameIsInTheTerminal(t *testing.T) {
 	var out bytes.Buffer
-	v, load := Open(testgif.Small(t), graphics.NewKitty(&out, true))
+	v, load := Open(testgif.Small(t), graphics.NewKitty(&out, true), testMaxBytes)
 	sendFrames, _ := v.Update(load())
 
 	if strings.Contains(v.View(20, 10), string(kitty.Placeholder)) || sendFrames == nil {
@@ -488,7 +507,7 @@ func TestAGIFShowsOnlyOnceEveryFrameIsInTheTerminal(t *testing.T) {
 
 func TestClosingAGIFWhileItsFramesAreSentDropsThemFromTheTerminal(t *testing.T) {
 	var out bytes.Buffer
-	v, load := Open(testgif.Small(t), graphics.NewKitty(&out, true))
+	v, load := Open(testgif.Small(t), graphics.NewKitty(&out, true), testMaxBytes)
 	sendRest, _ := v.Update(load())
 	v.Close()
 	v.Update(sendRest())
@@ -502,7 +521,7 @@ const garbagePerFrameBudget = 1 << 20
 
 func TestSendingAGIFMakesLittleGarbagePerFrame(t *testing.T) {
 	SetQuality(960)
-	v, load := Open(testgif.Screencast(t), graphics.NewKitty(io.Discard, true))
+	v, load := Open(testgif.Screencast(t), graphics.NewKitty(io.Discard, true), testMaxBytes)
 	sendRest, _ := v.Update(load())
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)
@@ -519,7 +538,7 @@ func showsLoading(v *Viewer) bool {
 }
 
 func TestMediaSaysItIsLoadingUntilItIsReady(t *testing.T) {
-	v, load := Open(testgif.Small(t), graphics.NewKitty(io.Discard, true))
+	v, load := Open(testgif.Small(t), graphics.NewKitty(io.Discard, true), testMaxBytes)
 
 	if !showsLoading(v) {
 		t.Fatal("before the file is decoded the tab says it is loading")
@@ -537,3 +556,5 @@ func TestMediaSaysItIsLoadingUntilItIsReady(t *testing.T) {
 		t.Fatal("once every frame is there it no longer says loading")
 	}
 }
+
+const testMaxBytes = 1 << 20

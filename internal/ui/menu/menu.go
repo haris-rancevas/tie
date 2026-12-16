@@ -10,6 +10,10 @@ const (
 	sidePadding    = 2
 	minShortcutGap = 4
 	checkWidth     = 2
+	// T3 pads its menus by 4px, well under a row.
+	paddingRows = 0
+	// FrameRows is the border and padding around the items.
+	FrameRows = 2 + 2*paddingRows
 )
 
 type Model struct {
@@ -23,10 +27,7 @@ type Model struct {
 }
 
 func New(items []config.MenuItem, shortcuts map[string]string, x, y int) *Model {
-	m := &Model{items: items, shortcuts: shortcuts, X: x, Y: y, cursor: -1}
-	m.move(1)
-
-	return m
+	return &Model{items: items, shortcuts: shortcuts, X: x, Y: y, cursor: -1}
 }
 
 func (m *Model) SetMaxRows(rows int) {
@@ -101,4 +102,4 @@ func (m *Model) innerWidth() int {
 }
 
 func (m *Model) Width() int  { return m.innerWidth() + 2 }
-func (m *Model) Height() int { return m.visibleRows() + 2 }
+func (m *Model) Height() int { return m.visibleRows() + FrameRows }

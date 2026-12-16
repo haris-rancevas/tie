@@ -50,7 +50,7 @@ func TestGitStatusAndLineMarkersAppear(t *testing.T) {
 	testkit.UseTrueColor(t)
 	m.OpenOnStart(path)
 	style, _ := theme.GitStatus("modified")
-	modified := lipgloss.ColorProfile().FromColor(style.GetForeground()).Sequence(true)
+	modified := lipgloss.ColorProfile().FromColor(style.GetForeground()).Sequence(false)
 	testkit.Drive(t, m, m.Init(), func(tea.Msg) bool {
 		return strings.Contains(strings.Split(m.View(), "\n")[testkit.EditorY(1)], modified) && strings.Contains(ansi.Strip(m.View()), "M")
 	})

@@ -11,7 +11,7 @@ func (p *Model) SelectSection(section int) {
 		return
 	}
 
-	p.current, p.selected, p.top = section, noSelection, 0
+	p.current, p.selected, p.top, p.recording = section, noSelection, 0, false
 }
 
 func (p *Model) hasSelection() bool { return p.selected != noSelection }

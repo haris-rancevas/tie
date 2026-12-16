@@ -26,8 +26,7 @@ const (
 const (
 	viewerKey     = "viewer:"
 	animationKey  = "animation:"
-	infoRows      = 2
-	infoSeparator = "  ·  "
+	infoSeparator = " · "
 	bytesPerKB    = 1024
 )
 
@@ -79,7 +78,8 @@ type Viewer struct {
 
 type idForgetter interface{ ForgetID(uint32) }
 
-func Open(path string, renderer Renderer) (*Viewer, tea.Cmd) {
+// Open shows an image, unless it is bigger than maxBytes.
+func Open(path string, renderer Renderer, maxBytes int64) (*Viewer, tea.Cmd) {
 	v := &Viewer{path: path, renderer: renderer, id: graphics.ImageID(viewerKey + path), playing: true, cache: rendered{frame: -1}}
 
 	switch {
@@ -87,7 +87,7 @@ func Open(path string, renderer Renderer) (*Viewer, tea.Cmd) {
 		v.notice = videoNotice()
 	case !showsMediaFiles(renderer):
 		v.notice, v.bounds = muted().Render(notShownHere), headerBounds(path)
-	case tooBigToOpen(path):
+	case tooBigToOpen(path, maxBytes):
 		v.notice, v.bounds = namedNotice(tooBig), headerBounds(path)
 	default:
 		return v, v.load()
@@ -102,12 +102,10 @@ func Unsupported(path string) *Viewer {
 	return &Viewer{path: path, id: graphics.ImageID(viewerKey + path), cache: rendered{frame: -1}, notice: namedNotice(unsupported)}
 }
 
-const maxMediaBytes = 1 << 20
-
-func tooBigToOpen(path string) bool {
+func tooBigToOpen(path string, maxBytes int64) bool {
 	info, err := os.Stat(path)
 
-	return err == nil && info.Size() > maxMediaBytes
+	return err == nil && info.Size() > maxBytes
 }
 
 func videoNotice() string { return namedNotice(notPlayable) }

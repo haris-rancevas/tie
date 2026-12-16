@@ -30,6 +30,9 @@ type Pane interface {
 	View() string
 }
 
+// Clickable is a pane that knows whether a click at a point does something, so the pointer can turn into a hand there.
+type Clickable interface{ ClickableAt(x, y int) bool }
+
 type Placed struct{ Area Area }
 
 func (p *Placed) SetArea(area Area) { p.Area = area }

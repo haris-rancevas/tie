@@ -3,9 +3,11 @@ package markdown
 import (
 	"strings"
 
+	"github.com/charmbracelet/lipgloss"
 	"github.com/yuin/goldmark/ast"
 
 	"tie/internal/feature/preview/internal/markdown/badge"
+	"tie/internal/ui/theme"
 )
 
 func (d *document) rawHTML(n *ast.RawHTML, s style, open []style, out []atom) (style, []style, []atom) {
@@ -28,8 +30,12 @@ func (d *document) rawHTML(n *ast.RawHTML, s style, open []style, out []atom) (s
 	case name == "br":
 		return s, open, append(out, atom{brk: true})
 	case name == "img":
-		return s, open, append(out, imageAtom(attrs["src"], attrs["alt"], s))
+		return s, open, append(out, d.imageAtom(attrs["src"], attrs["alt"], s))
 	case closing:
+		if (name == "kbd" || name == "code") && s.chipFrom > 0 {
+			out = append(out[:s.chipFrom-1], chip(out[s.chipFrom-1:])...)
+		}
+
 		if len(open) > 0 {
 			return open[len(open)-1], open[:len(open)-1], out
 		}
@@ -47,12 +53,28 @@ func (d *document) rawHTML(n *ast.RawHTML, s style, open []style, out []atom) (s
 	case "s", "del", "strike":
 		inner.strike = true
 	case "kbd", "code":
-		inner.code = true
+		inner.code, inner.chipFrom = true, len(out)+1
 	case "a":
 		inner.link = attrs["href"]
+
+		if !d.wrapsImage(n) {
+			out = append(out, d.linkIcon(inner)...)
+		}
 	}
 
 	return inner, append(open, s), out
+}
+
+func (d *document) wrapsImage(link *ast.RawHTML) bool {
+	next, ok := link.NextSibling().(*ast.RawHTML)
+
+	if !ok || next.Segments.Len() == 0 {
+		return false
+	}
+
+	tag := next.Segments.At(0)
+
+	return strings.HasPrefix(strings.ToLower(string(tag.Value(d.source))), "<img")
 }
 
 func attributes(raw string) map[string]string {
@@ -65,6 +87,27 @@ func attributes(raw string) map[string]string {
 	return attrs
 }
 
-func imageAtom(src, alt string, s style) atom {
-	return atom{text: alt, styled: badge.Render(src, alt), style: s}
+const unknownPage = lipgloss.Color("#000000")
+
+func (d *document) imageAtom(src, alt string, s style) atom {
+	drawn := badge.Render(src, alt)
+
+	if s.link != "" {
+		d.faded[s.link] = append(d.faded[s.link], Swap{drawn, badge.Faded(src, alt, page())})
+	}
+
+	return atom{text: alt, styled: drawn, style: s, badge: true}
+}
+
+// The terminal's own background is unknown when the theme leaves it empty, and the panel colour sits close to it.
+func page() lipgloss.Color {
+	if theme.Bg != "" {
+		return theme.Bg
+	}
+
+	if theme.PanelBg != "" {
+		return theme.PanelBg
+	}
+
+	return unknownPage
 }

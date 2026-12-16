@@ -7,17 +7,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
-
 	"tie/internal/ui/media/internal/cells"
 	"tie/internal/ui/media/internal/graphics"
-	"tie/internal/ui/theme"
 )
 
-func (v *Viewer) info(width int) string {
-	parts := append(v.facts(), fileSize(v.path)...)
-
-	return lipgloss.PlaceHorizontal(width, lipgloss.Center, lipgloss.NewStyle().Foreground(theme.Muted).Render(strings.Join(parts, infoSeparator)))
+// Facts describe the file for the footer: its type, size in pixels, frames and size on disk.
+func (v *Viewer) Facts() string {
+	return strings.Join(append(v.facts(), fileSize(v.path)...), infoSeparator)
 }
 
 func (v *Viewer) facts() []string {
@@ -83,6 +79,12 @@ func RenderFile(path string, maxCols, maxRows int) ([]string, bool) {
 	}
 
 	cols, rows := cells.Fit(img.Bounds(), maxCols, maxRows)
+	id := graphics.ImageID(path)
+	lines := DefaultRenderer().Lines(img, cols, rows, id)
 
-	return DefaultRenderer().Lines(img, cols, rows, graphics.ImageID(path)), cols > 0
+	if KindOf(path) == Animation {
+		gifs().place(path, placement{id, img.Bounds(), cols, rows})
+	}
+
+	return lines, cols > 0
 }

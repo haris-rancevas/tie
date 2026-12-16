@@ -1,8 +1,6 @@
 package highlighting
 
 import (
-	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/alecthomas/chroma/v2"
@@ -30,12 +28,6 @@ type Highlighter struct {
 type highlightedMsg struct {
 	h      *Highlighter
 	colors coloring
-}
-
-func IsTextFormat(path string, plainText []string) bool {
-	name := filepath.Base(path)
-
-	return lexers.Match(name) != nil || slices.Contains(plainText, name) || slices.Contains(plainText, filepath.Ext(name))
 }
 
 func New(path, styleName string) *Highlighter {

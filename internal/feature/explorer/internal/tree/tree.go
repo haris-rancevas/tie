@@ -22,6 +22,7 @@ type tree struct {
 	cursor       int
 	firstVisible int
 	hover        int
+	pointed      bool
 	active       string
 	dragged      string
 	imageRow     int

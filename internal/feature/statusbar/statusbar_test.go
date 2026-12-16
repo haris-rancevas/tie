@@ -62,7 +62,7 @@ func TestOnlyNonZeroProblemCountsShowInTheirColor(t *testing.T) {
 func TestHoveringPathOrBranchKeepsNamesInPlace(t *testing.T) {
 	e := editor.New("x.go", "a\n", config.Default().ResolvedSettings(), nil)
 
-	for name, item := range map[string]segment{"file": file(e, "x.go"), "branch": branch("main", 0, 0, 0)} {
+	for name, item := range map[string]segment{"file": file(e, "x.go", "", ""), "branch": branch("main", 0, 0, 0)} {
 		var bar bar
 		sources := map[string]source{name: func() segment { return item }}
 		layout := config.StatusBar{Left: []string{name}}
@@ -205,5 +205,36 @@ func TestHoveringTheServerUnderlinesOnlyItsLabel(t *testing.T) {
 
 	if dot := strings.Index(body, icons.UI().Running); underlined(body, dot) || underlined(body, dot-1) {
 		t.Fatalf("the dot and the space before it should not be underlined: %q", body)
+	}
+}
+
+func TestHoveringACopyableItemSwapsItsIconForCopy(t *testing.T) {
+	item := copyable("AB", []part{{Text: "main", Link: true}}, copyBranchAction)
+	copyIcon := strings.Repeat("C", lipgloss.Width("AB"))
+	item.Parts[0].Hovered = copyIcon + " "
+
+	if body := ansi.Strip(item.body(0, noHover, false)); !strings.HasPrefix(body, "AB ") {
+		t.Fatalf("resting item %q", body)
+	}
+
+	if body := ansi.Strip(item.body(0, 0, true)); !strings.HasPrefix(body, copyIcon+" main") {
+		t.Fatalf("hovered item %q should show the copy icon", body)
+	}
+
+	if got := copyable("AB", nil, copyBranchAction).Parts[0].Hovered; got != icons.UI().Copy+" " {
+		t.Fatalf("copyable items should swap to the copy icon, got %q", got)
+	}
+}
+
+func TestOnlyTheBranchNameCopiesNotItsCounts(t *testing.T) {
+	item := branch("main", 0, 0, 3)
+	counts := lipgloss.Width(item.Text) - 1
+
+	if item.render(0, padding+counts) != item.render(0, noHover) || len(item.clickables(0)) != 1 || item.clickables(0)[0].span.Contains(padding+counts) {
+		t.Fatal("the counts should neither underline the branch nor copy it")
+	}
+
+	if clicks := item.clickables(0); !clicks[0].span.Contains(padding + lipgloss.Width(icons.UI().Branch) + 1) {
+		t.Fatal("the branch name should still copy it")
 	}
 }

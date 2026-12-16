@@ -23,7 +23,7 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Msg {
 
 func (m *Model) away(msg tea.MouseMsg) tea.Msg {
 	m.stopDragOn(msg)
-	m.tree.hover = noRow
+	m.tree.hover, m.tree.pointed = noRow, false
 
 	if m.tree.dragging() && !ui.IsWheel(msg) {
 		m.tree.dragAway()
@@ -41,7 +41,7 @@ func (m *Model) stopDragOn(msg tea.MouseMsg) {
 }
 
 func (m *Model) point(msg tea.MouseMsg) tea.Msg {
-	m.tree.hover = m.tree.nodeAt(msg.Y)
+	m.tree.hover, m.tree.pointed = m.tree.nodeAt(msg.Y), true
 
 	switch {
 	case ui.IsWheel(msg):

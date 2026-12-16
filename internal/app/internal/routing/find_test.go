@@ -105,6 +105,7 @@ func TestFindInAPreviewStaysThereAndCountsWhichMatchIsShown(t *testing.T) {
 	os.WriteFile(path, []byte(`{"a":{"name":"haris"},"b":{"name":"Haris"}}`), 0o644)
 	testkit.Deliver(m, m.Session.Open(path))
 	m.SetFocus(window.FocusEditor)
+	m.Update(testkit.Key(tea.KeyCtrlE))
 	m.Update(testkit.Key(tea.KeyCtrlF))
 	testkit.TypeInto(m, "haris")
 

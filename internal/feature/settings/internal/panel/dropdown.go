@@ -73,5 +73,5 @@ func (p *Model) previewChoice() bool {
 func (p *Model) placeDropdown(x, y, height int) {
 	d := p.dropdown.menu
 	d.X, d.Y = x, y
-	d.SetMaxRows(max(dropdownMinRows, height-y-2))
+	d.SetMaxRows(max(dropdownMinRows, height-y-menu.FrameRows))
 }

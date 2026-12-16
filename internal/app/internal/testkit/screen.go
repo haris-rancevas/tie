@@ -4,12 +4,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"tie/internal/feature/tabs"
 
 	"github.com/charmbracelet/x/ansi"
 
 	"tie/internal/app/internal/routing"
 	"tie/internal/app/internal/window"
-	"tie/internal/ui/icons"
 )
 
 func ScreenLines(m *routing.Model) []string { return strings.Split(ScreenText(m), "\n") }
@@ -67,17 +67,13 @@ func TabCenter(t *testing.T, m *routing.Model, i int) int {
 	return m.EditorX() + ansi.StringWidth(row[:at]) + ansi.StringWidth(name)/2
 }
 
+// FirstCloseX is where the first tab shows its close button while hovered, in place of its icon.
 func FirstCloseX(t *testing.T, m *routing.Model) int {
 	t.Helper()
-	row := ansi.Strip(m.Docs.Tabs.View())
-	at := strings.Index(row, " "+icons.UI().TabClose+" ")
-	if hover := strings.Index(row, " "+icons.UI().Close+" "); hover >= 0 && (at < 0 || hover < at) {
-		at = hover
+
+	if len(m.Docs.Tabs.Documents()) == 0 {
+		t.Fatal("no tabs to close")
 	}
 
-	if at < 0 {
-		t.Fatalf("no close mark in %q", row)
-	}
-
-	return m.EditorX() + ansi.StringWidth(row[:at]) + 1
+	return m.EditorX() + tabs.ContentOffset
 }

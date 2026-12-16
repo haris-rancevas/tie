@@ -81,18 +81,27 @@ func gitColor(status string) lipgloss.TerminalColor {
 func copyable(glyph string, name []part, action string, after ...part) segment {
 	var parts []part
 	if glyph != "" {
-		parts = append(parts, part{Text: glyph + " "})
+		parts = append(parts, part{Text: glyph + " ", Hovered: icons.UI().Copy + " "})
 	}
 	parts = append(parts, name...)
-	parts = append(parts, after...)
 	var text strings.Builder
 
 	for _, p := range parts {
 		text.WriteString(p.Text)
 	}
 
+	reach := lipgloss.Width(text.String())
+
+	for _, p := range after {
+		text.WriteString(p.Text)
+	}
+
 	item := button(text.String(), action, dim())
-	item.Parts = parts
+	item.Parts = append(parts, after...)
+
+	if len(after) > 0 {
+		item.Reach = reach
+	}
 
 	return item
 }

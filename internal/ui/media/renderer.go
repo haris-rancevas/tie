@@ -32,7 +32,8 @@ func detect(getenv func(string) string, out io.Writer) Renderer {
 
 	if supported && !insideMultiplexer {
 		k := graphics.NewKitty(out, animatesItself(program, getenv("TERM_PROGRAM_VERSION")))
-		k.MediaFiles = program == "ghostty" || strings.Contains(term, "ghostty")
+		// iTerm2 draws stills but cannot play GIFs; every terminal tie supports can.
+		k.MediaFiles = program != "iterm.app"
 
 		return k
 	}
@@ -71,4 +72,16 @@ func Cleanup() {
 	if renderer, ok := DefaultRenderer().(cleaner); ok {
 		renderer.Cleanup()
 	}
+}
+
+// SupportedTerminal reports whether tie can draw here: tie needs Kitty graphics, outside a multiplexer.
+func SupportedTerminal(getenv func(string) string) bool {
+	program, term := strings.ToLower(getenv("TERM_PROGRAM")), getenv("TERM")
+
+	if getenv("TMUX") != "" || program == "tmux" || strings.HasPrefix(term, "screen") || strings.HasPrefix(term, "tmux") {
+		return false
+	}
+
+	return program == "ghostty" || program == "kitty" || strings.Contains(term, "ghostty") || strings.Contains(term, "kitty") ||
+		getenv("KITTY_WINDOW_ID") != "" || getenv("REX_SESSION") != "" || getenv("CMUX_WORKSPACE_ID") != ""
 }

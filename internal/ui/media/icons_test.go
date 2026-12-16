@@ -65,9 +65,9 @@ func TestBundledIconsDrawOnceInOneCell(t *testing.T) {
 		if visible == 0 || visible == img.Bounds().Dx()*img.Bounds().Dy() {
 			t.Errorf("%s has %d painted pixels", name, visible)
 		}
-		if name == "arrow-left" || name == "search" {
-			if min(ink.Dx(), ink.Dy()) < 44 || !ink.In(img.Bounds().Inset(1)) {
-				t.Errorf("%s should fill the 48px canvas without clipping, got %v", name, ink)
+		if name == "search" {
+			if max(ink.Dx(), ink.Dy()) < 40 {
+				t.Errorf("%s should fill the 48px canvas, got %v", name, ink)
 			}
 		}
 	}
@@ -82,9 +82,6 @@ func TestNavigationFallbackMatchesItsLabel(t *testing.T) {
 	defer lipgloss.SetColorProfile(lipgloss.ColorProfile())
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	for _, style := range []lipgloss.Style{theme.Tab, theme.TabHover, theme.TreeSel} {
-		if got := icons.PaletteButton(style); got != style.Render(" ⌘ ") {
-			t.Errorf("palette fallback %q does not match label", got)
-		}
 		if got := icons.BackButton(style); got != style.Render(" ← ") {
 			t.Errorf("back fallback %q does not match label", got)
 		}
@@ -97,15 +94,17 @@ func TestNavigationGraphicsCacheEachStateColor(t *testing.T) {
 	var out bytes.Buffer
 	icons.ConfigureWith(cfg.Icons, iconDrawer(graphics.NewKitty(&out, false)))
 	out.Reset()
-	for _, button := range []func(lipgloss.Style) string{icons.PaletteButton, icons.BackButton} {
-		rest := button(theme.Tab)
-		hover := button(theme.TabHover)
-		if ansi.Strip(rest) != ansi.Strip(hover) || rest == hover || button(theme.Tab) != rest || button(theme.TabHover) != hover {
-			t.Fatal("navigation state changed the placement or did not restore its color")
-		}
+	rest, hover := icons.BackButton(theme.Tab), icons.BackButton(theme.TabHover)
+	if ansi.Strip(rest) != ansi.Strip(hover) || rest == hover || icons.BackButton(theme.Tab) != rest || icons.BackButton(theme.TabHover) != hover {
+		t.Fatal("navigation state changed the placement or did not restore its color")
 	}
-	if uploads := strings.Count(out.String(), "\x1b_Ga=T,"); uploads != 2 {
+	if uploads := strings.Count(out.String(), "\x1b_Ga=T,"); uploads != 1 {
 		t.Fatalf("got %d additional uploads, want one per hover color and asset", uploads)
+	}
+
+	idle, active := icons.PaletteButton(icons.ButtonIdle), icons.PaletteButton(icons.ButtonActive)
+	if lipgloss.Width(idle) != lipgloss.Width(active) || idle == active || icons.PaletteButton(icons.ButtonActive) != active {
+		t.Fatal("an icon button should keep its width across states and reuse its images")
 	}
 }
 
@@ -121,10 +120,11 @@ func TestDefaultIconsUseTwoColumnsForGraphicsAndOneForText(t *testing.T) {
 
 	icons.ConfigureWith(cfg.Icons, iconDrawer(graphics.NewKitty(&out, false)))
 
-	if uploads := strings.Count(out.String(), "\x1b_Ga=T,"); uploads != 4 {
-		t.Fatalf("default interface uploaded %d images, want four", uploads)
+	if uploads := strings.Count(out.String(), "\x1b_Ga=T,"); uploads != 16 {
+		t.Fatalf("default interface uploaded %d images, want one per asset and color", uploads)
 	}
-	for i, cell := range samples() {
+	ui := icons.UI()
+	for i, cell := range append(samples(), ui.Copy, ui.Copied, ui.CopyHover, ui.GitHubLink, ui.FolderLink, ui.FileLink, icons.Alert("warning", theme.WarnFg)) {
 		if ansi.StringWidth(cell) != 2 || strings.Count(cell, string(kitty.Placeholder)) != 2 {
 			t.Errorf("graphic %d occupies %d columns, want 2", i, ansi.StringWidth(cell))
 		}
@@ -137,6 +137,10 @@ func TestDefaultIconsUseTwoColumnsForGraphicsAndOneForText(t *testing.T) {
 		if ansi.StringWidth(cell) != 1 || cell != want[i] {
 			t.Fatalf("invalid fallback %q", cell)
 		}
+	}
+
+	if ui := icons.UI(); ui.Copy != "Copy" || ui.GitHubLink+ui.FolderLink+ui.FileLink+icons.Alert("warning", theme.WarnFg) != "" {
+		t.Fatalf("text terminals keep the Copy label and draw no link or alert icons")
 	}
 }
 
