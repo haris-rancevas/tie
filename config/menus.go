@@ -29,5 +29,6 @@ type Menus struct {
 	ConfirmUpdate  []MenuItem `json:"confirmUpdate"`
 	ServerFailed   []MenuItem `json:"serverFailed"`
 	ServerRunning  []MenuItem `json:"serverRunning"`
+	AddServer      []MenuItem `json:"addServer"`
 	Palette        []MenuItem `json:"palette"`
 }

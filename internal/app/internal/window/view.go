@@ -50,7 +50,7 @@ func (m *Window) FooterView() string {
 
 	e := m.Docs.Current()
 	state, color := m.Docs.Assist.State(e)
-	context := statusbar.Context{Message: m.Status, Branch: m.GitBranch, Ahead: m.GitAhead, Behind: m.GitBehind, Changed: m.GitChanged, Server: state, Color: color}
+	context := statusbar.Context{Message: m.Status, Branch: m.GitBranch, Ahead: m.GitAhead, Behind: m.GitBehind, Changed: m.GitChanged, Server: state, ServerName: m.Docs.Assist.Name(e), Color: color}
 
 	if e != nil {
 		context.Editor = e
@@ -58,6 +58,10 @@ func (m *Window) FooterView() string {
 
 		if viewer := m.Docs.Viewer(e); viewer != nil {
 			context.Media = viewer.Facts()
+		}
+
+		if m.Docs.Viewer(e) != nil || e.Buf.ReadOnly {
+			context.Server = ""
 		}
 
 		if preview := m.Docs.Previews.For(e); preview != nil {

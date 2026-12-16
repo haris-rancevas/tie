@@ -40,7 +40,7 @@ func (s *Session) State(e *editor.Model) (string, lipgloss.TerminalColor) {
 	srv, ok := s.serverFor(e)
 
 	if !ok {
-		return "", nil
+		return icons.UI().Running, theme.ErrorFg
 	}
 
 	switch s.servers[srv.Key()].status {

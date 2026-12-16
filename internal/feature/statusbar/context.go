@@ -19,8 +19,8 @@ type Document interface {
 }
 
 type Context struct {
-	Editor                                Document
-	RelativePath, Message, Branch, Server string
+	Editor                                            Document
+	RelativePath, Message, Branch, Server, ServerName string
 	// Media describes the image or video in the active tab.
 	Media string
 	// Link is where the link under the pointer in a preview goes.
@@ -39,7 +39,7 @@ func (m *Model) sourcesForLayout() map[string]source {
 		"message":     func() segment { return message(m.context.Message) },
 		"media":       func() segment { return message(m.context.Media) },
 		"gitBranch":   func() segment { return branch(m.context.Branch, m.context.Ahead, m.context.Behind, m.context.Changed) },
-		"lsp":         func() segment { return server(m.context.Server, m.context.Color) },
+		"lsp":         func() segment { return server(m.context.ServerName, m.context.Server, m.context.Color) },
 		"file":        forEditor(active, func(e Document) segment { return file(e, m.context.RelativePath, m.context.LinkIcon, m.context.Link) }),
 		"cursor":      forEditor(active, cursor),
 		"symbol":      forEditor(active, symbol),

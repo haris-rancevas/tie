@@ -1203,7 +1203,7 @@
     "warnings": "@ci-warning:\u26a0",
     "resize": "\u2502",
     "grip": "\u2503",
-    "running": "*",
+    "running": "\u25cf",
     "tabClose": "@x:\u00d7",
     "findPrevious": "\u2191",
     "findNext": "\u2193",

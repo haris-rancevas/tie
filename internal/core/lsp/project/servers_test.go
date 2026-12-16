@@ -19,3 +19,14 @@ func TestForPath(t *testing.T) {
 		t.Fatal("txt has no server")
 	}
 }
+
+func TestForPathMatchesWholeFileNames(t *testing.T) {
+	languages := config.Languages{
+		Servers: map[string][]string{"docker": {"docker-langserver", "--stdio"}},
+		Files:   map[string]config.FileType{"Dockerfile": {Server: "docker", LanguageID: "dockerfile"}},
+	}
+
+	if s, ok := ForPath(languages, "app/Dockerfile"); !ok || s.Lang != "dockerfile" {
+		t.Fatalf("Dockerfile: %+v", s)
+	}
+}

@@ -27,7 +27,7 @@ func (c *Config) files() map[string]any {
 	return map[string]any{
 		"settings.json":        &c.Settings,
 		"icons.json":           &c.Icons,
-		"languages.json":       &c.Languages,
+		languagesFile:          &c.Languages,
 		"keymap.json":          &c.Keymap,
 		"menus.json":           &c.Menus,
 		"settings_schema.json": &c.Schema,

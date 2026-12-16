@@ -47,8 +47,8 @@ func TestLSPWithGopls(t *testing.T) {
 		t.Fatalf("tree row should count main.go's error: %q", row)
 	}
 
-	if footer := testkit.StatusLine(m); !strings.Contains(footer, "LSP "+icons.UI().Running) || strings.Contains(footer, "gopls") {
-		t.Fatalf("footer names the server before it is asked: %q", footer)
+	if footer := testkit.StatusLine(m); !strings.Contains(footer, "gopls "+icons.UI().Running) {
+		t.Fatalf("footer should name the running server: %q", footer)
 	}
 
 	_, cmd := m.Update(tea.MouseMsg{X: m.EditorX() + m.Docs.Current().GutterWidth() + 4 + 5, Y: testkit.EditorY(5), Action: tea.MouseActionMotion, Button: tea.MouseButtonNone})
@@ -118,9 +118,7 @@ func TestDismissedInstallCanBeReopenedFromTheFooter(t *testing.T) {
 		t.Fatal("n should dismiss the dialog")
 	}
 
-	line := testkit.StatusLine(m)
-	x := len([]rune(line[:strings.Index(line, "LSP")]))
-	m.Update(testkit.MouseAt(x, m.H-1, tea.MouseActionPress, tea.MouseButtonLeft))
+	clickServer(m, "tie-test-no-such-server")
 
 	if m.Confirm == nil {
 		t.Fatal("clicking the missing server in the footer should offer the install again")
@@ -150,9 +148,7 @@ func TestClickingAFailedServerExplainsWhyAndOffersARetry(t *testing.T) {
 	path := filepath.Join(dir, "x.zz")
 	os.WriteFile(path, []byte("x\n"), 0o644)
 	testkit.Drive(t, m, m.Session.Open(path), func(tea.Msg) bool { _, failed := m.Docs.Assist.Failure(m.Docs.Current()); return failed })
-	line := testkit.StatusLine(m)
-	x := len([]rune(line[:strings.Index(line, "LSP")]))
-	m.Update(testkit.MouseAt(x, m.H-1, tea.MouseActionPress, tea.MouseButtonLeft))
+	clickServer(m, "sh")
 
 	if m.Confirm == nil || !strings.Contains(ansi.Strip(m.View()), "sh couldn't start") {
 		t.Fatalf("clicking the red dot should explain the failure:\n%s", ansi.Strip(m.View()))
@@ -218,13 +214,13 @@ func runningGopls(t *testing.T) *routing.Model {
 
 func TestARunningServerIsRestartedFromAPopupAndSaysWhenItIsBack(t *testing.T) {
 	m := runningGopls(t)
-	testkit.ClickText(t, m, "LSP")
+	clickServer(m, "gopls")
 
-	if !strings.Contains(testkit.ScreenText(m), "Restart gopls") {
+	if !strings.Contains(testkit.ScreenText(m), "Restart") {
 		t.Fatalf("clicking LSP should offer a restart:\n%s", testkit.ScreenText(m))
 	}
 
-	cmd := testkit.ClickText(t, m, "Restart gopls")
+	cmd := testkit.ClickText(t, m, "Restart")
 
 	if m.Docs.Assist.Running(m.Docs.Current()) || !strings.Contains(testkit.ScreenText(m), "Restarting gopls") {
 		t.Fatalf("restart should begin and say so:\n%s", testkit.ScreenText(m))
@@ -251,7 +247,105 @@ func TestProjectUsesItsConfiguredLanguageServer(t *testing.T) {
 
 	m.Session.Open(path)
 
-	if state, _ := m.Docs.Assist.State(m.Docs.Current()); state != "" {
-		t.Fatalf("a server started despite the empty server list: %s", state)
+	if name := m.Docs.Assist.Name(m.Docs.Current()); name != "" {
+		t.Fatalf("a server started despite the empty server list: %s", name)
+	}
+}
+
+func TestAFileWithoutAServerCanGetOneFromTheFooter(t *testing.T) {
+	m, dir, _ := testkit.Setup(t)
+	m.Cfg.Dir = t.TempDir()
+	path := filepath.Join(dir, "Dockerfile")
+	os.WriteFile(path, []byte("FROM scratch\n"), 0o644)
+	m.Session.Open(path)
+	clickServer(m, "LSP")
+
+	if !strings.Contains(testkit.ScreenText(m), "No language server for Dockerfile files") {
+		t.Fatalf("clicking the dim dot should offer a server:\n%s", testkit.ScreenText(m))
+	}
+
+	m.Update(testkit.Key(tea.KeyEnter))
+	testkit.TypeInto(m, "tie-test-docker-ls --stdio")
+	m.Update(testkit.Key(tea.KeyEnter))
+	m.Update(testkit.Key(tea.KeyEnter))
+
+	if got := m.Docs.Assist.Name(m.Docs.Current()); got != "tie-test-docker-ls" {
+		t.Fatalf("the new server should run for the file, got %q", got)
+	}
+
+	saved, err := config.Load(m.Cfg.Dir)
+
+	if err != nil || saved.Languages.Files["Dockerfile"].Server != "tie-test-docker-ls" || saved.Languages.Servers["tie-test-docker-ls"][1] != "--stdio" {
+		t.Fatalf("the server should be saved in languages.json: %v %+v", err, saved.Languages.Files)
+	}
+}
+
+func TestTheServerDialogOpensLanguagesJSON(t *testing.T) {
+	m, _, _ := testkit.Setup(t)
+	m.Cfg.Dir = t.TempDir()
+	m.Update(testkit.Key(tea.KeyEnter))
+	clickServer(m, "LSP")
+	testkit.ClickText(t, m, "Edit languages.json")
+
+	if got := m.Docs.Current().Path; got != config.LanguagesPath(m.Cfg.Dir) {
+		t.Fatalf("expected languages.json to open, got %s", got)
+	}
+}
+
+func clickServer(m *routing.Model, label string) {
+	line := testkit.StatusLine(m)
+	x := len([]rune(line[:strings.LastIndex(line, label)]))
+	m.Update(testkit.MouseAt(x, m.H-1, tea.MouseActionPress, tea.MouseButtonLeft))
+}
+
+func TestAFailedServerCanBeReplacedFromItsDialog(t *testing.T) {
+	m, dir, _ := testkit.Setup(t)
+	m.Cfg.Dir = t.TempDir()
+	m.Cfg.Languages = config.Languages{
+		Servers:    map[string][]string{"fake": {"sh", "-c", "exit 1"}},
+		Extensions: map[string]config.FileType{".zz": {Server: "fake", LanguageID: "zz"}},
+	}
+
+	path := filepath.Join(dir, "x.zz")
+	os.WriteFile(path, []byte("x\n"), 0o644)
+	testkit.Drive(t, m, m.Session.Open(path), func(tea.Msg) bool { _, failed := m.Docs.Assist.Failure(m.Docs.Current()); return failed })
+	clickServer(m, "sh")
+	testkit.ClickText(t, m, "Use another server")
+
+	if !strings.Contains(testkit.StatusLine(m), "sh -c exit 1") {
+		t.Fatalf("the prompt should start from the current command: %q", testkit.StatusLine(m))
+	}
+
+	for range len("sh -c exit 1") {
+		m.Update(testkit.Key(tea.KeyBackspace))
+	}
+
+	testkit.TypeInto(m, "tie-test-zz-ls")
+	m.Update(testkit.Key(tea.KeyEnter))
+	m.Update(testkit.Key(tea.KeyEnter))
+	e := m.Docs.Current()
+
+	if _, failed := m.Docs.Assist.Failure(e); failed || m.Docs.Assist.Name(e) != "tie-test-zz-ls" {
+		t.Fatalf("the new server should replace the failed one, got %q", m.Docs.Assist.Name(e))
+	}
+}
+
+func TestARunningServerCanBeReplacedFromItsPopup(t *testing.T) {
+	m := runningGopls(t)
+	m.Cfg.Dir = t.TempDir()
+	clickServer(m, "gopls")
+	testkit.ClickText(t, m, "Replace")
+
+	for range len("gopls") {
+		m.Update(testkit.Key(tea.KeyBackspace))
+	}
+
+	testkit.TypeInto(m, "tie-test-go-ls")
+	m.Update(testkit.Key(tea.KeyEnter))
+	m.Update(testkit.Key(tea.KeyEnter))
+	e := m.Docs.Current()
+
+	if m.Docs.Assist.Running(e) || m.Docs.Assist.Name(e) != "tie-test-go-ls" {
+		t.Fatalf("gopls should stop and the new server take over, got %q", m.Docs.Assist.Name(e))
 	}
 }

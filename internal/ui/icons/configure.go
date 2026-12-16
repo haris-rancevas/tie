@@ -45,7 +45,7 @@ func ConfigureWith(cfg config.Icons, render Draw) {
 	u.Copied = resolveWidth(u.Copied, theme.Muted, 2)
 	u.CopyHover = resolveWidth(u.CopyHover, theme.Muted, 2)
 	u.TabClose = resolveWidth(u.TabClose, theme.Muted, squareCols)
-	u.Restart = resolveWidth(u.Restart, theme.Fg, squareCols)
+	u.Restart = resolve(u.Restart, theme.Fg)
 	u.Loading = resolveWidth(u.Loading, theme.Muted, squareCols)
 	u.Preview = resolveWidth(u.Preview, theme.Fg, squareCols)
 	u.Code = resolveWidth(u.Code, theme.Fg, squareCols)

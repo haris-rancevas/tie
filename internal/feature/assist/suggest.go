@@ -1,7 +1,6 @@
 package assist
 
 import (
-	"path/filepath"
 	"slices"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -128,7 +127,8 @@ func (m *Model) gotResolved(resolved *ResolvedMsg) tea.Cmd {
 }
 
 func (m *Model) localItems(e *editor.Model, server []lsp.CompletionItem, serverHasNothing bool) []lsp.CompletionItem {
-	snippets := m.cfg.Snippets[m.cfg.Languages.Extensions[filepath.Ext(e.Path)].LanguageID]
+	fileType, _ := m.cfg.Languages.FileType(e.Path)
+	snippets := m.cfg.Snippets[fileType.LanguageID]
 
 	return suggestions.LocalItems(e, server, serverHasNothing, m.cfg.Settings.SuggestFileWords, snippets)
 }

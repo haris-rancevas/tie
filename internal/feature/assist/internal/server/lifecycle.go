@@ -57,6 +57,34 @@ func (s *Session) Restart(e *editor.Model) tea.Cmd {
 	return nil
 }
 
+func (s *Session) Replace(e *editor.Model, editors []*editor.Model, replace func()) tea.Cmd {
+	var cmds []tea.Cmd
+
+	if old, ok := s.serverFor(e); ok {
+		for other := range s.synced {
+			if srv, _ := s.serverFor(other); srv.Key() == old.Key() {
+				delete(s.diags, other.Path)
+			}
+		}
+
+		s.unsync(old)
+
+		if current := s.servers[old.Key()]; current.status == running {
+			cmds = append(cmds, closeInBackground(current.client))
+		}
+
+		delete(s.servers, old.Key())
+	}
+
+	replace()
+
+	for _, other := range editors {
+		cmds = append(cmds, s.Opened(other))
+	}
+
+	return tea.Batch(cmds...)
+}
+
 func (s *Session) unsync(srv project.Server) {
 	for e := range s.synced {
 		if other, _ := s.serverFor(e); other.Key() == srv.Key() {

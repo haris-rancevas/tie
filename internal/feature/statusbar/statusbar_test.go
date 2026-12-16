@@ -154,13 +154,13 @@ func TestHoveredServerShowsItsDotNotRawColourCodes(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
 	layout := config.StatusBar{Right: []string{"lsp"}}
-	sources := map[string]source{"lsp": func() segment { return server(icons.UI().Running, theme.Success) }}
+	sources := map[string]source{"lsp": func() segment { return server("gopls", icons.UI().Running, theme.Success) }}
 	var bar bar
 	width := 30
 	bar.Hover(width - 2)
 	line := ansi.Strip(bar.View(width, layout, sources))
 
-	if !strings.Contains(line, "LSP "+icons.UI().Running) || strings.Contains(line, "[38") {
+	if !strings.Contains(line, "gopls "+icons.UI().Running) || strings.Contains(line, "[38") {
 		t.Fatalf("hovered server item %q", line)
 	}
 
@@ -197,7 +197,7 @@ func TestProblemPositionKeepsItsWidthAsItCounts(t *testing.T) {
 func TestHoveringTheServerUnderlinesOnlyItsLabel(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
-	body := server(icons.UI().Running, theme.Success).body(0, noHover, true)
+	body := server("", icons.UI().Running, theme.Success).body(0, noHover, true)
 
 	if !underlined(body, strings.Index(body, "P")) {
 		t.Fatal("the LSP label should be underlined")

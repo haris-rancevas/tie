@@ -50,6 +50,8 @@ var commands = map[string]command{
 	},
 	"explainServer":  withEditor((*Model).explainServer),
 	"restartServer":  withEditor((*Model).restartServer),
+	"addServer":      withEditor((*Model).addServer),
+	"editLanguages":  global((*Model).editLanguages),
 	"save":           withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.Session.Save(e) }),
 	"hover":          withEditor((*Model).hoverCursor),
 	"showDiff":       withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.Session.ShowDiff(e) }),

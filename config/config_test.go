@@ -230,3 +230,18 @@ func TestUserFilesCannotRewriteTheChangelog(t *testing.T) {
 		t.Fatal("the changelog should come only from the binary")
 	}
 }
+
+func TestSavingAServerKeepsTheUsersOtherServers(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "languages.json"), []byte(`{"servers": {"elixir": ["elixir-ls"]}, "extensions": {".ex": {"server": "elixir", "languageId": "elixir"}}}`), 0o644)
+
+	if err := SaveServer(dir, "a/b.nim", []string{"/opt/bin/nimlsp"}, "nim"); err != nil {
+		t.Fatal(err)
+	}
+
+	c, _ := Load(dir)
+
+	if c.Languages.Servers["elixir"][0] != "elixir-ls" || c.Languages.Extensions[".nim"].Server != "nimlsp" || c.Languages.Servers["nimlsp"][0] != "/opt/bin/nimlsp" {
+		t.Fatalf("saved languages: %+v", c.Languages)
+	}
+}

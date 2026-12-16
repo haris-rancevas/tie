@@ -182,7 +182,25 @@
       "action": "restartServer"
     },
     {
+      "label": "Use another server",
+      "action": "addServer"
+    },
+    {
       "label": "Close",
+      "action": ""
+    }
+  ],
+  "addServer": [
+    {
+      "label": "Add server",
+      "action": "addServer"
+    },
+    {
+      "label": "Edit languages.json",
+      "action": "editLanguages"
+    },
+    {
+      "label": "Not now",
       "action": ""
     }
   ],
@@ -190,6 +208,10 @@
     {
       "label": "Restart",
       "action": "restartServer"
+    },
+    {
+      "label": "Replace",
+      "action": "addServer"
     }
   ],
   "confirmInstall": [

@@ -1,6 +1,7 @@
 package statusbar
 
 import (
+	"cmp"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -116,13 +117,14 @@ func lineEnding(e Document) segment {
 
 const serverLabel = "LSP"
 
-func server(state string, color lipgloss.TerminalColor) segment {
+func server(name, state string, color lipgloss.TerminalColor) segment {
 	if state == "" {
 		return segment{}
 	}
 
-	item := button(serverLabel+" "+state, serverAction, dim())
-	item.Parts = []part{{Text: serverLabel, Link: true}, {Text: " "}, {Text: state, Color: color}}
+	label := cmp.Or(name, serverLabel)
+	item := button(label+" "+state, serverAction, dim())
+	item.Parts = []part{{Text: label, Link: true}, {Text: " "}, {Text: state, Color: color}}
 
 	return item
 }

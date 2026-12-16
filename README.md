@@ -109,7 +109,7 @@ Autocomplete, errors and go to definition come from language servers. **tie** st
 - <img src="https://img.shields.io/badge/-555?logo=lua&logoColor=white" alt="Lua" align="absmiddle"> [lua-language-server](https://github.com/LuaLS/lua-language-server)
 - <img src="https://img.shields.io/badge/-555?logo=zig&logoColor=white" alt="Zig" align="absmiddle"> [zls](https://github.com/zigtools/zls)
 
-If one is missing, **tie** prompts you to install it. Any other language server works too: add it to `languages.json` as shown in [docs/configuration.md](docs/configuration.md#language-servers).
+If one is missing, **tie** prompts you to install it. Any other language server works too: click `LSP` in the footer to add one, or add it to `languages.json` as shown in [docs/configuration.md](docs/configuration.md#language-servers).
 
 ## Getting started
 

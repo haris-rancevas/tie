@@ -2,8 +2,6 @@ package project
 
 import (
 	"encoding/json"
-	"path/filepath"
-	"strings"
 
 	"tie/config"
 )
@@ -22,7 +20,7 @@ type Server struct {
 func (s Server) Key() string { return s.ID + "\x00" + s.Root }
 
 func ForPath(languages config.Languages, path string) (Server, bool) {
-	fileType, ok := languages.Extensions[strings.ToLower(filepath.Ext(path))]
+	fileType, ok := languages.FileType(path)
 	command := languages.Servers[fileType.Server]
 	srv := Server{ID: fileType.Server, Lang: fileType.LanguageID, Cmd: command, Install: languages.Install[fileType.Server], Fallback: languages.Fallback[fileType.Server], Markers: languages.Roots[fileType.Server], Settings: languages.Settings[fileType.Server]}
 

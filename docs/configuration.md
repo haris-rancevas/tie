@@ -16,7 +16,7 @@ The defaults are in [`config/`](../config).
 
 ## Language servers
 
-Any language server that speaks LSP over standard input and output works. Add it to `languages.json` in your settings folder. Your file adds to the bundled servers; it does not replace them. For example, this runs ElixirLS for `.ex` and `.exs` files:
+Any language server that speaks LSP over standard input and output works. When a file has no server, the footer shows `LSP` with a red dot: click it to add a server by its command, or to open `languages.json`. Click a running server's name and choose Replace to swap it for another. You can also add one to `languages.json` in your settings folder by hand. Your file adds to the bundled servers; it does not replace them. For example, this runs ElixirLS for `.ex` and `.exs` files:
 
 ```json
 {
@@ -30,7 +30,7 @@ Any language server that speaks LSP over standard input and output works. Add it
 }
 ```
 
-`servers` is the command and its arguments. `extensions` picks the server and the LSP language ID for each extension. `roots` lists files that mark a project's root, `install` is the command tie offers when the server is missing, and `settings` holds settings sent to the server. Pointing a bundled extension such as `.py` at another server replaces the default for it. The footer names the running server, in green while it works and red when it fails.
+`servers` is the command and its arguments. `extensions` picks the server and the LSP language ID for each extension, and `files` does the same for whole file names such as `Dockerfile`. `roots` lists files that mark a project's root, `install` is the command tie offers when the server is missing, and `settings` holds settings sent to the server. Pointing a bundled extension such as `.py` at another server replaces the default for it. The footer names the running server, in green while it works and red when it fails.
 
 ## Icons
 

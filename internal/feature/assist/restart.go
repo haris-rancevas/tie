@@ -5,13 +5,13 @@ import (
 	"tie/internal/ui/icons"
 )
 
-func RestartItems(items []config.MenuItem, server string) []config.MenuItem {
-	named := make([]config.MenuItem, 0, len(items))
+func RestartItems(items []config.MenuItem) []config.MenuItem {
+	marked := make([]config.MenuItem, 0, len(items))
 
 	for _, item := range items {
-		item.Label = icons.Label(icons.UI().Restart, item.Label+" "+server)
-		named = append(named, item)
+		item.Label = icons.Label(icons.UI().Restart, item.Label)
+		marked = append(marked, item)
 	}
 
-	return named
+	return marked
 }
