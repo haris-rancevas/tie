@@ -219,3 +219,12 @@ func TestDeleteConfirmShowsNoShortcuts(t *testing.T) {
 
 	t.Fatalf("no %q item on screen", confirmDeleteLabel)
 }
+
+func TestExplorerMenuShowsNoTreeShortcuts(t *testing.T) {
+	m, _, _ := testkit.Setup(t)
+	testkit.RightClick(m, 3, testkit.TreeY(0))
+
+	if menu := m.Menu.View(); strings.Contains(menu, "backspace") {
+		t.Fatalf("tree keys only work with the tree focused, so the menu should not list them:\n%s", menu)
+	}
+}
