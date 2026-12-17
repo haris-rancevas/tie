@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
   <br>
   <img src="https://img.shields.io/badge/platform-macOS-black?logo=apple&logoColor=white" alt="Platform: macOS">
-  <a href="#install"><img src="https://img.shields.io/badge/works%20best%20in-Ghostty%20%C2%B7%20cmux-3551F3" alt="Works best in Ghostty and cmux"></a>
+  <a href="#terminals"><img src="https://img.shields.io/badge/supported-Ghostty%20%C2%B7%20cmux%20%C2%B7%20Rex-3551F3" alt="Supported: Ghostty, cmux and Rex"></a>
 </p>
 
 <p align="center"><img src="docs/media/hero.gif" width="75%" alt="Typing &quot;tie .&quot; in a terminal, opening foo.go from the explorer, then switching the syntax theme from the palette"></p>
@@ -76,8 +76,9 @@
 
 ## Install
 
-> [!WARNING]
-> **tie** draws with Kitty graphics, so it runs only in [Ghostty](https://ghostty.org), [cmux](https://cmux.com), Rex and [Kitty](https://sw.kovidgoyal.net/kitty/). It won't launch in an unsupported terminal.
+### Terminals
+
+**tie** runs in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](https://superlogical.com/rex).
 
 ### Prebuilt binary
 

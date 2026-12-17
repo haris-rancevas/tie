@@ -20,6 +20,7 @@ type Renderer interface {
 var kittyTerminals = map[string]bool{"ghostty": true, "wezterm": true, "kitty": true, "iterm.app": true}
 
 const (
+	rexTerm              = "xterm-rex"
 	ghosttyAnimatesMajor = 1
 	ghosttyAnimatesMinor = 4
 )
@@ -28,7 +29,7 @@ func detect(getenv func(string) string, out io.Writer) Renderer {
 	program := strings.ToLower(getenv("TERM_PROGRAM"))
 	term := getenv("TERM")
 	insideMultiplexer := getenv("TMUX") != "" || strings.HasPrefix(term, "screen")
-	supported := kittyTerminals[program] || getenv("KITTY_WINDOW_ID") != "" || strings.Contains(term, "kitty") || strings.Contains(term, "ghostty")
+	supported := kittyTerminals[program] || getenv("KITTY_WINDOW_ID") != "" || strings.Contains(term, "kitty") || strings.Contains(term, "ghostty") || inRex(getenv)
 
 	if supported && !insideMultiplexer {
 		k := graphics.NewKitty(out, animatesItself(program, getenv("TERM_PROGRAM_VERSION")))
@@ -83,5 +84,9 @@ func SupportedTerminal(getenv func(string) string) bool {
 	}
 
 	return program == "ghostty" || program == "kitty" || strings.Contains(term, "ghostty") || strings.Contains(term, "kitty") ||
-		getenv("KITTY_WINDOW_ID") != "" || getenv("REX_SESSION") != "" || getenv("CMUX_WORKSPACE_ID") != ""
+		getenv("KITTY_WINDOW_ID") != "" || inRex(getenv) || getenv("CMUX_WORKSPACE_ID") != ""
+}
+
+func inRex(getenv func(string) string) bool {
+	return getenv("REX_BLOCK") != "" || getenv("REX_SESSION") != "" || getenv("TERM") == rexTerm
 }

@@ -10,6 +10,8 @@ func TestOnlyKittyGraphicsTerminalsAreSupported(t *testing.T) {
 		{map[string]string{"TERM_PROGRAM": "ghostty", "TERM": "xterm-ghostty"}, true},
 		{map[string]string{"TERM": "xterm-ghostty", "CMUX_WORKSPACE_ID": "1"}, true},
 		{map[string]string{"TERM": "xterm-256color", "REX_SESSION": "work"}, true},
+		{map[string]string{"TERM": "xterm-256color", "REX_BLOCK": "b1"}, true},
+		{map[string]string{"TERM": "xterm-rex"}, true},
 		{map[string]string{"TERM": "xterm-kitty", "KITTY_WINDOW_ID": "1"}, true},
 		{map[string]string{"TERM_PROGRAM": "iTerm.app", "TERM": "xterm-256color"}, false},
 		{map[string]string{"TERM_PROGRAM": "Apple_Terminal", "TERM": "xterm-256color"}, false},

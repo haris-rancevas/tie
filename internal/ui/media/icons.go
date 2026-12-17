@@ -53,7 +53,8 @@ func imageIcons(getenv func(string) string) bool {
 	}
 
 	term := getenv("TERM")
-	return strings.Contains(term, "ghostty") || strings.Contains(term, "kitty") || getenv("KITTY_WINDOW_ID") != ""
+
+	return strings.Contains(term, "ghostty") || strings.Contains(term, "kitty") || getenv("KITTY_WINDOW_ID") != "" || inRex(getenv)
 }
 
 // cellPixels is zero when the terminal does not report its size in pixels.

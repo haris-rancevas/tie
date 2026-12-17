@@ -383,6 +383,10 @@ func TestDetectionMatchesWhatEachSupportedTerminalCanDo(t *testing.T) {
 		t.Error("cmux reports an older Ghostty: media files show, and tie plays animations")
 	}
 
+	if _, ok := kittyIn(map[string]string{"TERM": "xterm-rex", "REX_BLOCK": "b1"}); !ok || !imageIcons(env(map[string]string{"TERM": "xterm-rex", "REX_BLOCK": "b1"})) {
+		t.Error("Rex draws images and image icons")
+	}
+
 	if k, ok := kittyIn(map[string]string{"TERM_PROGRAM": "iTerm.app"}); !ok || k.Animates || k.ShowsMediaFiles() {
 		t.Error("iTerm2 draws Markdown images but not media files")
 	}
