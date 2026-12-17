@@ -19,7 +19,7 @@
 
 <p align="center"><img src="docs/media/hero.gif" width="75%" alt="Opening the bun-api example with tie ., previewing its README, adding a GET /users/count route with suggestions, then asking Claude Code in a split pane to write its test"></p>
 
-<img src="docs/tie-icon.svg" height="22" align="absmiddle" alt="tie"> is an IDE for people who live in the terminal but don’t want to learn Vim. Tabs, a file explorer, autocomplete, go to definition and the rest of the basics work out of the box, all with mouse support. One small binary, nothing to configure.
+An IDE for people who live in the terminal but don’t want to learn Vim. Tabs, a file explorer, autocomplete, go to definition and the rest of the basics work out of the box, all with mouse support. One small binary, nothing to configure.
 
 ## Features
 
@@ -78,7 +78,7 @@
 
 ### Terminals
 
-<img src="docs/tie-icon.svg" height="22" align="absmiddle" alt="tie"> runs in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](https://superlogical.com/rex).
+Tie runs in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](https://superlogical.com/rex).
 
 ### Prebuilt binary
 
