@@ -51,5 +51,5 @@ func (b *Buffer) Reload(s string) {
 	b.Cursor, b.HasSel = b.Clamp(b.Cursor), false
 	b.undo, b.redo = nil, nil
 	b.Version++
-	b.Dirty = false
+	b.MarkSaved()
 }

@@ -4,16 +4,28 @@ import (
 	"strings"
 )
 
+const unreachable = -1
+
+func (b *Buffer) MarkSaved() { b.Dirty, b.savedDepth = false, len(b.undo) }
+
+func (b *Buffer) forgetSavedStateBeyond(depth int) {
+	if b.savedDepth > depth {
+		b.savedDepth = unreachable
+	}
+}
+
 func (b *Buffer) record(o op) {
 	b.redo = nil
 
 	if b.extendsLastTyping(o) {
+		b.forgetSavedStateBeyond(len(b.undo) - 1)
 		last := &b.undo[len(b.undo)-1][0]
 		last.text += o.text
 
 		return
 	}
 
+	b.forgetSavedStateBeyond(len(b.undo))
 	b.undo = append(b.undo, []op{o})
 }
 
@@ -29,6 +41,7 @@ func (b *Buffer) extendsLastTyping(o op) bool {
 
 func (b *Buffer) recordGroup(ops ...op) {
 	b.redo = nil
+	b.forgetSavedStateBeyond(len(b.undo))
 	b.undo = append(b.undo, ops)
 }
 
@@ -67,6 +80,7 @@ func (b *Buffer) Undo() bool {
 	}
 
 	b.redo = append(b.redo, group)
+	b.Dirty = len(b.undo) != b.savedDepth
 
 	return true
 }
@@ -84,6 +98,7 @@ func (b *Buffer) Redo() bool {
 	}
 
 	b.undo = append(b.undo, group)
+	b.Dirty = len(b.undo) != b.savedDepth
 
 	return true
 }

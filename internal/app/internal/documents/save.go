@@ -41,7 +41,8 @@ func (m *Session) Write(e *editor.Model) tea.Cmd {
 		return nil
 	}
 
-	e.Buf.Dirty, m.win.Status = false, ""
+	e.Buf.MarkSaved()
+	m.win.Status = ""
 
 	return m.RefreshGit()
 }

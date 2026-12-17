@@ -25,6 +25,7 @@ type Buffer struct {
 	ReadOnly bool
 
 	undo, redo [][]op
+	savedDepth int
 	counted    matchCount
 	placed     matchPlace
 }

@@ -99,6 +99,32 @@ func TestFindOnlyMatchIsAtCursor(t *testing.T) {
 	}
 }
 
+func TestUndoingBackToTheSavedTextIsNotDirty(t *testing.T) {
+	b := New("a")
+	b.MoveTo(Pos{0, 1}, false)
+	b.Insert("b")
+	b.MarkSaved()
+	b.Insert("\n")
+
+	if b.Undo(); b.Dirty {
+		t.Fatal("undoing back to the saved text should be clean")
+	}
+
+	if b.Undo(); !b.Dirty {
+		t.Fatal("undoing past the save should be dirty")
+	}
+
+	if b.Redo(); b.Dirty {
+		t.Fatal("redoing back to the saved text should be clean")
+	}
+
+	b.Insert("c")
+
+	if b.Undo(); !b.Dirty {
+		t.Fatal("typing onto the saved step changes it, so undo cannot reach the saved text")
+	}
+}
+
 func TestTypingMergesIntoOneUndoStepButNewlineSplits(t *testing.T) {
 	b := New("")
 
