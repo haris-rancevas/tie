@@ -1,10 +1,14 @@
 package main
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestTargetUsesOnDiskCasing(t *testing.T) {
@@ -64,5 +68,13 @@ func TestStartOpensTheTargetWithTheGivenConfig(t *testing.T) {
 
 	if _, err := start(dir, broken); err == nil {
 		t.Fatal("a broken config should fail")
+	}
+}
+
+func TestUnsupportedTerminalNoticeNamesWhereToOpenTie(t *testing.T) {
+	notice := unsupportedNotice(lipgloss.NewRenderer(io.Discard))
+
+	if !strings.Contains(notice, "tie can't run in this terminal") || !strings.Contains(notice, "Open it in Ghostty, cmux or Rex.") || !strings.Contains(notice, ansi.SetHyperlink(repositoryURL)+"GitHub") {
+		t.Fatalf("notice %q", notice)
 	}
 }

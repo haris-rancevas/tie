@@ -10,6 +10,7 @@ import (
 
 	"github.com/atotto/clipboard"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
 
@@ -30,13 +31,48 @@ func (systemClipboard) ReadAll() (string, error) { return clipboard.ReadAll() }
 func (systemClipboard) WriteAll(s string) error  { return clipboard.WriteAll(s) }
 
 func main() {
-	if err := run(); err != nil {
+	err := run()
+
+	switch {
+	case errors.Is(err, errUnsupportedTerminal):
+		fmt.Fprint(os.Stderr, unsupportedNotice(lipgloss.NewRenderer(os.Stderr)))
+		os.Exit(1)
+	case err != nil:
 		fmt.Fprintln(os.Stderr, "tie:", err)
 		os.Exit(1)
 	}
 }
 
-var errUnsupportedTerminal = errors.New("this terminal is not supported. tie draws with Kitty graphics, so open it in Ghostty, cmux, Rex or Kitty")
+var errUnsupportedTerminal = errors.New("unsupported terminal")
+
+var supportedTerminals = []string{"Ghostty", "cmux", "Rex"}
+
+const (
+	noticeIndent  = 2
+	repositoryURL = "https://github.com/haris-rancevas/tie"
+)
+
+func unsupportedNotice(r *lipgloss.Renderer) string {
+	cfg := config.Default()
+	theme.Apply(cfg.Theme)
+	muted := r.NewStyle().Foreground(theme.Muted)
+	names := make([]string, len(supportedTerminals))
+
+	for i, name := range supportedTerminals {
+		names[i] = r.NewStyle().Bold(true).Foreground(theme.Accent).Render(name)
+	}
+
+	icon := r.NewStyle().Foreground(theme.WarnFg).Render(cfg.Icons.UI.UnsupportedTerminal)
+	title := r.NewStyle().Bold(true).Foreground(theme.Fg).Render("tie can't run in this terminal")
+	list := strings.Join(names[:len(names)-1], muted.Render(", ")) + muted.Render(" or ") + names[len(names)-1] + muted.Render(".")
+	indent := strings.Repeat(" ", noticeIndent)
+	textIndent := indent + strings.Repeat(" ", lipgloss.Width(cfg.Icons.UI.UnsupportedTerminal)+1)
+
+	link := ansi.SetHyperlink(repositoryURL) + r.NewStyle().Underline(true).Foreground(theme.Accent).Render("GitHub") + ansi.ResetHyperlink()
+	more := muted.Render("More on ") + link + muted.Render(".")
+
+	return "\n" + indent + icon + " " + title + "\n" + textIndent + muted.Render("Open it in ") + list + "\n" + textIndent + more + "\n\n"
+}
 
 func run() error {
 	if !media.SupportedTerminal(os.Getenv) {

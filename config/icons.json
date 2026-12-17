@@ -1208,6 +1208,7 @@
     "findPrevious": "\u2191",
     "findNext": "\u2193",
     "check": "\u2713",
+    "unsupportedTerminal": "\u26a0",
     "checkboxOn": "@checkbox-on:\u2611",
     "checkboxOff": "@checkbox-off:\u2610",
     "preview": "@eye:Preview",
