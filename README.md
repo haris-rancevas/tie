@@ -19,7 +19,7 @@
 
 <p align="center"><img src="docs/media/hero.gif" width="75%" alt="Opening the bun-api example with tie ., previewing its README, adding a GET /users/count route with suggestions, then asking Claude Code in a split pane to write its test"></p>
 
-**tie** is an IDE for people who live in the terminal but don’t want to learn Vim. Tabs, a file explorer, autocomplete, go to definition and the rest of the basics work out of the box, all with mouse support. One small binary, nothing to configure.
+<img src="docs/icon.svg" height="20" align="absmiddle" alt="tie"> is an IDE for people who live in the terminal but don’t want to learn Vim. Tabs, a file explorer, autocomplete, go to definition and the rest of the basics work out of the box, all with mouse support. One small binary, nothing to configure.
 
 ## Features
 
@@ -78,7 +78,7 @@
 
 ### Terminals
 
-**tie** runs in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](https://superlogical.com/rex).
+<img src="docs/icon.svg" height="20" align="absmiddle" alt="tie"> runs in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](https://superlogical.com/rex).
 
 ### Prebuilt binary
 
@@ -96,11 +96,11 @@ You need Go 1.27 or newer.
 tmp=$(mktemp -d) && git clone --depth 1 https://github.com/haris-rancevas/tie.git "$tmp" && make -C "$tmp" install; rm -rf "$tmp"
 ```
 
-This builds **tie** in a temporary folder, puts the `tie` binary in `~/.local/bin`, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
+This builds tie in a temporary folder, puts the `tie` binary in `~/.local/bin`, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
 
 ### Optional extras
 
-Autocomplete, errors and go to definition come from language servers. **tie** starts the right one when you open a file:
+Autocomplete, errors and go to definition come from language servers. tie starts the right one when you open a file:
 
 - <img src="https://img.shields.io/badge/-555?logo=go&logoColor=white" alt="Go" align="absmiddle"> [gopls](https://github.com/golang/tools/tree/master/gopls)
 - <img src="https://img.shields.io/badge/-555?logo=rust&logoColor=white" alt="Rust" align="absmiddle"> [rust-analyzer](https://github.com/rust-lang/rust-analyzer)
@@ -110,7 +110,7 @@ Autocomplete, errors and go to definition come from language servers. **tie** st
 - <img src="https://img.shields.io/badge/-555?logo=lua&logoColor=white" alt="Lua" align="absmiddle"> [lua-language-server](https://github.com/LuaLS/lua-language-server)
 - <img src="https://img.shields.io/badge/-555?logo=zig&logoColor=white" alt="Zig" align="absmiddle"> [zls](https://github.com/zigtools/zls)
 
-If one is missing, **tie** prompts you to install it. Any other language server works too: click `LSP` in the footer to add one, or add it to `languages.json` as shown in [docs/configuration.md](docs/configuration.md#language-servers).
+If one is missing, tie prompts you to install it. Any other language server works too: click `LSP` in the footer to add one, or add it to `languages.json` as shown in [docs/configuration.md](docs/configuration.md#language-servers).
 
 ## Getting started
 
@@ -141,11 +141,11 @@ Supported image formats:
 
 ## Icons
 
-**tie** uses [Pierre](https://pierre.computer) icons, drawn as images, so no icon font is needed. They are © 2026 The Pierre Computer Company; their licences ship in [internal/ui/media/assets](internal/ui/media/assets).
+tie uses [Pierre](https://pierre.computer) icons, drawn as images, so no icon font is needed. Their licences and notice are in [internal/ui/media/assets](internal/ui/media/assets) and in the `licenses` folder of every release archive.
 
 ## Credits
 
-**tie** is built on [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) for the interface, [Glamour](https://github.com/charmbracelet/glamour) for Markdown, [Chroma](https://github.com/alecthomas/chroma) for syntax highlighting, [Pierre Trees](https://github.com/pierrecomputer/pierre/tree/main/packages/trees) (Apache 2.0), [Pierre VS Code Icons](https://github.com/pierrecomputer/vscode-icons) (MIT) and [Pierre Icons](https://github.com/pierrecomputer/icons) (Apache 2.0) for icons, [fsnotify](https://github.com/fsnotify/fsnotify) for live file updates, [sahilm/fuzzy](https://github.com/sahilm/fuzzy) for palette search and suggestions, [oksvg](https://github.com/srwiley/oksvg) and [scanFT](https://github.com/srwiley/scanFT) (FreeType licence) for SVG and [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) for snippets.
+<img src="docs/icon.svg" height="20" align="absmiddle" alt="tie"> is built on [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) for the interface, [Glamour](https://github.com/charmbracelet/glamour) for Markdown, [Chroma](https://github.com/alecthomas/chroma) for syntax highlighting, [Pierre Trees](https://github.com/pierrecomputer/pierre/tree/main/packages/trees) (Apache 2.0), [Pierre VS Code Icons](https://github.com/pierrecomputer/vscode-icons) (MIT) and [Pierre Icons](https://github.com/pierrecomputer/icons) (Apache 2.0) for icons, [fsnotify](https://github.com/fsnotify/fsnotify) for live file updates, [sahilm/fuzzy](https://github.com/sahilm/fuzzy) for palette search and suggestions, [oksvg](https://github.com/srwiley/oksvg) and [scanFT](https://github.com/srwiley/scanFT) for SVG and [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) for snippets. Every release archive has their licences in its `licenses` folder.
 
 ---
 
