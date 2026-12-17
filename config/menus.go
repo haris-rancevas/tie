@@ -27,6 +27,7 @@ type Menus struct {
 	ConfirmQuit    []MenuItem `json:"confirmQuit"`
 	ConfirmInstall []MenuItem `json:"confirmInstall"`
 	ConfirmUpdate  []MenuItem `json:"confirmUpdate"`
+	OpenMedia      []MenuItem `json:"openMedia"`
 	ServerFailed   []MenuItem `json:"serverFailed"`
 	ServerRunning  []MenuItem `json:"serverRunning"`
 	AddServer      []MenuItem `json:"addServer"`

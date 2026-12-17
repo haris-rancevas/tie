@@ -1,6 +1,7 @@
 package rendering
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -47,9 +48,9 @@ func (l lineCtx) cellAt(col int) Cell {
 
 	return Cell{
 		Fg:    l.m.highlighter.Color(l.row, col),
-		Sel:   l.hasSel && !p.Less(l.selA) && p.Less(l.selZ),
+		Sel:   l.hasSel && !p.Less(l.selA) && p.Less(l.selZ) || slices.ContainsFunc(l.m.Buf.Extra, func(c buffer.Caret) bool { return c.Covers(p) }),
 		Match: l.matches[col],
-		Cur:   l.focused && p == l.m.Buf.Cursor,
+		Cur:   l.focused && (p == l.m.Buf.Cursor || slices.ContainsFunc(l.m.Buf.Extra, func(c buffer.Caret) bool { return c.Cursor == p })),
 		Line:  l.curRow,
 		Diag:  l.diags[col],
 		Link:  l.m.link.on && !p.Less(l.m.link.start) && p.Less(l.m.link.end),

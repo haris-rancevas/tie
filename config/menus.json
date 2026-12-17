@@ -69,6 +69,10 @@
           "action": "selectAll"
         },
         {
+          "label": "Select Next Match",
+          "action": "selectNextMatch"
+        },
+        {
           "label": "-"
         },
         {
@@ -224,6 +228,16 @@
       "action": ""
     }
   ],
+  "openMedia": [
+    {
+      "label": "Open",
+      "action": "openMediaExternally"
+    },
+    {
+      "label": "Cancel",
+      "action": ""
+    }
+  ],
   "confirmUpdate": [
     {
       "label": "Update",
@@ -312,6 +326,10 @@
     {
       "label": "Select all",
       "action": "selectAll"
+    },
+    {
+      "label": "Select next match",
+      "action": "selectNextMatch"
     },
     {
       "label": "Find in file",

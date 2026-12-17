@@ -7,6 +7,7 @@ import (
 type Settings struct {
 	TabWidth          int       `json:"tabWidth"`
 	WordWrap          bool      `json:"wordWrap"`
+	Minimap           bool      `json:"minimap"`
 	MediaQuality      int       `json:"mediaQuality"`
 	SidebarWidth      int       `json:"sidebarWidth"`
 	SyntaxTheme       string    `json:"syntaxTheme"`
@@ -27,9 +28,10 @@ type Settings struct {
 }
 
 type StatusBar struct {
-	Left  []string `json:"left"`
-	Right []string `json:"right"`
-	Drop  []string `json:"drop"`
+	Left   []string `json:"left"`
+	Center []string `json:"center"`
+	Right  []string `json:"right"`
+	Drop   []string `json:"drop"`
 }
 
 func (s Settings) HoverDelay() time.Duration { return time.Duration(s.HoverDelayMs) * time.Millisecond }

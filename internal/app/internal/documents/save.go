@@ -7,6 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"tie/internal/feature/editor"
+	"tie/internal/feature/explorer"
 	"tie/internal/ui/confirm"
 )
 
@@ -63,6 +64,7 @@ func (m *Session) CloseTab(i int, pending string) {
 	}
 
 	m.win.Docs.CloseTab(i)
+	m.win.Tree.Update(explorer.Problems(m.win.Docs.Assist.Problems()))
 	m.win.SetFocus(m.win.Focus)
 }
 

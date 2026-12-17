@@ -30,7 +30,7 @@ func ConfigureWith(cfg config.Icons, render Draw) {
 	for _, field := range []*string{
 		&u.Files, &u.Resize, &u.Grip, &u.GutterRule,
 		&u.Bullet, &u.Separator, &u.Rule, &u.Problem, &u.Clock, &u.IndentGuide,
-		&u.FindPrevious, &u.FindNext, &u.Check, &u.Unchecked,
+		&u.FindPrevious, &u.FindNext, &u.Check,
 		&u.Dropdown, &u.Jump,
 		&u.Symbol, &u.Breadcrumb,
 	} {
@@ -48,6 +48,8 @@ func ConfigureWith(cfg config.Icons, render Draw) {
 	u.Restart = resolve(u.Restart, theme.Fg)
 	u.Loading = resolveWidth(u.Loading, theme.Muted, squareCols)
 	u.Preview = resolveWidth(u.Preview, theme.Fg, squareCols)
+	u.CheckboxOn = resolveWidth(u.CheckboxOn, theme.Fg, squareCols)
+	u.CheckboxOff = resolveWidth(u.CheckboxOff, theme.Muted, squareCols)
 	u.Code = resolveWidth(u.Code, theme.Fg, squareCols)
 	u.Branch = resolveWidth(u.Branch, theme.Muted, squareCols)
 	for _, link := range []*string{&u.GitHubLink, &u.FolderLink, &u.FileLink} {

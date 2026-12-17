@@ -1,6 +1,7 @@
 {
   "tabWidth": 4,
   "wordWrap": true,
+  "minimap": true,
   "formatOnSave": true,
   "formatOnType": true,
   "suggestions": "typing",
@@ -18,10 +19,12 @@
   "statusBar": {
     "left": [
       "file",
-      "media",
       "diagnostics",
       "symbol",
       "message"
+    ],
+    "center": [
+      "media"
     ],
     "right": [
       "gitBranch",

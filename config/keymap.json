@@ -30,6 +30,7 @@
     "enter": "newline", "tab": "indent", " ": "space",
     "backspace": "deleteBackward", "delete": "deleteForward",
     "ctrl+z": "undo", "ctrl+y": "redo", "ctrl+a": "selectAll",
+    "ctrl+n": "selectNextMatch", "esc": "singleCursor",
     "ctrl+click": "goToDefinition"
   },
   "tree": {

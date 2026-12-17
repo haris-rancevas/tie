@@ -46,14 +46,22 @@ func branch(name string, ahead, behind, changed int) segment {
 	for _, count := range []struct {
 		glyph, gitColor string
 		n               int
-	}{{icons.UI().Ahead, "added", ahead}, {icons.UI().Behind, "", behind}, {icons.UI().Changed, "modified", changed}} {
+	}{{icons.UI().Ahead, "added", ahead}, {icons.UI().Behind, "", behind}} {
 		if count.n > 0 {
 			counts = append(counts, part{Text: " "}, part{Text: icons.Label(count.glyph, fmt.Sprint(count.n)), Color: gitColor(count.gitColor)})
 		}
 	}
 
+	if changed > 0 {
+		counts = append(counts, part{Text: " " + icons.UI().ChangesSeparator + " "}, part{Text: changedFiles(changed)})
+	}
+
 	item := copyable(icons.UI().Branch, []part{{Text: name, Link: true}}, copyBranchAction, counts...)
 	item.Shrink = func(overflow int) segment {
+		if changed > 0 {
+			return branch(name, ahead, behind, 0)
+		}
+
 		if squeezed, ok := squeeze(name, overflow); ok {
 			return branch(squeezed, ahead, behind, changed)
 		}
@@ -66,6 +74,14 @@ func branch(name string, ahead, behind, changed int) segment {
 	}
 
 	return item
+}
+
+func changedFiles(n int) string {
+	if n == 1 {
+		return "1 changed file"
+	}
+
+	return fmt.Sprintf("%d changed files", n)
 }
 
 func gitColor(status string) lipgloss.TerminalColor {

@@ -15,6 +15,7 @@ func (b *Buffer) ApplyEdits(edits []Edit) {
 		return
 	}
 
+	b.SingleCaret()
 	edits = slices.Clone(edits)
 	slices.SortFunc(edits, func(x, y Edit) int { return comparePos(y.From, x.From) })
 	var ops []op

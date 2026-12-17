@@ -88,3 +88,7 @@ func RenderFile(path string, maxCols, maxRows int) ([]string, bool) {
 
 	return lines, cols > 0
 }
+
+func Picture(img image.Image, cols, rows int, key string) []string {
+	return DefaultRenderer().Lines(img, cols, rows, graphics.ImageID(key))
+}

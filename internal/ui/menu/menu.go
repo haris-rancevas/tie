@@ -9,7 +9,7 @@ import (
 const (
 	sidePadding    = 2
 	minShortcutGap = 4
-	checkWidth     = 2
+	checkWidth     = 3
 	// T3 pads its menus by 4px, well under a row.
 	paddingRows = 0
 	// FrameRows is the border and padding around the items.

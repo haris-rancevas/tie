@@ -35,8 +35,14 @@ func fit(segments map[string]segment, layout config.StatusBar, width int) map[st
 func overflow(segments map[string]segment, layout config.StatusBar, width int) int {
 	left, _ := render(layout.Left, segments, padding, noHover)
 	right, _ := render(layout.Right, segments, 0, noHover)
+	middle, _ := render(layout.Center, segments, 0, noHover)
+	centered := 0
 
-	return padding + lipgloss.Width(left) + groupGap + lipgloss.Width(right) - width
+	if middle != "" {
+		centered = lipgloss.Width(middle) + groupGap
+	}
+
+	return padding + lipgloss.Width(left) + groupGap + centered + lipgloss.Width(right) - width
 }
 
 func (s segment) shrunk(overflow int) segment {

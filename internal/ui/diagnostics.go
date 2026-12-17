@@ -1,7 +1,10 @@
 package ui
 
 import (
+	"strings"
+
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi/kitty"
 
 	"tie/internal/core/diag"
 	"tie/internal/ui/icons"
@@ -34,5 +37,13 @@ func SeverityColor(s diag.Severity) lipgloss.Color {
 }
 
 func Count(glyph, text string, color lipgloss.Color, around lipgloss.Style) string {
-	return around.Foreground(color).Render(glyph + " " + text)
+	return around.Foreground(color).Render(CountLabel(glyph, text))
+}
+
+func CountLabel(glyph, text string) string {
+	if strings.ContainsRune(glyph, kitty.Placeholder) {
+		return glyph + text
+	}
+
+	return icons.Label(glyph, text)
 }

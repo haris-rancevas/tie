@@ -69,6 +69,10 @@ func (d *Dialog) Mouse(msg tea.MouseMsg) (action string, done bool) {
 func (d *Dialog) text() []string {
 	muted := lipgloss.NewStyle().Foreground(theme.Muted)
 
+	if d.detail == "" {
+		return []string{wrap(d.question)}
+	}
+
 	return []string{wrap(d.question), muted.Render(wrap(d.detail))}
 }
 

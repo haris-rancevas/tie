@@ -67,9 +67,9 @@ func (m *Model) check(item config.MenuItem) string {
 
 	switch checked, toggle := m.checked[item.Action]; {
 	case checked:
-		mark = icons.UI().Check
+		mark = icons.UI().CheckboxOn
 	case toggle:
-		mark = icons.UI().Unchecked
+		mark = icons.UI().CheckboxOff
 	}
 
 	return mark + strings.Repeat(" ", checkWidth-lipgloss.Width(mark))

@@ -16,13 +16,15 @@ type Session struct {
 	awaitingConfirmation string
 	Launch               func(target string) error
 	startup              tea.Cmd
+	pendingMedia         string
+	AppFor               func(path string) string
 	lastIgnored          map[string]bool
 	Watcher              *watch.Watcher
 	gitDirs              []string
 }
 
 func New(w *window.Window) *Session {
-	m := &Session{win: w, Launch: launchWithSystem, Watcher: watch.New(), gitDirs: git.WatchDirs(w.Root)}
+	m := &Session{win: w, Launch: launchWithSystem, AppFor: defaultAppName, Watcher: watch.New(), gitDirs: git.WatchDirs(w.Root)}
 	m.Watch()
 
 	return m

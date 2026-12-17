@@ -107,7 +107,7 @@ func TestPaletteHasNoMetaEntriesAndShowsToggleState(t *testing.T) {
 	testkit.TypeInto(m, "show hidden")
 	m.View()
 
-	if view := ansi.Strip(m.Palette.View()); !strings.Contains(view, icons.UI().Check+" Show hidden files") {
+	if view := ansi.Strip(m.Palette.View()); !strings.Contains(view, icons.UI().CheckboxOn+"  Show hidden files") {
 		t.Fatalf("toggle should show its state:\n%s", view)
 	}
 }

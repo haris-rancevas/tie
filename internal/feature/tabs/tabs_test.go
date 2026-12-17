@@ -131,7 +131,7 @@ func TestProblemBadgeKeepsClearOfTheNameMark(t *testing.T) {
 	e.Buf.Insert("x")
 	e.SetDiagnostics([]diag.Diag{{Severity: diag.SevError}})
 	label := ansi.Strip(b.label(0))
-	want := "file00.go" + "*" + " " + icons.Label(icons.UI().Errors, "1") + badgeGap + " "
+	want := "file00.go" + "*" + " " + icons.Label(icons.UI().Errors, "1") + pillPadding
 
 	if !strings.HasSuffix(label, want) {
 		t.Fatalf("label %q, want %q", label, want)
@@ -172,7 +172,7 @@ func TestHoveringATabTurnsItsIconIntoACloseButton(t *testing.T) {
 
 	b.mouse(tea.MouseMsg{Action: tea.MouseActionMotion}, closeX)
 
-	if !strings.HasPrefix(ansi.Strip(b.label(0)), " "+icons.UI().TabClose) {
+	if !strings.HasPrefix(ansi.Strip(b.label(0)), pillPadding+icons.UI().TabClose) {
 		t.Fatalf("the hovered tab should show the close button where its icon was: %q", ansi.Strip(b.label(0)))
 	}
 

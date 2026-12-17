@@ -63,6 +63,8 @@ func (h *Highlighter) Color(row, col int) lipgloss.Color {
 	return ""
 }
 
+func (h *Highlighter) Version() int { return h.colors.ver }
+
 func (h *Highlighter) Language() string {
 	if h.lexer == nil {
 		return "plaintext"

@@ -9,8 +9,15 @@ func (b *Buffer) Insert(s string) {
 		return
 	}
 
-	b.DeleteSelection()
 	s = strings.ReplaceAll(s, "\r\n", "\n")
+
+	if b.Multi() {
+		b.editEach(b.selectionOr(func(p Pos) (Pos, Pos) { return p, p }), s)
+
+		return
+	}
+
+	b.DeleteSelection()
 	end := b.insertAt(b.Cursor, s)
 	b.record(op{true, b.Cursor, s})
 	b.Cursor = end
@@ -28,12 +35,24 @@ func (b *Buffer) DeleteSelection() bool {
 }
 
 func (b *Buffer) Backspace() {
+	if b.Multi() {
+		b.editEach(b.selectionOr(func(p Pos) (Pos, Pos) { return b.Prev(p), p }), "")
+
+		return
+	}
+
 	if !b.DeleteSelection() {
 		b.deleteRange(b.Prev(b.Cursor), b.Cursor)
 	}
 }
 
 func (b *Buffer) Delete() {
+	if b.Multi() {
+		b.editEach(b.selectionOr(func(p Pos) (Pos, Pos) { return p, b.Next(p) }), "")
+
+		return
+	}
+
 	if !b.DeleteSelection() {
 		b.deleteRange(b.Cursor, b.Next(b.Cursor))
 	}

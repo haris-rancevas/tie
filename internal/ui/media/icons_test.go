@@ -120,11 +120,12 @@ func TestDefaultIconsUseTwoColumnsForGraphicsAndOneForText(t *testing.T) {
 
 	icons.ConfigureWith(cfg.Icons, iconDrawer(graphics.NewKitty(&out, false)))
 
-	if uploads := strings.Count(out.String(), "\x1b_Ga=T,"); uploads != 16 {
+	if uploads := strings.Count(out.String(), "\x1b_Ga=T,"); uploads != 18 {
 		t.Fatalf("default interface uploaded %d images, want one per asset and color", uploads)
 	}
 	ui := icons.UI()
-	for i, cell := range append(samples(), ui.Copy, ui.Copied, ui.CopyHover, ui.GitHubLink, ui.FolderLink, ui.FileLink, icons.Alert("warning", theme.WarnFg)) {
+
+	for i, cell := range append(samples(), ui.Copy, ui.Copied, ui.CopyHover, ui.GitHubLink, ui.FolderLink, ui.FileLink, ui.CheckboxOn, ui.CheckboxOff, icons.Alert("warning", theme.WarnFg)) {
 		if ansi.StringWidth(cell) != 2 || strings.Count(cell, string(kitty.Placeholder)) != 2 {
 			t.Errorf("graphic %d occupies %d columns, want 2", i, ansi.StringWidth(cell))
 		}
