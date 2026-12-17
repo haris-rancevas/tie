@@ -1196,6 +1196,7 @@
     }
   },
   "ui": {
+    "files": "@file-folder-open:",
     "settings": "settings",
     "close": "\u00d7",
     "palette": "@command:\u2318",

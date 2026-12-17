@@ -28,7 +28,7 @@ func ConfigureWith(cfg config.Icons, render Draw) {
 	resolvedUI = cfg.UI
 	u := &resolvedUI
 	for _, field := range []*string{
-		&u.Files, &u.Resize, &u.Grip, &u.GutterRule,
+		&u.Resize, &u.Grip, &u.GutterRule,
 		&u.Bullet, &u.Separator, &u.Rule, &u.Problem, &u.Clock, &u.IndentGuide,
 		&u.FindPrevious, &u.FindNext, &u.Check,
 		&u.Dropdown, &u.Jump,
@@ -52,6 +52,7 @@ func ConfigureWith(cfg config.Icons, render Draw) {
 	u.CheckboxOff = resolveWidth(u.CheckboxOff, theme.Muted, squareCols)
 	u.Code = resolveWidth(u.Code, theme.Fg, squareCols)
 	u.Branch = resolveWidth(u.Branch, theme.Muted, squareCols)
+	u.Files = resolveWidth(u.Files, theme.Muted, squareCols)
 	for _, link := range []*string{&u.GitHubLink, &u.FolderLink, &u.FileLink} {
 		*link = resolveWidth(*link, theme.Accent, 2)
 	}
