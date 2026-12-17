@@ -11,9 +11,14 @@ import (
 )
 
 func (s *Session) gotDiagnostics(msg DiagnosticsMsg, editors []*editor.Model) tea.Cmd {
-	if len(msg.d.Items) > 0 || isOpen(editors, msg.d.Path) {
+	switch {
+	case len(msg.d.Items) > 0 || isOpen(editors, msg.d.Path):
 		s.diags[msg.d.Path] = msg.d.Items
+	case !s.closed[msg.d.Path]:
+		delete(s.diags, msg.d.Path)
 	}
+
+	delete(s.closed, msg.d.Path)
 
 	cmds := []tea.Cmd{listen(msg.client)}
 

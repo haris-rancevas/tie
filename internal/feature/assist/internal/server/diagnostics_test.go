@@ -44,10 +44,18 @@ func TestClosedFilesKeepTheirLastProblems(t *testing.T) {
 	}
 
 	report([]lsp.Diagnostic{{Severity: 1}}, open)
+	s.Forget(open)
 	report(nil)
 
 	if s.Problems()["/p/a.ts"].Errors != 1 {
 		t.Fatal("the server clearing a closed file should not wipe what was found")
+	}
+
+	report([]lsp.Diagnostic{{Severity: 1}})
+	report(nil)
+
+	if _, listed := s.Problems()["/p/a.ts"]; listed {
+		t.Fatal("a later clear of a file that is not open should drop its problems")
 	}
 
 	report(nil, open)

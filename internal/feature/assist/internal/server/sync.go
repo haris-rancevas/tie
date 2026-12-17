@@ -32,6 +32,7 @@ func (s *Session) Forget(e *editor.Model) {
 		delete(s.diags, e.Path)
 	}
 
+	s.closed[e.Path] = true
 	delete(s.synced, e)
 	delete(s.roots, e.Path)
 }

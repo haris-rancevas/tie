@@ -36,6 +36,7 @@ type Session struct {
 	synced     map[*editor.Model]int
 	roots      map[string]string
 	diags      map[string][]lsp.Diagnostic
+	closed     map[string]bool
 	spinner    spinner.Model
 	restarting map[string]bool
 }
@@ -70,6 +71,7 @@ func New(root string, cfg *config.Config) *Session {
 		roots:      map[string]string{},
 		restarting: map[string]bool{},
 		diags:      map[string][]lsp.Diagnostic{},
+		closed:     map[string]bool{},
 		spinner:    spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 	}
 }
