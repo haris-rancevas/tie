@@ -21,6 +21,7 @@ func TestThePointerIsAHandOnlyOverWhatAClickActsOn(t *testing.T) {
 		{"a tab", testkit.TabCenter(t, m, 0), testkit.TabBarY, "pointer"},
 		{"an explorer row", window.SidebarPadding + 1, testkit.TreeY(0), "pointer"},
 		{"editor text", m.EditorX() + 10, window.EditorTop + 1, "default"},
+		{"the explorer's edge", m.HandleX(), window.EditorTop + 1, "ew-resize"},
 	}
 
 	for _, c := range cases {

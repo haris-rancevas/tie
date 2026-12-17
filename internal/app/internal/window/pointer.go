@@ -10,6 +10,7 @@ import (
 const (
 	pointerHand    = "pointer"
 	pointerDefault = "default"
+	pointerResize  = "ew-resize"
 )
 
 // StartPointer resets the terminal's pointer; until then FollowPointer writes nothing, so tests stay quiet.
@@ -27,7 +28,10 @@ func (m *Window) FollowPointer(x, y int) {
 }
 
 func (m *Window) PointerAt(x, y int) string {
-	if m.clickableAt(x, y) {
+	switch {
+	case m.Palette == nil && m.Menu == nil && m.Settings == nil && m.Confirm == nil && m.Panes.Gap.ResizesAt(x, y):
+		return pointerResize
+	case m.clickableAt(x, y):
 		return pointerHand
 	}
 

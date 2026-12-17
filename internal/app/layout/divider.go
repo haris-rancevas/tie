@@ -58,6 +58,8 @@ func (p *Divider) Captures(msg tea.MouseMsg) bool { return p.dragging() && !ui.I
 
 func (p *Divider) dragging() bool { return p.dragFrom != notDragging }
 
+func (p *Divider) ResizesAt(x, y int) bool { return p.dragging() || p.Area.Contains(x, y) }
+
 func (p *Divider) View() string {
 	style := lipgloss.NewStyle().Foreground(theme.Border)
 
