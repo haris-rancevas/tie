@@ -57,7 +57,7 @@ func New(sources Sources, prefix string) *Model {
 	input.SetValue(prefix)
 	input.CursorEnd()
 	input.Focus()
-	p := &Model{search: search.New(sources.Root, sources.Folder), sources: sources, input: input}
+	p := &Model{search: search.New(sources.Root, sources.Folder, sources.Files), sources: sources, input: input}
 	p.filter()
 
 	return p

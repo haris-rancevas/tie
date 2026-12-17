@@ -3,7 +3,6 @@ package search
 import (
 	"bytes"
 	"context"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -36,15 +35,16 @@ func (m FoundMsg) Canceled() bool { return m.ctx != nil && m.ctx.Err() != nil }
 
 type Search struct {
 	root, folder, query string
+	files               []string
 	cancel              context.CancelFunc
 }
 
-func New(root, folder string) *Search {
+func New(root, folder string, files []string) *Search {
 	if folder == "" {
 		folder = root
 	}
 
-	return &Search{root: root, folder: folder, cancel: func() {}}
+	return &Search{root: root, folder: folder, files: files, cancel: func() {}}
 }
 
 func (s *Search) For(query string) tea.Cmd {
@@ -61,37 +61,38 @@ func (s *Search) For(query string) tea.Cmd {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel = cancel
-	root, folder := s.root, s.folder
+	root, folder, files := s.root, s.folder, s.files
 
-	return func() tea.Msg { return FoundMsg{ctx: ctx, Query: query, Matches: find(ctx, root, folder, query)} }
+	return func() tea.Msg {
+		return FoundMsg{ctx: ctx, Query: query, Matches: find(ctx, root, folder, files, query)}
+	}
 }
 
 func (s *Search) Stop() { s.cancel() }
 
-func find(ctx context.Context, root, folder, query string) []Match {
+func find(ctx context.Context, root, folder string, files []string, query string) []Match {
 	needle := []byte(strings.ToLower(query))
 	var matches []Match
-	filepath.WalkDir(folder, func(path string, entry fs.DirEntry, err error) error {
-		switch {
-		case ctx.Err() != nil || len(matches) >= maxMatches:
-			return filepath.SkipAll
-		case err != nil:
-			return nil
-		case entry.IsDir() && entry.Name() == ".git":
-			return filepath.SkipDir
-		case !entry.IsDir():
-			relative, _ := filepath.Rel(root, path)
-			matches = append(matches, inFile(path, relative, needle)...)
+
+	for _, relative := range files {
+		if ctx.Err() != nil || len(matches) >= maxMatches {
+			break
 		}
 
-		return nil
-	})
+		if path := filepath.Join(root, relative); within(folder, path) {
+			matches = append(matches, inFile(path, relative, needle)...)
+		}
+	}
 
 	if ctx.Err() != nil {
 		return nil
 	}
 
 	return matches[:min(len(matches), maxMatches)]
+}
+
+func within(folder, path string) bool {
+	return strings.HasPrefix(path, folder+string(filepath.Separator))
 }
 
 func inFile(path, relative string, needle []byte) []Match {

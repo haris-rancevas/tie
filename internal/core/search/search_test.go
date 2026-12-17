@@ -28,7 +28,7 @@ func writeFiles(t *testing.T, files map[string]string) string {
 
 func found(t *testing.T, root, folder, query string) []Match {
 	t.Helper()
-	msg := New(root, folder).For(query)().(FoundMsg)
+	msg := New(root, folder, ProjectFiles(root, func(name, _ string) bool { return name == ".git" })).For(query)().(FoundMsg)
 
 	if msg.Query != query {
 		t.Fatalf("results for %q, want %q", msg.Query, query)
@@ -71,8 +71,16 @@ func TestSearchStaysInsideTheChosenFolder(t *testing.T) {
 	}
 }
 
-func TestBinaryFilesAndGitHistoryAreSkipped(t *testing.T) {
-	root := writeFiles(t, map[string]string{"logo.png": "needle\x00\x01", ".git/HEAD": "needle\n", "a.txt": "needle\n"})
+func TestOnlyTheGivenFilesAreSearched(t *testing.T) {
+	root := writeFiles(t, map[string]string{"node_modules/x.js": "needle\n", "a.txt": "needle\n"})
+
+	if matches := New(root, root, []string{"a.txt"}).For("needle")().(FoundMsg).Matches; len(matches) != 1 || matches[0].Path != "a.txt" {
+		t.Fatalf("an ignored file was searched: %+v", matches)
+	}
+}
+
+func TestBinaryFilesAreSkipped(t *testing.T) {
+	root := writeFiles(t, map[string]string{"logo.png": "needle\x00\x01", "a.txt": "needle\n"})
 
 	if matches := found(t, root, root, "needle"); len(matches) != 1 || matches[0].Path != "a.txt" {
 		t.Fatalf("matches %+v", matches)
@@ -89,7 +97,7 @@ func TestLongLinesShowTheTextAroundTheMatch(t *testing.T) {
 }
 
 func TestTypingAgainCancelsTheSearchBefore(t *testing.T) {
-	s := New(writeFiles(t, map[string]string{"a.txt": "needle\n"}), "")
+	s := New(writeFiles(t, map[string]string{"a.txt": "needle\n"}), "", []string{"a.txt"})
 	first := s.For("nee")
 	s.For("needle")
 
