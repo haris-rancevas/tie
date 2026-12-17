@@ -2,28 +2,29 @@ output docs/media/problems.gif
 type tie .
 key enter
 sleep 3
-click 12 11
-sleep 5
 record
 sleep 0.8
-click 100 15
-sleep 0.5
+click 37 1
+sleep 0.6
+type app.ts
+sleep 0.8
 key enter
-type undefinedThing()
+sleep 3.5
+move 120 16
+sleep 3
+doubleclick 120 16
+sleep 0.4
+type handle
+sleep 0.6
 key escape
-sleep 2
-click 9 6
-sleep 0.7
-click 12 7
+sleep 1.2
+move 76 14
+sleep 3
+click 78 14
+sleep 0.3
+key backspace 4
 sleep 1.5
-click 100 7
-sleep 0.5
-key enter
-key tab
-type items = items
-key escape
-sleep 3
-move 56 8
-sleep 3
+key ctrl+s
+sleep 2
 stop
 key ctrl+q

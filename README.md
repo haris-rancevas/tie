@@ -17,7 +17,7 @@
   <a href="#terminals"><img src="https://img.shields.io/badge/supported-Ghostty%20%C2%B7%20cmux%20%C2%B7%20Rex-3551F3" alt="Supported: Ghostty, cmux and Rex"></a>
 </p>
 
-<p align="center"><img src="docs/media/hero.gif" width="75%" alt="Typing &quot;tie .&quot; in a terminal, opening foo.go from the explorer, then switching the syntax theme from the palette"></p>
+<p align="center"><img src="docs/media/hero.gif" width="75%" alt="Opening the bun-api example with tie ., previewing its README, adding a GET /users/count route with suggestions, then asking Claude Code in a split pane to write its test"></p>
 
 **tie** is an IDE for people who live in the terminal but don’t want to learn Vim. Tabs, a file explorer, autocomplete, go to definition and the rest of the basics work out of the box, all with mouse support. One small binary, nothing to configure.
 
@@ -28,48 +28,48 @@
 <td width="50%" valign="top">
 <h3>Command palette</h3>
 <p>One box for files, <kbd>&gt;</kbd> commands and settings, <kbd>@</kbd> symbols, <kbd>#</kbd> tabs, <kbd>:</kbd> lines and <kbd>%</kbd> text in every file.</p>
-<img src="docs/media/palette.gif" alt="Opening foo.go from the palette, setting the tab width to 8 so its indentation widens, then jumping to Greet with @">
+<img src="docs/media/palette.gif" alt="Searching the project for uptime with %, adding a version field to the health route, then jumping to the delete route with @">
 </td>
 <td width="50%" valign="top">
 <h3>Language servers</h3>
 <p>Documentation on hover and go to definition with <kbd>ctrl</kbd> + click.</p>
-<img src="docs/media/lsp.gif" alt="Hovering Greet with the mouse for its documentation, then ctrl+clicking to its definition in foo.go">
+<img src="docs/media/lsp.gif" alt="Hovering withLogging in app.ts for its signature, ctrl+clicking to its definition in logger.ts, then hovering its next parameter">
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <h3>Suggestions</h3>
 <p>Suggestions with signatures and snippets as you type, alongside syntax highlighting, word wrap, undo/redo, find and mouse selection. A minimap at the top right shows the code around you with its git changes: drag its slider or click it to scroll, or turn it off in settings. <kbd>ctrl</kbd> + <kbd>n</kbd> adds the next match of a word to the selection, so you can type over every copy at once.</p>
-<img src="docs/media/complete.gif" alt="Typing bar. to list its functions with their docs, accepting Longest, then filling in its argument with the signature shown above">
+<img src="docs/media/complete.gif" alt="Renaming candidate in three places at once with ctrl+n, then adding a /ping route with Response suggested and its signature shown">
 </td>
 <td width="50%" valign="top">
 <h3>Problems</h3>
 <p>Errors and warnings in the gutter, at the end of the line, and as counts on tabs, the explorer and the footer.</p>
-<img src="docs/media/problems.gif" alt="Calling an undefined function in main.go gives an error and a self-assignment in bar.go gives a warning; both show in the gutter, on the tabs and in the explorer, and hovering the warning shows its message">
+<img src="docs/media/problems.gif" alt="app.ts opens with two errors and a warning in the gutter, on the tab, in the explorer and the footer; hovering explains an error, and fixing handel and the extra argument clears both">
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <h3>Explorer and tabs</h3>
 <p>Expandable folders, git status, problem counts, live updates and right-click actions; tabs drag to reorder and open as previews.</p>
-<img src="docs/media/explorer.gif" alt="Clicking folders open, opening bar.go, then creating notes.md from the right-click menu">
+<img src="docs/media/explorer.gif" alt="Opening src and routes, creating version.ts from the right-click menu, then writing a /version route that shows as untracked">
 </td>
 <td width="50%" valign="top">
 <h3>Git</h3>
 <p>Changed lines in the gutter, the branch in the footer, and the diff of the current file.</p>
-<img src="docs/media/diff.gif" alt="Editing foo.go, saving from the File menu, then opening its diff from the View menu">
+<img src="docs/media/diff.gif" alt="Changing the default port in config.ts, saving from the File menu, then opening its diff from the View menu">
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <h3>Themes and settings</h3>
 <p>Syntax themes apply live while you browse them, and every keybinding can be changed from the same panel.</p>
-<img src="docs/media/settings.gif" alt="Opening settings from the File menu, previewing syntax themes by hovering the dropdown, then the Suggestions section">
+<img src="docs/media/settings.gif" alt="Opening settings from the File menu, previewing syntax themes by hovering the dropdown, picking dracula, then the Editor and Keybindings sections">
 </td>
 <td width="50%" valign="top">
 <h3>Previews</h3>
 <p>Markdown and JSON open rendered; images, GIFs and SVG show inline.</p>
-<img src="docs/media/markdown.gif" alt="Opening README.md rendered with its image, switching between code and preview from the tab bar, then opening logo.png">
+<img src="docs/media/markdown.gif" alt="Adding a /users/count row to the README endpoint table, then switching to the rendered preview to see it">
 </td>
 </tr>
 </table>

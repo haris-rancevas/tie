@@ -4,21 +4,32 @@ key enter
 sleep 3
 record
 sleep 0.8
-click 9 7
-sleep 0.7
-click 9 6
+click 10 5
 sleep 0.7
 click 12 7
-sleep 1.5
-rightclick 12 17
-sleep 1
-move 20 18
-sleep 0.5
-click 20 18
 sleep 0.7
-type notes.md
+rightclick 13 7
+sleep 1
+move 20 8
+sleep 0.4
+click 20 8
+sleep 0.7
+type version.ts
 sleep 0.5
 key enter
+sleep 1.2
+typedelay 0.05
+type import type { Router } from "../router";
+key enter 2
+type export function versionRoutes(router: Router) {
+key enter
+type   router.get("/version", () => Response.json({ version: Bun.version }));
+key enter
+key backspace 2
+type }
+typedelay 0.075
+sleep 0.5
+key ctrl+s
 sleep 2
 stop
 key ctrl+q

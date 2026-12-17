@@ -2,24 +2,38 @@ output docs/media/complete.gif
 type tie .
 key enter
 sleep 3
-click 12 11
-sleep 5
 record
 sleep 0.8
-click 100 15
-sleep 0.5
+click 37 1
+sleep 0.6
+type users.ts
+sleep 0.8
 key enter
-type fmt.Println(bar.
-sleep 2.5
-type Lo
 sleep 2
+doubleclick 64 12
+sleep 0.6
+key ctrl+n
+sleep 0.5
+key ctrl+n
+sleep 0.7
+type input
+sleep 0.8
+key escape
+sleep 0.8
+click 70 20
+sleep 0.4
+key enter 2
+typedelay 0.05
+type router.get("/ping", () => new Resp
+sleep 1.5
 key tab
-sleep 2.5
-type f.Words(
+sleep 0.3
+type ("pong"
+sleep 1.8
+type ));
+typedelay 0.075
+sleep 0.5
+key ctrl+s
 sleep 2
-type )
-key tab
-type )
-sleep 2.5
 stop
 key ctrl+q

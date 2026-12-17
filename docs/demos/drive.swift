@@ -1,33 +1,29 @@
 import AppKit
 import CoreGraphics
 
-let columns = 140.0
-let rows = 36.0
-let windowTitle = " "
-let ghostty = "/Applications/Ghostty.app"
-let bundleID = "com.mitchellh.ghostty"
+let gridSize = (try? String(contentsOfFile: "/tmp/tie-demo/size", encoding: .utf8))?.split(separator: " ").compactMap { Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) } ?? []
+let rows = gridSize.first ?? 0
+let columns = gridSize.last ?? 0
+let bundleID = "com.superlogical.rex"
 let typingDelay: useconds_t = 75_000
 let blackDetect = "blackdetect=d=0.1:pix_th=0.05:pic_th=0.98"
 let glideSteps = 24
 let glideStepDelay: useconds_t = 16_000
+let hoverEvery = 4
 let clickPause: useconds_t = 350_000
+let cellSize = CGSize(width: 7, height: 16)
+let gridInset = CGVector(dx: 18, dy: 46)
 let gifWidth = 1400
 let captureMargin = 32.0
-let backdropKey = (color: NSColor.black, key: "0x000000", similarity: "0.04")
+let windowRadius = 13.0
 let gifFPS = 24
 let conversionLimit = 120.0
 
-let keyCodes: [String: CGKeyCode] = [
-    "enter": 36, "tab": 48, "space": 49, "backspace": 51, "escape": 53,
-    "left": 123, "right": 124, "down": 125, "up": 126,
-    "a": 0, "b": 11, "c": 8, "d": 2, "e": 14, "f": 3, "g": 5, "h": 4, "i": 34, "j": 38, "k": 40, "l": 37, "m": 46,
-    "n": 45, "o": 31, "p": 35, "q": 12, "r": 15, "s": 1, "t": 17, "u": 32, "v": 9, "w": 13, "x": 7, "y": 16, "z": 6,
-]
-
-var demoPID: pid_t?
+let rex = "/tmp/tie-demo/bin/rexdemo"
+let pointerShape = "\u{1b}]22;"
+let cursors: [String: NSCursor] = ["": .iBeam, "default": .arrow, "pointer": .pointingHand, "ew-resize": .resizeLeftRight]
 
 func fail(_ message: String) -> Never {
-    if let demoPID { NSRunningApplication(processIdentifier: demoPID)?.terminate() }
     FileHandle.standardError.write("drive: \(message)\n".data(using: .utf8)!)
     exit(1)
 }
@@ -42,142 +38,97 @@ func run(_ arguments: [String], stdin: Pipe? = nil, stderr: Pipe? = nil) -> Proc
     return process
 }
 
-func ghosttyPIDs() -> Set<pid_t> {
-    Set(NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).map(\.processIdentifier))
-}
-
-func demoWindow(_ pid: pid_t) -> CGRect? {
+func frontRexWindow() -> (pid: pid_t, number: Int, frame: CGRect) {
+    guard let rex = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first else { fail("open the Rex demo window first") }
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
-    for window in windows where window[kCGWindowOwnerPID as String] as? pid_t == pid && window[kCGWindowLayer as String] as? Int == 0 {
-        if let bounds = window[kCGWindowBounds as String] { return CGRect(dictionaryRepresentation: bounds as! CFDictionary) }
+    for window in windows where window[kCGWindowOwnerPID as String] as? pid_t == rex.processIdentifier && window[kCGWindowLayer as String] as? Int == 0 {
+        if let bounds = window[kCGWindowBounds as String], let number = window[kCGWindowNumber as String] as? Int {
+            return (rex.processIdentifier, number, CGRect(dictionaryRepresentation: bounds as! CFDictionary)!)
+        }
     }
-    return nil
+    fail("no Rex window on screen")
 }
 
-func launch(repo: String) -> (pid: pid_t, frame: CGRect) {
-    let before = ghosttyPIDs()
-    _ = run(["open", "-na", ghostty, "--args",
-             "--window-width=\(Int(columns))", "--window-height=\(Int(rows))",
-             "--window-position-x=40", "--window-position-y=60", "--title=\(windowTitle)",
-             "--background-opacity=1", "--background-blur=false", "--macos-window-shadow=false",
-             "--window-save-state=never", "--confirm-close-surface=false", "--quit-after-last-window-closed=true",
-             "--command=/bin/bash \(repo)/docs/demos/session.sh"])
-    for _ in 0..<100 {
-        usleep(100_000)
-        if let pid = ghosttyPIDs().subtracting(before).first, let frame = demoWindow(pid) { return (pid, frame) }
-    }
-    fail("the demo window did not open; grant Screen Recording to your terminal if it is missing")
+func setCursorsInBackground() {
+    typealias Connection = @convention(c) () -> Int32
+    typealias SetProperty = @convention(c) (Int32, Int32, CFString, CFTypeRef) -> Int32
+    let symbols = dlopen(nil, RTLD_NOW)
+    let connection = unsafeBitCast(dlsym(symbols, "_CGSDefaultConnection"), to: Connection.self)()
+    _ = unsafeBitCast(dlsym(symbols, "CGSSetConnectionProperty"), to: SetProperty.self)(connection, connection, "SetsCursorInBackground" as CFString, kCFBooleanTrue)
 }
 
-func showBackdrop(around window: CGRect, for pid: pid_t) -> NSWindow {
+func showBackdrop(around window: CGRect, below number: Int, for pid: pid_t) -> NSWindow {
     NSApplication.shared.setActivationPolicy(.accessory)
+    setCursorsInBackground()
     let screenHeight = NSScreen.screens.first!.frame.height
     let area = window.insetBy(dx: -2 * captureMargin, dy: -2 * captureMargin)
     let backdrop = NSWindow(contentRect: NSRect(x: area.minX, y: screenHeight - area.maxY, width: area.width, height: area.height),
                             styleMask: .borderless, backing: .buffered, defer: false)
-    backdrop.backgroundColor = backdropKey.color
+    backdrop.backgroundColor = .black
     backdrop.ignoresMouseEvents = true
-    backdrop.orderFrontRegardless()
-    RunLoop.current.run(until: Date().addingTimeInterval(0.3))
     NSRunningApplication(processIdentifier: pid)?.activate()
-    usleep(500_000)
+    backdrop.order(.below, relativeTo: number)
+    RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+
     return backdrop
 }
 
+func block(_ name: String = "tie") -> String {
+    (try? String(contentsOfFile: "/tmp/tie-demo/\(name)-block", encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+}
+
 struct Demo {
-    let pid: pid_t
     let frame: CGRect
-    lazy var grid = frame
     var pointer = CGEvent(source: nil)!.location
+    var tieOutput = (log: "", read: UInt64(0), shape: "")
+    var keyboard = "tie"
+    var reported = (x: -1, y: -1)
     var recorder: (process: Process, input: Pipe, movie: String)?
 
     var capture: CGRect { frame.insetBy(dx: -captureMargin, dy: -captureMargin) }
 
-    mutating func point(_ column: Double, _ row: Double) -> CGPoint {
-        CGPoint(x: grid.minX + (column - 0.5) * grid.width / columns, y: grid.minY + (row - 0.5) * grid.height / rows)
+    func point(_ column: Double, _ row: Double) -> CGPoint {
+        CGPoint(x: frame.minX + gridInset.dx + (column - 0.5) * cellSize.width, y: frame.minY + gridInset.dy + (row - 0.5) * cellSize.height)
     }
 
-    mutating func calibrate() {
-        let cache = "/tmp/tie-demo-grid", key = NSStringFromRect(NSScreen.screens.first?.frame ?? .zero)
-        let saved = (try? String(contentsOfFile: cache, encoding: .utf8))?.components(separatedBy: "\n") ?? []
-        if saved.count == 2, saved[0] == key {
-            grid = NSRectFromString(saved[1])
-            return
-        }
-        var calibrated = false
-        for _ in 0..<3 where !calibrated { calibrated = tryCalibrate() }
-        if !calibrated { fail("calibration got no mouse reports") }
-        try? (key + "\n" + NSStringFromRect(grid)).write(toFile: cache, atomically: true, encoding: .utf8)
+    func cell(_ at: CGPoint) -> (x: Int, y: Int) {
+        (Int((at.x - frame.minX - gridInset.dx) / cellSize.width), Int((at.y - frame.minY - gridInset.dy) / cellSize.height))
     }
 
-    mutating func tryCalibrate() -> Bool {
-        let reports = "/tmp/tie-demo-calibration"
-        try? FileManager.default.removeItem(atPath: reports)
-        type("stty -icanon -echo; printf '\\e[?1000h\\e[?1006h'; cat -uv > \(reports)")
-        key("enter")
-        for _ in 0..<100 where !FileManager.default.fileExists(atPath: reports) { usleep(100_000) }
-        usleep(500_000)
-        let cell = CGSize(width: frame.width / columns, height: frame.height / rows)
-        let sweeps: [(start: CGPoint, step: CGVector, count: Int)] = [
-            (CGPoint(x: frame.minX + 9 * cell.width, y: frame.midY), CGVector(dx: 1, dy: 0), Int(cell.width) + 2),
-            (CGPoint(x: frame.minX + 129 * cell.width, y: frame.midY), CGVector(dx: 1, dy: 0), Int(cell.width) + 2),
-            (CGPoint(x: frame.midX, y: frame.minY + 6 * cell.height), CGVector(dx: 0, dy: 1), Int(cell.height) + 2),
-            (CGPoint(x: frame.midX, y: frame.minY + 30 * cell.height), CGVector(dx: 0, dy: 1), Int(cell.height) + 2),
-        ]
-        var taps: [CGPoint] = []
-        for sweep in sweeps {
-            for i in 0..<sweep.count {
-                let distance = Double(i)
-                taps.append(CGPoint(x: sweep.start.x + distance * sweep.step.dx, y: sweep.start.y + distance * sweep.step.dy))
-            }
-        }
-        taps.forEach { tap($0) }
-        usleep(300_000)
-        key("ctrl+c")
-        type("stty sane; printf '\\e[?1000l\\e[?1006l'; clear")
-        key("enter")
-        usleep(300_000)
-        let text = (try? String(contentsOfFile: reports, encoding: .utf8)) ?? ""
-        let cells: [(column: Int, row: Int)] = text.components(separatedBy: "^[[<0;").dropFirst().compactMap { report in
-            let numbers = report.prefix { $0 != "M" && $0 != "m" }.split(separator: ";").compactMap { Int($0) }
-            return report.dropFirst(report.prefix { $0 != "M" && $0 != "m" }.count).first == "M" && numbers.count == 2
-                ? (numbers[0], numbers[1]) : nil
-        }
-        guard cells.count == taps.count else { return false }
-        var offset = 0
-        let edges = sweeps.map { sweep -> (position: Double, cell: Int) in
-            let points = taps[offset..<offset + sweep.count], reported = cells[offset..<offset + sweep.count]
-            offset += sweep.count
-            let positions = points.map { sweep.step.dx > 0 ? $0.x : $0.y }
-            let numbers = reported.map { sweep.step.dx > 0 ? $0.column : $0.row }
-            guard let next = numbers.firstIndex(where: { $0 != numbers[0] }) else { fail("calibration sweep never crossed a cell edge") }
-            return (positions[next], numbers[next])
-        }
-        let width = (edges[1].position - edges[0].position) / Double(edges[1].cell - edges[0].cell)
-        let height = (edges[3].position - edges[2].position) / Double(edges[3].cell - edges[2].cell)
-        grid = CGRect(x: edges[0].position - Double(edges[0].cell - 1) * width, y: edges[2].position - Double(edges[2].cell - 1) * height,
-                      width: width * columns, height: height * rows)
-        return true
+    func send(_ type: String, _ payload: String) {
+        let session = (try? String(contentsOfFile: "/tmp/tie-demo/session", encoding: .utf8)) ?? ""
+        let event = "{\"session_id\":\"\(session)\",\"block_id\":\"\(block())\",\"event\":{\"type\":\"\(type)\",\"payload\":{\(payload)}}}"
+        run([rex, "api", "call", "block.event", event]).waitUntilExit()
     }
 
-    mutating func tap(_ at: CGPoint) {
-        mouse(.mouseMoved, at)
-        usleep(80_000)
-        mouse(.leftMouseDown, at)
-        usleep(80_000)
-        mouse(.leftMouseUp, at)
-        pointer = at
-        usleep(30_000)
+    func button(_ action: String, _ at: CGPoint, _ button: String = "left", mods: String = "") {
+        let (x, y) = cell(at)
+        send("mouse", "\"action\":\"\(action)\",\"button\":\"\(button)\",\"x\":\(x),\"y\":\(y),\"mods\":\"\(mods)\"")
     }
 
     func ensureFrontmost() {
-        if NSWorkspace.shared.frontmostApplication?.processIdentifier != pid { fail("the demo window lost focus; stopped") }
+        if NSWorkspace.shared.frontmostApplication?.bundleIdentifier != bundleID { fail("the demo window lost focus; stopped") }
     }
 
-    func mouse(_ type: CGEventType, _ at: CGPoint, _ button: CGMouseButton = .left, _ flags: CGEventFlags = []) {
-        let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: at, mouseButton: button)!
-        event.flags = flags
-        event.post(tap: .cghidEventTap)
+    mutating func followShape() {
+        let log = "/tmp/tie-demo/tty-" + block().replacingOccurrences(of: "block:", with: "") + ".log"
+        if log != tieOutput.log { tieOutput = (log, 0, "") }
+        guard let file = FileHandle(forReadingAtPath: log) else { return }
+        try? file.seek(toOffset: tieOutput.read)
+        let text = String(decoding: file.readDataToEndOfFile(), as: UTF8.self)
+        tieOutput.read = (try? file.offset()) ?? tieOutput.read
+        if let start = text.range(of: pointerShape, options: .backwards) {
+            tieOutput.shape = String(text[start.upperBound...].prefix { $0 != "\u{7}" && $0 != "\u{1b}" })
+        }
+        (cursors[tieOutput.shape] ?? .arrow).set()
+    }
+
+    mutating func movePointer(_ to: CGPoint, held: Bool = false, report: Bool = true) {
+        CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: to, mouseButton: .left)!.post(tap: .cghidEventTap)
+        guard report, cell(to) != reported else { return }
+        reported = cell(to)
+        button("motion", to, held ? "left" : "none")
+        followShape()
     }
 
     mutating func glide(_ column: Double, _ row: Double) {
@@ -185,49 +136,60 @@ struct Demo {
         let start = pointer, target = point(column, row)
         for step in 1...glideSteps {
             let t = Double(step) / Double(glideSteps), eased = t * t * (3 - 2 * t)
-            mouse(.mouseMoved, CGPoint(x: start.x + (target.x - start.x) * eased, y: start.y + (target.y - start.y) * eased))
+            movePointer(CGPoint(x: start.x + (target.x - start.x) * eased, y: start.y + (target.y - start.y) * eased),
+                        report: step % hoverEvery == 0 || step == glideSteps)
             usleep(glideStepDelay)
         }
         pointer = target
     }
 
-    mutating func click(_ column: Double, _ row: Double, right: Bool = false, flags: CGEventFlags = []) {
+    mutating func click(_ column: Double, _ row: Double, right: Bool = false, mods: String = "") {
         glide(column, row)
         usleep(clickPause)
-        let (down, up, button): (CGEventType, CGEventType, CGMouseButton) =
-            right ? (.rightMouseDown, .rightMouseUp, .right) : (.leftMouseDown, .leftMouseUp, .left)
-        mouse(down, pointer, button, flags)
+        button("press", pointer, right ? "right" : "left", mods: mods)
         usleep(60_000)
-        mouse(up, pointer, button, flags)
-        if !flags.isEmpty { releaseModifiers() }
+        button("release", pointer, right ? "right" : "left", mods: mods)
     }
 
-    func releaseModifiers() {
-        let release = CGEvent(source: nil)!
-        release.type = .flagsChanged
-        release.flags = []
-        release.post(tap: .cghidEventTap)
+    mutating func doubleClick(_ column: Double, _ row: Double) {
+        glide(column, row)
+        usleep(clickPause)
+        for _ in 1...2 {
+            button("press", pointer)
+            usleep(40_000)
+            button("release", pointer)
+            usleep(80_000)
+        }
+    }
+
+    mutating func drag(_ from: (Double, Double), to: (Double, Double)) {
+        glide(from.0, from.1)
+        usleep(clickPause)
+        button("press", pointer)
+        let start = pointer, target = point(to.0, to.1)
+        for step in 1...glideSteps {
+            let t = Double(step) / Double(glideSteps), eased = t * t * (3 - 2 * t)
+            movePointer(CGPoint(x: start.x + (target.x - start.x) * eased, y: start.y + (target.y - start.y) * eased), held: true)
+            usleep(glideStepDelay * 2)
+        }
+        pointer = target
+        usleep(clickPause)
+        button("release", pointer)
     }
 
     mutating func scroll(_ column: Double, _ row: Double, lines: Int32) {
         glide(column, row)
+        let (x, y) = cell(pointer)
         for _ in 0..<abs(lines) {
-            CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: lines < 0 ? 1 : -1, wheel2: 0, wheel3: 0)!
-                .post(tap: .cghidEventTap)
+            send("wheel", "\"x\":\(x),\"y\":\(y),\"delta_y\":\(lines < 0 ? -1 : 1)")
             usleep(60_000)
         }
     }
 
     func key(_ name: String) {
-        var flags: CGEventFlags = []
-        var key = name
-        if key.hasPrefix("ctrl+") { flags.insert(.maskControl); key.removeFirst(5) }
-        guard let code = keyCodes[key] else { fail("unknown key \(name)") }
-        for isDown in [true, false] {
-            let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: isDown)!
-            event.flags = flags
-            event.postToPid(pid)
-        }
+        let press = run([rex, "send-key", "-b", block(keyboard), name])
+        press.waitUntilExit()
+        if press.terminationStatus != 0 { fail("unknown key \(name)") }
         usleep(typingDelay)
     }
 
@@ -235,12 +197,7 @@ struct Demo {
 
     func type(_ text: String) {
         for character in text {
-            let units = Array(String(character).utf16)
-            for isDown in [true, false] {
-                let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: isDown)!
-                event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
-                event.postToPid(pid)
-            }
+            run([rex, "send", "-b", block(keyboard), String(character)]).waitUntilExit()
             usleep(typeDelay)
         }
     }
@@ -253,9 +210,8 @@ struct Demo {
     }
 
     mutating func shot(_ path: String) {
-        let grid = ",drawgrid=w=90:h=200:t=1:c=red@0.5"
         run(["ffmpeg", "-y", "-f", "avfoundation", "-capture_cursor", "1", "-framerate", "30", "-i", "Capture screen 0:none",
-             "-frames:v", "1", "-vf", crop + grid, path]).waitUntilExit()
+             "-frames:v", "1", "-vf", crop, path]).waitUntilExit()
     }
 
     mutating func record() {
@@ -282,15 +238,26 @@ struct Demo {
         recorder.input.fileHandleForWriting.write("q".data(using: .utf8)!)
         recorder.process.waitUntilExit()
         let height = Int((Double(gifWidth) * capture.height / capture.width / 2).rounded()) * 2
-        let filters = "fps=\(gifFPS),scale=\(gifWidth):\(height):flags=lanczos,format=rgba,colorkey=\(backdropKey.key):\(backdropKey.similarity):0,split[a][b];"
-            + "[a]palettegen=reserve_transparent=1:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle:alpha_threshold=128"
-        let convert = run(["ffmpeg", "-y", "-ss", blackLeadIn(recorder.movie), "-i", recorder.movie, "-vf", filters, output])
+        let scale = Double(gifWidth) / capture.width
+        let (m, w, h, r) = (Int(captureMargin * scale), Int(frame.width * scale), Int(frame.height * scale), Int(windowRadius * scale))
+        let corner = { (at: String, near: Int, far: Int) in "pow(max(max(\(near + r)-\(at),\(at)-\(far - r)),0),2)" }
+        let window = "if(lte(\(corner("X", m, m + w))+\(corner("Y", m, m + h)),\(r * r)),255,0)"
+        let graph = NSTemporaryDirectory() + "tie-demo-filters.txt"
+        try? """
+            color=c=black:s=\(gifWidth)x\(height):d=1,format=gray,geq=lum='\(window)'[mask];
+            [0:v]fps=\(gifFPS),scale=\(gifWidth):\(height):flags=lanczos,format=rgba[video];
+            [video][mask]alphamerge,split[a][b];
+            [a]palettegen=reserve_transparent=1:stats_mode=diff[p];
+            [b][p]paletteuse=dither=none:diff_mode=rectangle:alpha_threshold=128
+            """.write(toFile: graph, atomically: true, encoding: .utf8)
+        let convert = run(["ffmpeg", "-y", "-ss", blackLeadIn(recorder.movie), "-i", recorder.movie, "-/filter_complex", graph, output])
         let deadline = Date().addingTimeInterval(conversionLimit)
         while convert.isRunning && Date() < deadline { usleep(200_000) }
         if convert.isRunning {
             convert.terminate()
             fail("making \(output) took over \(Int(conversionLimit))s; stopped it")
         }
+        run(["gifsicle", "--batch", "-O3", output]).waitUntilExit()
         self.recorder = nil
     }
 }
@@ -304,15 +271,13 @@ func numbers(_ words: [Substring]) -> [Double] {
 
 guard CommandLine.arguments.count == 2 else { fail("usage: drive.swift <demo file>") }
 guard AXIsProcessTrusted() else { fail("grant Accessibility to your terminal so it can move the mouse") }
-let repo = FileManager.default.currentDirectoryPath
+guard columns > 0, rows > 0 else { fail("start the demo tab with docs/demos/rex.sh first") }
 guard let script = try? String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8) else { fail("cannot read \(CommandLine.arguments[1])") }
-let (pid, frame) = launch(repo: repo)
-demoPID = pid
-let backdrop = showBackdrop(around: frame, for: pid)
-var demo = Demo(pid: pid, frame: frame)
+let (pid, number, frame) = frontRexWindow()
+let backdrop = showBackdrop(around: frame, below: number, for: pid)
+var demo = Demo(frame: frame)
 var output = ""
 usleep(1_500_000)
-demo.calibrate()
 
 for line in script.split(separator: "\n") where !line.trimmingCharacters(in: .whitespaces).isEmpty {
     let words = line.split(separator: " ")
@@ -325,17 +290,20 @@ for line in script.split(separator: "\n") where !line.trimmingCharacters(in: .wh
     case "shot": demo.shot(String(rest))
     case "sleep": usleep(useconds_t(n()[0] * 1_000_000))
     case "type": demo.type(String(rest))
+    case "focus": demo.keyboard = String(rest)
     case "typedelay": demo.typeDelay = useconds_t(n()[0] * 1_000_000)
     case "key": for _ in 0..<(words.count > 2 ? Int(words[2])! : 1) { demo.key(String(words[1])) }
     case "move": demo.glide(n()[0], n()[1])
     case "click": demo.click(n()[0], n()[1])
     case "rightclick": demo.click(n()[0], n()[1], right: true)
-    case "ctrlclick": demo.click(n()[0], n()[1], flags: .maskControl)
+    case "doubleclick": demo.doubleClick(n()[0], n()[1])
+    case "ctrlclick": demo.click(n()[0], n()[1], mods: "ctrl")
+    case "drag": demo.drag((n()[0], n()[1]), to: (n()[2], n()[3]))
+    case "sh": run(["/bin/bash", "-c", String(rest)]).waitUntilExit()
     case "scroll": demo.scroll(n()[0], n()[1], lines: Int32(n()[2]))
     case "scrollup": demo.scroll(n()[0], n()[1], lines: -Int32(n()[2]))
     default: fail("unknown step: \(line)")
     }
 }
 
-NSRunningApplication(processIdentifier: pid)?.terminate()
 backdrop.close()

@@ -2,13 +2,19 @@ output docs/media/lsp.gif
 type tie .
 key enter
 sleep 3
-click 12 11
-sleep 5
 record
 sleep 0.8
-move 72 14
+click 37 1
+sleep 0.6
+type app.ts
+sleep 0.8
+key enter
 sleep 3
-ctrlclick 72 14
-sleep 2.5
+move 87 16
+sleep 3
+ctrlclick 87 16
+sleep 2
+move 79 7
+sleep 3
 stop
 key ctrl+q

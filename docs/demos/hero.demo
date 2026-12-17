@@ -1,49 +1,59 @@
 output docs/media/hero.gif
 record
-click 100 25
-sleep 1.5
+sleep 1
 typedelay 0.18
 type tie .
 typedelay 0.075
 key enter
-sleep 2
-click 12 11
-sleep 1.2
-click 36 1
+sleep 2.5
+click 37 1
 sleep 0.6
-type %bar.Count
-sleep 1.5
+type README
+sleep 0.8
 key enter
-sleep 1
-sleep 0.5
-click 100 14
+sleep 1.2
+click 170 1
+sleep 2.5
+click 37 1
+sleep 0.6
+type users.ts
+sleep 0.8
+key enter
+sleep 1.5
+click 70 20
 sleep 0.4
 key enter
-type fmt.Println(bar.
-sleep 1.5
-type Lo
+key enter
+typedelay 0.035
+type router.get("/users/count", () => {
+key enter
+type   const { count } = db.query<{ count: number }, []>("SELECT COUNT(*) AS count FROM users").get()!;
+key enter
+type return Response.js
 sleep 0.8
 key tab
-sleep 0.4
-type f.Words(
-sleep 1.5
-type )
-key tab
-type )
-key escape
-key ctrl+s
-sleep 1.5
-move 72 14
-sleep 2.5
-ctrlclick 72 14
-sleep 2
-click 36 1
+type { count }
+key right
+type ;
+key enter
+key backspace 2
+type });
+typedelay 0.075
 sleep 0.6
-type >syntax theme: gruvbox
-sleep 1
-click 50 4
+key ctrl+s
+sleep 2
+sh /tmp/tie-demo/bin/claude-split
+sleep 4
+focus claude
+typedelay 0.02
+type add a test for GET /users/count to src/routes/users.test.ts
+key enter
+typedelay 0.075
+focus tie
+sh for i in $(seq 90); do git -C /tmp/tie-demo/src/bun-api diff --quiet -- src/routes/users.test.ts || break; sleep 0.5; done
+sleep 3
+sh /tmp/tie-demo/bin/close-claude
 sleep 1.5
-click 12 9
+click 14 9
 sleep 3
 stop
-key ctrl+q
