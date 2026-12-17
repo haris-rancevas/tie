@@ -25,7 +25,6 @@ const (
 	gitBarWidth = 2
 	codeLeft    = gitBarWidth + 1
 	codeAlpha   = 0xc0
-	sliderTint  = 0x70
 )
 
 type Map struct {
@@ -94,11 +93,16 @@ func (m Map) paintSlider(img *image.RGBA) {
 }
 
 func (m Map) paintLine(img *image.RGBA, line, y int, palette map[lipgloss.Color]color.RGBA) {
+	var ink *color.RGBA
+
 	if change, changed := m.Git[line]; changed && change != git.Unchanged {
-		fill(img, image.Rect(0, y, gitBarWidth, y+linePitch), rgba(theme.GitRule(change.String()), 0xff))
+		rule := theme.GitRule(change.String())
+		fill(img, image.Rect(0, y, gitBarWidth, y+linePitch), rgba(rule, 0xff))
 
 		if m.onSlider(line) && (change == git.LineAdded || change == git.LineModified) {
-			fill(img, image.Rect(gitBarWidth, y, img.Bounds().Dx(), y+linePitch), rgba(theme.GitRule(change.String()), sliderTint))
+			fill(img, image.Rect(gitBarWidth, y, img.Bounds().Dx(), y+linePitch), rgba(rule, 0xff))
+			shade := sliderShade(rule)
+			ink = &shade
 		}
 	}
 
@@ -113,6 +117,12 @@ func (m Map) paintLine(img *image.RGBA, line, y int, palette map[lipgloss.Color]
 		}
 
 		if unicode.IsSpace(r) {
+			continue
+		}
+
+		if ink != nil {
+			fill(img, image.Rect(at, y, at+1, y+charHeight), *ink)
+
 			continue
 		}
 
@@ -149,6 +159,20 @@ func fill(img *image.RGBA, r image.Rectangle, c color.RGBA) {
 			img.SetRGBA(x, y, c)
 		}
 	}
+}
+
+func sliderShade(change lipgloss.Color) color.RGBA {
+	hue, chroma, _ := colorfulOf(change).Hcl()
+	_, _, lightness := colorfulOf(theme.SelBg).Hcl()
+	r, g, b := colorful.Hcl(hue, chroma, lightness).Clamped().RGB255()
+
+	return color.RGBA{r, g, b, 0xff}
+}
+
+func colorfulOf(c lipgloss.Color) colorful.Color {
+	parsed, _ := colorful.Hex(string(c))
+
+	return parsed
 }
 
 func rgba(c lipgloss.Color, alpha uint8) color.RGBA {
