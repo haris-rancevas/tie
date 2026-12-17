@@ -78,7 +78,7 @@ An IDE for people who live in the terminal but don’t want to learn Vim. Tabs, 
 
 ### Terminals
 
-<img src="docs/tie-icon.svg" height="22" align="absmiddle" alt="tie"> runs in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](https://superlogical.com/rex).
+Runs in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](https://superlogical.com/rex).
 
 ### Prebuilt binary
 
