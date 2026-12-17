@@ -26,7 +26,6 @@ type Config struct {
 func (c *Config) files() map[string]any {
 	return map[string]any{
 		"settings.json":        &c.Settings,
-		"icons.json":           &c.Icons,
 		languagesFile:          &c.Languages,
 		"keymap.json":          &c.Keymap,
 		"menus.json":           &c.Menus,
@@ -50,6 +49,10 @@ func Load(userDir string) (*Config, error) {
 	}
 
 	if err := loadDefault(changelogFile, &c.Changelog); err != nil {
+		return nil, err
+	}
+
+	if err := loadDefault(iconsFile, &c.Icons); err != nil {
 		return nil, err
 	}
 

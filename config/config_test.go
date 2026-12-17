@@ -42,8 +42,8 @@ func TestUserFilesOverrideOnlyWhatTheyMention(t *testing.T) {
 		t.Fatalf("settings merge: %+v", c.Settings)
 	}
 
-	if c.Icons.ByExtension[".zz"].Glyph != "Z" || c.Icons.UI.Palette == "" {
-		t.Fatal("custom file icons should preserve interface defaults")
+	if _, custom := c.Icons.ByExtension[".zz"]; custom || c.Icons.UI.Palette == "" {
+		t.Fatal("icons ship with tie; a user icons.json should be ignored")
 	}
 }
 

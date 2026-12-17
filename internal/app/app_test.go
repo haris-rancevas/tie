@@ -325,23 +325,6 @@ func TestDefaultScreenNeedsNoPrivateFontGlyphs(t *testing.T) {
 	}
 }
 
-func TestUserIconsApply(t *testing.T) {
-	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "icons.json"), []byte(`{"byExtension": {".txt": {"glyph": "T", "color": "#fff"}}}`), 0o644)
-	cfg, err := config.Load(dir)
-
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	defer icons.Configure(config.Default().Icons)
-	t.Cleanup(routing.New(t.TempDir(), &testkit.FakeClip{}, cfg).Close)
-
-	if got := icons.For("a.txt", false, false).Glyph; got != "T" {
-		t.Fatalf("glyph %q", got)
-	}
-}
-
 type nothingHappened struct{}
 
 func TestLargeFilesGetTheirColoursFromTheBackground(t *testing.T) {
