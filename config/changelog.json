@@ -1,4 +1,11 @@
 [
-  "Drag files and folders in the explorer to move them into another folder.",
-  "Updates now shows your tie version and what changed in it."
+  "A refreshed look: new icons, roomier tabs, checkboxes in menus and the command palette, and pointers that show what you can click or drag.",
+  "Minimap: see the code around you and its git changes at the top right. Click it or drag it to scroll, or turn it off in settings.",
+  "Any language server: add one from the footer when a file has none, or replace the one that's running.",
+  "Rex support: tie now runs in Rex.",
+  "Markdown preview overhaul: rendered Markdown has a new look.",
+  "Breadcrumbs: click a folder above the editor to show it in the explorer, or a separator to list that folder.",
+  "Multi-select: press ctrl+n to select the next match of a word, then type to change every copy at once.",
+  "Move files in the explorer: drag files and folders onto a folder to move them there.",
+  "Supported terminals: tie runs in Ghostty, cmux and Rex."
 ]
