@@ -31,8 +31,13 @@ func withEditor(run func(*Model, *editor.Model) tea.Cmd) command {
 }
 
 var commands = map[string]command{
-	"installServer":     global((*Model).installServer),
-	"installUpdate":     global((*Model).installUpdate),
+	"installServer": global((*Model).installServer),
+	"installUpdate": global((*Model).installUpdate),
+	"openMediaExternally": global(func(m *Model) tea.Cmd {
+		m.Session.OpenMediaExternally()
+
+		return nil
+	}),
 	"quit":              global(func(m *Model) tea.Cmd { return m.Session.Quit() }),
 	"saveAndQuit":       global(func(m *Model) tea.Cmd { return m.Session.SaveAndQuit() }),
 	"quitWithoutSaving": func(*Model, string) tea.Cmd { return tea.Quit },
