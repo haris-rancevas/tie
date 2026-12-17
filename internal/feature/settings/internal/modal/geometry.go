@@ -16,6 +16,7 @@ const (
 	title         = "Settings"
 	marginX       = 4
 	marginY       = 1
+	maxHeight     = 32
 	paddingX      = 2
 	paddingY      = 1
 	border        = 1
@@ -32,8 +33,9 @@ type Geometry struct {
 func (w Geometry) frame() ui.Area {
 	content := sectionsWidth + sectionsGap + panel.PageWidth + 2*(border+paddingX)
 	width := max(0, min(content, w.W-2*marginX))
+	height := max(0, min(maxHeight, w.H-2*marginY))
 
-	return ui.Area{X: (w.W - width) / 2, Y: marginY, W: width, H: max(0, w.H-2*marginY)}
+	return ui.Area{X: (w.W - width) / 2, Y: (w.H - height) / 2, W: width, H: height}
 }
 
 func (w Geometry) inner() ui.Area {

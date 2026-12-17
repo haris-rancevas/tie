@@ -28,8 +28,14 @@ func TestTheWindowIsCentredWithAMarginAround(t *testing.T) {
 		t.Fatalf("frame %+v is not centred with a margin on a %d wide screen", f, w.W)
 	}
 
-	if f.Y != marginY || f.Y+f.H != w.H-marginY {
-		t.Fatalf("frame %+v does not leave a margin above and below", f)
+	if above, below := f.Y, w.H-f.Y-f.H; f.H != maxHeight || above != below && above != below-1 {
+		t.Fatalf("frame %+v on a tall screen should be a centred dialog %d rows high", f, maxHeight)
+	}
+
+	short := Geometry{W: 160, H: 20, HeaderHeight: headerHeight}.frame()
+
+	if short.Y != marginY || short.Y+short.H != 20-marginY {
+		t.Fatalf("frame %+v on a short screen should leave a margin above and below", short)
 	}
 }
 
