@@ -1,6 +1,8 @@
 package assist
 
 import (
+	"cmp"
+
 	tea "github.com/charmbracelet/bubbletea"
 
 	"tie/internal/core/buffer"
@@ -57,7 +59,39 @@ func formatOptions(e *editor.Model, tabSize int) lsp.FormatOptions {
 		}
 	}
 
-	return lsp.FormatOptions{TabSize: tabSize, InsertSpaces: true}
+	return lsp.FormatOptions{TabSize: cmp.Or(indentStep(e.Buf.Lines), tabSize), InsertSpaces: true}
+}
+
+func indentStep(lines [][]rune) int {
+	steps, previous := map[int]int{}, 0
+
+	for _, line := range lines {
+		spaces := 0
+
+		for spaces < len(line) && line[spaces] == ' ' {
+			spaces++
+		}
+
+		if spaces == len(line) {
+			continue
+		}
+
+		if step := spaces - previous; step > 1 {
+			steps[step]++
+		}
+
+		previous = spaces
+	}
+
+	best := 0
+
+	for step, count := range steps {
+		if count > steps[best] || count == steps[best] && step < best {
+			best = step
+		}
+	}
+
+	return best
 }
 
 func formatted(msg FormattedMsg) Effect {
