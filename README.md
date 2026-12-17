@@ -27,48 +27,48 @@
 <tr>
 <td width="50%" valign="top">
 <h3>Command palette</h3>
-<p>One box for files, <kbd>&gt;</kbd> commands and settings, <kbd>@</kbd> symbols, <kbd>#</kbd> tabs, <kbd>:</kbd> lines and <kbd>%</kbd> text in every file.</p>
+<p>One box for files, <kbd>%</kbd> text in every file, <kbd>@</kbd> symbols, <kbd>&gt;</kbd> commands and settings, <kbd>#</kbd> tabs and <kbd>:</kbd> lines.</p>
 <img src="docs/media/palette.gif" alt="Searching the project for uptime with %, adding a version field to the health route, then jumping to the delete route with @">
 </td>
 <td width="50%" valign="top">
 <h3>Language servers</h3>
-<p>Documentation on hover and go to definition with <kbd>ctrl</kbd> + click.</p>
+<p>Documentation and signatures on hover, and go to definition with <kbd>ctrl</kbd> + click, from any language server.</p>
 <img src="docs/media/lsp.gif" alt="Hovering withLogging in app.ts for its signature, ctrl+clicking to its definition in logger.ts, then hovering its next parameter">
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <h3>Suggestions</h3>
-<p>Suggestions with signatures and snippets as you type, alongside syntax highlighting and word wrap.</p>
+<p>Suggestions, argument hints and snippets as you type, with their docs beside them.</p>
 <img src="docs/media/complete.gif" alt="Renaming candidate in three places at once with ctrl+n, then adding a /ping route with Response suggested and its signature shown">
 </td>
 <td width="50%" valign="top">
 <h3>Problems</h3>
-<p>Errors and warnings in the gutter, at the end of the line, and as counts on tabs, the explorer and the footer.</p>
+<p>Errors and warnings in the gutter and as counts on tabs, the explorer and the footer, with the message on hover.</p>
 <img src="docs/media/problems.gif" alt="app.ts opens with two errors and a warning in the gutter, on the tab, in the explorer and the footer; hovering explains an error, and fixing handel and the extra argument clears both">
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<h3>Explorer and tabs</h3>
-<p>Expandable folders, git status, problem counts, live updates and right-click actions; tabs drag to reorder and open as previews.</p>
+<h3>Explorer</h3>
+<p>Folders with git status, problem counts and live updates; create, rename and delete from the right-click menu, or drag to move.</p>
 <img src="docs/media/explorer.gif" alt="Opening src and routes, creating version.ts from the right-click menu, then writing a /version route that shows as untracked">
 </td>
 <td width="50%" valign="top">
 <h3>Git</h3>
-<p>Changed lines in the gutter, the branch in the footer, and the diff of the current file.</p>
+<p>The diff of the current file, changed lines in the gutter and the branch in the footer.</p>
 <img src="docs/media/diff.gif" alt="Changing the default port in config.ts, saving from the File menu, then opening its diff from the View menu">
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<h3>Themes and settings</h3>
-<p>Syntax themes apply live while you browse them, and every keybinding can be changed from the same panel.</p>
+<h3>Settings</h3>
+<p>Themes, editor, suggestions, files, layout, updates and keybindings in one panel; syntax themes apply live as you browse them.</p>
 <img src="docs/media/settings.gif" alt="Opening settings from the File menu, previewing syntax themes by hovering the dropdown, picking dracula, then the Editor and Keybindings sections">
 </td>
 <td width="50%" valign="top">
 <h3>Previews</h3>
-<p>Markdown and JSON open rendered; images, GIFs and SVG show inline.</p>
+<p>Markdown and JSON open rendered, with a switch to the code; images, GIFs and SVG show inline.</p>
 <img src="docs/media/markdown.gif" alt="Adding a /users/count row to the README endpoint table, then switching to the rendered preview to see it">
 </td>
 </tr>
