@@ -17,12 +17,13 @@ import (
 )
 
 const (
-	noChevron  = "  "
-	indentUnit = "  "
-	cellGap    = " "
-	minNameGap = 1
-	ellipsis   = "…"
-	pillEnds   = 2
+	noChevron     = "  "
+	indentUnit    = "  "
+	cellGap       = " "
+	minNameGap    = 1
+	ellipsis      = "…"
+	pillEnds      = 2
+	gitBadgeWidth = 1
 )
 
 func (m *tree) view(focused bool) string {
@@ -120,11 +121,15 @@ func (m *tree) badges(n listing.Node, row lipgloss.Style, gitBadge string) strin
 		}
 	}
 
-	if gitBadge != "" {
-		parts = append(parts, gitBadge)
+	if len(parts) == 0 {
+		return gitBadge
 	}
 
-	return strings.Join(parts, row.Render(cellGap))
+	if gitBadge == "" {
+		gitBadge = row.Render(strings.Repeat(" ", gitBadgeWidth))
+	}
+
+	return strings.Join(append(parts, gitBadge), row.Render(cellGap))
 }
 
 // indent shows a guide under each folder the row sits in while the pointer is over the tree.

@@ -310,6 +310,19 @@ func TestFilesWithProblemsShowTheCountAndColourTheirFolders(t *testing.T) {
 	}
 }
 
+func TestProblemCountsLineUpWhetherOrNotAFileHasAGitBadge(t *testing.T) {
+	dir := fixture(t)
+	m := newTree(dir, false, config.Default().Keymap.Tree)
+	m.setSize(30, 10)
+	m.setGitStatuses(map[string]git.FileStatus{filepath.Join(dir, "b.go"): git.Modified})
+	m.setProblems(map[string]diag.ProblemCount{filepath.Join(dir, "a.md"): {Errors: 1}, filepath.Join(dir, "b.go"): {Errors: 1}})
+	column := func(i int) int { return strings.Index(ansi.Strip(m.row(i, false)), icons.UI().Errors) }
+
+	if plain, badged := column(1), column(2); plain != badged {
+		t.Fatalf("error count sits at column %d without a git badge and %d with one", plain, badged)
+	}
+}
+
 func TestCountsOnTheSelectedRowKeepTheSelectionBehindThem(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
