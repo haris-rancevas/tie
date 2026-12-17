@@ -23,12 +23,14 @@ func (b *Model) render(width int) string {
 	x := 0
 
 	for i := range b.editors {
-		label := b.label(i)
+		label := b.edge(i-1, i) + b.label(i)
 		b.spans[i] = ui.Span{Start: x, End: x + lipgloss.Width(label)}
 		strip.WriteString(label)
-		x += lipgloss.Width(label)
+		x = b.spans[i].End
 	}
 
+	strip.WriteString(b.edge(len(b.editors)-1, len(b.editors)))
+	x += capWidth
 	b.keepInView(x)
 
 	for i := range b.spans {
@@ -42,11 +44,35 @@ func (b *Model) render(width int) string {
 	return fade.Edges(visible, b.width, b.offset > 0, b.offset+b.width < x)
 }
 
+func (b *Model) edge(before, after int) string {
+	beforeFill, beforeFilled := b.fill(before)
+	afterFill, afterFilled := b.fill(after)
+
+	switch {
+	case afterFilled && (after == b.active || !beforeFilled):
+		return icons.Rounded("left", afterFill)
+	case beforeFilled:
+		return icons.Rounded("right", beforeFill)
+	}
+
+	return " "
+}
+
+func (b *Model) padding(i, neighbour int, edge string, style lipgloss.Style) string {
+	fill, filled := b.fill(i)
+
+	if filled && neighbour == b.active && i != b.active {
+		return icons.Rounded(edge, fill)
+	}
+
+	return style.Render(pillPadding)
+}
+
 func (b *Model) keepInView(total int) {
 	if b.follow && len(b.spans) > 0 {
 		active := b.spans[b.active]
 		b.offset = min(b.offset, active.Start)
-		b.offset = max(b.offset, active.End-b.width)
+		b.offset = max(b.offset, active.End+capWidth-b.width)
 	}
 
 	b.offset = max(0, min(b.offset, total-b.width))
@@ -54,31 +80,30 @@ func (b *Model) keepInView(total int) {
 
 // fill is the pill behind the active tab, and a fainter one behind a hovered tab.
 func (b *Model) fill(i int) (lipgloss.Color, bool) {
-	switch i {
-	case b.active:
+	switch {
+	case i < 0 || i >= len(b.editors):
+		return "", false
+	case i == b.active:
 		return theme.TabFill, true
-	case b.hover:
+	case i == b.hover:
 		return theme.TabHoverFill, true
 	}
 
 	return "", false
 }
 
-// label draws the active tab as a rounded pill and a preview tab's name in italics.
 func (b *Model) label(i int) string {
 	e := b.editors[i]
 	path, dirty, _ := e.FileState()
 	style := b.style(i).Italic(b.IsPreview(i))
-	left, right := " ", " "
 
 	if bg, filled := b.fill(i); filled {
 		style = style.Background(bg)
-		left, right = icons.Rounded("left", bg), icons.Rounded("right", bg)
 	}
 
 	name := style.Render(filepath.Base(path)+ui.UnsavedMark(dirty)) + problems(e, style)
 
-	return left + b.iconOrClose(i, path, style) + style.Render(iconGap) + name + right
+	return b.padding(i, i-1, "left", style) + b.iconOrClose(i, path, style) + style.Render(iconGap) + name + b.padding(i, i+1, "right", style)
 }
 
 func (b *Model) style(i int) lipgloss.Style {
@@ -115,7 +140,7 @@ func problems(e *editor.Model, style lipgloss.Style) string {
 
 	for _, severity := range diag.Problems() {
 		if n := count.Of(severity); n > 0 {
-			badge.WriteString(style.Foreground(ui.SeverityColor(severity)).Render(" " + icons.Label(ui.SeverityGlyph(severity), fmt.Sprint(n))))
+			badge.WriteString(style.Foreground(ui.SeverityColor(severity)).Render(" " + ui.CountLabel(ui.SeverityGlyph(severity), fmt.Sprint(n))))
 		}
 	}
 
@@ -123,5 +148,5 @@ func problems(e *editor.Model, style lipgloss.Style) string {
 		return ""
 	}
 
-	return badge.String() + style.Render(badgeGap)
+	return badge.String()
 }

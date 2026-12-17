@@ -20,9 +20,9 @@ func (p *Model) checkColumn(entry Entry) string {
 
 	switch {
 	case entry.Toggle && entry.Checked:
-		mark = icons.UI().Check
+		mark = icons.UI().CheckboxOn
 	case entry.Toggle:
-		mark = icons.UI().Unchecked
+		mark = icons.UI().CheckboxOff
 	}
 
 	return mark + strings.Repeat(" ", checkWidth-lipgloss.Width(mark))

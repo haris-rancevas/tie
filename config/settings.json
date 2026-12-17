@@ -19,10 +19,12 @@
   "statusBar": {
     "left": [
       "file",
-      "media",
       "diagnostics",
       "symbol",
       "message"
+    ],
+    "center": [
+      "media"
     ],
     "right": [
       "gitBranch",

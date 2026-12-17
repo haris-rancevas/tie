@@ -102,8 +102,9 @@ func TestBranchShowsOnlyNonZeroCounts(t *testing.T) {
 	ui := icons.UI()
 	cases := map[string][4]int{
 		"main": {0, 0, 0},
-		"main " + ui.Ahead + " 2 " + ui.Changed + " 4": {2, 0, 4},
-		"main " + ui.Behind + " 1":                     {0, 1, 0},
+		"main " + ui.Ahead + " 2 " + ui.ChangesSeparator + " 4 changed files": {2, 0, 4},
+		"main " + ui.ChangesSeparator + " 1 changed file":                     {0, 0, 1},
+		"main " + ui.Behind + " 1":                                            {0, 1, 0},
 	}
 
 	for want, c := range cases {
@@ -122,7 +123,7 @@ func TestHoverUnderlinesOnlyTheName(t *testing.T) {
 		t.Fatal("the name should be underlined")
 	}
 
-	for _, text := range []string{icons.UI().Ahead, icons.UI().Changed} {
+	for _, text := range []string{icons.UI().Ahead, "changed files"} {
 		if underlined(body, strings.Index(body, text)) {
 			t.Errorf("%q should not be underlined", text)
 		}
@@ -141,12 +142,16 @@ func underlined(s string, at int) bool {
 	return slices.Contains(strings.Split(params, ";"), "4")
 }
 
-func TestGitCountsUseGitColors(t *testing.T) {
-	modified, _ := theme.GitStatus("modified")
-	parts := branch("main", 0, 0, 3).Parts
+func TestChangedFilesAreUncolouredWhileAheadKeepsItsColour(t *testing.T) {
+	added, _ := theme.GitStatus("added")
+	parts := branch("main", 1, 0, 3).Parts
 
-	if last := parts[len(parts)-1]; last.Color != modified.GetForeground() {
-		t.Fatalf("changed count color %v, want the modified color", last.Color)
+	if last := parts[len(parts)-1]; last.Color != nil {
+		t.Fatalf("changed files colour %v, want none", last.Color)
+	}
+
+	if ahead := parts[len(parts)-3]; ahead.Color != added.GetForeground() {
+		t.Fatalf("ahead colour %v, want the added colour", ahead.Color)
 	}
 }
 

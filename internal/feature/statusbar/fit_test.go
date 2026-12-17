@@ -56,8 +56,8 @@ func TestFooterAlwaysFitsAndGivesWayInDropOrder(t *testing.T) {
 		width         int
 		shown, hidden []string
 	}{
-		{140, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "gopls installed an", "feature/footer-that-fits-any-width ↑ 2 ~ 4", " Go ", "gopls ●"}, nil},
-		{114, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "feature/footer-that-fits-any-width ↑ 2 ~ 4", "gopls ●"}, []string{"gopls installed", " Go "}},
+		{154, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "gopls installed an", "feature/footer-that-fits-any-width ↑ 2 > 4 changed files", " Go ", "gopls ●"}, nil},
+		{128, []string{"internal/statusbar/segments.go", "Ln 93, Col 37", "feature/footer-that-fits-any-width ↑ 2 > 4 changed files", "gopls ●"}, []string{"gopls installed", " Go "}},
 		{80, []string{"internal/statusbar/segments.go", icons.UI().Errors + " 1", "feature/footer", "…"}, []string{"Ln 93", "gopls ●"}},
 		{60, []string{"internal/statusbar/segments.go", icons.UI().Errors + " 1", "feature"}, nil},
 		{40, []string{"segments.go", icons.UI().Errors + " 1"}, []string{"feature"}},
@@ -147,5 +147,27 @@ func TestAHoveredLinkFollowsTheFileAndShortensFirst(t *testing.T) {
 
 	if !strings.Contains(narrow, "docs/guide.md › ↗ https://") || !strings.HasSuffix(narrow, "…") {
 		t.Fatalf("narrow bar %q, want the link cut before the path", narrow)
+	}
+}
+
+func TestCenterItemsSitInTheMiddleOfTheFooter(t *testing.T) {
+	layout := config.StatusBar{Left: []string{"file"}, Center: []string{"media"}, Right: []string{"branch"}}
+	sources := map[string]source{
+		"file":   func() segment { return plain("photo.png") },
+		"media":  func() segment { return message("1200 × 800 · 2.1 MB") },
+		"branch": func() segment { return plain("main") },
+	}
+
+	var bar bar
+	line := ansi.Strip(bar.View(80, layout, sources))
+	facts := "1200 × 800 · 2.1 MB"
+	start := lipgloss.Width(line[:strings.Index(line, facts)])
+
+	if middle := start + lipgloss.Width(facts)/2; middle < 38 || middle > 42 {
+		t.Fatalf("media facts centre at %d, want about 40: %q", middle, line)
+	}
+
+	if got := lipgloss.Width(line); got != 80 {
+		t.Fatalf("footer is %d wide", got)
 	}
 }

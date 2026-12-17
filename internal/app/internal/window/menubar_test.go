@@ -70,7 +70,7 @@ func TestToggleItemShowsACheckAndKeepsTheMenuOpen(t *testing.T) {
 	m, _, _ := testkit.Setup(t)
 	before := m.Cfg.Settings.ShowHiddenFiles
 	clickMenuTitle(t, m, "View")
-	hasCheck := func() bool { return strings.Contains(ansi.Strip(m.Menu.View()), icons.UI().Check) }
+	hasCheck := func() bool { return strings.Contains(ansi.Strip(m.Menu.View()), icons.UI().CheckboxOn) }
 
 	if hasCheck() != before {
 		t.Fatal("the check should mirror the current setting")

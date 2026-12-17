@@ -19,7 +19,7 @@ import (
 const (
 	defaultCellWidth, defaultCellHeight = 1, 2
 	// textMiddle is how far down a cell the middle of a capital letter sits.
-	textMiddle = 0.45
+	textMiddle = 0.55
 )
 
 //go:embed assets/*.svg assets/*-LICENSE assets/*-NOTICE

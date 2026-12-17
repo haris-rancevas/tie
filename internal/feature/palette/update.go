@@ -86,4 +86,4 @@ func (p *Model) mouse(msg tea.MouseMsg) (Entry, bool) {
 	}
 }
 
-const checkWidth = 2
+const checkWidth = 3

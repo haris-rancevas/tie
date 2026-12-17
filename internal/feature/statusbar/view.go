@@ -76,10 +76,25 @@ func (b *bar) View(width int, layout config.StatusBar, sources map[string]source
 	unplaced, _ := render(layout.Right, segments, 0, noHover)
 	rightWidth := lipgloss.Width(unplaced)
 	right, rightClickables := render(layout.Right, segments, max(lipgloss.Width(left), width-rightWidth), hover)
-	gap := theme.StatusMuted.Render(strings.Repeat(" ", max(0, width-lipgloss.Width(left)-rightWidth)))
-	b.clickables = append(leftClickables, rightClickables...)
+	middle, middleClickables := b.center(layout.Center, segments, lipgloss.Width(left), width-rightWidth, hover)
+	b.clickables = slices.Concat(leftClickables, middleClickables, rightClickables)
 
-	return lipgloss.NewStyle().MaxWidth(width).Render(left + gap + right)
+	return lipgloss.NewStyle().MaxWidth(width).Render(left + middle + right)
+}
+
+func (b *bar) center(names []string, segments map[string]segment, from, to, hover int) (string, []clickable) {
+	unplaced, _ := render(names, segments, 0, noHover)
+	width := lipgloss.Width(unplaced)
+	gap := func(n int) string { return theme.StatusMuted.Render(strings.Repeat(" ", max(0, n))) }
+
+	if width == 0 || to-from < width+2*groupGap {
+		return gap(to - from), nil
+	}
+
+	x := min(max(from+groupGap, (from+to-width)/2), to-groupGap-width)
+	middle, clickables := render(names, segments, x, hover)
+
+	return gap(x-from) + middle + gap(to-x-width), clickables
 }
 
 func (m *Model) Anchor(action string) int {
@@ -115,7 +130,7 @@ func (b *bar) ActionAt(x int) string {
 func resolve(layout config.StatusBar, sources map[string]source) map[string]segment {
 	segments := map[string]segment{}
 
-	for _, name := range append(slices.Clone(layout.Left), layout.Right...) {
+	for _, name := range slices.Concat(layout.Left, layout.Center, layout.Right) {
 		if source, known := sources[name]; known {
 			segments[name] = source()
 		}

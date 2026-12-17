@@ -80,7 +80,7 @@ func diagnostics(e Document) segment {
 			parts = append(parts, part{Text: " "})
 		}
 
-		parts = append(parts, part{Text: icons.Label(ui.SeverityGlyph(severity), problemCount(index, total)), Color: ui.SeverityColor(severity), Action: nextActions[severity]})
+		parts = append(parts, part{Text: ui.CountLabel(ui.SeverityGlyph(severity), problemCount(index, total)), Color: ui.SeverityColor(severity), Action: nextActions[severity]})
 	}
 
 	if len(parts) == 0 {
