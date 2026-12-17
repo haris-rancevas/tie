@@ -56,3 +56,15 @@ func TestClosedFilesKeepTheirLastProblems(t *testing.T) {
 		t.Fatal("an open file that the server clears has no problems")
 	}
 }
+
+func TestClosingWithoutSavingDropsTheUnsavedProblems(t *testing.T) {
+	s := newSession(".")
+	e := editor.New("/p/a.ts", "x\n", config.Default().ResolvedSettings(), nil)
+	e.Buf.Insert("nonsense")
+	s.Update(DiagnosticsMsg{d: lsp.Diagnostics{Path: "/p/a.ts", Items: []lsp.Diagnostic{{Severity: 1}}}}, []*editor.Model{e})
+	s.Forget(e)
+
+	if _, listed := s.Problems()["/p/a.ts"]; listed {
+		t.Fatal("problems found in discarded edits should not outlive the tab")
+	}
+}

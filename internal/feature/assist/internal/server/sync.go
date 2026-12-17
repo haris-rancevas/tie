@@ -28,6 +28,10 @@ func (s *Session) Forget(e *editor.Model) {
 		}
 	}
 
+	if e.Buf.Dirty {
+		delete(s.diags, e.Path)
+	}
+
 	delete(s.synced, e)
 	delete(s.roots, e.Path)
 }
