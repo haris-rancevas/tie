@@ -645,3 +645,57 @@ func TestMain(m *testing.M) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	os.Exit(m.Run())
 }
+
+func TestCtrlNPicksMatchesThatAllTakeTheTypedText(t *testing.T) {
+	m := newEd("a := a + a")
+	m.Key(key(tea.KeyCtrlN))
+	m.Key(key(tea.KeyCtrlN))
+	m.Key(key(tea.KeyRunes, 'b'))
+
+	if got := m.Buf.String(); got != "b := b + a" {
+		t.Fatalf("got %q", got)
+	}
+
+	m.Key(key(tea.KeyEsc))
+	m.Key(key(tea.KeyRunes, 'c'))
+
+	if got := m.Buf.String(); got != "b := bc + a" {
+		t.Fatalf("esc should leave only the newest cursor: %q", got)
+	}
+}
+
+func TestDraggingTheMinimapSliderScrollsAndClickingJumps(t *testing.T) {
+	m := New("a.go", strings.Repeat("line\n", 399)+"line", config.Default().Settings, config.Default().Keymap.Editor)
+	m.SetSize(80, 10)
+	m.View(true)
+	x := 80 - 1
+
+	m.mouse(press(x, 0))
+	m.mouse(drag(x, 7))
+
+	if top := m.screen.VisibleRows()[0].Line; top != 390 {
+		t.Fatalf("dragging the slider to the bottom should show the end, top is line %d", top)
+	}
+
+	m.mouse(tea.MouseMsg{X: x, Y: 7, Action: tea.MouseActionRelease, Button: tea.MouseButtonLeft})
+	m.mouse(press(x, 0))
+
+	if top := m.screen.VisibleRows()[0].Line; top >= 390 || top < 300 {
+		t.Fatalf("clicking above the slider should jump to that part of the map, top is line %d", top)
+	}
+
+	if m.Buf.HasSel || m.Buf.Cursor != (buffer.Pos{}) {
+		t.Fatal("the minimap should scroll without moving the cursor or selecting")
+	}
+}
+
+func TestTheMinimapCanBeTurnedOff(t *testing.T) {
+	settings := config.Default().Settings
+	settings.Minimap = false
+	m := New("a.go", "package a", settings, nil)
+	m.SetSize(80, 10)
+
+	if m.screen.MinimapShown() || m.screen.TextWidth() != 80-m.GutterWidth() {
+		t.Fatal("with the minimap off the code should use the full width")
+	}
+}

@@ -69,6 +69,10 @@
           "action": "selectAll"
         },
         {
+          "label": "Select Next Match",
+          "action": "selectNextMatch"
+        },
+        {
           "label": "-"
         },
         {
@@ -290,6 +294,10 @@
     {
       "label": "Select all",
       "action": "selectAll"
+    },
+    {
+      "label": "Select next match",
+      "action": "selectNextMatch"
     },
     {
       "label": "Find in file",

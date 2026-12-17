@@ -39,7 +39,7 @@
 <tr>
 <td width="50%" valign="top">
 <h3>Suggestions</h3>
-<p>Suggestions with signatures and snippets as you type, alongside syntax highlighting, word wrap, undo/redo, find and mouse selection.</p>
+<p>Suggestions with signatures and snippets as you type, alongside syntax highlighting, word wrap, undo/redo, find and mouse selection. A minimap at the top right shows the code around you with its git changes: drag its slider or click it to scroll, or turn it off in settings. <kbd>ctrl</kbd> + <kbd>n</kbd> adds the next match of a word to the selection, so you can type over every copy at once.</p>
 <img src="docs/media/complete.gif" alt="Typing bar. to list its functions with their docs, accepting Longest, then filling in its argument with the signature shown above">
 </td>
 <td width="50%" valign="top">

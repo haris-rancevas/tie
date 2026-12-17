@@ -7,6 +7,7 @@ import (
 type Settings struct {
 	TabWidth          int       `json:"tabWidth"`
 	WordWrap          bool      `json:"wordWrap"`
+	Minimap           bool      `json:"minimap"`
 	MediaQuality      int       `json:"mediaQuality"`
 	SidebarWidth      int       `json:"sidebarWidth"`
 	SyntaxTheme       string    `json:"syntaxTheme"`

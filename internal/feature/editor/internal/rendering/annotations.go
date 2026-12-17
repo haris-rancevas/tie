@@ -14,7 +14,10 @@ func (m *Renderer) SetDiagnostics(items []diag.Diag) {
 	m.diags = append(m.diags[:0], items...)
 }
 
-func (m *Renderer) SetGitLines(lines map[int]git.LineChange) { m.gitLines = maps.Clone(lines) }
+func (m *Renderer) SetGitLines(lines map[int]git.LineChange) {
+	m.gitLines = maps.Clone(lines)
+	m.gitGeneration++
+}
 
 func (m *Renderer) HighlightMatches(query string) { m.query = query }
 

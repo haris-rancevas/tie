@@ -1,6 +1,7 @@
 {
   "tabWidth": 4,
   "wordWrap": true,
+  "minimap": true,
   "formatOnSave": true,
   "formatOnType": true,
   "suggestions": "typing",

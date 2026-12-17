@@ -44,6 +44,7 @@ func (b *Buffer) endOf(p Pos, s string) Pos {
 
 func (b *Buffer) apply(o op, invert bool) {
 	b.HasSel = false
+	b.SingleCaret()
 
 	if o.insert != invert {
 		b.Cursor = b.insertAt(o.at, o.text)

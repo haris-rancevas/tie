@@ -38,7 +38,7 @@ func (p *Pane) Owns(x, y int) bool { return p.Placed.Owns(x, y) && p.current() !
 func (p *Pane) Captures(msg tea.MouseMsg) bool {
 	e := p.current()
 
-	return e != nil && e.pointer.Dragging && !ui.IsClick(msg)
+	return e != nil && (e.pointer.Dragging || e.pointer.OnMinimap) && !ui.IsClick(msg)
 }
 
 func (p *Pane) Update(msg tea.Msg) ui.Reply {

@@ -31,11 +31,11 @@ func docStart(m Target, c buffer.Pos) buffer.Pos { return buffer.Pos{} }
 func docEnd(m Target, c buffer.Pos) buffer.Pos { return m.Buf.End() }
 
 func moveTo(target func(Target, buffer.Pos) buffer.Pos) func(Target) {
-	return func(m Target) { m.Buf.MoveTo(target(m, m.Buf.Cursor), false) }
+	return func(m Target) { m.Buf.MoveEach(func(c buffer.Pos) buffer.Pos { return target(m, c) }, false) }
 }
 
 func selectTo(target func(Target, buffer.Pos) buffer.Pos) func(Target) {
-	return func(m Target) { m.Buf.MoveTo(target(m, m.Buf.Cursor), true) }
+	return func(m Target) { m.Buf.MoveEach(func(c buffer.Pos) buffer.Pos { return target(m, c) }, true) }
 }
 
 func insert(text string) func(Target) {
@@ -51,14 +51,16 @@ var actions = map[string]func(m Target){
 	"lineEnd": moveTo(end), "selectLineEnd": selectTo(end),
 	"pageUp": moveTo(pageUp), "pageDown": moveTo(pageDown),
 	"documentStart": moveTo(docStart), "documentEnd": moveTo(docEnd),
-	"space":          insert(" "),
-	"indent":         insert("\t"),
-	"newline":        func(m Target) { m.Buf.Insert("\n" + m.Indentation()) },
-	"deleteBackward": func(m Target) { m.Buf.Backspace() },
-	"deleteForward":  func(m Target) { m.Buf.Delete() },
-	"undo":           func(m Target) { m.Buf.Undo() },
-	"redo":           func(m Target) { m.Buf.Redo() },
-	"selectAll":      func(m Target) { m.Buf.Select(buffer.Pos{}, m.Buf.End()) },
+	"space":           insert(" "),
+	"indent":          insert("\t"),
+	"newline":         func(m Target) { m.Buf.Insert("\n" + m.Indentation()) },
+	"deleteBackward":  func(m Target) { m.Buf.Backspace() },
+	"deleteForward":   func(m Target) { m.Buf.Delete() },
+	"undo":            func(m Target) { m.Buf.Undo() },
+	"redo":            func(m Target) { m.Buf.Redo() },
+	"selectAll":       func(m Target) { m.Buf.Select(buffer.Pos{}, m.Buf.End()) },
+	"selectNextMatch": func(m Target) { m.Buf.SelectNextMatch() },
+	"singleCursor":    func(m Target) { m.Buf.SingleCaret() },
 }
 
 func (m Target) page() int { return max(1, m.Height-1) }

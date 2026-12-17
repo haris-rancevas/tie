@@ -1,14 +1,18 @@
 package editor
 
 import (
+	"strings"
+
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"tie/internal/ui/fade"
 
 	"tie/internal/core/buffer"
 	"tie/internal/core/diag"
 	"tie/internal/core/git"
+	"tie/internal/feature/editor/internal/minimap"
 	"tie/internal/ui/theme"
 )
 
@@ -21,7 +25,30 @@ func (p *Pane) View() string {
 
 	_, cursorRow := e.CursorScreen()
 
-	return fade.Rows(e.View(p.focused()), e.screen.HiddenAbove(), e.screen.HiddenBelow(), cursorRow)
+	return e.withMinimap(fade.Rows(e.View(p.focused()), e.screen.HiddenAbove(), e.screen.HiddenBelow(), cursorRow))
+}
+
+func (m *Model) withMinimap(view string) string {
+	if !m.screen.MinimapShown() {
+		return view
+	}
+
+	rows := m.screen.MinimapView("minimap:" + m.Path)
+	lines := strings.Split(view, "\n")
+	textEnd := m.screen.GutterWidth() + m.screen.TextWidth()
+	blank := strings.Repeat(" ", minimap.Cols)
+
+	for y, line := range lines {
+		cells := blank
+
+		if y < len(rows) {
+			cells = rows[y]
+		}
+
+		lines[y] = line + strings.Repeat(" ", max(0, textEnd-ansi.StringWidth(line))+minimap.Gap) + cells
+	}
+
+	return strings.Join(lines, "\n")
 }
 
 func (m *Model) GoTo(p buffer.Pos) { m.screen.GoTo(p) }

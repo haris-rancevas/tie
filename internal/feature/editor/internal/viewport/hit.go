@@ -56,7 +56,7 @@ func (m *Viewport) PosAtPoint(x, y int) buffer.Pos {
 func (m *Viewport) TextPosAt(x, y int) (buffer.Pos, bool) {
 	seg, col, reached := m.pointAt(x, y)
 	offset := x - m.GutterWidth()
-	onText := reached && offset >= 0 && offset < m.widthBetween(m.Buf.Lines[seg.Line], seg.Start, seg.End)
+	onText := reached && offset >= 0 && offset < m.TextWidth() && offset < m.widthBetween(m.Buf.Lines[seg.Line], seg.Start, seg.End)
 
 	return buffer.Pos{Row: seg.Line, Col: col}, onText
 }

@@ -1,6 +1,7 @@
 package rendering
 
 import (
+	"image"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -9,16 +10,24 @@ import (
 	"tie/internal/core/diag"
 	"tie/internal/core/git"
 	"tie/internal/feature/editor/highlighting"
+	"tie/internal/feature/editor/internal/minimap"
 	"tie/internal/feature/editor/internal/viewport"
+	"tie/internal/ui/media"
+	"tie/internal/ui/theme"
 )
 
 type Renderer struct {
 	*viewport.Viewport
-	highlighter  *highlighting.Highlighter
-	link         link
-	query, ghost string
-	diags        []diag.Diag
-	gitLines     map[int]git.LineChange
+	highlighter   *highlighting.Highlighter
+	link          link
+	query, ghost  string
+	diags         []diag.Diag
+	gitLines      map[int]git.LineChange
+	gitGeneration int
+	minimap       struct {
+		key   minimapKey
+		image image.Image
+	}
 }
 
 func New(v *viewport.Viewport, path, theme string) *Renderer {
@@ -55,6 +64,22 @@ func (m *Renderer) ClearLink() { m.link = link{} }
 
 func (m *Renderer) Link() (start, end buffer.Pos, ok bool) {
 	return m.link.start, m.link.end, m.link.on
+}
+
+type minimapKey struct {
+	version, highlighted, top, first, last, rows, gitGeneration, themeGeneration int
+}
+
+func (m *Renderer) MinimapView(id string) []string {
+	overview := m.Minimap()
+	overview.Color, overview.Git = m.highlighter.Color, m.gitLines
+	key := minimapKey{m.Buf.Version, m.highlighter.Version(), overview.Top(), overview.FirstShown, overview.LastShown, overview.Rows(), m.gitGeneration, theme.Generation}
+
+	if m.minimap.image == nil || m.minimap.key != key {
+		m.minimap.image, m.minimap.key = overview.Image(), key
+	}
+
+	return media.Picture(m.minimap.image, minimap.Cols, overview.Rows(), id)
 }
 
 func (m *Renderer) Language() string { return m.highlighter.Language() }

@@ -19,6 +19,7 @@ type Buffer struct {
 	Cursor   Pos
 	Anchor   Pos
 	HasSel   bool
+	Extra    []Caret
 	Version  int
 	Dirty    bool
 	ReadOnly bool
@@ -98,6 +99,8 @@ func (b *Buffer) SelectedText() string {
 }
 
 func (b *Buffer) MoveTo(p Pos, extend bool) {
+	b.SingleCaret()
+
 	if extend && !b.HasSel {
 		b.Anchor, b.HasSel = b.Cursor, true
 	} else if !extend {
@@ -108,6 +111,7 @@ func (b *Buffer) MoveTo(p Pos, extend bool) {
 }
 
 func (b *Buffer) Select(a, z Pos) {
+	b.SingleCaret()
 	b.Anchor, b.Cursor, b.HasSel = b.Clamp(a), b.Clamp(z), true
 }
 
