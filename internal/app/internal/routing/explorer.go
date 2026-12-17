@@ -58,7 +58,7 @@ func (m *Model) openExplorerMenu(msg explorer.Menu) {
 		return
 	}
 
-	m.openMenu(msg.Items, shortcuts(m.Cfg.Keymap.Tree), msg.Target, msg.X+window.SidebarPadding, msg.Y+window.TreeTop)
+	m.openMenu(msg.Items, nil, msg.Target, msg.X+window.SidebarPadding, msg.Y+window.TreeTop)
 }
 
 func (m *Model) followMove(moved explorer.Moved) tea.Cmd {
