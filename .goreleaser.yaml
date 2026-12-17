@@ -3,7 +3,8 @@ project_name: tie
 before:
   hooks:
     - rm -rf target/licenses
-    - sh -c 'GOOS=darwin go run github.com/google/go-licenses/v2@v2.0.1 save ./cmd/tie --ignore tie --save_path=target/licenses'
+    - sh -c 'GOBIN="$PWD/target" go install github.com/google/go-licenses/v2@v2.0.1'
+    - sh -c 'GOOS=darwin target/go-licenses save ./cmd/tie --ignore tie --save_path=target/licenses'
     - sh -c 'cp internal/ui/media/assets/pierre-* target/licenses/ && cp config/snippets/LICENSE target/licenses/friendly-snippets-LICENSE && cp "$(go env GOROOT)/LICENSE" target/licenses/go-LICENSE'
 builds:
   - main: ./cmd/tie
