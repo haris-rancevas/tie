@@ -97,7 +97,7 @@ func TestDefaultThemeModalsUseTheQuietBorderColor(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
 	m := testkit.OpenSettingsModal(t)
-	_, y := testkit.LinkCell(t, m, "╭")
+	_, y := testkit.LinkCell(t, m, "🭽")
 	top := strings.Split(m.View(), "\n")[y]
 	sequence := func(c lipgloss.Color) string { return lipgloss.ColorProfile().Color(string(c)).Sequence(false) }
 

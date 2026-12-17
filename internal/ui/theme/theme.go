@@ -98,6 +98,11 @@ func orAccent(color string) lipgloss.Color {
 	return lipgloss.Color(color)
 }
 
+var PopupBorder = lipgloss.Border{
+	Top: "▔", Bottom: "▁", Left: "▏", Right: "▕",
+	TopLeft: "🭽", TopRight: "🭾", BottomLeft: "🭼", BottomRight: "🭿",
+}
+
 func Modal() lipgloss.Style {
-	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(ModalBorder)
+	return lipgloss.NewStyle().Border(PopupBorder).BorderForeground(ModalBorder)
 }

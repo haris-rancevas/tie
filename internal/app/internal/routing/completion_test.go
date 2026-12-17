@@ -156,7 +156,7 @@ func TestTheListLinesUpWithTheWordBeingTyped(t *testing.T) {
 func TestDocsThatOnlyRepeatTheRowStayHidden(t *testing.T) {
 	m := afterFoo(t)
 
-	if view := ansi.Strip(m.View()); strings.Count(view, "╭") != 1 {
+	if view := ansi.Strip(m.View()); strings.Count(view, "🭽") != 1 {
 		t.Fatalf("one box, the list:\n%s", view)
 	}
 }

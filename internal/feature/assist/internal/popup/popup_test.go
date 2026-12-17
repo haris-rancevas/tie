@@ -25,7 +25,7 @@ func TestPopupNeverCoversTheAnchorLineOrBars(t *testing.T) {
 	for _, anchor := range []int{2, 10, 21} {
 		lines := strings.Split(ansi.Strip(overlay.PlaceNear(screen, popup, 40, anchor, width, top, bottom)), "\n")
 
-		if strings.ContainsAny(string([]rune(lines[anchor])[40:]), "│╭╰─") {
+		if strings.ContainsAny(string([]rune(lines[anchor])[40:]), "▏▕▔▁🭽🭼") {
 			t.Errorf("anchor %d covered: %q", anchor, lines[anchor])
 		}
 
@@ -35,7 +35,7 @@ func TestPopupNeverCoversTheAnchorLineOrBars(t *testing.T) {
 
 		joined := strings.Join(lines, "\n")
 
-		if strings.Count(joined, "╭") != 1 || strings.Count(joined, "╰") != 1 {
+		if strings.Count(joined, "🭽") != 1 || strings.Count(joined, "🭼") != 1 {
 			t.Errorf("anchor %d: popup frame incomplete", anchor)
 		}
 	}
@@ -53,7 +53,7 @@ func TestHoverPopupIsCompact(t *testing.T) {
 	box := ansi.Strip(New().Hover(nil, "```go\nfunc Println(a ...any)\n```\n\n---\n\n### Details\n\nPrints things."))
 	lines := strings.Split(box, "\n")
 
-	if strings.TrimSpace(strings.Trim(lines[1], "│")) == "" {
+	if strings.TrimSpace(strings.Trim(lines[1], "▏▕")) == "" {
 		t.Fatalf("first content row should not be blank:\n%s", box)
 	}
 

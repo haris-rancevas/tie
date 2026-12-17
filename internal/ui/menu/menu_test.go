@@ -81,7 +81,7 @@ func TestShortcutsAreRightAlignedAndDim(t *testing.T) {
 	view := ansi.Strip(New(items, map[string]string{"newFile": "ctrl+n"}, 0, 0).View())
 	row := strings.Split(view, "\n")[1+paddingRows]
 
-	if !strings.Contains(row, "New File") || !strings.HasSuffix(strings.TrimRight(row, "│ "), "ctrl+n") {
+	if !strings.Contains(row, "New File") || !strings.HasSuffix(strings.TrimRight(row, "▕ "), "ctrl+n") {
 		t.Fatalf("row %q", row)
 	}
 }

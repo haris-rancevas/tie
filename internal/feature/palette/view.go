@@ -62,7 +62,7 @@ func (p *Model) View() string {
 		rows = append(rows, muted(textInset+p.emptyMessage()))
 	}
 
-	frame := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(theme.MenuBorder).Width(width)
+	frame := lipgloss.NewStyle().Border(theme.PopupBorder).BorderForeground(theme.MenuBorder).Width(width)
 
 	return frame.Render(strings.Join(rows, "\n"))
 }

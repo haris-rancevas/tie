@@ -42,6 +42,6 @@ func (t *Toast) Visible() bool { return t.text != "" }
 func (t *Toast) Anchor() (x, y int) { return t.x, t.y }
 
 func (t *Toast) View() string {
-	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(theme.Border).
-		Background(theme.PanelBg).Foreground(theme.Fg).Padding(0, 1).Render(t.text)
+	return lipgloss.NewStyle().Border(theme.PopupBorder).BorderForeground(theme.Border).
+		BorderBackground(theme.PanelBg).Background(theme.PanelBg).Foreground(theme.Fg).Padding(0, 1).Render(t.text)
 }

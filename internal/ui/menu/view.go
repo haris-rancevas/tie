@@ -27,8 +27,8 @@ func (m *Model) View() string {
 		rows = append(rows, blank)
 	}
 
-	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(theme.MenuBorder).
-		Background(theme.PanelBg).Render(strings.Join(rows, "\n"))
+	return lipgloss.NewStyle().Border(theme.PopupBorder).BorderForeground(theme.MenuBorder).
+		BorderBackground(theme.PanelBg).Background(theme.PanelBg).Render(strings.Join(rows, "\n"))
 }
 
 // row draws the item under the cursor as a rounded pill reaching the border, its text inset one column further.

@@ -109,7 +109,7 @@ func TestDocsGetTheirOwnBoxOnlyWhenThereAreAny(t *testing.T) {
 		t.Fatal("no docs, no box")
 	}
 
-	if docs := ansi.Strip(Docs("Returns the elements that match", 80)); strings.Count(docs, "╭") != 1 || !strings.Contains(docs, "Returns the elements") {
+	if docs := ansi.Strip(Docs("Returns the elements that match", 80)); strings.Count(docs, "🭽") != 1 || !strings.Contains(docs, "Returns the elements") {
 		t.Fatalf("docs box:\n%s", docs)
 	}
 }
@@ -152,11 +152,11 @@ func TestRowsStartWithLabelAndEndWithDetailOrKind(t *testing.T) {
 	m := New([]lsp.CompletionItem{{Label: "at", Kind: "method", Detail: "(index: number): T"}, {Label: "avg", Kind: "unknown kind"}}, "a")
 	rows := strings.Split(ansi.Strip(m.View()), "\n")
 
-	if row := strings.TrimLeft(rows[1], "│ "); !strings.HasPrefix(row, "at") || !strings.Contains(row, "(index: number): T") {
+	if row := strings.TrimLeft(rows[1], "▏ "); !strings.HasPrefix(row, "at") || !strings.Contains(row, "(index: number): T") {
 		t.Fatalf("row %q", rows[1])
 	}
 
-	if row := strings.TrimLeft(rows[2], "│ "); !strings.HasPrefix(row, "avg") || !strings.Contains(row, "unknown kind") {
+	if row := strings.TrimLeft(rows[2], "▏ "); !strings.HasPrefix(row, "avg") || !strings.Contains(row, "unknown kind") {
 		t.Fatalf("no detail shows the kind: %q", rows[2])
 	}
 }

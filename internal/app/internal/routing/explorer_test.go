@@ -194,7 +194,7 @@ func TestTreeToggleHiddenBindingShowsHiddenFiles(t *testing.T) {
 const (
 	confirmShortcutKey = "y"
 	confirmDeleteLabel = "Move to Trash"
-	menuBorder         = "│"
+	menuBorder         = "▕"
 )
 
 func TestDeleteConfirmShowsNoShortcuts(t *testing.T) {

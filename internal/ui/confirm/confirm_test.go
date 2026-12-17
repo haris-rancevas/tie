@@ -101,7 +101,7 @@ func TestLongDetailsWrapAndButtonsStillWork(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(strings.Join(strings.Fields(strings.ReplaceAll(ansi.Strip(d.View()), "│", "")), " "), strings.TrimSpace(detail)) {
+	if !strings.Contains(strings.Join(strings.Fields(strings.NewReplacer("▏", "", "▕", "").Replace(ansi.Strip(d.View()))), " "), strings.TrimSpace(detail)) {
 		t.Fatal("wrapping must not lose any of the detail")
 	}
 

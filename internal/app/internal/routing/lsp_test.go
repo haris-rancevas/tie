@@ -90,7 +90,7 @@ func TestOpeningFileWithMissingServerAsksInADialog(t *testing.T) {
 	path, marker := fakeMissingServer(m, dir)
 	testkit.Drive(t, m, m.Session.Open(path), func(tea.Msg) bool { return m.Confirm != nil })
 	view := ansi.Strip(m.View())
-	unwrapped := strings.NewReplacer("│", "", " ", "", "\n", "").Replace(view)
+	unwrapped := strings.NewReplacer("│", "", "▏", "", "▕", "", " ", "", "\n", "").Replace(view)
 
 	if !strings.Contains(view, "tie-test-no-such-server isn't installed") || !strings.Contains(view, "touch") || !strings.Contains(unwrapped, "ran-install") {
 		t.Fatalf("dialog should name the server and the command it runs:\n%s", view)

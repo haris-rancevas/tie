@@ -42,7 +42,7 @@ func TestSettingsOpenAsAModalOverTheAppAndEscClosesIt(t *testing.T) {
 	m := testkit.OpenSettingsModal(t)
 	screen := testkit.ScreenText(m)
 
-	for _, want := range []string{"File", "Settings", "Keybindings", "Syntax theme", "╭", "╰"} {
+	for _, want := range []string{"File", "Settings", "Keybindings", "Syntax theme", "🭽", "🭼"} {
 		if !strings.Contains(screen, want) {
 			t.Errorf("missing %q:\n%s", want, screen)
 		}
