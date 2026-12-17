@@ -141,11 +141,11 @@ Supported image formats:
 
 ## Icons
 
-Tie uses [Pierre](https://pierre.computer) icons, drawn as images, so no icon font is needed. Their licences are in [internal/ui/media/assets](internal/ui/media/assets), and every [release](https://github.com/haris-rancevas/tie/releases/latest) download includes them in a `licenses` folder.
+The icons come from [Pierre](https://pierre.computer) and are drawn as images, so no icon font is needed. Their licences are in [internal/ui/media/assets](internal/ui/media/assets), and every [release](https://github.com/haris-rancevas/tie/releases/latest) download includes them in a `licenses` folder.
 
 ## Credits
 
-Tie is built on [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) for the interface, [Glamour](https://github.com/charmbracelet/glamour) for Markdown, [Chroma](https://github.com/alecthomas/chroma) for syntax highlighting, [Pierre Trees](https://github.com/pierrecomputer/pierre/tree/main/packages/trees) (Apache 2.0), [Pierre VS Code Icons](https://github.com/pierrecomputer/vscode-icons) (MIT) and [Pierre Icons](https://github.com/pierrecomputer/icons) (Apache 2.0) for icons, [fsnotify](https://github.com/fsnotify/fsnotify) for live file updates, [sahilm/fuzzy](https://github.com/sahilm/fuzzy) for palette search and suggestions, [oksvg](https://github.com/srwiley/oksvg) and [scanFT](https://github.com/srwiley/scanFT) for SVG and [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) for snippets.
+Built on [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) for the interface, [Glamour](https://github.com/charmbracelet/glamour) for Markdown, [Chroma](https://github.com/alecthomas/chroma) for syntax highlighting, [Pierre Trees](https://github.com/pierrecomputer/pierre/tree/main/packages/trees) (Apache 2.0), [Pierre VS Code Icons](https://github.com/pierrecomputer/vscode-icons) (MIT) and [Pierre Icons](https://github.com/pierrecomputer/icons) (Apache 2.0) for icons, [fsnotify](https://github.com/fsnotify/fsnotify) for live file updates, [sahilm/fuzzy](https://github.com/sahilm/fuzzy) for palette search and suggestions, [oksvg](https://github.com/srwiley/oksvg) and [scanFT](https://github.com/srwiley/scanFT) for SVG and [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) for snippets.
 
 Every release download includes their licences in a `licenses` folder.
 
