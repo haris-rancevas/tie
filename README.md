@@ -78,7 +78,7 @@ An IDE for people who live in the terminal but don’t want to learn Vim. Tabs, 
 
 ### Terminals
 
-For now, only [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](https://superlogical.com/rex) are supported. Other terminals aren’t tested and may misbehave.
+Runs only in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](https://superlogical.com/rex) for now. Want another one? [Open an issue](https://github.com/haris-rancevas/tie/issues/new).
 
 ### Prebuilt binary
 
