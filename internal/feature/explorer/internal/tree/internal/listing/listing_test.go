@@ -19,18 +19,22 @@ func TestDirectoryOrderAndDotfiles(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	ignored := map[string]bool{filepath.Join(dir, ".env"): true, filepath.Join(dir, "b.go"): true}
 
 	for _, tc := range []struct {
-		name   string
-		hidden bool
-		want   []string
+		name    string
+		hidden  bool
+		ignored map[string]bool
+		want    []string
 	}{
-		{"hide dotfiles", false, []string{"src", "a.md", "b.go"}},
-		{"show dotfiles", true, []string{".git", "src", ".env", "a.md", "b.go"}},
+		{"hide dotfiles", false, nil, []string{"src", "a.md", "b.go"}},
+		{"show dotfiles", true, nil, []string{".git", "src", ".env", "a.md", "b.go"}},
+		{"show ignored dotfiles", true, ignored, []string{".git", "src", ".env", "a.md"}},
+		{"hide ignored dotfiles", false, ignored, []string{"src", "a.md"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var got []string
-			for _, n := range (Options{ShowHidden: tc.hidden}).Read(dir) {
+			for _, n := range (Options{ShowHidden: tc.hidden, Ignored: tc.ignored}).Read(dir) {
 				got = append(got, filepath.Base(n.Path))
 			}
 			if !slices.Equal(got, tc.want) {
