@@ -1,5 +1,11 @@
 [
   {
+    "version": "v1.3.4",
+    "changes": [
+      "Homebrew: tie can now be installed and updated with Homebrew."
+    ]
+  },
+  {
     "version": "v1.3.3",
     "changes": [
       "Hidden files: View → Hidden Files now also shows gitignored dotfiles such as .env.",

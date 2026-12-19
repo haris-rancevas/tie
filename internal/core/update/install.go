@@ -17,6 +17,16 @@ import (
 )
 
 func Install(client *http.Client, r Release, exe string) error {
+	target, err := filepath.EvalSymlinks(exe)
+
+	if err != nil {
+		return err
+	}
+
+	if prefix, ok := homebrewPrefix(target); ok {
+		return brewUpgrade(prefix, r)
+	}
+
 	archive, err := verifiedArchive(client, r)
 
 	if err != nil {
@@ -29,7 +39,7 @@ func Install(client *http.Client, r Release, exe string) error {
 		return err
 	}
 
-	return replace(exe, binary)
+	return replace(target, binary)
 }
 
 func verifiedArchive(client *http.Client, r Release) ([]byte, error) {
@@ -94,13 +104,7 @@ func binaryFrom(archive []byte) ([]byte, error) {
 	}
 }
 
-func replace(exe string, binary []byte) error {
-	target, err := filepath.EvalSymlinks(exe)
-
-	if err != nil {
-		return err
-	}
-
+func replace(target string, binary []byte) error {
 	staged, err := os.CreateTemp(filepath.Dir(target), ".tie-update-*")
 
 	if err != nil {
