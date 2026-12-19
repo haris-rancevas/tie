@@ -18,10 +18,12 @@ const (
 	notShownHere = "This file can't be shown in this terminal."
 	tooBig       = "This file is too big to open in "
 	unsupported  = "This file's format isn't supported in "
-	notPlayable  = "Video files can't be played in "
 	loading      = "Loading"
 	appName      = "tie"
+	openIn       = "Open in "
 )
+
+var notPlayable = map[Kind]string{Video: "Video files can't be played in ", Audio: "Audio files can't be played in "}
 
 const (
 	viewerKey     = "viewer:"
@@ -72,6 +74,7 @@ type Viewer struct {
 	sent       []uint32
 	sequence   [][]string
 	notice     string
+	app        string
 	sending    bool
 	closed     atomic.Bool
 }
@@ -83,8 +86,8 @@ func Open(path string, renderer Renderer, maxBytes int64) (*Viewer, tea.Cmd) {
 	v := &Viewer{path: path, renderer: renderer, id: graphics.ImageID(viewerKey + path), playing: true, cache: rendered{frame: -1}}
 
 	switch {
-	case KindOf(path) == Video:
-		v.notice = videoNotice()
+	case PlaysElsewhere(path):
+		v.notice = namedNotice(notPlayable[KindOf(path)])
 	case !showsMediaFiles(renderer):
 		v.notice, v.bounds = muted().Render(notShownHere), headerBounds(path)
 	case tooBigToOpen(path, maxBytes):
@@ -108,9 +111,14 @@ func tooBigToOpen(path string, maxBytes int64) bool {
 	return err == nil && info.Size() > maxBytes
 }
 
-func videoNotice() string { return namedNotice(notPlayable) }
-
 func loadingNotice() string { return icons.Label(icons.UI().Loading, loading) }
+
+// OfferApp names the app a file tie can't play opens in, for the button under its notice.
+func (v *Viewer) OfferApp(app string) {
+	if PlaysElsewhere(v.path) {
+		v.app = app
+	}
+}
 
 func namedNotice(text string) string {
 	return muted().Render(text) + muted().Bold(true).Render(appName) + muted().Render(".")

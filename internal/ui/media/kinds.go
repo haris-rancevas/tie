@@ -15,6 +15,7 @@ const (
 	// Converted images are turned into PNG by macOS first.
 	Converted
 	Video
+	Audio
 )
 
 var kinds = map[string]Kind{
@@ -28,8 +29,16 @@ var kinds = map[string]Kind{
 	".srf": Converted, ".sr2": Converted, ".raf": Converted, ".orf": Converted, ".rw2": Converted, ".pef": Converted, ".srw": Converted,
 	".erf": Converted, ".dcr": Converted, ".mrw": Converted, ".3fr": Converted, ".iiq": Converted, ".mos": Converted, ".raw": Converted,
 	".mp4": Video, ".mov": Video, ".webm": Video, ".mkv": Video, ".avi": Video, ".m4v": Video,
+	".mp3": Audio, ".wav": Audio, ".m4a": Audio, ".aac": Audio, ".flac": Audio, ".ogg": Audio, ".opus": Audio, ".aiff": Audio, ".aif": Audio,
 }
 
 func KindOf(path string) Kind { return kinds[strings.ToLower(filepath.Ext(path))] }
 
 func IsMedia(path string) bool { return KindOf(path) != NotMedia }
+
+// PlaysElsewhere is true for files tie can only hand to another app to play.
+func PlaysElsewhere(path string) bool {
+	kind := KindOf(path)
+
+	return kind == Video || kind == Audio
+}

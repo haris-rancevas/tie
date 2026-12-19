@@ -14,6 +14,7 @@ import (
 	"tie/internal/feature/statusbar"
 	"tie/internal/feature/tabs"
 	"tie/internal/ui"
+	"tie/internal/ui/media"
 )
 
 func (m *Model) routeBars(msg tea.Msg) (tea.Cmd, bool) {
@@ -60,6 +61,8 @@ func (m *Model) routeMain(msg tea.Msg) (tea.Cmd, bool) {
 		return m.Session.Open(msg.Target), true
 	case preview.External:
 		m.Session.OpenExternal(msg.Target)
+	case media.OpenElsewhere:
+		m.Session.OpenExternal(msg.Path)
 	default:
 		return nil, false
 	}
@@ -77,7 +80,7 @@ func (m *Model) focusOn(pane ui.Pane) {
 
 func (m *Model) switchMenuBar(msg tea.MouseMsg) {
 	m.Menu = nil
-	m.handle(m.Panes.Menu, m.MenuBar.Update(menubar.Switch{X: msg.X}), noPendingConfirmation)
+	m.handle(m.Panes.Menu, m.MenuBar.Update(menubar.Switch{X: msg.X}))
 }
 
 func (m *Model) confirmKey(msg tea.KeyMsg) tea.Cmd {

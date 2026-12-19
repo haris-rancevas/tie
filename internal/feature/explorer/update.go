@@ -22,7 +22,6 @@ type (
 	Failed      = tree.Failed
 	Find        = tree.Find
 	Moved       = tree.Moved
-	Ask         = tree.Ask
 	Menu        = tree.Menu
 	Confirm     = tree.Confirm
 	Copy        = tree.Copy
@@ -44,6 +43,10 @@ func (s *Model) Update(msg tea.Msg) ui.Reply {
 }
 
 func (s *Model) key(msg tea.KeyMsg) tea.Msg {
+	if s.Editing() {
+		return s.model.Update(msg)
+	}
+
 	switch s.model.Action(msg.String()) {
 	case focusEditorAction:
 		return FocusEditor{}

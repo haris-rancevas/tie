@@ -20,6 +20,7 @@ func (m *Model) routeExplorer(msg tea.Msg) tea.Cmd {
 		return m.followMove(msg)
 	case explorer.Deleted:
 		m.Status = ""
+		m.Docs.ReloadChangedFiles()
 
 		return m.Session.RefreshGit()
 	case explorer.Copy:
@@ -37,8 +38,6 @@ func (m *Model) showExplorerRequest(msg tea.Msg) {
 	switch msg := msg.(type) {
 	case explorer.Failed:
 		m.Status = msg.Err.Error()
-	case explorer.Ask:
-		m.ask(msg.Title, msg.Initial, func(name string) tea.Cmd { return m.routeExplorer(msg.Answer(name)) })
 	case explorer.Menu:
 		m.openExplorerMenu(msg)
 	case explorer.FocusEditor:

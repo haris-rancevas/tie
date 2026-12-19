@@ -20,7 +20,13 @@ type Config struct {
 	Menus     Menus
 	Schema    SettingsSchema
 	Snippets  map[string]map[string]Snippet
-	Changelog []string
+	Changelog []Release
+}
+
+// Release is one version's notes in the changelog, which lists the newest first.
+type Release struct {
+	Version string   `json:"version"`
+	Changes []string `json:"changes"`
 }
 
 func (c *Config) files() map[string]any {

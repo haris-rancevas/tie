@@ -30,7 +30,39 @@ type systemClipboard struct{}
 func (systemClipboard) ReadAll() (string, error) { return clipboard.ReadAll() }
 func (systemClipboard) WriteAll(s string) error  { return clipboard.WriteAll(s) }
 
+const usage = `tie, a mouse-friendly terminal IDE
+
+Usage:
+  tie [path]       open a folder, or a file in its folder (default: the current folder)
+
+Options:
+  -h, --help       show this help
+  -v, --version    print the version
+`
+
+// flagOutput answers --help and --version before tie checks the terminal, so they work anywhere.
+func flagOutput(args []string) (string, bool) {
+	if len(args) < 2 {
+		return "", false
+	}
+
+	switch args[1] {
+	case "-h", "--help":
+		return usage, true
+	case "-v", "--version":
+		return "tie " + version + "\n", true
+	}
+
+	return "", false
+}
+
 func main() {
+	if out, ok := flagOutput(os.Args); ok {
+		fmt.Print(out)
+
+		return
+	}
+
 	err := run()
 
 	switch {

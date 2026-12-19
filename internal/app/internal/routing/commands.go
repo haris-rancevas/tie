@@ -12,14 +12,10 @@ import (
 	"tie/internal/feature/find"
 )
 
-type command func(*Model, string) tea.Cmd
-
-func global(run func(*Model) tea.Cmd) command {
-	return func(m *Model, _ string) tea.Cmd { return run(m) }
-}
+type command func(*Model) tea.Cmd
 
 func withEditor(run func(*Model, *editor.Model) tea.Cmd) command {
-	return func(m *Model, _ string) tea.Cmd {
+	return func(m *Model) tea.Cmd {
 		e := m.Docs.Current()
 
 		if e == nil {
@@ -31,40 +27,37 @@ func withEditor(run func(*Model, *editor.Model) tea.Cmd) command {
 }
 
 var commands = map[string]command{
-	"installServer": global((*Model).installServer),
-	"installUpdate": global((*Model).installUpdate),
-	"openMediaExternally": global(func(m *Model) tea.Cmd {
-		m.Session.OpenMediaExternally()
-
-		return nil
-	}),
-	"quit":              global(func(m *Model) tea.Cmd { return m.Session.Quit() }),
-	"saveAndQuit":       global(func(m *Model) tea.Cmd { return m.Session.SaveAndQuit() }),
-	"quitWithoutSaving": func(*Model, string) tea.Cmd { return tea.Quit },
-	settingsAction:      global((*Model).OpenSettings),
-	paletteAction:       func(m *Model, _ string) tea.Cmd { return m.openPalette("") },
-	documents.CopyBranchAction: func(m *Model, _ string) tea.Cmd {
+	"installServer":     (*Model).installServer,
+	"installUpdate":     (*Model).installUpdate,
+	"quit":              func(m *Model) tea.Cmd { return m.Session.Quit() },
+	"saveAndQuit":       func(m *Model) tea.Cmd { return m.Session.SaveAndQuit() },
+	"quitWithoutSaving": func(*Model) tea.Cmd { return tea.Quit },
+	settingsAction:      (*Model).OpenSettings,
+	paletteAction:       func(m *Model) tea.Cmd { return m.openPalette("") },
+	documents.CopyBranchAction: func(m *Model) tea.Cmd {
 		return m.Session.CopyFromFooter(documents.CopiedBranch, m.GitBranch, documents.CopyBranchAction)
 	},
-	"closeTab": func(m *Model, pending string) tea.Cmd {
+	"closeTab": func(m *Model) tea.Cmd {
 		if m.Docs.Current() != nil {
-			m.Session.CloseTab(m.Docs.Tabs.Index(), pending)
+			m.Session.CloseTab(m.Docs.Tabs.Index())
 		}
 
 		return nil
 	},
-	"explainServer":  withEditor((*Model).explainServer),
-	"restartServer":  withEditor((*Model).restartServer),
-	"addServer":      withEditor((*Model).addServer),
-	"editLanguages":  global((*Model).editLanguages),
-	"save":           withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.Session.Save(e) }),
-	"hover":          withEditor((*Model).hoverCursor),
-	"showDiff":       withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.Session.ShowDiff(e) }),
-	"toggleComment":  withEditor((*Model).toggleComment),
-	"find":           withEditor((*Model).openFind),
-	"complete":       withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.Docs.Assist.OpenSuggestions(e) }),
-	"goToLine":       withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
-	"goToDefinition": withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
+	"saveAndClose":       func(m *Model) tea.Cmd { return m.Session.SaveAndClose() },
+	"closeWithoutSaving": func(m *Model) tea.Cmd { m.Session.CloseWithoutSaving(); return nil },
+	"explainServer":      withEditor((*Model).explainServer),
+	"restartServer":      withEditor((*Model).restartServer),
+	"addServer":          withEditor((*Model).addServer),
+	"editLanguages":      (*Model).editLanguages,
+	"save":               withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.Session.Save(e) }),
+	"hover":              withEditor((*Model).hoverCursor),
+	"showDiff":           withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.Session.ShowDiff(e) }),
+	"toggleComment":      withEditor((*Model).toggleComment),
+	"find":               withEditor((*Model).openFind),
+	"complete":           withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.Docs.Assist.OpenSuggestions(e) }),
+	"goToLine":           withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
+	"goToDefinition":     withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
 	documents.CopyFilePathAction: withEditor(func(m *Model, e *editor.Model) tea.Cmd {
 		return m.Session.CopyFromFooter(documents.CopiedRelativePath, m.Docs.Rel(e.Path), documents.CopyFilePathAction)
 	}),
@@ -107,7 +100,7 @@ func (m *Model) toggleComment(e *editor.Model) tea.Cmd {
 	return nil
 }
 
-func (m *Model) shortcut(key, pending string) (tea.Cmd, bool) {
+func (m *Model) shortcut(key string) (tea.Cmd, bool) {
 	action := m.Cfg.Keymap.Global[key]
 	run := commands[action]
 
@@ -117,12 +110,12 @@ func (m *Model) shortcut(key, pending string) (tea.Cmd, bool) {
 
 	m.Docs.Assist.Dismiss()
 
-	return run(m, pending), true
+	return run(m), true
 }
 
 func (m *Model) execute(action string) tea.Cmd {
 	if run := commands[action]; run != nil {
-		return run(m, noPendingConfirmation)
+		return run(m)
 	}
 
 	if e := m.Docs.Current(); e != nil {

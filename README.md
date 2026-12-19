@@ -126,6 +126,8 @@ Open another folder:
 tie ~/code/project
 ```
 
+`tie --version` prints the version and `tie --help` lists these options.
+
 Shortcuts match desktop IDEs, with <kbd>ctrl</kbd> instead of <kbd>cmd</kbd>. See them all in Settings → Keybindings.
 
 ## Configuration

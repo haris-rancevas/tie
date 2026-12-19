@@ -69,7 +69,7 @@ func (m *Session) openReadOnly(name, content string) {
 
 func (m *Session) closeTabNamed(name string) {
 	if i, open := m.win.Docs.Tabs.Find(name); open {
-		m.CloseTab(i, "")
+		m.closeTab(i)
 	}
 }
 

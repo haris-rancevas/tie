@@ -23,10 +23,12 @@ func (m *Model) dialogKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		return m.paletteInput(msg), true
 	case m.Prompt != nil:
 		return m.promptKey(msg), true
+	case m.Tree.Editing():
+		return m.handle(m.Tree, m.Tree.Update(msg)), true
 	case m.Focus == window.FocusFind:
 		p := m.Panes.Find
 
-		return m.handle(p, p.Update(msg), noPendingConfirmation), true
+		return m.handle(p, p.Update(msg)), true
 	case m.Settings != nil && m.Settings.Recording():
 		return m.UpdateSettings(msg), true
 	}

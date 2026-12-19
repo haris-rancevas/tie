@@ -41,7 +41,7 @@ type Model struct {
 	anchors    map[int]anchor
 	preview    func(width int) string
 	version    string
-	changelog  []string
+	changelog  []config.Release
 	areas      []area
 	lines      []line
 	height     int

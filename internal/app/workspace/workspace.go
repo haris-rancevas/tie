@@ -68,7 +68,12 @@ func (w *Workspace) ReloadChangedFiles() {
 			continue
 		}
 
-		if onDisk, err := os.ReadFile(e.Path); err == nil && string(onDisk) != e.Buf.String() {
+		onDisk, err := os.ReadFile(e.Path)
+
+		switch {
+		case os.IsNotExist(err):
+			e.Buf.MarkUnsaved()
+		case err == nil && string(onDisk) != e.Buf.String():
 			e.Buf.Reload(string(onDisk))
 		}
 	}

@@ -73,6 +73,10 @@ func (m *Model) refresh() {
 }
 
 func (m *Model) key(msg tea.KeyMsg) tea.Msg {
+	if m.Editing() {
+		return m.editKey(msg)
+	}
+
 	pressed := msg.String()
 
 	if run, ok := itemActions[m.Action(pressed)]; ok {

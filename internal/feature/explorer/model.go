@@ -40,6 +40,8 @@ func (s *Model) Captures(msg tea.MouseMsg) bool { return s.model.Captures(msg) }
 
 func (s *Model) treeTop() int { return s.Area.Y + HeaderHeight }
 
+func (s *Model) Editing() bool { return s.model.Editing() }
+
 func (s *Model) OpenDirs() []string { return s.model.OpenDirs() }
 
 func (s *Model) ClickableAt(x, y int) bool { return s.model.HasRowAt(y - s.treeTop()) }

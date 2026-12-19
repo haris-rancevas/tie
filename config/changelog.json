@@ -1,11 +1,27 @@
 [
-  "A refreshed look: new icons, roomier tabs, checkboxes in menus and the command palette, and pointers that show what you can click or drag.",
-  "Minimap: see the code around you and its git changes at the top right. Click it or drag it to scroll, or turn it off in settings.",
-  "Any language server: add one from the footer when a file has none, or replace the one that's running.",
-  "Rex support: tie now runs in Rex.",
-  "Markdown preview overhaul: rendered Markdown has a new look.",
-  "Breadcrumbs: click a folder above the editor to show it in the explorer, or a separator to list that folder.",
-  "Multi-select: press ctrl+n to select the next match of a word, then type to change every copy at once.",
-  "Move files in the explorer: drag files and folders onto a folder to move them there.",
-  "Supported terminals: tie runs in Ghostty, cmux and Rex."
+  {
+    "version": "v1.3.2",
+    "changes": [
+      "Name files in place: new files, folders and renames are typed right in their row in the explorer.",
+      "Save before closing: closing a tab with unsaved changes asks whether to save, not save or cancel.",
+      "Deleted files stay open: if an open file is deleted, its tab shows as unsaved and saving puts it back.",
+      "Audio and video: they open in a tab with a button that plays them in their app, such as Music or QuickTime Player.",
+      "Update progress: installing an update shows a spinner until it finishes.",
+      "Tidier spacing: the command palette, dialogs and Settings are better balanced."
+    ]
+  },
+  {
+    "version": "v1.3.0",
+    "changes": [
+      "A refreshed look: new icons, roomier tabs, checkboxes in menus and the command palette, and pointers that show what you can click or drag.",
+      "Minimap: see the code around you and its git changes at the top right. Click it or drag it to scroll, or turn it off in settings.",
+      "Any language server: add one from the footer when a file has none, or replace the one that's running.",
+      "Rex support: tie now runs in Rex.",
+      "Markdown preview overhaul: rendered Markdown has a new look.",
+      "Breadcrumbs: click a folder above the editor to show it in the explorer, or a separator to list that folder.",
+      "Multi-select: press ctrl+n to select the next match of a word, then type to change every copy at once.",
+      "Move files in the explorer: drag files and folders onto a folder to move them there.",
+      "Supported terminals: tie runs in Ghostty, cmux and Rex."
+    ]
+  }
 ]

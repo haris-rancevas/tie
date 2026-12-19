@@ -20,7 +20,6 @@ import (
 const (
 	toggleLineEndingAction = "toggleLineEnding"
 	togglePreviewAction    = "togglePreview"
-	noPendingConfirmation  = ""
 	settingsAction         = "settings"
 	paletteAction          = "palette"
 	toggleHiddenAction     = "toggleHidden"
@@ -89,7 +88,7 @@ func (m *Model) RunAction(action string) tea.Cmd {
 	if explorer.Runs(action) {
 		reply := m.Tree.Update(explorer.Run{Action: action, Target: m.explorerTarget})
 
-		return m.handle(m.Tree, reply, noPendingConfirmation)
+		return m.handle(m.Tree, reply)
 	}
 
 	return m.execute(action)

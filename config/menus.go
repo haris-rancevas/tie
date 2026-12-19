@@ -9,6 +9,7 @@ type Keymap struct {
 type MenuItem struct {
 	Label  string `json:"label"`
 	Action string `json:"action"`
+	Apart  bool   `json:"apart,omitempty"`
 }
 
 func (i MenuItem) IsSeparator() bool { return i.Label == "-" }
@@ -24,10 +25,10 @@ type Menus struct {
 	ExplorerEmpty  []MenuItem `json:"explorerEmpty"`
 	ConfirmDelete  []MenuItem `json:"confirmDelete"`
 	ConfirmReplace []MenuItem `json:"confirmReplace"`
+	ConfirmClose   []MenuItem `json:"confirmClose"`
 	ConfirmQuit    []MenuItem `json:"confirmQuit"`
 	ConfirmInstall []MenuItem `json:"confirmInstall"`
 	ConfirmUpdate  []MenuItem `json:"confirmUpdate"`
-	OpenMedia      []MenuItem `json:"openMedia"`
 	ServerFailed   []MenuItem `json:"serverFailed"`
 	ServerRunning  []MenuItem `json:"serverRunning"`
 	AddServer      []MenuItem `json:"addServer"`

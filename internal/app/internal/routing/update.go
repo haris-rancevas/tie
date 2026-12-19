@@ -3,6 +3,7 @@ package routing
 import (
 	"fmt"
 
+	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 
 	"tie/internal/core/update"
@@ -10,9 +11,9 @@ import (
 )
 
 const (
-	updateQuestion     = "tie %s is available. Update now?"
-	installingTitle    = "Installing tie %s…"
-	updateDetail       = "The new version starts the next time you open tie."
+	updateQuestion     = "tie %s is available"
+	installingTitle    = "Installing tie %s"
+	updateDetail       = "Restart tie to use the new version."
 	updatedNotice      = "Updated to %s. Restart tie to use it."
 	updateFailedNotice = "Update failed: %v"
 )
@@ -35,10 +36,13 @@ func (m *Model) installUpdate() tea.Cmd {
 		return nil
 	}
 
-	m.Confirm, m.installingUpdate = confirm.New(fmt.Sprintf(installingTitle, chosen.Release.Version), updateDetail, nil), true
+	m.installingTitle = fmt.Sprintf(installingTitle, chosen.Release.Version)
+	m.updateSpinner = spinner.New(spinner.WithSpinner(spinner.MiniDot))
+	m.installing = confirm.New(m.spinningTitle(), updateDetail, nil)
+	m.Confirm, m.installingUpdate = m.installing, true
 	m.Confirm.Place(m.W, m.H)
 
-	return chosen.Install()
+	return tea.Batch(m.updateSpinner.Tick, chosen.Install())
 }
 
 func (m *Model) SetVersion(version string) { m.Version = version }
@@ -62,6 +66,21 @@ func (m *Model) gotUpdate(msg tea.Msg) {
 		m.Status = fmt.Sprintf(updateFailedNotice, msg.Err)
 		m.finishInstalling()
 	}
+}
+
+func (m *Model) spinningTitle() string { return m.updateSpinner.View() + " " + m.installingTitle }
+
+// spinUpdate turns the update spinner and leaves every other spinner's ticks to the language servers.
+func (m *Model) spinUpdate(msg spinner.TickMsg) tea.Cmd {
+	if !m.installingUpdate || msg.ID != m.updateSpinner.ID() {
+		return m.updateLSP(msg)
+	}
+
+	var cmd tea.Cmd
+	m.updateSpinner, cmd = m.updateSpinner.Update(msg)
+	m.installing.SetQuestion(m.spinningTitle())
+
+	return cmd
 }
 
 func (m *Model) finishInstalling() {

@@ -78,3 +78,21 @@ func TestUnsupportedTerminalNoticeNamesWhereToOpenTie(t *testing.T) {
 		t.Fatalf("notice %q", notice)
 	}
 }
+
+func TestHelpAndVersionFlagsAnswerWithoutStartingTheEditor(t *testing.T) {
+	for _, flag := range []string{"-h", "--help"} {
+		if out, ok := flagOutput([]string{"tie", flag}); !ok || !strings.Contains(out, "Usage:") {
+			t.Fatalf("%s should print the usage, got %q", flag, out)
+		}
+	}
+
+	for _, flag := range []string{"-v", "--version"} {
+		if out, ok := flagOutput([]string{"tie", flag}); !ok || out != "tie "+version+"\n" {
+			t.Fatalf("%s should print the version, got %q", flag, out)
+		}
+	}
+
+	if _, ok := flagOutput([]string{"tie", "some/folder"}); ok {
+		t.Fatal("a path should open the editor")
+	}
+}

@@ -388,7 +388,12 @@ func TestWheelScrollsThePage(t *testing.T) {
 func openUpdates(t *testing.T, changelog []string) *Model {
 	t.Helper()
 	cfg := config.Default()
-	cfg.Changelog = changelog
+	cfg.Changelog = nil
+
+	if changelog != nil {
+		cfg.Changelog = []config.Release{{Version: "v1.2.2", Changes: changelog}}
+	}
+
 	p := New(cfg, nil)
 	p.SetVersion("v1.2.2")
 	p.SelectSection(slices.IndexFunc(cfg.Schema.Categories, func(c config.SettingCategory) bool { return c.Name == "Updates" }))
@@ -406,6 +411,30 @@ func TestUpdatesShowsTheVersion(t *testing.T) {
 
 	if !shows(p, "Version v1.2.2") {
 		t.Fatalf("version missing:\n%s", strings.Join(screen(p), "\n"))
+	}
+}
+
+const sectionsWidth = 22
+
+func TestTheRunningVersionSitsAtTheBottomOfTheSections(t *testing.T) {
+	p := openUpdates(t, nil)
+	rows := strings.Split(ansi.Strip(p.SectionsView(sectionsWidth, panelHeight)), "\n")
+
+	if last := strings.TrimSpace(rows[len(rows)-1]); last != "v1.2.2" {
+		t.Fatalf("the last sections row should be the version, got %q", last)
+	}
+}
+
+func TestUpdatesKeepsEarlierVersionsBelowTheNewest(t *testing.T) {
+	cfg := config.Default()
+	cfg.Changelog = []config.Release{{Version: "v1.3.2", Changes: []string{"Newer"}}, {Version: "v1.3.0", Changes: []string{"Older"}}}
+	p := New(cfg, nil)
+	p.SelectSection(slices.IndexFunc(cfg.Schema.Categories, func(c config.SettingCategory) bool { return c.Name == "Updates" }))
+	p.View(panelWidth, panelHeight, true)
+	newest, newer, older, oldest := lineIndex(p, "Version v1.3.2"), lineIndex(p, "Newer"), lineIndex(p, "Older"), lineIndex(p, "Version v1.3.0")
+
+	if newest < 0 || !(newest < newer && newer < oldest && oldest < older) {
+		t.Fatalf("each version should head its own changes, newest first:\n%s", strings.Join(screen(p), "\n"))
 	}
 }
 

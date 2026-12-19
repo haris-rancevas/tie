@@ -78,5 +78,9 @@ func (p *Model) SectionsView(width, height int) string {
 		}
 	}
 
+	if p.version != "" && height > len(p.schema.Categories) {
+		out[height-1] = muted(fit(p.version, width))
+	}
+
 	return strings.Join(out, "\n")
 }

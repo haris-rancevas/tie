@@ -49,8 +49,8 @@ func TestFileMenuNewFileAsksForName(t *testing.T) {
 	clickMenuTitle(t, m, "File")
 	testkit.ChooseMenuItem(t, m, m.Cfg.Menus.MenuBar[0].Items, "New File")
 
-	if m.Prompt == nil {
-		t.Fatal("New File should prompt for a name")
+	if !m.Tree.Editing() {
+		t.Fatal("New File should ask for a name in the tree")
 	}
 }
 

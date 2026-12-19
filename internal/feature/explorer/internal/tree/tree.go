@@ -34,6 +34,7 @@ type tree struct {
 	problems     map[string]diag.ProblemCount
 	worstInside  map[string]diag.Severity
 	ignored      map[string]bool
+	edit         *edit
 	w, h         int
 }
 
@@ -53,7 +54,7 @@ func (m *tree) visibleRows() int { return max(minVisibleRows, m.h) }
 func (m *tree) refresh() {
 	selected := m.currentPath()
 	opts := listing.Options{Expanded: m.expanded, Ignored: m.ignored, ShowHidden: m.showHidden, ShowIgnored: m.showIgnored}
-	m.nodes = opts.Read(m.root)
+	m.nodes = m.withNewItemRow(opts.Read(m.root))
 
 	if i := m.indexOf(selected); i >= 0 {
 		m.cursor = i

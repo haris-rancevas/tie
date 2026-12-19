@@ -9,9 +9,6 @@ import (
 )
 
 const (
-	newFileTitle       = "New file"
-	newFolderTitle     = "New folder"
-	renameTitle        = "Rename"
 	copiedFullPath     = "Copied full path"
 	copiedRelativePath = "Copied relative path"
 )
@@ -50,15 +47,26 @@ func (m *Model) run(action, target string) tea.Msg {
 }
 
 func (m *Model) askNewFile(target string) tea.Msg {
-	return Ask{Title: newFileTitle, Answer: func(name string) tea.Msg { return m.createFile(files.FolderOf(target), name) }}
+	return m.askNewItem(target, false, m.createFile)
 }
 
 func (m *Model) askNewFolder(target string) tea.Msg {
-	return Ask{Title: newFolderTitle, Answer: func(name string) tea.Msg { return m.createFolder(files.FolderOf(target), name) }}
+	return m.askNewItem(target, true, m.createFolder)
+}
+
+func (m *Model) askNewItem(target string, dir bool, create func(dir, name string) tea.Msg) tea.Msg {
+	parent := files.FolderOf(target)
+	e := newEdit(newItemRow, "", m.tree.currentPath(), func(name string) tea.Msg { return create(parent, name) })
+	e.parent, e.dir = parent, dir
+	m.tree.startEdit(e)
+
+	return nil
 }
 
 func (m *Model) askRename(target string) tea.Msg {
-	return Ask{Title: renameTitle, Initial: filepath.Base(target), Answer: func(name string) tea.Msg { return m.rename(target, name) }}
+	m.tree.startEdit(newEdit(target, filepath.Base(target), target, func(name string) tea.Msg { return m.rename(target, name) }))
+
+	return nil
 }
 
 func (m *Model) askDelete(target string) tea.Msg {

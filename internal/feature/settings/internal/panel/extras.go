@@ -25,11 +25,20 @@ func (p *Model) previewLines(width int) []line {
 	return lines
 }
 
+// changelogLines shows each release under its own version, or just this build's version when there are no notes.
 func (p *Model) changelogLines(width int) []line {
-	lines := p.extraHeading(width, margin+versionLabel+p.version)
+	if len(p.changelog) == 0 {
+		return p.extraHeading(width, margin+versionLabel+p.version)
+	}
 
-	for _, change := range p.changelog {
-		lines = append(lines, bulletLines(change, width)...)
+	var lines []line
+
+	for _, release := range p.changelog {
+		lines = append(lines, p.extraHeading(width, margin+versionLabel+release.Version)...)
+
+		for _, change := range release.Changes {
+			lines = append(lines, bulletLines(change, width)...)
+		}
 	}
 
 	return lines

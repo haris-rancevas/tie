@@ -45,7 +45,7 @@ func writePNG(t *testing.T, w, h int) string {
 }
 
 func TestKindsComeFromTheExtension(t *testing.T) {
-	cases := map[string]Kind{"a.PNG": Still, "b.gif": Animation, "c.svg": Vector, "p.HEIC": Converted, "d.mp4": Video, "e.go": NotMedia}
+	cases := map[string]Kind{"a.PNG": Still, "b.gif": Animation, "c.svg": Vector, "p.HEIC": Converted, "d.mp4": Video, "f.MP3": Audio, "e.go": NotMedia}
 
 	for path, want := range cases {
 		if KindOf(path) != want {
@@ -562,3 +562,17 @@ func TestMediaSaysItIsLoadingUntilItIsReady(t *testing.T) {
 }
 
 const testMaxBytes = 1 << 20
+
+func TestAudioShowsANotice(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "song.mp3")
+
+	if err := os.WriteFile(path, []byte("not decoded"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	v, load := Open(path, cells.Blocks{}, testMaxBytes)
+
+	if view := ansi.Strip(v.View(60, 20)); load != nil || !strings.Contains(view, "Audio files can't be played in tie.") {
+		t.Fatalf("audio shows the notice:\n%s", view)
+	}
+}

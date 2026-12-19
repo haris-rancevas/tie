@@ -68,7 +68,7 @@ func humanSize(bytes int64) string {
 }
 
 func RenderFile(path string, maxCols, maxRows int) ([]string, bool) {
-	if KindOf(path) == NotMedia || KindOf(path) == Video {
+	if KindOf(path) == NotMedia || PlaysElsewhere(path) {
 		return nil, false
 	}
 

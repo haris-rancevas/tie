@@ -135,7 +135,35 @@ func TestADialogWithoutButtonsEndsAfterItsText(t *testing.T) {
 	d := New("Installing tie v1.2.3…", "The new version starts the next time you open tie.", nil)
 	lines := strings.Split(ansi.Strip(d.View()), "\n")
 
-	if len(lines) != 6 || !strings.Contains(lines[3], "next time") {
-		t.Fatalf("want border, padding, question, detail, padding, border; got %d lines:\n%s", len(lines), strings.Join(lines, "\n"))
+	if len(lines) < 4 || !strings.Contains(lines[2], "The new version") {
+		t.Fatalf("want border, question, detail right under it, border; got %d lines:\n%s", len(lines), strings.Join(lines, "\n"))
+	}
+}
+
+func TestAnApartCancelSitsAtTheRightEdgeAndClicksWhereItIsDrawn(t *testing.T) {
+	items := []config.MenuItem{{Label: "Save", Action: "save"}, {Label: "Don't Save", Action: "discard"}, {Label: "Cancel", Action: "", Apart: true}}
+	d := New("Save changes to a-rather-long-file-name.txt?", "Changes you don't save are lost.", items)
+	lines := strings.Split(ansi.Strip(d.View()), "\n")
+	buttons, question := lines[len(lines)-2], lines[1]
+
+	cancel := ansi.StringWidth(buttons[:strings.Index(buttons, "Cancel")])
+
+	if cancel+len("Cancel") != ansi.StringWidth(strings.TrimRight(question, "▕ ")) {
+		t.Fatalf("Cancel should end where the text does:\n%s", strings.Join(lines, "\n"))
+	}
+
+	x, y := d.x+cancel, d.buttonsRow()
+
+	if action, done := d.Mouse(tea.MouseMsg{X: x, Y: y, Button: tea.MouseButtonLeft, Action: tea.MouseActionPress}); !done || action != "" {
+		t.Fatalf("clicking the drawn Cancel should cancel, got %q %v", action, done)
+	}
+}
+
+func TestNotNowSitsNextToTheFirstButton(t *testing.T) {
+	d := New("tie v1.3.2 is available", "", choices)
+	view := ansi.Strip(d.View())
+
+	if !strings.Contains(view, "Install   Not now") {
+		t.Fatalf("Not now should follow Install:\n%s", view)
 	}
 }

@@ -23,11 +23,6 @@ type (
 		Replaced bool
 	}
 
-	Ask struct {
-		Title, Initial string
-		Answer         func(name string) tea.Msg
-	}
-
 	Menu struct {
 		Items      []config.MenuItem
 		Target     string

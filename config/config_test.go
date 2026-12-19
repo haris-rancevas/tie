@@ -212,21 +212,21 @@ func TestAnOldOnOffFileWordsSettingNoLongerStopsTheStart(t *testing.T) {
 func TestChangelogListsThisVersionsChanges(t *testing.T) {
 	c := Default()
 
-	if len(c.Changelog) == 0 || c.Changelog[0] == "" {
+	if len(c.Changelog) == 0 || c.Changelog[0].Version == "" || len(c.Changelog[0].Changes) == 0 {
 		t.Fatalf("changelog not loaded: %q", c.Changelog)
 	}
 }
 
 func TestUserFilesCannotRewriteTheChangelog(t *testing.T) {
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "changelog.json"), []byte(`["fake"]`), 0o644)
+	os.WriteFile(filepath.Join(dir, "changelog.json"), []byte(`[{"version": "fake", "changes": ["fake"]}]`), 0o644)
 	c, err := Load(dir)
 
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if slices.Contains(c.Changelog, "fake") {
+	if slices.ContainsFunc(c.Changelog, func(r Release) bool { return r.Version == "fake" }) {
 		t.Fatal("the changelog should come only from the binary")
 	}
 }

@@ -8,6 +8,9 @@ const unreachable = -1
 
 func (b *Buffer) MarkSaved() { b.Dirty, b.savedDepth = false, len(b.undo) }
 
+// MarkUnsaved is for text whose file is gone, so no undo makes it saved again.
+func (b *Buffer) MarkUnsaved() { b.Dirty, b.savedDepth = true, unreachable }
+
 func (b *Buffer) forgetSavedStateBeyond(depth int) {
 	if b.savedDepth > depth {
 		b.savedDepth = unreachable

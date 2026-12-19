@@ -9,6 +9,10 @@ import (
 )
 
 func (m *Model) mouse(msg tea.MouseMsg) tea.Msg {
+	if m.Editing() && ui.IsClick(msg) {
+		return m.clickWhileEditing(m.tree.nodeAt(msg.Y))
+	}
+
 	m.stopDragOn(msg)
 
 	if m.tree.dragging() && !ui.IsWheel(msg) {
@@ -22,6 +26,10 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Msg {
 }
 
 func (m *Model) away(msg tea.MouseMsg) tea.Msg {
+	if m.Editing() && ui.IsClick(msg) {
+		return m.finishEdit(true)
+	}
+
 	m.stopDragOn(msg)
 	m.tree.hover, m.tree.pointed = noRow, false
 
@@ -53,6 +61,15 @@ func (m *Model) point(msg tea.MouseMsg) tea.Msg {
 	}
 
 	return nil
+}
+
+// clickWhileEditing keeps the edit going on its own row and commits it anywhere else.
+func (m *Model) clickWhileEditing(row int) tea.Msg {
+	if row >= 0 && m.tree.editing(m.tree.nodes[row]) {
+		return nil
+	}
+
+	return m.finishEdit(true)
 }
 
 func (m *Model) itemMenu(msg tea.MouseMsg) tea.Msg {

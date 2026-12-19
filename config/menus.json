@@ -228,16 +228,6 @@
       "action": ""
     }
   ],
-  "openMedia": [
-    {
-      "label": "Open",
-      "action": "openMediaExternally"
-    },
-    {
-      "label": "Cancel",
-      "action": ""
-    }
-  ],
   "confirmUpdate": [
     {
       "label": "Update",
@@ -246,6 +236,21 @@
     {
       "label": "Not now",
       "action": ""
+    }
+  ],
+  "confirmClose": [
+    {
+      "label": "Save",
+      "action": "saveAndClose"
+    },
+    {
+      "label": "Don't Save",
+      "action": "closeWithoutSaving"
+    },
+    {
+      "label": "Cancel",
+      "action": "",
+      "apart": true
     }
   ],
   "confirmQuit": [
@@ -259,7 +264,8 @@
     },
     {
       "label": "Cancel",
-      "action": ""
+      "action": "",
+      "apart": true
     }
   ],
   "confirmReplace": [

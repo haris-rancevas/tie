@@ -1,6 +1,7 @@
 package routing
 
 import (
+	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
@@ -13,6 +14,7 @@ import (
 	"tie/internal/core/update"
 	"tie/internal/core/watch"
 	"tie/internal/feature/editor/highlighting"
+	"tie/internal/ui/confirm"
 	"tie/internal/ui/media"
 )
 
@@ -22,6 +24,9 @@ type Model struct {
 	pendingInstall              project.Server
 	pendingUpdate, chosenUpdate *update.AvailableMsg
 	installingUpdate            bool
+	installing                  *confirm.Dialog
+	installingTitle             string
+	updateSpinner               spinner.Model
 	explorerTarget              string
 	applyPrompt                 func(string) tea.Cmd
 }
@@ -89,6 +94,8 @@ func (m *Model) updateProject(msg tea.Msg) tea.Cmd {
 		m.Session.GotGitStatus(msg)
 	case git.LinesMsg:
 		m.Session.GotGitLines(msg)
+	case spinner.TickMsg:
+		return m.spinUpdate(msg)
 	case watch.ChangedMsg:
 		return m.Session.Changed()
 	case tea.FocusMsg:

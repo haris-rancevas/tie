@@ -103,6 +103,21 @@ var PopupBorder = lipgloss.Border{
 	TopLeft: "🭽", TopRight: "🭾", BottomLeft: "🭼", BottomRight: "🭿",
 }
 
+// Button is a dialog-style button; the primary one is the default choice.
+func Button(primary, hovered bool) lipgloss.Style {
+	style := lipgloss.NewStyle().Foreground(Muted)
+
+	if primary {
+		style = lipgloss.NewStyle().Foreground(Accent).Bold(true)
+	}
+
+	if hovered {
+		style = style.Background(SelBg)
+	}
+
+	return style.Padding(0, 1)
+}
+
 func Modal() lipgloss.Style {
 	return lipgloss.NewStyle().Border(PopupBorder).BorderForeground(ModalBorder)
 }

@@ -36,7 +36,7 @@ func (p *Model) hintRows() int {
 		return hintRows
 	}
 
-	return 0
+	return gapRows
 }
 
 func (p *Model) firstVisible() int { return max(0, p.cursor-p.listHeight()+1) }
@@ -45,10 +45,14 @@ func (p *Model) visibleCount() int { return min(p.listHeight(), len(p.matches)-p
 
 func (p *Model) View() string {
 	width := max(10, p.w-2)
-	rows := []string{p.inputRow(), lipgloss.NewStyle().Foreground(theme.MenuDivider).Render(strings.Repeat(icons.UI().Rule, width))}
+	// The frame's top edge hugs the top of its row, so the rule under the input hugs the bottom of its own.
+	rule := lipgloss.NewStyle().Foreground(theme.MenuDivider).Render(strings.Repeat(theme.PopupBorder.Bottom, width))
+	rows := []string{p.inputRow(), rule}
 
 	if p.input.Value() == "" {
 		rows = append(rows, muted(ansi.Truncate(textInset+hints(), width, "…")), "")
+	} else {
+		rows = append(rows, "")
 	}
 
 	p.rowsTop = p.y + 1 + len(rows)
@@ -119,4 +123,6 @@ const (
 	textInset = "  "
 	// The mode hints and a blank row that keeps them apart from the results.
 	hintRows = 2
+	// The blank row that keeps the results apart from the rule once there is a query.
+	gapRows = 1
 )

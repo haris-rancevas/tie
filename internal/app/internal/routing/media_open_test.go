@@ -29,29 +29,40 @@ func writeGIF(t *testing.T, dir string) string {
 	return path
 }
 
-func TestOpeningAGIFOffersItsDefaultApp(t *testing.T) {
+func TestAGIFPlaysInItsTabWithoutAsking(t *testing.T) {
 	m, dir, _ := testkit.Setup(t)
-	var launched string
-	m.Session.Launch = func(target string) error { launched = target; return nil }
-	m.Session.AppFor = func(string) string { return "Preview" }
 	path := writeGIF(t, dir)
 	m.Session.Open(path)
 
-	if m.Confirm == nil || !strings.Contains(testkit.ScreenText(m), "Open demo.gif in Preview?") {
-		t.Fatalf("opening a GIF should offer Preview:\n%s", testkit.ScreenText(m))
+	if m.Confirm != nil || m.Docs.Current().Path != path {
+		t.Fatal("a GIF opens in a tab without a dialog")
+	}
+}
+
+func TestAVideoTabOffersItsAppAndOpensItOnClickOrEnter(t *testing.T) {
+	m, dir, _ := testkit.Setup(t)
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
+	var launched []string
+	m.Session.Launch = func(target string) error { launched = append(launched, target); return nil }
+	m.Session.AppFor = func(string) string { return "QuickTime Player" }
+	path := filepath.Join(dir, "clip.mp4")
+	os.WriteFile(path, []byte("not decoded"), 0o644)
+	m.Session.Open(path)
+
+	if m.Confirm != nil || !strings.Contains(testkit.ScreenText(m), "Video files can't be played in tie.") || !strings.Contains(testkit.ScreenText(m), "Open in QuickTime Player") {
+		t.Fatalf("the video's tab names its app instead of asking:\n%s", testkit.ScreenText(m))
 	}
 
+	testkit.ClickText(t, m, "Video files")
+
+	if len(launched) != 0 {
+		t.Fatal("only the button opens the video")
+	}
+
+	testkit.ClickText(t, m, "Open in QuickTime Player")
 	m.Update(testkit.Key(tea.KeyEnter))
 
-	if launched != path || m.Confirm != nil || m.Docs.Current() != nil && m.Docs.Current().Path == path {
-		t.Fatalf("Open should hand the file to Preview without a tab, launched %q", launched)
-	}
-
-	launched = ""
-	m.Session.Open(path)
-	testkit.ClickText(t, m, "Cancel")
-
-	if m.Confirm != nil || launched != "" {
-		t.Fatal("Cancel should close the dialog and open nothing")
+	if len(launched) != 2 || launched[0] != path || launched[1] != path {
+		t.Fatalf("a click and Enter each open the video in its app, launched %q", launched)
 	}
 }

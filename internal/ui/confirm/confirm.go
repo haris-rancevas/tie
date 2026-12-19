@@ -13,12 +13,15 @@ import (
 )
 
 const (
-	yesKey         = "y"
-	noKey          = "n"
-	buttonGap      = " "
-	contentTop     = 2
-	contentLeft    = 3
-	maxTextWidth   = 72
+	yesKey       = "y"
+	noKey        = "n"
+	buttonGap    = " "
+	contentTop   = 1
+	contentLeft  = 2
+	maxTextWidth = 48
+	// textInset lines the text up with the button labels, which sit inside their own one-column padding.
+	textInset = 1
+	// The detail sits right under the question and the buttons a row further, so the text reads as one group.
 	buttonsGapRows = 1
 )
 
@@ -32,6 +35,8 @@ type Dialog struct {
 func New(question, detail string, choices []config.MenuItem) *Dialog {
 	return &Dialog{question: question, detail: detail, choices: choices, hover: -1}
 }
+
+func (d *Dialog) SetQuestion(question string) { d.question = question }
 
 func (d *Dialog) Place(screenW, screenH int) {
 	box := d.View()
@@ -69,11 +74,13 @@ func (d *Dialog) Mouse(msg tea.MouseMsg) (action string, done bool) {
 func (d *Dialog) text() []string {
 	muted := lipgloss.NewStyle().Foreground(theme.Muted)
 
+	question := lipgloss.NewStyle().Foreground(theme.Fg).Bold(true).Render(wrap(d.question))
+
 	if d.detail == "" {
-		return []string{wrap(d.question)}
+		return []string{question}
 	}
 
-	return []string{wrap(d.question), muted.Render(wrap(d.detail))}
+	return []string{question, muted.Render(wrap(d.detail))}
 }
 
 func wrap(s string) string { return ansi.Wrap(s, maxTextWidth, " ") }
@@ -96,46 +103,51 @@ func (d *Dialog) buttonAt(x, y int) int {
 	return -1
 }
 
+// buttonSpans lays the buttons out left to right, except one marked apart, which goes to the right edge.
 func (d *Dialog) buttonSpans() []ui.Span {
 	spans := make([]ui.Span, len(d.choices))
-	x := d.x + contentLeft
+	left := d.x + contentLeft
+	x := left
 
 	for i, choice := range d.choices {
-		spans[i] = ui.Span{Start: x, End: x + lipgloss.Width(d.buttonStyle(i).Render(choice.Label))}
+		width := lipgloss.Width(d.buttonStyle(i).Render(choice.Label))
+
+		if choice.Apart {
+			x = max(x, left+lipgloss.Width(d.textBlock())-width)
+		}
+
+		spans[i] = ui.Span{Start: x, End: x + width}
 		x = spans[i].End + len(buttonGap)
 	}
 
 	return spans
 }
 
+func (d *Dialog) textBlock() string {
+	return lipgloss.NewStyle().Padding(0, textInset).Render(strings.Join(d.text(), "\n"))
+}
+
+func (d *Dialog) buttons() string {
+	row, end := "", d.x+contentLeft
+
+	for i, span := range d.buttonSpans() {
+		row += strings.Repeat(" ", span.Start-end) + d.buttonStyle(i).Render(d.choices[i].Label)
+		end = span.End
+	}
+
+	return row
+}
+
 func (d *Dialog) View() string {
-	buttons := make([]string, len(d.choices))
+	body := d.textBlock()
 
-	for i, choice := range d.choices {
-		buttons[i] = d.buttonStyle(i).Render(choice.Label)
+	if len(d.choices) > 0 {
+		body += strings.Repeat("\n", buttonsGapRows+1) + d.buttons()
 	}
 
-	body := strings.Join(d.text(), "\n")
-
-	if len(buttons) > 0 {
-		body += strings.Repeat("\n", buttonsGapRows+1) + strings.Join(buttons, buttonGap)
-	}
-
-	return theme.Modal().Padding(1, 2).Render(body)
+	return theme.Modal().Padding(0, 1).Render(body)
 }
 
-func (d *Dialog) buttonStyle(i int) lipgloss.Style {
-	style := lipgloss.NewStyle().Foreground(theme.Muted)
-
-	if i == 0 {
-		style = lipgloss.NewStyle().Foreground(theme.Accent).Bold(true)
-	}
-
-	if i == d.hover {
-		style = style.Background(theme.SelBg)
-	}
-
-	return style.Padding(0, 1)
-}
+func (d *Dialog) buttonStyle(i int) lipgloss.Style { return theme.Button(i == 0, i == d.hover) }
 
 func (d *Dialog) HasButtonAt(x, y int) bool { return d.buttonAt(x, y) >= 0 }

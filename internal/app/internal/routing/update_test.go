@@ -117,7 +117,7 @@ func TestSettingsUpdatesShowsTheRunningVersion(t *testing.T) {
 	m.OpenSettings()
 	testkit.ClickText(t, m, "Updates")
 
-	if screen := testkit.ScreenText(m); !strings.Contains(screen, "Version v9.8.7") {
+	if screen := testkit.ScreenText(m); !strings.Contains(screen, "v9.8.7") {
 		t.Fatalf("settings should show the running version:\n%s", screen)
 	}
 }

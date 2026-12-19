@@ -63,9 +63,21 @@ func (m *tree) render(n listing.Node, style lipgloss.Style, bg lipgloss.Terminal
 	}
 	nameWidth := m.w - lipgloss.Width(prefix) - lipgloss.Width(icon) - minNameGap - lipgloss.Width(badges) - len(cellGap)
 	name := truncate(filepath.Base(n.Path), nameWidth)
+
+	if m.editing(n) {
+		name = m.editInput(style, nameWidth)
+	}
+
 	gap := strings.Repeat(cellGap, max(minNameGap, nameWidth-lipgloss.Width(name)+len(cellGap)))
 
 	return prefix + icon + m.problemColor(n, gitName).Render(name) + style.Render(gap) + badges + style.Render(cellGap)
+}
+
+func (m *tree) editInput(style lipgloss.Style, width int) string {
+	m.edit.input.Width = max(0, width-1)
+	m.edit.input.TextStyle, m.edit.input.Cursor.TextStyle = style, style
+
+	return m.edit.input.View()
 }
 
 func (m *tree) icon(n listing.Node) icons.Icon {
@@ -77,7 +89,7 @@ func (m *tree) icon(n listing.Node) icons.Icon {
 }
 
 func (m *tree) isDimmed(n listing.Node) bool {
-	return strings.HasPrefix(filepath.Base(n.Path), hiddenPrefix) || m.ignored[n.Path]
+	return n.Path != newItemRow && strings.HasPrefix(filepath.Base(n.Path), hiddenPrefix) || m.ignored[n.Path]
 }
 
 func (m *tree) dimmed(n listing.Node, style lipgloss.Style) lipgloss.Style {
@@ -165,7 +177,7 @@ func (m *tree) rowStyle(i int, focused bool) (lipgloss.Style, lipgloss.TerminalC
 	switch {
 	case m.dragMoved():
 		return m.dragRowStyle(i)
-	case i == m.cursor && focused, m.nodes[i].Path == m.active:
+	case i == m.cursor && focused, m.nodes[i].Path == m.active, m.editing(m.nodes[i]):
 		return theme.TreeSel, theme.TreeSelected
 	case i == m.cursor || i == m.hover:
 		return theme.TreeHover, theme.TreeHoverFill

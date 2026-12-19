@@ -63,14 +63,14 @@ func TestMouseTreeAndTabs(t *testing.T) {
 	closeX := testkit.FirstCloseX(t, m)
 	m.Update(testkit.Click(closeX, testkit.TabBarY))
 
-	if len(m.Docs.Tabs.Documents()) != 2 {
+	if len(m.Docs.Tabs.Documents()) != 2 || m.Confirm == nil {
 		t.Fatal("closing a dirty tab must ask first")
 	}
 
-	m.Update(testkit.Click(closeX, testkit.TabBarY))
+	testkit.ClickText(t, m, "Don't Save")
 
 	if len(m.Docs.Tabs.Documents()) != 1 {
-		t.Fatal("second click should close")
+		t.Fatal("Don't Save should close the tab")
 	}
 }
 

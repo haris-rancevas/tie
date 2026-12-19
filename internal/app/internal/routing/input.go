@@ -16,10 +16,9 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 		m.Docs.Assist.HideSignature()
 	}
 
-	pending := m.Session.TakeConfirmation()
 	m.ClearHover()
 
-	if cmd, ok := m.shortcut(msg.String(), pending); ok {
+	if cmd, ok := m.shortcut(msg.String()); ok {
 		return cmd
 	}
 
@@ -29,7 +28,7 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 
 	pane := m.FocusedPane()
 
-	return m.handle(pane, pane.Update(msg), noPendingConfirmation)
+	return m.handle(pane, pane.Update(msg))
 }
 
 func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
@@ -44,35 +43,26 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		return cmd
 	}
 
-	pending := m.takeClickConfirmation(msg)
 	route := ui.ResolveMouse(m.ByPriority(), msg)
 
 	if route.AwayFrom(m.MainPane()) {
 		m.ClearHover()
 	}
 
-	return route.Deliver(func(from ui.Pane, reply ui.Reply) tea.Cmd { return m.handle(from, reply, pending) })
+	return route.Deliver(func(from ui.Pane, reply ui.Reply) tea.Cmd { return m.handle(from, reply) })
 }
 
-func (m *Model) takeClickConfirmation(msg tea.MouseMsg) string {
-	if !ui.IsClick(msg) {
-		return ""
-	}
-
-	return m.Session.TakeConfirmation()
-}
-
-func (m *Model) handle(from ui.Pane, reply ui.Reply, pending string) tea.Cmd {
+func (m *Model) handle(from ui.Pane, reply ui.Reply) tea.Cmd {
 	cmds := []tea.Cmd{reply.Cmd}
 
 	for _, msg := range reply.Msgs {
-		cmds = append(cmds, m.route(from, msg, pending))
+		cmds = append(cmds, m.route(from, msg))
 	}
 
 	return tea.Batch(cmds...)
 }
 
-func (m *Model) route(from ui.Pane, msg tea.Msg, pending string) tea.Cmd {
+func (m *Model) route(from ui.Pane, msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case nil:
 		return nil
@@ -81,7 +71,7 @@ func (m *Model) route(from ui.Pane, msg tea.Msg, pending string) tea.Cmd {
 
 		return nil
 	case tabs.Closing:
-		m.Session.CloseTab(msg.Index, pending)
+		m.Session.CloseTab(msg.Index)
 
 		return nil
 	}

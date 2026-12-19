@@ -6,21 +6,21 @@ import (
 	"tie/internal/app/internal/window"
 	"tie/internal/core/git"
 	"tie/internal/core/watch"
+	"tie/internal/feature/editor"
 	"tie/internal/feature/explorer"
 	"tie/internal/ui/media"
 )
 
 type Session struct {
-	win                  *window.Window
-	revealed             string
-	awaitingConfirmation string
-	Launch               func(target string) error
-	startup              tea.Cmd
-	pendingMedia         string
-	AppFor               func(path string) string
-	lastIgnored          map[string]bool
-	Watcher              *watch.Watcher
-	gitDirs              []string
+	win         *window.Window
+	revealed    string
+	closing     *editor.Model
+	Launch      func(target string) error
+	startup     tea.Cmd
+	AppFor      func(path string) string
+	lastIgnored map[string]bool
+	Watcher     *watch.Watcher
+	gitDirs     []string
 }
 
 func New(w *window.Window) *Session {
@@ -65,11 +65,4 @@ func (m *Session) Close() {
 	m.win.Docs.Assist.Close()
 	m.Watcher.Close()
 	media.Cleanup()
-}
-
-func (m *Session) TakeConfirmation() string {
-	pending := m.awaitingConfirmation
-	m.awaitingConfirmation = ""
-
-	return pending
 }

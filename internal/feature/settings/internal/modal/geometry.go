@@ -13,12 +13,13 @@ import (
 )
 
 const (
-	title         = "Settings"
-	marginX       = 4
-	marginY       = 1
-	maxHeight     = 32
-	paddingX      = 2
-	paddingY      = 1
+	title     = "Settings"
+	marginX   = 4
+	marginY   = 1
+	maxHeight = 32
+	paddingX  = 2
+	// The frame's edge rows already leave a row's worth of space above and below.
+	paddingY      = 0
 	border        = 1
 	sectionsWidth = 22
 	sectionsGap   = 3

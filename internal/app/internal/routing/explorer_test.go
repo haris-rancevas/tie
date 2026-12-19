@@ -15,11 +15,11 @@ import (
 	"tie/internal/core/watch"
 )
 
-func answerPrompt(t *testing.T, m *routing.Model, text string) {
+func answerInTree(t *testing.T, m *routing.Model, text string) {
 	t.Helper()
 
-	if m.Prompt == nil {
-		t.Fatal("no prompt open")
+	if !m.Tree.Editing() {
+		t.Fatal("no name being edited in the tree")
 	}
 
 	m.Update(testkit.Key(tea.KeyCtrlU))
@@ -36,7 +36,7 @@ func TestRightClickRenameFile(t *testing.T) {
 	testkit.ClickTree(m, 0)
 	testkit.RightClick(m, 3, testkit.TreeY(0))
 	testkit.ChooseMenuItem(t, m, m.Cfg.Menus.ExplorerItem, "Rename")
-	answerPrompt(t, m, "c.txt")
+	answerInTree(t, m, "c.txt")
 
 	if testkit.Exists(filepath.Join(dir, "a.txt")) || !testkit.Exists(filepath.Join(dir, "c.txt")) {
 		t.Fatal("file not renamed on disk")
@@ -51,7 +51,7 @@ func TestRightClickEmptySpaceCreatesFolderAndFile(t *testing.T) {
 	m, dir, _ := testkit.Setup(t)
 	testkit.RightClick(m, 3, testkit.TreeY(12))
 	testkit.ChooseMenuItem(t, m, m.Cfg.Menus.ExplorerEmpty, "New Folder")
-	answerPrompt(t, m, "lib")
+	answerInTree(t, m, "lib")
 
 	if !testkit.Exists(filepath.Join(dir, "lib")) {
 		t.Fatal("folder not created")
@@ -59,7 +59,7 @@ func TestRightClickEmptySpaceCreatesFolderAndFile(t *testing.T) {
 
 	testkit.RightClick(m, 3, testkit.TreeY(12))
 	testkit.ChooseMenuItem(t, m, m.Cfg.Menus.ExplorerEmpty, "New File")
-	answerPrompt(t, m, "lib/x.go")
+	answerInTree(t, m, "lib/x.go")
 	created := filepath.Join(dir, "lib", "x.go")
 
 	if !testkit.Exists(created) || m.Docs.Current().Path != created {
@@ -226,5 +226,24 @@ func TestExplorerMenuShowsNoTreeShortcuts(t *testing.T) {
 
 	if menu := m.Menu.View(); strings.Contains(menu, "backspace") {
 		t.Fatalf("tree keys only work with the tree focused, so the menu should not list them:\n%s", menu)
+	}
+}
+
+func TestDeletingAnOpenFileLeavesItUnsavedUntilSaveRecreatesIt(t *testing.T) {
+	m, dir, _ := testkit.Setup(t)
+	testkit.ClickTree(m, 0)
+	testkit.RightClick(m, 3, testkit.TreeY(0))
+	testkit.ChooseMenuItem(t, m, m.Cfg.Menus.ExplorerItem, "Delete")
+	testkit.ChooseMenuItem(t, m, m.Cfg.Menus.ConfirmDelete, "Move to Trash")
+	path := filepath.Join(dir, "a.txt")
+
+	if testkit.Exists(path) || !m.Docs.Current().Buf.Dirty {
+		t.Fatal("the deleted file's tab should be unsaved")
+	}
+
+	m.Update(testkit.Key(tea.KeyCtrlS))
+
+	if text, _ := os.ReadFile(path); string(text) != "hello foo\n" || m.Docs.Current().Buf.Dirty {
+		t.Fatalf("save should recreate the file, got %q", text)
 	}
 }

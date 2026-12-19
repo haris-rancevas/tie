@@ -173,15 +173,29 @@ func TestTheTreeScrollsBeforeTheCursorPassesTheSidebarsBottom(t *testing.T) {
 	}
 }
 
-func TestCreatePromptsNameTheItemBeingCreated(t *testing.T) {
+// italic marks hidden and ignored rows, which a new item is not.
+const italic = "\x1b[3;"
+
+func TestNewItemsAreNamedInTheirOwnRow(t *testing.T) {
+	defer lipgloss.SetColorProfile(lipgloss.ColorProfile())
+	lipgloss.SetColorProfile(termenv.TrueColor)
 	s := sidebarOn(t, t.TempDir(), unfocused)
 
-	for action, title := range map[string]string{"newFile": "New file", "newFolder": "New folder"} {
-		reply := s.Update(Run{Action: action, Target: Selected})
-		prompt, ok := reply.Msgs[0].(Ask)
+	for _, action := range []string{"newFile", "newFolder"} {
+		s.Update(Run{Action: action, Target: Selected})
 
-		if !ok || prompt.Title != title {
-			t.Fatalf("%s prompt = %q, want %q", action, prompt.Title, title)
+		for _, r := range "fresh" {
+			s.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+		}
+
+		if !s.Editing() || !strings.Contains(ansi.Strip(s.View()), "fresh") || strings.Contains(s.View(), italic) {
+			t.Fatalf("%s: the name is typed in the tree:\n%s", action, ansi.Strip(s.View()))
+		}
+
+		s.Update(tea.KeyMsg{Type: tea.KeyEsc})
+
+		if s.Editing() || strings.Contains(ansi.Strip(s.View()), "fresh") {
+			t.Fatalf("%s: Esc drops the new row", action)
 		}
 	}
 }

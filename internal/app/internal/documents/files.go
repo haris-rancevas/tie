@@ -11,7 +11,6 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"tie/internal/app/internal/window"
-	"tie/internal/ui/confirm"
 	"tie/internal/ui/media"
 )
 
@@ -39,35 +38,17 @@ func (m *Session) OpenOnStart(path string) {
 
 func (m *Session) Open(path string) tea.Cmd { return m.OpenFile(path, false) }
 
-const (
-	openMediaQuestion = "Open %s in %s?"
-	someApp           = "the default app"
-)
+const someApp = "the default app"
 
 func (m *Session) OpenFile(path string, preview bool) tea.Cmd {
-	if _, open := m.win.Docs.Tabs.Find(path); !open && plays(path) {
-		m.askToOpenElsewhere(path)
+	cmd := m.openFile(path, preview)
 
-		return nil
+	if v := m.win.Docs.Viewer(m.win.Docs.Current()); v != nil && media.PlaysElsewhere(path) {
+		v.OfferApp(cmp.Or(m.AppFor(path), someApp))
 	}
 
-	return m.openFile(path, preview)
+	return cmd
 }
-
-func plays(path string) bool {
-	kind := media.KindOf(path)
-
-	return kind == media.Animation || kind == media.Video
-}
-
-func (m *Session) askToOpenElsewhere(path string) {
-	m.pendingMedia = path
-	question := fmt.Sprintf(openMediaQuestion, filepath.Base(path), cmp.Or(m.AppFor(path), someApp))
-	m.win.Confirm = confirm.New(question, "", m.win.Cfg.Menus.OpenMedia)
-	m.win.Confirm.Place(m.win.W, m.win.H)
-}
-
-func (m *Session) OpenMediaExternally() { m.OpenExternal(m.pendingMedia) }
 
 func (m *Session) openFile(path string, preview bool) tea.Cmd {
 	m.win.Settings = nil
