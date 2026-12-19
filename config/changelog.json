@@ -1,5 +1,12 @@
 [
   {
+    "version": "v1.3.3",
+    "changes": [
+      "Hidden files: View → Hidden Files now also shows gitignored dotfiles such as .env.",
+      "Ignored files: show or hide gitignored files like node_modules from the View menu."
+    ]
+  },
+  {
     "version": "v1.3.2",
     "changes": [
       "Name files in place: new files, folders and renames are typed right in their row in the explorer.",
