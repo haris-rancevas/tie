@@ -86,8 +86,6 @@ Runs only in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](
 brew install haris-rancevas/tap/tie
 ```
 
-Update with `brew upgrade tie`.
-
 ### Prebuilt binary
 
 ```sh
