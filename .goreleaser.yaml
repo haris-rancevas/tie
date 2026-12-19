@@ -27,3 +27,20 @@ checksum:
   name_template: checksums.txt
 changelog:
   use: github
+brews:
+  - repository:
+      owner: haris-rancevas
+      name: homebrew-tap
+      git:
+        url: git@github.com:haris-rancevas/homebrew-tap.git
+        private_key: "{{ .Env.HOMEBREW_TAP_DEPLOY_KEY }}"
+    directory: Formula
+    homepage: https://github.com/haris-rancevas/tie
+    description: Mouse-friendly terminal IDE for macOS
+    license: GPL-3.0-only
+    commit_author:
+      name: Haris
+      email: 13475090+haris-rancevas@users.noreply.github.com
+    commit_msg_template: "feat: update tie to {{ .Tag }}"
+    install: bin.install "tie"
+    test: assert_match version.to_s, shell_output("#{bin}/tie --version")
