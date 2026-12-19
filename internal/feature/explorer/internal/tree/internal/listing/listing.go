@@ -34,7 +34,7 @@ func (o Options) appendDirectory(nodes []Node, dir string, depth int) []Node {
 	for _, entry := range entries {
 		path := filepath.Join(dir, entry.Name())
 
-		if !o.ShowHidden && strings.HasPrefix(entry.Name(), ".") || !o.ShowIgnored && o.Ignored[path] {
+		if o.hides(entry.Name(), path) {
 			continue
 		}
 
@@ -46,4 +46,12 @@ func (o Options) appendDirectory(nodes []Node, dir string, depth int) []Node {
 	}
 
 	return nodes
+}
+
+func (o Options) hides(name, path string) bool {
+	if strings.HasPrefix(name, ".") {
+		return !o.ShowHidden
+	}
+
+	return !o.ShowIgnored && o.Ignored[path]
 }

@@ -74,5 +74,9 @@ func (m *Session) closeTabNamed(name string) {
 }
 
 func (m *Session) SkipInPalette(name, path string) bool {
-	return name == ".git" || strings.HasPrefix(name, ".") && !m.win.Cfg.Settings.ShowHiddenFiles || m.lastIgnored[path] && !m.win.Cfg.Settings.ShowIgnored
+	if strings.HasPrefix(name, ".") {
+		return name == ".git" || !m.win.Cfg.Settings.ShowHiddenFiles
+	}
+
+	return m.lastIgnored[path] && !m.win.Cfg.Settings.ShowIgnored
 }
