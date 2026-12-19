@@ -80,6 +80,14 @@ An IDE for people who live in the terminal but don’t want to learn Vim. Tabs, 
 
 Runs only in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](https://superlogical.com/rex). Want another one? [Open an issue](https://github.com/haris-rancevas/tie/issues/new).
 
+### Homebrew
+
+```sh
+brew install haris-rancevas/tap/tie
+```
+
+Update with `brew upgrade tie`.
+
 ### Prebuilt binary
 
 ```sh
