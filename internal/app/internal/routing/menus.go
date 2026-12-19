@@ -23,6 +23,7 @@ const (
 	settingsAction         = "settings"
 	paletteAction          = "palette"
 	toggleHiddenAction     = "toggleHidden"
+	toggleIgnoredAction    = "toggleIgnored"
 )
 
 func (m *Model) menuKey(msg tea.KeyMsg) tea.Cmd {
@@ -81,6 +82,12 @@ func (m *Model) browse(folder string, x, y int) {
 func (m *Model) RunAction(action string) tea.Cmd {
 	if action == toggleHiddenAction {
 		m.toggleHiddenFiles()
+
+		return nil
+	}
+
+	if action == toggleIgnoredAction {
+		m.toggleIgnoredFiles()
 
 		return nil
 	}
@@ -147,7 +154,7 @@ func (m *Model) openMenu(items []config.MenuItem, shortcuts map[string]string, t
 }
 
 func (m *Model) menuToggles() map[string]bool {
-	toggles := map[string]bool{toggleHiddenAction: m.Cfg.Settings.ShowHiddenFiles}
+	toggles := map[string]bool{toggleHiddenAction: m.Cfg.Settings.ShowHiddenFiles, toggleIgnoredAction: m.Cfg.Settings.ShowIgnored}
 
 	if e := m.Docs.Current(); e != nil {
 		toggles[toggleLineEndingAction] = e.Buf.UsesCRLF()

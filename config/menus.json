@@ -93,6 +93,10 @@
           "action": "toggleHidden"
         },
         {
+          "label": "Ignored Files",
+          "action": "toggleIgnored"
+        },
+        {
           "label": "Command Palette",
           "action": "palette"
         },

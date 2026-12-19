@@ -87,3 +87,9 @@ func (m *Model) toggleHiddenFiles() {
 	s.ShowHiddenFiles = !s.ShowHiddenFiles
 	m.ApplySettings(s)
 }
+
+func (m *Model) toggleIgnoredFiles() {
+	s := m.Cfg.Settings
+	s.ShowIgnored = !s.ShowIgnored
+	m.ApplySettings(s)
+}
