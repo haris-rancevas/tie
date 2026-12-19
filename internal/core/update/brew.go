@@ -21,7 +21,13 @@ func homebrewPrefix(binary string) (string, bool) {
 }
 
 func brewUpgrade(prefix string, r Release) error {
-	out, err := exec.Command(filepath.Join(prefix, "bin", "brew"), "upgrade", formulaName).CombinedOutput()
+	brew := filepath.Join(prefix, "bin", "brew")
+
+	if out, err := exec.Command(brew, "update", "--quiet").CombinedOutput(); err != nil {
+		return fmt.Errorf("brew update: %s", lastLine(out))
+	}
+
+	out, err := exec.Command(brew, "upgrade", formulaName).CombinedOutput()
 
 	if err != nil {
 		return fmt.Errorf("brew upgrade %s: %s", formulaName, lastLine(out))

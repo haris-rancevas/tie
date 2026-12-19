@@ -1,5 +1,11 @@
 [
   {
+    "version": "v1.3.5",
+    "changes": [
+      "Homebrew updates: updating a Homebrew install works right after a release."
+    ]
+  },
+  {
     "version": "v1.3.4",
     "changes": [
       "Homebrew: tie can now be installed and updated with Homebrew."
