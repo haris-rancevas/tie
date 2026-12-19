@@ -7,9 +7,14 @@ import (
 	"testing"
 )
 
-const fakeBrewInstallsNewVersion = `#!/bin/sh
-echo "$@" > "$(dirname "$0")/../brew-args"
-mkdir -p "$(dirname "$0")/../Cellar/tie/1.1.0/bin"
+const fakeBrewInstallsNewVersionAfterUpdate = `#!/bin/sh
+prefix="$(dirname "$0")/.."
+echo "$@" >> "$prefix/brew-args"
+case "$1" in
+update) touch "$prefix/tap-updated" ;;
+upgrade) [ -e "$prefix/tap-updated" ] && mkdir -p "$prefix/Cellar/tie/1.1.0/bin" ;;
+esac
+exit 0
 `
 
 const fakeBrewInstallsNothing = `#!/bin/sh
@@ -22,7 +27,7 @@ exit 1
 `
 
 func TestInstallUpgradesAHomebrewInstallWithBrew(t *testing.T) {
-	prefix, exe := homebrewInstall(t, fakeBrewInstallsNewVersion)
+	prefix, exe := homebrewInstall(t, fakeBrewInstallsNewVersionAfterUpdate)
 
 	if err := Install(nil, Release{Version: "v1.1.0"}, exe); err != nil {
 		t.Fatal(err)
@@ -31,7 +36,7 @@ func TestInstallUpgradesAHomebrewInstallWithBrew(t *testing.T) {
 	args, _ := os.ReadFile(filepath.Join(prefix, "brew-args"))
 	content, _ := os.ReadFile(exe)
 
-	if strings.TrimSpace(string(args)) != "upgrade tie" || string(content) != "old" {
+	if strings.TrimSpace(string(args)) != "update --quiet\nupgrade tie" || string(content) != "old" {
 		t.Fatalf("brew ran with %q and the binary is %q", args, content)
 	}
 }
