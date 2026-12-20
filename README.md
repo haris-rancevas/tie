@@ -92,7 +92,7 @@ brew install haris-rancevas/tap/tie
 mkdir -p ~/.local/bin && curl -fsSL "https://github.com/haris-rancevas/tie/releases/latest/download/tie_Darwin_$(uname -m).tar.gz" | tar -xz -C ~/.local/bin tie
 ```
 
-This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`. The [icons](#icons) are bundled with tie.
+This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`.
 
 ### From source
 
@@ -131,8 +131,6 @@ Open another folder:
 ```sh
 tie ~/code/project
 ```
-
-`tie --version` prints the version and `tie --help` lists these options.
 
 Shortcuts match desktop IDEs, with <kbd>ctrl</kbd> instead of <kbd>cmd</kbd>. See them all in Settings → Keybindings.
 
