@@ -86,7 +86,7 @@ Runs only in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](
 brew install haris-rancevas/tap/tie
 ```
 
-### Prebuilt binary
+### GitHub Releases
 
 ```sh
 mkdir -p ~/.local/bin && curl -fsSL "https://github.com/haris-rancevas/tie/releases/latest/download/tie_Darwin_$(uname -m).tar.gz" | tar -xz -C ~/.local/bin tie
