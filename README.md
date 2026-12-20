@@ -104,17 +104,19 @@ tmp=$(mktemp -d) && git clone --depth 1 https://github.com/haris-rancevas/tie.gi
 
 This builds tie in a temporary folder, puts the `tie` binary in `~/.local/bin`, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
 
-### Optional extras
+### Language servers
 
 Autocomplete, errors and go to definition come from language servers. tie starts the right one when you open a file:
 
-- <img src="https://img.shields.io/badge/-555?logo=go&logoColor=white" alt="Go" align="absmiddle"> [gopls](https://github.com/golang/tools/tree/master/gopls)
-- <img src="https://img.shields.io/badge/-555?logo=rust&logoColor=white" alt="Rust" align="absmiddle"> [rust-analyzer](https://github.com/rust-lang/rust-analyzer)
-- <img src="https://img.shields.io/badge/-555?logo=typescript&logoColor=white" alt="TypeScript" align="absmiddle"> <img src="https://img.shields.io/badge/-555?logo=javascript&logoColor=white" alt="JavaScript" align="absmiddle"> [typescript-language-server](https://github.com/typescript-language-server/typescript-language-server)
-- <img src="https://img.shields.io/badge/-555?logo=python&logoColor=white" alt="Python" align="absmiddle"> [pyright](https://github.com/microsoft/pyright)
-- <img src="https://img.shields.io/badge/-555?logo=c&logoColor=white" alt="C" align="absmiddle"> <img src="https://img.shields.io/badge/-555?logo=cplusplus&logoColor=white" alt="C++" align="absmiddle"> [clangd](https://github.com/clangd/clangd)
-- <img src="https://img.shields.io/badge/-555?logo=lua&logoColor=white" alt="Lua" align="absmiddle"> [lua-language-server](https://github.com/LuaLS/lua-language-server)
-- <img src="https://img.shields.io/badge/-555?logo=zig&logoColor=white" alt="Zig" align="absmiddle"> [zls](https://github.com/zigtools/zls)
+| Language | Server |
+| --- | --- |
+| <img src="https://img.shields.io/badge/-555?logo=go&logoColor=white" alt="Go" align="absmiddle"> | [gopls](https://github.com/golang/tools/tree/master/gopls) |
+| <img src="https://img.shields.io/badge/-555?logo=rust&logoColor=white" alt="Rust" align="absmiddle"> | [rust-analyzer](https://github.com/rust-lang/rust-analyzer) |
+| <img src="https://img.shields.io/badge/-555?logo=typescript&logoColor=white" alt="TypeScript" align="absmiddle"> <img src="https://img.shields.io/badge/-555?logo=javascript&logoColor=white" alt="JavaScript" align="absmiddle"> | [typescript-language-server](https://github.com/typescript-language-server/typescript-language-server) |
+| <img src="https://img.shields.io/badge/-555?logo=python&logoColor=white" alt="Python" align="absmiddle"> | [pyright](https://github.com/microsoft/pyright) |
+| <img src="https://img.shields.io/badge/-555?logo=c&logoColor=white" alt="C" align="absmiddle"> <img src="https://img.shields.io/badge/-555?logo=cplusplus&logoColor=white" alt="C++" align="absmiddle"> | [clangd](https://github.com/clangd/clangd) |
+| <img src="https://img.shields.io/badge/-555?logo=lua&logoColor=white" alt="Lua" align="absmiddle"> | [lua-language-server](https://github.com/LuaLS/lua-language-server) |
+| <img src="https://img.shields.io/badge/-555?logo=zig&logoColor=white" alt="Zig" align="absmiddle"> | [zls](https://github.com/zigtools/zls) |
 
 If one is missing, tie prompts you to install it. Any other language server works too: click `LSP` in the footer to add one, or add it to `languages.json` as shown in [docs/configuration.md](docs/configuration.md#language-servers).
 
