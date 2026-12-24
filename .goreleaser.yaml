@@ -28,14 +28,16 @@ checksum:
 changelog:
   use: github
 brews:
-  - repository:
+  # The old tap goes first so existing installs still update if the new tap's token expires.
+  - &formula
+    repository:
       owner: haris-rancevas
       name: homebrew-tap
       git:
         url: git@github.com:haris-rancevas/homebrew-tap.git
         private_key: "{{ .Env.HOMEBREW_TAP_DEPLOY_KEY }}"
     directory: Formula
-    homepage: https://github.com/haris-rancevas/tie
+    homepage: https://github.com/sandcurl/tie
     description: Mouse-friendly terminal IDE for macOS
     license: GPL-3.0-only
     commit_author:
@@ -44,3 +46,8 @@ brews:
     commit_msg_template: "feat: update tie to {{ .Tag }}"
     install: bin.install "tie"
     test: assert_match version.to_s, shell_output("#{bin}/tie --version")
+  - <<: *formula
+    repository:
+      owner: sandcurl
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"

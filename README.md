@@ -8,9 +8,9 @@
 <p align="center">A fast, mouse-friendly code editor for your terminal.</p>
 
 <p align="center">
-  <a href="https://github.com/haris-rancevas/tie/releases/latest"><img src="https://img.shields.io/github/v/release/haris-rancevas/tie" alt="Latest release"></a>
-  <a href="https://github.com/haris-rancevas/tie/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/haris-rancevas/tie/test.yml?branch=main&label=tests" alt="Tests"></a>
-  <img src="https://img.shields.io/github/go-mod/go-version/haris-rancevas/tie?logo=go&logoColor=white" alt="Go version">
+  <a href="https://github.com/sandcurl/tie/releases/latest"><img src="https://img.shields.io/github/v/release/sandcurl/tie" alt="Latest release"></a>
+  <a href="https://github.com/sandcurl/tie/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/sandcurl/tie/test.yml?branch=main&label=tests" alt="Tests"></a>
+  <img src="https://img.shields.io/github/go-mod/go-version/sandcurl/tie?logo=go&logoColor=white" alt="Go version">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
   <br>
   <img src="https://img.shields.io/badge/platform-macOS-black?logo=apple&logoColor=white" alt="Platform: macOS">
@@ -83,22 +83,22 @@ An IDE for people who live in the terminal but don’t want to learn Vim. Tabs, 
 
 ### Terminals
 
-Runs only in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](https://superlogical.com/rex). Want another one? [Open an issue](https://github.com/haris-rancevas/tie/issues/new).
+Runs only in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](https://superlogical.com/rex). Want another one? [Open an issue](https://github.com/sandcurl/tie/issues/new).
 
 ### Homebrew
 
 ```sh
-brew install haris-rancevas/tap/tie
+brew install sandcurl/tap/tie
 ```
 
 <details>
 <summary>GitHub Releases</summary>
 
 ```sh
-mkdir -p ~/.local/bin && curl -fsSL "https://github.com/haris-rancevas/tie/releases/latest/download/tie_Darwin_$(uname -m).tar.gz" | tar -xz -C ~/.local/bin tie
+mkdir -p ~/.local/bin && curl -fsSL "https://github.com/sandcurl/tie/releases/latest/download/tie_Darwin_$(uname -m).tar.gz" | tar -xz -C ~/.local/bin tie
 ```
 
-This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`.
+This downloads the latest [release](https://github.com/sandcurl/tie/releases/latest) for your Mac into `~/.local/bin`.
 
 </details>
 
@@ -108,7 +108,7 @@ This downloads the latest [release](https://github.com/haris-rancevas/tie/releas
 You need Go 1.27 or newer.
 
 ```sh
-tmp=$(mktemp -d) && git clone --depth 1 https://github.com/haris-rancevas/tie.git "$tmp" && make -C "$tmp" install; rm -rf "$tmp"
+tmp=$(mktemp -d) && git clone --depth 1 https://github.com/sandcurl/tie.git "$tmp" && make -C "$tmp" install; rm -rf "$tmp"
 ```
 
 This builds tie in a temporary folder, puts the `tie` binary in `~/.local/bin`, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
@@ -172,9 +172,9 @@ The icons come from [Pierre](https://pierre.computer) and are drawn as images, s
 </p>
 
 <p align="center">
-  <a href="https://github.com/haris-rancevas/tie/issues/new">Report a bug</a> ·
-  <a href="https://github.com/haris-rancevas/tie/issues/new">Request a feature</a> ·
-  <a href="https://github.com/haris-rancevas/tie/releases">Releases</a>
+  <a href="https://github.com/sandcurl/tie/issues/new">Report a bug</a> ·
+  <a href="https://github.com/sandcurl/tie/issues/new">Request a feature</a> ·
+  <a href="https://github.com/sandcurl/tie/releases">Releases</a>
 </p>
 
 <p align="center">Released under <a href="LICENSE">GPL-3.0</a>. The bundled libraries and icons keep <a href="licenses/README.md">their own licenses</a>.</p>

@@ -20,4 +20,4 @@ tie itself is under the [GPL-3.0](../LICENSE). It ships with software made by ot
 | [Go](https://go.dev) standard library | Basics like reading files and running commands | [BSD-3-Clause](https://go.dev/LICENSE) |
 | [Smaller Go libraries](../go.mod) | Mostly helpers for the libraries above | MIT or BSD-3-Clause |
 
-The full text of every license is in the `licenses` folder of each [release](https://github.com/haris-rancevas/tie/releases/latest) download.
+The full text of every license is in the `licenses` folder of each [release](https://github.com/sandcurl/tie/releases/latest) download.

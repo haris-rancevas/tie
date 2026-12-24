@@ -81,7 +81,7 @@ var supportedTerminals = []string{"Ghostty", "cmux", "Rex"}
 
 const (
 	noticeIndent  = 2
-	repositoryURL = "https://github.com/haris-rancevas/tie"
+	repositoryURL = "https://github.com/sandcurl/tie"
 )
 
 func unsupportedNotice(r *lipgloss.Renderer) string {

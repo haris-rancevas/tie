@@ -11,7 +11,7 @@ import (
 const downloadTimeout = 2 * time.Minute
 
 // LatestURL is a variable only so a sandbox build can point it at a fake release with -ldflags -X.
-var LatestURL = "https://api.github.com/repos/haris-rancevas/tie/releases/latest"
+var LatestURL = "https://api.github.com/repos/sandcurl/tie/releases/latest"
 
 var client = &http.Client{Timeout: downloadTimeout}
 

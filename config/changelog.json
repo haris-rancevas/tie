@@ -1,5 +1,11 @@
 [
   {
+    "version": "v1.3.6",
+    "changes": [
+      "New home: tie now lives at github.com/sandcurl/tie. Existing installs keep updating."
+    ]
+  },
+  {
     "version": "v1.3.5",
     "changes": [
       "Homebrew updates: updating a Homebrew install works right after a release."
