@@ -91,7 +91,8 @@ Runs only in [Ghostty](https://ghostty.org), [cmux](https://cmux.com) and [Rex](
 brew install haris-rancevas/tap/tie
 ```
 
-### GitHub Releases
+<details>
+<summary>GitHub Releases</summary>
 
 ```sh
 mkdir -p ~/.local/bin && curl -fsSL "https://github.com/haris-rancevas/tie/releases/latest/download/tie_Darwin_$(uname -m).tar.gz" | tar -xz -C ~/.local/bin tie
@@ -99,7 +100,10 @@ mkdir -p ~/.local/bin && curl -fsSL "https://github.com/haris-rancevas/tie/relea
 
 This downloads the latest [release](https://github.com/haris-rancevas/tie/releases/latest) for your Mac into `~/.local/bin`.
 
-### From source
+</details>
+
+<details>
+<summary>From source</summary>
 
 You need Go 1.27 or newer.
 
@@ -108,6 +112,8 @@ tmp=$(mktemp -d) && git clone --depth 1 https://github.com/haris-rancevas/tie.gi
 ```
 
 This builds tie in a temporary folder, puts the `tie` binary in `~/.local/bin`, then removes the folder. Add `BIN_DIR=/some/dir` after `install` to install somewhere else.
+
+</details>
 
 ### Language servers
 
@@ -154,13 +160,7 @@ Supported image formats:
 
 ## Icons
 
-The icons come from [Pierre](https://pierre.computer) and are drawn as images, so no icon font is needed. Their licences are in [internal/ui/media/assets](internal/ui/media/assets), and every [release](https://github.com/haris-rancevas/tie/releases/latest) download includes them in a `licenses` folder.
-
-## Credits
-
-Built on [Bubble Tea](https://github.com/charmbracelet/bubbletea), [Bubbles](https://github.com/charmbracelet/bubbles) and [Lip Gloss](https://github.com/charmbracelet/lipgloss) for the interface, [Glamour](https://github.com/charmbracelet/glamour) for Markdown, [Chroma](https://github.com/alecthomas/chroma) for syntax highlighting, [Pierre Trees](https://github.com/pierrecomputer/pierre/tree/main/packages/trees) (Apache 2.0), [Pierre VS Code Icons](https://github.com/pierrecomputer/vscode-icons) (MIT) and [Pierre Icons](https://github.com/pierrecomputer/icons) (Apache 2.0) for icons, [fsnotify](https://github.com/fsnotify/fsnotify) for live file updates, [sahilm/fuzzy](https://github.com/sahilm/fuzzy) for palette search and suggestions, [oksvg](https://github.com/srwiley/oksvg) and [scanFT](https://github.com/srwiley/scanFT) for SVG and [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) for snippets.
-
-Every release download includes their licences in a `licenses` folder.
+The icons come from [Pierre](https://pierre.computer) and are drawn as images, so no icon font is needed.
 
 ---
 
@@ -177,4 +177,4 @@ Every release download includes their licences in a `licenses` folder.
   <a href="https://github.com/haris-rancevas/tie/releases">Releases</a>
 </p>
 
-<p align="center">Released under <a href="LICENSE">GPL-3.0</a>.</p>
+<p align="center">Released under <a href="LICENSE">GPL-3.0</a>. The bundled libraries and icons keep <a href="licenses/README.md">their own licenses</a>.</p>
