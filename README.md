@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center">A fast, mouse-friendly code editor for your terminal.</p>
+<p align="center"><b>A fast, mouse-friendly code editor for your terminal.</b></p>
 
 <p align="center">
   <a href="https://github.com/sandcurl/tie/releases/latest"><img src="https://img.shields.io/github/v/release/sandcurl/tie" alt="Latest release"></a>
