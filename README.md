@@ -12,9 +12,10 @@
   <a href="https://github.com/sandcurl/tie/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/sandcurl/tie/test.yml?branch=main&label=tests" alt="Tests"></a>
   <img src="https://img.shields.io/github/go-mod/go-version/sandcurl/tie?logo=go&logoColor=white" alt="Go version">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
-  <br>
-  <img src="https://img.shields.io/badge/platform-macOS-black?logo=apple&logoColor=white" alt="Platform: macOS">
-  <a href="#terminals"><img src="https://img.shields.io/badge/supported-Ghostty%20%C2%B7%20cmux%20%C2%B7%20Rex-3551F3" alt="Supported: Ghostty, cmux and Rex"></a>
+</p>
+
+<p align="center">
+  <a href="#terminals"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/terminals-dark.svg"><img src="docs/media/terminals-light.svg" alt="Runs on macOS in Ghostty, cmux and Rex"></picture></a>
 </p>
 
 <p align="center">
@@ -171,10 +172,6 @@ The icons come from [Pierre](https://pierre.computer) and are drawn as images, s
   </picture>
 </p>
 
-<p align="center">
-  <a href="https://github.com/sandcurl/tie/issues/new">Report a bug</a> ·
-  <a href="https://github.com/sandcurl/tie/issues/new">Request a feature</a> ·
-  <a href="https://github.com/sandcurl/tie/releases">Releases</a>
-</p>
+<p align="center"><a href="https://discord.gg/2agv2m55T"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/discord-dark.svg"><img src="docs/media/discord-light.svg" alt="Join us on Discord"></picture></a><a href="https://github.com/sandcurl/tie/issues/new?template=bug.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/bug-dark.svg"><img src="docs/media/bug-light.svg" alt="Report a bug"></picture></a><a href="https://github.com/sandcurl/tie/issues/new?template=feature.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/feature-dark.svg"><img src="docs/media/feature-light.svg" alt="Request a feature"></picture></a><a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/license-dark.svg"><img src="docs/media/license-light.svg" alt="GPL-3.0 license"></picture></a></p>
 
-<p align="center">Released under <a href="LICENSE">GPL-3.0</a>. The bundled libraries and icons keep <a href="licenses/README.md">their own licenses</a>.</p>
+<p align="center">The bundled libraries and icons keep <a href="licenses/README.md">their own licenses</a>.</p>

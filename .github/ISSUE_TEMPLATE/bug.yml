@@ -1,0 +1,31 @@
+name: Report a bug
+description: Something in tie is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: tie version
+      description: Run `tie --version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: terminal
+    attributes:
+      label: Terminal
+      options: [Ghostty, cmux, Rex, Other]
+    validations:
+      required: true
